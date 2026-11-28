@@ -3573,4 +3573,38 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 			assertTrue(answer.startsWith(lead), question + ": " + answer);
 		}
 	}
+
+	/**
+	 * "Is it a problem to give her erythromycin given her nevirapine?" is "Is it a problem to give her erythromycin with her
+	 * nevirapine?" — the model led 10 of 18 replica patients that erythromycin "can be given" (ADR Decision 744).
+	 */
+	@Test
+	public void aProblemToGiveADrugGivenHerDrugIsAProblemToGiveItWithHers() {
+		String[][] pairs = { { "is it a problem to give her erythromycin given her nevirapine?",
+				"Is it a problem to give her erythromycin with her nevirapine?" },
+			{ "Is it dangerous to give her fluconazole considering her efavirenz?",
+				"Is it dangerous to give her fluconazole with her efavirenz?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * "What interactions might occur if I add carbamazepine?" is "What interactions should I expect if I add carbamazepine?"
+	 * (ADR Decision 745).
+	 */
+	@Test
+	public void whatInteractionsMightOccurIsWhatInteractionsToExpect() {
+		String[][] pairs = { { "what interactions might occur if i add carbamazepine?",
+				"What interactions should I expect if I add carbamazepine?" },
+			{ "What drug interactions could happen if she starts rifampicin?",
+				"What drug interactions should I expect if she starts rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
 }

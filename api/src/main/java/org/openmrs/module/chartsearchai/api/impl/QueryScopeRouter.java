@@ -1242,6 +1242,8 @@ public final class QueryScopeRouter {
 			// "No — Rifampicin should not be started" (ADR Decision 717)
 			"what (?:drug )?interactions? (?:should|would|will|might|could|can|do) (?:i|we) (?:expect|anticipate|see) (?:if|when) "
 					+ STARTS_A_DRUG,
+			// and "What interactions might occur if I add carbamazepine?" (ADR Decision 745)
+			"what (?:drug )?interactions? (?:might|could|would|will|may|can) (?:occur|happen|arise) (?:if|when) " + STARTS_A_DRUG,
 			"(?:which|what) (?:of )?" + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs|"
 					// and "Which of her medications could interact with efavirenz?" (ADR Decision 672)
 					// and "Which of her drugs clash with ketoconazole?" — the model told a patient on lamivudine, nevirapine and
@@ -2214,7 +2216,9 @@ public final class QueryScopeRouter {
 
 	private static final String DANGEROUS_TOGETHER = "(?:(?:is )?" + HER_D + " (?:dangerous|risky|unsafe|harmful|toxic"
 			+ "|contraindicated|a problem|problematic) (?:with|alongside|in combination with) " + HER_D + "|is it (?:dangerous|risky|unsafe|harmful"
-			+ "|a problem) to (?:combine|give|take|use) " + HER_D + " (?:and|with"
+			// and "given her nevirapine", "considering his efavirenz" — the model led 10 of 18 replica patients that
+			// erythromycin "can be given" (ADR Decision 744)
+			+ "|a problem) to (?:combine|give|take|use) " + HER_D + " (?:and|with|given|considering"
 			// "Is it dangerous to give her rifampicin while she is on nevirapine?" (ADR Decision 683)
 			+ "|(?:while|when) (?:she's|he's|they're|(?:she|he|the patient|this patient) is|they are) (?:on|taking)) " + HER_D
 			+ "(?: together)?|(?:could|would|will"

@@ -33037,3 +33037,61 @@ below the line.
 
 Pinned by `ClinicianWordingsTest.aGroupSheIsOnNoneOfLeavesTheDrugCheckedAgainstAllHerMedications`, that test and, for a
 patient on a TB drug, `DrugBesideHerMedicationGroupTest.theRisksOfADrugWithHerGroupAreAnsweredOverTheGroup`.
+
+## Decision 744: A problem to give a drug given her drug is a problem to give it with hers
+
+**Status: Accepted** (November 2026).
+*"Is it a problem to give her erythromycin given her nevirapine?"* and *"Is it dangerous to give her fluconazole considering her
+efavirenz?"* are *"Is it a problem to give her erythromycin with her nevirapine?"*, the two-drug shape
+[Decision 683](#decision-683-a-drug-given-with-her-group-at-the-same-time-one-given-while-she-is-on-another-and-the-interactions-to-know-before-starting-one-are-the-modules-questions)
+last widened.
+
+### Context
+
+The public demo refused its admin login from 27 November, after a deploy whose gate passed, so the seventy-third batch ran on
+the replica, which logs in. *"is it a problem to give her erythromycin given her nevirapine?"* went to the model for all 18
+patients. 10 answers led that erythromycin *"can be given"* or *"No, erythromycin can be …"*, and 4 failed when the replica's
+local model timed out. The two-drug shape read *"and"*, *"with"* and *"while she is on"* between the drugs, never *"given"*.
+
+### The decision
+
+The shape also takes *"given"* and *"considering"* between the two drugs.
+
+### Measured
+
+On the replica, over the first 10 patients of the seventy-third batch's sample, with *"Is it a problem to give her
+erythromycin with her nevirapine?"* as the control.
+
+- Before: none of 10 went to the module (none of 18 in the replica batch), while the control went to the module for all 10.
+- After: all 10 went to the module and are the control's answer word for word with record numbers stripped, with no errors.
+  The control is word for word its answer before on all 10.
+
+Pinned by `ClinicianWordingsTest.aProblemToGiveADrugGivenHerDrugIsAProblemToGiveItWithHers`.
+
+## Decision 745: The interactions that might occur if she starts a drug are the interactions to expect
+
+**Status: Accepted** (November 2026).
+*"What interactions might occur if I add carbamazepine?"* and *"What drug interactions could happen if she starts
+rifampicin?"* are [Decision 717](#decision-717-the-interactions-to-expect-if-she-starts-a-drug-are-what-to-watch-for)'s *"What
+interactions should I expect if I add carbamazepine?"*.
+
+### Context
+
+In the same replica batch, *"what interactions might occur if i add carbamazepine?"* went to the model for all 18 patients.
+14 answers were the model's own list of carbamazepine's interactions, and 4 failed when the local model timed out. Decision
+717's shape asked what *"I"* should expect, never what *"might occur"*.
+
+### The decision
+
+Beside Decision 717's shape, the router takes *"what (drug) interactions (might, could, would, will, may, can) (occur,
+happen, arise)"*, then *"if"* or *"when"* and a verb starting the drug.
+
+### Measured
+
+As Decision 744, with *"What interactions should I expect if I add carbamazepine?"* as the control.
+
+- Before: none of 10 went to the module (none of 18 in the replica batch), while the control went to the module for all 10.
+- After: all 10 went to the module and are the control's answer word for word with record numbers stripped, with no errors.
+  The control is word for word its answer before on all 10.
+
+Pinned by `ClinicianWordingsTest.whatInteractionsMightOccurIsWhatInteractionsToExpect`.

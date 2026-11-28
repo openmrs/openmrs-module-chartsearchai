@@ -1061,6 +1061,11 @@ public final class QueryScopeRouter {
 					+ " (?:take|use|have|be given) with " + D,
 			"what (?:shouldn't|shouldnt) (?:she|he|they|the patient|this patient) (?:take|use|have) with " + D,
 			"what should (?:she|he|they|the patient|this patient) not (?:take|use|have) with " + D,
+			// "Does clarithromycin react badly with what she takes?" — the model told 18 of 18 replica patients "The records do
+			// not address" it; "react" only with her medications after it, never "Does she react to penicillin?", her allergy
+			// (ADR Decision 747)
+			"(?:does|will|would|could|can|might) " + D + " react (?:badly |negatively |adversely )?with (?:any of )?(?:" + POSSESSIVE
+					+ " (?:other |current )?" + MEDICATIONS + "|" + WHAT_SHE_IS_ON + ")",
 			// "Will fluconazole interact with what she is taking?" (ADR Decision 445)
 			"(?:does|will|would|could|can) " + D + " interact with what (?:(?:she|he|they|the patient|this patient) (?:takes|is taking"
 					+ "|is on|are taking|are on)|she's (?:on|taking)|he's (?:on|taking)|they're (?:on|taking))(?: already| currently)?",
@@ -1163,6 +1168,9 @@ public final class QueryScopeRouter {
 			"how (?:serious|severe|bad|dangerous|significant|important) (?:is|are) (?:the |this |that )?" + D + " interactions?",
 			"(?:please )?explain (?:the |this |that )?" + D + " interactions?",
 			"how (?:does|do|will|would) " + D + " interact with " + POSSESSIVE + " (?:other |current )?" + MEDICATIONS,
+			// and with a group, or two: "How does rifampicin interact with her TB and HIV drugs?" — the model told replica
+			// patients it interacts with their lamivudine and stavudine (ADR Decision 749)
+			"how (?:does|do|will|would) " + D + " interact with (?:any of )?" + HER_MEDICATION_GROUP,
 			// "Should I separate the doses of didanosine and her other meds?", "Does didanosine need to be given apart from her
 			// medications?" — ADR Decision 270's question asked of her medications as a whole; the model led it "No" (ADR
 			// Decision 610)
@@ -1243,7 +1251,10 @@ public final class QueryScopeRouter {
 			"what (?:drug )?interactions? (?:should|would|will|might|could|can|do) (?:i|we) (?:expect|anticipate|see) (?:if|when) "
 					+ STARTS_A_DRUG,
 			// and "What interactions might occur if I add carbamazepine?" (ADR Decision 745)
-			"what (?:drug )?interactions? (?:might|could|would|will|may|can) (?:occur|happen|arise) (?:if|when) " + STARTS_A_DRUG,
+			// and "What problems could arise if she starts ketoconazole?" — the model led replica patients "No problems are
+			// stated" (ADR Decision 746)
+			"what (?:drug )?(?:interactions?|problems?|issues?|complications?) (?:might|could|would|will|may|can) (?:occur|happen|"
+					+ "arise) (?:if|when) " + STARTS_A_DRUG,
 			"(?:which|what) (?:of )?" + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs|"
 					// and "Which of her medications could interact with efavirenz?" (ADR Decision 672)
 					// and "Which of her drugs clash with ketoconazole?" — the model told a patient on lamivudine, nevirapine and
@@ -1398,7 +1409,10 @@ public final class QueryScopeRouter {
 			HER_D + " and " + HER_D + " (?:can|could|may|should) they be (?:safely )?(?:given|taken|used|combined|mixed)"
 					+ "(?: together)?(?: (?:to|for) " + PATIENT + ")?",
 			// and with no verb, or "suitable": "Rifampicin appropriate with her nevirapine?" (ADR Decision 455)
-			"(?:is )?" + HER_D + " (?:safe|ok|okay|appropriate|suitable) (?:with|alongside) " + HER_DS + "(?: for " + PATIENT + ")?",
+			// and "Would erythromycin be safe considering her nevirapine?" — the model led a replica patient "Nevirapine can be
+			// given" (ADR Decision 748)
+			"(?:is |(?:would|will|could) )?" + HER_D + "(?: be)? (?:safe|ok|okay|appropriate|suitable) (?:with|alongside|given|"
+					+ "considering) " + HER_DS + "(?: for " + PATIENT + ")?",
 			// "Rifampicin in a patient on nevirapine?" — Decision 352's "Can I give X to a patient on Y?" (ADR Decision 455)
 			HER_D + " (?:in|for|to) (?:(?:a|the|this) patient|someone|somebody|a person) (?:on|taking|who takes|who is (?:on|taking)) "
 					+ HER_DS,

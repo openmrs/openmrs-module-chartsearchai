@@ -3607,4 +3607,65 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 			assertEquals(canonical, ask(pair[0]), pair[0]);
 		}
 	}
+
+	/**
+	 * "What problems could arise if she starts ketoconazole?" is "What interactions might occur if she starts ketoconazole?" —
+	 * the model led replica patients "No problems are stated" (ADR Decision 746).
+	 */
+	@Test
+	public void whatProblemsCouldAriseIsWhatInteractionsMightOccur() {
+		String[][] pairs = { { "what problems could arise if she starts ketoconazole?", "What interactions might occur if she starts ketoconazole?" },
+			{ "What issues might happen if I add rifampicin?", "What interactions might happen if I add rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * "Does clarithromycin react badly with what she takes?" is "Does clarithromycin interact with what she takes?" — the
+	 * model told 18 of 18 replica patients "The records do not address" it (ADR Decision 747).
+	 */
+	@Test
+	public void reactBadlyWithWhatSheTakesIsInteractWithIt() {
+		String[][] pairs = { { "does clarithromycin react badly with what she takes?", "Does clarithromycin interact with what she takes?" },
+			{ "Will fluconazole react with her medications?", "Will fluconazole interact with her medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * "Would erythromycin be safe considering her nevirapine?" is "Is erythromycin safe with her nevirapine?" — the model
+	 * led one replica patient "Nevirapine can be given" (ADR Decision 748).
+	 */
+	@Test
+	public void safeConsideringHerDrugIsSafeWithIt() {
+		String[][] pairs = { { "would erythromycin be safe considering her nevirapine?", "Is erythromycin safe with her nevirapine?" },
+			{ "Would erythromycin be ok with her nevirapine?", "Is erythromycin safe with her nevirapine?" },
+			{ "Is fluconazole safe given her efavirenz?", "Is fluconazole safe with her efavirenz?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * "How does rifampicin interact with her TB and HIV drugs?" is "Any interactions between rifampicin and her TB and HIV
+	 * drugs?", what was found with no "Yes" — the model told replica patients rifampicin interacts with their lamivudine and stavudine (ADR Decision 749).
+	 */
+	@Test
+	public void howADrugInteractsWithHerTwoGroupsIsHowItInteractsWithBoth() {
+		String[][] pairs = { { "how does rifampicin interact with her TB and HIV drugs?", "Any interactions between rifampicin and her TB and HIV drugs?" },
+			{ "How will fluconazole interact with her ARVs?", "Any interactions between fluconazole and her ARVs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
 }

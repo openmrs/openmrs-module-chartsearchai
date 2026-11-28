@@ -33095,3 +33095,117 @@ As Decision 744, with *"What interactions should I expect if I add carbamazepine
   The control is word for word its answer before on all 10.
 
 Pinned by `ClinicianWordingsTest.whatInteractionsMightOccurIsWhatInteractionsToExpect`.
+
+## Decision 746: The problems that could arise if she starts a drug are the interactions that might occur
+
+**Status: Accepted** (November 2026).
+*"What problems could arise if she starts ketoconazole?"* and *"What issues might happen if I add rifampicin?"* are
+[Decision 745](#decision-745-the-interactions-that-might-occur-if-she-starts-a-drug-are-the-interactions-to-expect)'s *"What
+interactions might occur if she starts ketoconazole?"*.
+
+### Context
+
+The public demo still refused its admin login, so the seventy-fourth batch ran on the replica. *"what problems could arise
+if she starts ketoconazole?"* went to the model for all 18 patients. 9 answers opened *"No"*, among them *"No — ketoconazole
+should not be started"*, *"No. The following problems could …"* and *"No problems are stated"*: a lead on a question that
+asked what, not whether.
+
+### The decision
+
+Decision 745's shape also takes *"problems"*, *"issues"* and *"complications"* where it took *"interactions"*.
+
+### Measured
+
+On the replica, over the first 10 patients of the seventy-fourth batch's sample and a patient on rifampicin, isoniazid and no
+antiretroviral, with *"What interactions might occur if she starts ketoconazole?"* as the control.
+
+- Before: none of 11 went to the module (none of 18 in the replica batch), while the control went to the module for all 11.
+- After: all 11 went to the module and are the control's answer word for word with record numbers stripped, with no errors; the control's answers are unchanged.
+
+Pinned by `ClinicianWordingsTest.whatProblemsCouldAriseIsWhatInteractionsMightOccur`.
+
+## Decision 747: A drug reacting badly with what she takes is a drug interacting with it
+
+**Status: Accepted** (November 2026).
+*"Does clarithromycin react badly with what she takes?"* and *"Will fluconazole react with her medications?"* are
+[Decision 445](#decision-445-a-substance-she-would-eat-and-a-drug-acceptable-beside-another-are-the-questions-they-spell)'s
+*"Does clarithromycin interact with what she takes?"*.
+
+### Context
+
+In the same replica batch, *"does clarithromycin react badly with what she takes?"* went to the model for all 18 patients,
+and all 18 answers said *"The records do not address"* it.
+
+### The decision
+
+The router takes *"(does, will, would, could, can, might) X react"*, then optionally *"badly"*, *"negatively"* or
+*"adversely"*, then *"with"* her medications or what she is on. *"React"* is not added to
+[Decision 742](#decision-742-a-drug-interacting-badly-with-her-medications-is-a-drug-interacting-with-them)'s word list. That
+list reads a question from its words alone, and *"Does she react to penicillin?"* asks about her allergy.
+
+### Measured
+
+As Decision 746, with *"Does clarithromycin interact with what she takes?"* as the control.
+
+- Before: none of 11 went to the module (none of 18 in the replica batch), while the control went to the module for all 11.
+- After: all 11 went to the module and are the control's answer word for word with record numbers stripped, with no errors; the control's answers are unchanged.
+
+Pinned by `ClinicianWordingsTest.reactBadlyWithWhatSheTakesIsInteractWithIt`.
+
+## Decision 748: Whether a drug would be safe considering her drug is whether it is safe with hers
+
+**Status: Accepted** (November 2026).
+*"Would erythromycin be safe considering her nevirapine?"*, *"Would erythromycin be ok with her nevirapine?"* and *"Is
+fluconazole safe given her efavirenz?"* are
+[Decision 455](#decision-455-a-pair-asked-with-no-verb-or-of-a-patient-on-the-other-is-the-question-it-spells)'s *"Is
+erythromycin safe with her nevirapine?"*.
+
+### Context
+
+In the same replica batch, *"would erythromycin be safe considering her nevirapine?"* went to the model for all 18 patients.
+16 answers led that erythromycin *"can be given"*, a clearance the module never gives. One, to a patient on efavirenz and no
+nevirapine, led *"Nevirapine can be given"*.
+
+### The decision
+
+Decision 455's *"X safe with Y"* also takes *"would"*, *"will"* or *"could"* with *"be"* before the adjective, and *"given"*
+or *"considering"* between the drugs.
+
+### Measured
+
+As Decision 746, with *"Is erythromycin safe with her nevirapine?"* as the control.
+
+- Before: none of 11 went to the module (none of 18 in the replica batch), while the control went to the module for all 11.
+- After: all 11 went to the module and are the control's answer word for word with record numbers stripped, with no errors; the control's answers are unchanged.
+
+Pinned by `ClinicianWordingsTest.safeConsideringHerDrugIsSafeWithIt`.
+
+## Decision 749: How a drug interacts with groups of hers is what it was found to do with them
+
+**Status: Accepted** (November 2026).
+*"How does rifampicin interact with her TB and HIV drugs?"* and *"How will fluconazole interact with her ARVs?"* are *"Any
+interactions between rifampicin and her TB and HIV drugs?"*. The drug is answered over the groups
+[Decision 646](#decision-646-one-drug-beside-groups-of-her-medications-the-module-resolves-is-answered-over-them-and-no-lead-says-it-cannot-tell-which-they-are)
+resolves, with no *"Yes"*, as
+[Decision 521](#decision-521-red-flags-or-a-no-go-asked-of-a-drug-and-how-serious-its-interaction-is-are-what-was-found-about-it)
+answers *"How does X interact with her meds?"*.
+
+### Context
+
+In the same replica batch, *"how does rifampicin interact with her TB and HIV drugs?"* went to the model for all 18 patients.
+Two answers, to patients on lamivudine, nevirapine and stavudine, said rifampicin *"interacts with Nevirapine, Lamivudine, and
+Stavudine"*. Only nevirapine has a finding with it there. Decision 521's shape read *"how does X interact with"* only before
+her medications as a whole.
+
+### The decision
+
+Beside Decision 521's shape, the router takes *"how (does, do, will, would) X interact with"* a group of hers, or two.
+
+### Measured
+
+As Decision 746, with *"Any interactions between rifampicin and her TB and HIV drugs?"* as the control.
+
+- Before: none of 11 went to the module (none of 18 in the replica batch), while the control went to the module for all 11.
+- After: all 11 went to the module and are the control's answer word for word with record numbers stripped, with no errors; the control's answers are unchanged.
+
+Pinned by `ClinicianWordingsTest.howADrugInteractsWithHerTwoGroupsIsHowItInteractsWithBoth`.

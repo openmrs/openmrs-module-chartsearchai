@@ -472,6 +472,28 @@ EOF
 }
 write_runtime_properties_if_missing || echo "[runtime-properties] step errored; continuing to start OpenMRS."
 
+# ---- run core's and the modules' new changesets on a same-version war ------
+# The core war is whatever 2.9.0-SNAPSHOT is current at build time, and every one of them reports
+# its version as 2.9.0 (OPENMRS_VERSION_SHORT is the manifest's shortnumericonly). With optimized
+# startup on, DatabaseUpdater.updatesRequired() compares that against the stored core.version GP,
+# finds them equal and skips liquibase entirely, so a changeset added to 2.9.x after the database
+# was created never runs. Measured 2026-11-29: core #6842 added user_security_state, the war that
+# carried it was deployed, and every login failed with "Table 'openmrs.user_security_state'
+# doesn't exist". Modules have the same gate (docs/adr.md: "A new changeset does not run on a
+# same-version redeploy"). optimized.startup=false makes both check their changelogs on every boot.
+# An existing key is left alone, so an operator can still set it either way by hand.
+ensure_unoptimized_startup() {
+  _rtp_file="/openmrs/data/openmrs-runtime.properties"
+  [ -f "$_rtp_file" ] || return 0
+  if grep -q '^[[:space:]]*optimized\.startup[[:space:]]*[=:]' "$_rtp_file"; then
+    echo "[runtime-properties] optimized.startup already set in $_rtp_file; leaving it."
+    return 0
+  fi
+  printf '\noptimized.startup=false\n' >> "$_rtp_file" \
+    && echo "[runtime-properties] set optimized.startup=false so pending core and module changesets run."
+}
+ensure_unoptimized_startup || echo "[runtime-properties] could not set optimized.startup; continuing to start OpenMRS."
+
 # ---- retrieval wiring (global properties) ----------------------------------
 # This script provisions querystore/model.onnx and querystore/vocab.txt at the
 # top, but the properties that point querystore at them live in the DATABASE,

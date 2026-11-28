@@ -3575,6 +3575,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * "Should I worry about giving her fluconazole alongside her TB treatment?" of a patient on no TB drug says the drug was
+	 * checked against all her medications — 14 of 18 demo patients were answered over them with nothing saying so (ADR
+	 * Decision 750).
+	 */
+	@Test
+	public void worryingAboutADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications() {
+		String lead = "This check checked Fluconazole against all of this patient's active medications.\n";
+		for (String question : new String[] { "should i worry about giving her fluconazole alongside her TB treatment?",
+			"Should I be concerned about adding fluconazole to her TB drugs?" }) {
+			String answer = ask(question);
+			assertNotNull(answer, question);
+			assertTrue(answer.startsWith(lead), question + ": " + answer);
+		}
+	}
+
+	/**
 	 * "Is it a problem to give her erythromycin given her nevirapine?" is "Is it a problem to give her erythromycin with her
 	 * nevirapine?" — the model led 10 of 18 replica patients that erythromycin "can be given" (ADR Decision 744).
 	 */

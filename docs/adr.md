@@ -33209,3 +33209,43 @@ As Decision 746, with *"Any interactions between rifampicin and her TB and HIV d
 - After: all 11 went to the module and are the control's answer word for word with record numbers stripped, with no errors; the control's answers are unchanged.
 
 Pinned by `ClinicianWordingsTest.howADrugInteractsWithHerTwoGroupsIsHowItInteractsWithBoth`.
+
+
+## Decision 750: Whether to worry about giving a drug with a group of hers is whether to give it with them
+
+**Status: Accepted** (November 2026).
+*"Should I worry about giving her fluconazole alongside her TB treatment?"* is *"What about giving her fluconazole with her TB
+treatment?"*. For a patient on a TB drug it is answered over her TB drugs. For a patient on none, it says the drug was checked
+against all her medications, as
+[Decision 719](#decision-719-what-about-giving-her-a-drug-with-her-group-is-whether-to-give-it) has its shape say it.
+
+### Context
+
+The seventy-fifth batch, back on the public demo, asked *"should i worry about giving her fluconazole alongside her TB
+treatment?"* of 18 patients. The module answered all 18. 14 of them are on no TB drug, and each of those 14 was told of
+fluconazole's findings with her nevirapine, efavirenz or sulfamethoxazole, with nothing saying she is on no TB drug. Two of
+them were told *"This module's drug-safety check found a reason to withhold Fluconazole."* over her efavirenz.
+
+### The decision
+
+*"should (I, we) (worry, be worried, be concerned) about (giving, adding, starting, prescribing) X (with, alongside, together
+with, to)"* a group of hers joins both `PROPOSAL_SHAPES` and `SAFE_WITH_HER_MEDICATIONS_SHAPES`.
+- `PROPOSAL_SHAPES` checks the drug against all her medications. With `SAFE_WITH_HER_MEDICATIONS_SHAPES` alone, a patient on no
+  TB drug was told only *"No TB drug is among this patient's active medications the drug data identifies."*, and fluconazole
+  went unchecked.
+- `SAFE_WITH_HER_MEDICATIONS_SHAPES` carries the line that says so.
+
+### Measured
+
+On the replica, over the seventy-fifth batch's 18 patients, asking both wordings, and as their controls *"What about giving her
+fluconazole with her TB treatment?"* and *"What about adding fluconazole to her TB drugs?"*.
+
+- Before: *"should i worry about giving her fluconazole alongside her TB treatment?"* went to the module for all 18 and matched
+  its control for the 4 patients on a TB drug only. *"Should I be concerned about adding fluconazole to her TB drugs?"* went to
+  the module for none of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word with record numbers stripped, with
+  no errors. Each of the 14 patients on no TB drug now opens *"This check checked Fluconazole against all of this patient's
+  active medications."*. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.worryingAboutADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications` and, for a
+patient on a TB drug, `DrugBesideHerMedicationGroupTest.worryingAboutADrugWithHerGroupIsAnsweredOverTheGroup`.

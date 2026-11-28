@@ -706,6 +706,10 @@ public final class QueryScopeRouter {
 			// "Simvastatin can be given" (ADR Decision 737)
 			"(?:what|how) about " + D + " (?:and|with|alongside) (?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|"
 					+ HER_MEDICATION_GROUP + "|" + WHAT_SHE_IS_ON + ")",
+			// and the clinician's worry about giving it with a group, "Should I worry about giving her fluconazole alongside
+			// her TB treatment?" (ADR Decision 750)
+			"should (?:i|we) (?:worry|be worried|be concerned) about (?:giving|adding|starting|prescribing) (?:" + PATIENT
+					+ " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			// "Can this patient take warfarin?", "Can she take ibuprofen?", "Can she drink alcohol?" (ADR Decision 268)
 			"(?:can|could|may|should) (?:she|he|they|the patient|this patient) (?:also )?(?:safely )?(?:take|start|be given|be started on"
 					// and "Can she get fluconazole?" (ADR Decision 431), and "Can she eat ginger?", answered by the model "Ginger
@@ -1918,6 +1922,10 @@ public final class QueryScopeRouter {
 					+ " (?:with|alongside|together with|to|while (?:on|taking)) (?:any of )?" + HER_MEDICATION_GROUP,
 			"what if (?:i|we) (?:give|add|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D + " (?:with|alongside|together with|"
 					+ "on top of|to) (?:any of )?" + HER_MEDICATION_GROUP,
+			// and the clinician's worry, "Should I worry about giving her fluconazole alongside her TB treatment?" — 14 of 18
+			// demo patients on no TB drug were answered over all their medications with nothing saying so (ADR Decision 750)
+			"should (?:i|we) (?:worry|be worried|be concerned) about (?:giving|adding|starting|prescribing) (?:" + PATIENT
+					+ " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			// and with no verb of giving, "What about fluconazole and her TB drugs?" (ADR Decision 737)
 			"(?:what|how) about " + D + " (?:and|with|alongside) " + HER_MEDICATION_GROUP,
 			// and "Does fluconazole go with her TB drugs?" — answered over all her medications with nothing saying so when

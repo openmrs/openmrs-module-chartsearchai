@@ -128,6 +128,20 @@ public class DrugBesideHerMedicationGroupTest extends BaseModuleContextSensitive
 		}
 	}
 
+	/**
+	 * Whether to worry about giving a drug with her TB drugs is answered over her TB drugs for a patient on one (ADR
+	 * Decision 750).
+	 */
+	@Test
+	public void worryingAboutADrugWithHerGroupIsAnsweredOverTheGroup() {
+		for (String question : new String[] { "should i worry about giving her fluconazole alongside her TB treatment?",
+			"Should I be concerned about adding fluconazole to her TB drugs?" }) {
+			String answer = ask(question);
+			assertNotNull(answer, question);
+			assertTrue(answer.startsWith("Fluconazole and this patient's TB drugs ("), question + ": " + answer);
+		}
+	}
+
 	private static String ask(String question) {
 		return ask(question, DrugReferenceTestSupport.activeOrder("order-rhze",
 			"Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg"));

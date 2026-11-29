@@ -157,6 +157,23 @@ public class DrugBesideHerMedicationGroupTest extends BaseModuleContextSensitive
 		}
 	}
 
+	/**
+	 * "Is it safe to keep her on nevirapine with her TB drugs?" is "Is it ok to continue her nevirapine with her TB drugs?" —
+	 * the model told demo patients "The records do not address" it (ADR Decision 752).
+	 */
+	@Test
+	public void keepingHerOnADrugIsContinuingIt() {
+		String[][] pairs = { { "is it safe to keep her on rifampicin with her TB drugs?",
+				"Is it safe to continue her rifampicin with her TB drugs?" },
+			{ "is it safe to keep her on nevirapine with her TB drugs?", "Is it safe to continue her nevirapine with her TB drugs?" },
+			{ "Is it ok to keep her on rifampicin?", "Is it ok to continue her rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	private static String ask(String question) {
 		return ask(question, DrugReferenceTestSupport.activeOrder("order-rhze",
 			"Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg"));

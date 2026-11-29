@@ -1872,6 +1872,9 @@ public final class QueryScopeRouter {
 			// "Is it safe to continue her fluconazole with her ARVs?" — her drug kept on beside them (ADR Decision 646)
 			"is it (?:safe|ok|okay|fine|appropriate) to (?:continue|keep|keep taking|keep giving|use) (?:" + POSSESSIVE + " )?" + D
 					+ " (?:with|alongside|together with) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS,
+			// and "Is it safe to keep her on nevirapine with her TB drugs?", as "keep giving her" is read (ADR Decision 752)
+			"is it (?:safe|ok|okay|alright|appropriate|fine) to keep (?:" + PATIENT + " )?on " + D + " (?:with|alongside|together "
+					+ "with) (?:any of )?(?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|" + HER_MEDICATION_GROUP + ")",
 			// "Will fluconazole be okay with what she's on?", "Rifampicin on top of her ARVs - safe?" (ADR Decision 440)
 			"(?:will|would|is) " + D + " (?:be )?(?:ok|okay|safe|fine) with " + WHAT_SHE_IS_ON,
 			D + " on top of " + HER_MEDICATION_GROUP + " (?:safe|ok|okay|fine)",
@@ -2028,9 +2031,12 @@ public final class QueryScopeRouter {
 	}
 
 	/** "Is it okay to continue her aspirin?" (ADR Decision 341). */
-	private static final String CONTINUE_HER_D = "is it (?:safe|ok|okay|alright|appropriate|fine) to (?:continue|keep (?:giving"
+	private static final String CONTINUE_HER_D = "is it (?:safe|ok|okay|alright|appropriate|fine) to (?:(?:continue|keep (?:giving"
 			// and with no "her": "Is it ok to continue nevirapine?" (ADR Decision 480)
-			+ "|taking)) (?:" + POSSESSIVE + " )?" + D
+			+ "|taking)) (?:" + POSSESSIVE + " )?"
+			// and "Is it safe to keep her on nevirapine with her TB drugs?" — the model told demo patients "The records do
+			// not address" it (ADR Decision 752)
+			+ "|keep (?:" + PATIENT + " )?on )" + D
 			// "Is it ok to continue her rifampicin with her ARVs?" (ADR Decision 426)
 			+ "(?: (?:with|alongside) (?:all )?" + HER_MEDICATION_GROUP + ")?(?: now)?";
 

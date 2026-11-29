@@ -256,8 +256,9 @@ final class DrugClassTerms {
 		+ "|(?i:(?<=there )(?:(?:a|an|any) )?(?:safer|better))(?= [\\p{L}]+(?: [\\p{L}]+)?(?: to (?:use|give))? (?i:if) (?i:she|he"
 		+ "|they|the patient) ))"
 		// never "her" before "to": the pronoun of "Is it safe for her to take fluconazole with her TB drugs?", which names
-		// nothing of hers (ADR Decision 725)
-		+ " (?!(?i:to) )(?=[\\p{L}])");
+		// nothing of hers (ADR Decision 725), nor before "on": "Is it safe to keep her on nevirapine with her TB drugs?" (ADR
+		// Decision 752)
+		+ " (?!(?i:to|on) )(?=[\\p{L}])");
 
 	/** A verb giving her something, before which "her" and a drug class is the class proposed for her and never one of her
 	 *  groups: "give her statins with her ARVs" proposes statins (ADR Decision 631). Her ARVs and TB drugs given her stay

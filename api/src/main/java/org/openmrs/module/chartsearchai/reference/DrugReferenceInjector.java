@@ -5993,6 +5993,10 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		String folded = DrugReference.foldedLower(question);
+		// "keep her on nevirapine" names nevirapine as what she takes, as "continue her nevirapine" does (ADR Decision 752)
+		if (KEPT_ON.matcher(folded.substring(0, drug.start)).find()) {
+			return true;
+		}
 		String before = wordBefore(folded, drug.start);
 		if (!POSSESSIVE_WORDS.contains(before)) {
 			return false;
@@ -6007,6 +6011,9 @@ public class DrugReferenceInjector {
 		}
 		return !"her".equals(before) || !GIVING_TO_HER.contains(wordBefore(folded, folded.lastIndexOf(before, drug.start)));
 	}
+
+	/** "keep her on" right before a drug's name: the drug named as what she takes (ADR Decision 752). */
+	private static final Pattern KEPT_ON = Pattern.compile("\\bkeep (?:her|him|them|the patient|this patient) on $");
 
 	/** Whether {@code question} names {@code drug} as hers and she takes none of it: what the clinician believes she takes,
 	 *  never a drug proposed (ADR Decision 655). */

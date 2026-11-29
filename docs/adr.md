@@ -33281,3 +33281,43 @@ control for *"is efavirenz ok to give with her other medicines?"*, and *"Is rifa
   stripped, with no errors. Only the 7 answers to patients on the drug asked about changed, and neither control changed.
 
 Pinned by `DrugBesideHerMedicationGroupTest.herDrugOkToGiveWithHerOtherMedicinesIsWhetherItIsSafeWithThem`.
+
+
+## Decision 752: Whether to keep her on a drug is whether to continue it
+
+**Status: Accepted** (November 2026).
+*"Is it safe to keep her on nevirapine with her TB drugs?"* is *"Is it safe to continue her nevirapine with her TB drugs?"*,
+and *"Is it ok to keep her on rifampicin?"* is *"Is it ok to continue her rifampicin?"*. *"keep her on"* names the drug as
+hers, as *"her nevirapine"* does, so a patient on none of it is told so, as
+[Decision 655](#decision-655-a-drug-named-as-hers-that-she-is-not-on-is-never-proposed) has it.
+
+### Context
+
+The seventy-eighth batch asked *"is it safe to keep her on nevirapine with her TB drugs?"* of 18 demo patients. Every one
+went to the model. 17 were told *"The records do not address"* it, three of them on nevirapine and a TB drug. The
+eighteenth, on nevirapine, ethambutol and isoniazid, was told nevirapine *"has unknown interactions"* with them.
+
+### The decision
+
+Four readings take *"keep her on X"*, because the *"continue"* wording reaches its answer through each of them:
+- `QueryScopeRouter.CONTINUE_HER_D` takes it beside *"continue"*, *"keep giving"* and *"keep taking"*.
+- `SAFE_WITH_HER_MEDICATIONS_SHAPES` takes *"is it safe to keep her on X with"* her medications or a group of them.
+- `DrugClassTerms.A_THING_OF_HERS` no longer reads *"her"* before *"on"* as a possessive, as Decision 725 stopped reading it
+  before *"to"*. Otherwise *"her on nevirapine …"* was a thing of hers that is no group, and the answer over her TB drugs
+  was refused.
+- `DrugReferenceInjector.namedAsHers` reads *"keep her on"* right before a drug as naming it hers.
+
+Each of the four, removed alone, turns a pair of the pinning test red.
+
+### Measured
+
+On the replica, over the seventy-eighth batch's 18 patients, with *"Is it safe to continue her nevirapine with her TB
+drugs?"* as the control for the first wording, and *"Is it ok to continue her nevirapine?"* for *"Is it ok to keep her on
+nevirapine?"*.
+
+- Before: the first wording went to the module for none of the 18 and the second for 3, neither matching its control for
+  any patient. Both controls went to the module for all 18.
+- After: both wordings went to the module for all 18 and are their controls' answers word for word with record numbers
+  stripped, with no errors. Neither control changed. The three patients on no nevirapine are now told so.
+
+Pinned by `DrugBesideHerMedicationGroupTest.keepingHerOnADrugIsContinuingIt`.

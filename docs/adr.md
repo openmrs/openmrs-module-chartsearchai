@@ -33424,3 +33424,37 @@ should I monitor if she starts fluconazole?"* as controls.
   for all 18, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.whatToCheckBeforeAddingADrugIsWhatToWatchForIfItIsAdded`.
+
+## Decision 756: Whether a drug named as hers interacts with anything she takes is whether it interacts with anything
+
+**Status: Accepted** (November 2026).
+*"Does his efavirenz interact with anything he takes?"* is
+[Decision 449](#decision-449-two-of-her-groups-that-clash-a-drug-of-hers-interacting-with-anything-and-a-drug-added-to-her-regimen-are-the-questions-they-spell)'s
+*"Does her efavirenz interact with anything?"*, as
+[Decision 319](#decision-319-which-of-her-medications-interact-with-a-drug-is-answered-with-the-findings-and-whether-anything-she-takes-interacts-with-it-as-whether-it-interacts)
+made *"Does clarithromycin interact with anything she takes?"* the question of whether it interacts.
+
+### Context
+
+The eighty-first batch asked *"does his efavirenz interact with anything he takes?"* of 18 demo patients. Every one went
+to the model. Of the 15 on no efavirenz, the model told them *"Yes, Efavirenz interacts with his medications"* or *"No —
+Efavirenz should not be given"*, leaving *"his efavirenz"* standing. Of the 3 on efavirenz, it told them *"Efavirenz can
+be given"*, a clearance the module never gives.
+
+### The decision
+
+Decision 319's *"does D interact with anything she takes / is taking / is on"* shape in
+`QueryScopeRouter.INTERACTS_WITH_HER_MEDICATIONS_SHAPES` takes a possessive before the drug, as Decision 449's shorter
+*"does her D interact with anything"* already did. Removed, the pinning test turns red.
+
+### Measured
+
+On the replica, over the eighty-first batch's 18 patients, with *"Does his efavirenz interact with anything?"* and *"Does
+her nevirapine interact with anything?"* as controls.
+
+- Before: neither *"… with anything he takes / she is taking"* wording went to the module for any of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word, with record numbers stripped,
+  for all 18, with no errors. Neither control changed. Each answer says whether the drug is one of the patient's active
+  medications: efavirenz for 3 of the 18, nevirapine for 15.
+
+Pinned by `ClinicianWordingsTest.whetherHerDrugInteractsWithAnythingSheTakesIsWhetherItInteractsWithAnything`.

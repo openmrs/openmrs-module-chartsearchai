@@ -1035,8 +1035,9 @@ public final class QueryScopeRouter {
 					+ " that (?:interacts|interferes) with " + D,
 			"is (?:she|he|they|the patient|this patient) (?:on|taking) any (?:drugs|medications|medicines|meds) that "
 					+ "(?:interact|interfere) with " + D,
-			"(?:does|will|would|could|can) " + D + " interact with anything (?:she|he|they|the patient|this patient) "
-					+ "(?:takes|is taking|is on)",
+			// and the drug named as hers: "Does his efavirenz interact with anything he takes?" (ADR Decision 756)
+			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " interact with anything (?:she|he|they|the patient"
+					+ "|this patient) (?:takes|is taking|is on)",
 			// "Does her simvastatin interact with anything?" (ADR Decision 449)
 			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " interact with anything(?: else)?",
 			// "What interactions does her co-trimoxazole have?", "What does her nevirapine interact with?" — the model listed

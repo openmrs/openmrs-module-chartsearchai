@@ -2259,6 +2259,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * ADR Decision 756: whether a drug named as hers interacts with anything she takes is whether it interacts with
+	 * anything. On the demo "does his efavirenz interact with anything he takes?" went to the model, which told 15 of 18
+	 * patients on no efavirenz "Yes, Efavirenz interacts with his medications" or "No — Efavirenz should not be given".
+	 */
+	@Test
+	public void whetherHerDrugInteractsWithAnythingSheTakesIsWhetherItInteractsWithAnything() {
+		for (String drug : new String[] { "efavirenz", "warfarin" }) {
+			String canonical = ask("Does her " + drug + " interact with anything?");
+			assertNotNull(canonical, "precondition: the module answers the canonical for " + drug);
+			for (String question : new String[] { "does his " + drug + " interact with anything he takes?",
+				"Does her " + drug + " interact with anything she is taking?", "Will her " + drug + " interact with anything she is on?" }) {
+				assertEquals(canonical, ask(question), question);
+			}
+		}
+	}
+
+	/**
 	 * ADR Decision 678: a question naming TWO drugs, one of them as hers that she is not on, says so before the answer, as
 	 * ADR Decision 315 says it of one. On the demo "Any problems combining her isoniazid with rifampicin?" was answered for
 	 * patients on no isoniazid with the pair's interaction alone, leaving "her isoniazid" standing.

@@ -142,6 +142,21 @@ public class DrugBesideHerMedicationGroupTest extends BaseModuleContextSensitive
 		}
 	}
 
+	/**
+	 * "Is efavirenz ok to give with her other medicines?" of a patient on efavirenz is "Is efavirenz safe with her other
+	 * medications?" — the model led 2 of the 5 demo patients on it "Efavirenz can be given" and 2 "No — Efavirenz should
+	 * be changed" (ADR Decision 751).
+	 */
+	@Test
+	public void herDrugOkToGiveWithHerOtherMedicinesIsWhetherItIsSafeWithThem() {
+		String canonical = ask("Is rifampicin safe with her other medications?");
+		assertNotNull(canonical, "precondition: the module answers the canonical");
+		for (String question : new String[] { "is rifampicin ok to give with her other medicines?",
+			"Is rifampicin okay to take with her other medications?" }) {
+			assertEquals(canonical, ask(question), question);
+		}
+	}
+
 	private static String ask(String question) {
 		return ask(question, DrugReferenceTestSupport.activeOrder("order-rhze",
 			"Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg"));

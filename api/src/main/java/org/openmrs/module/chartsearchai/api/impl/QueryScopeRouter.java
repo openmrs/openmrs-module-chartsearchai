@@ -1851,7 +1851,10 @@ public final class QueryScopeRouter {
 			"(?:what|which) (?:drugs? |medications? |medicines? |meds? )?(?:interacts?|interferes?) with " + POSSESSIVE + " " + D);
 
 	/** "Is lidocaine safe with her other medications?", "Is ibuprofen okay with her current meds?" */
-	private static final String SAFE_WITH_HER_MEDICATIONS = "is " + HER_D + " (?:safe|ok|okay|appropriate) (?:with|alongside|"
+	private static final String SAFE_WITH_HER_MEDICATIONS = "is " + HER_D + " (?:safe|ok|okay|appropriate)"
+			// and "Is efavirenz ok to give with her other medicines?" — of a patient on it, the model led 2 of the 5 demo
+			// patients on it "Efavirenz can be given" (ADR Decision 751)
+			+ "(?: to (?:give|take|use|start|continue))? (?:with|alongside|"
 			// "in combination with her current regimen" (ADR Decision 353)
 			+ "in combination with|together with) "
 			+ "(?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS;

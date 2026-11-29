@@ -33249,3 +33249,35 @@ fluconazole with her TB treatment?"* and *"What about adding fluconazole to her 
 
 Pinned by `ClinicianWordingsTest.worryingAboutADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications` and, for a
 patient on a TB drug, `DrugBesideHerMedicationGroupTest.worryingAboutADrugWithHerGroupIsAnsweredOverTheGroup`.
+
+
+## Decision 751: Whether her drug is ok to give with her other medicines is whether it is safe with them
+
+**Status: Accepted** (November 2026).
+*"Is efavirenz ok to give with her other medicines?"* and *"Is rifampicin okay to take with her other medications?"* are *"Is
+efavirenz safe with her other medications?"*, whether she takes the drug or not.
+
+### Context
+
+The seventy-seventh batch asked *"is efavirenz ok to give with her other medicines?"* of 18 demo patients. For the 13 not on
+efavirenz the module answered. The 5 on it went to the model. Three of the model's answers led *"Efavirenz can be given"* or
+said it *"is a caution about a medication this patient is already taking"*. Two led *"No — Efavirenz should be changed"*.
+`SAFE_WITH_HER_MEDICATIONS` read *"is X (safe, ok) with"* her medications with nothing between the adjective and *"with"*.
+A drug she does not take reached the module through a proposal shape that a drug of hers does not reach.
+
+### The decision
+
+`SAFE_WITH_HER_MEDICATIONS` takes *"to (give, take, use, start, continue)"* between the adjective and *"with"*.
+
+### Measured
+
+On the replica, over the seventy-seventh batch's 18 patients, with *"Is efavirenz safe with her other medications?"* as the
+control for *"is efavirenz ok to give with her other medicines?"*, and *"Is rifampicin safe with her other medications?"* for
+*"is rifampicin okay to take with her other medications?"*.
+
+- Before: the efavirenz wording went to the module for 13 of 18, the 5 not on efavirenz going to the model. The rifampicin
+  wording went to the module for 16, the 2 on rifampicin going to the model. Both controls went to the module for all 18.
+- After: both wordings went to the module for all 18 and are their controls' answers word for word with record numbers
+  stripped, with no errors. Only the 7 answers to patients on the drug asked about changed, and neither control changed.
+
+Pinned by `DrugBesideHerMedicationGroupTest.herDrugOkToGiveWithHerOtherMedicinesIsWhetherItIsSafeWithThem`.

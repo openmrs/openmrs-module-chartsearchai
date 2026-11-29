@@ -3647,6 +3647,28 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * ADR Decision 759: "Should I worry about combining metronidazole with her current meds?" is "Can I give her
+	 * metronidazole with her medications?". On the demo it went to the model for all 18 patients, which told them
+	 * "Metronidazole can be given" and recited the reference record's risk factors as theirs.
+	 */
+	@Test
+	public void worryingAboutCombiningADrugWithHerMedicationsIsWhetherToGiveIt() {
+		String[][] pairs = {
+			{ "should I worry about combining warfarin with her current meds?", "Can I give her warfarin with her medications?" },
+			{ "Should we be concerned about giving her warfarin with her medications?", "Can I give her warfarin with her medications?" },
+			{ "Should I be worried about adding warfarin to what she is on?", "Can I give her warfarin with her medications?" },
+			{ "should I worry about mixing warfarin with her ARVs?", "Can I give her warfarin with her ARVs?" },
+			{ "Should I worry about combining fluconazole with her TB drugs?", "Can I give her fluconazole with her TB drugs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+		// Combined with a meal is not combined with her medications.
+		assertNull(ask("Should I worry about combining warfarin with her dinner?"));
+	}
+
+	/**
 	 * "Is it a problem to give her erythromycin given her nevirapine?" is "Is it a problem to give her erythromycin with her
 	 * nevirapine?" — the model led 10 of 18 replica patients that erythromycin "can be given" (ADR Decision 744).
 	 */

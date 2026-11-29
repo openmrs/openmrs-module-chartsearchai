@@ -428,6 +428,10 @@ public final class QueryScopeRouter {
 			+ "(?:already |currently )?(?:on|taking)|(?:she|he|the patient|this patient) (?:already |currently )?takes|they "
 			+ "(?:already |currently )?take)";
 
+	/** What a clinician worries about doing with a drug and her medications: giving it (ADR Decision 750) or combining it
+	 *  with them (ADR Decision 759). */
+	private static final String WORRIED_GIVING = "(?:giving|adding|starting|prescribing|combining|mixing|using)";
+
 	/** What a thing's interactions with her medications are asked as (ADR Decision 473). */
 	/** "Interaction worries", "interaction concerns" — interactions, as a clinician worries about them (ADR Decision 718). */
 	private static final String INTERACTION_WORRIES = "interaction (?:worries|concerns|issues|problems|risks)";
@@ -707,9 +711,12 @@ public final class QueryScopeRouter {
 			"(?:what|how) about " + D + " (?:and|with|alongside) (?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|"
 					+ HER_MEDICATION_GROUP + "|" + WHAT_SHE_IS_ON + ")",
 			// and the clinician's worry about giving it with a group, "Should I worry about giving her fluconazole alongside
-			// her TB treatment?" (ADR Decision 750)
-			"should (?:i|we) (?:worry|be worried|be concerned) about (?:giving|adding|starting|prescribing) (?:" + PATIENT
-					+ " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
+			// her TB treatment?" (ADR Decision 750), and combining it with her medications, "Should I worry about combining
+			// metronidazole with her current meds?" — the model told 18 demo patients "Metronidazole can be given" (ADR
+			// Decision 759)
+			"should (?:i|we) (?:worry|be worried|be concerned) about " + WORRIED_GIVING + " (?:" + PATIENT + " )?(?:on )?" + D
+					+ " (?:with|alongside|together with|to) (?:any of )?(?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|"
+					+ HER_MEDICATION_GROUP + "|" + WHAT_SHE_IS_ON + ")",
 			// "Can this patient take warfarin?", "Can she take ibuprofen?", "Can she drink alcohol?" (ADR Decision 268)
 			"(?:can|could|may|should) (?:she|he|they|the patient|this patient) (?:also )?(?:safely )?(?:take|start|be given|be started on"
 					// and "Can she get fluconazole?" (ADR Decision 431), and "Can she eat ginger?", answered by the model "Ginger
@@ -1977,8 +1984,9 @@ public final class QueryScopeRouter {
 					+ "on top of|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			// and the clinician's worry, "Should I worry about giving her fluconazole alongside her TB treatment?" — 14 of 18
 			// demo patients on no TB drug were answered over all their medications with nothing saying so (ADR Decision 750)
-			"should (?:i|we) (?:worry|be worried|be concerned) about (?:giving|adding|starting|prescribing) (?:" + PATIENT
-					+ " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
+			// and combining it with the group (ADR Decision 759)
+			"should (?:i|we) (?:worry|be worried|be concerned) about " + WORRIED_GIVING + " (?:" + PATIENT + " )?(?:on )?" + D
+					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			// and with no verb of giving, "What about fluconazole and her TB drugs?" (ADR Decision 737)
 			"(?:what|how) about " + D + " (?:and|with|alongside) " + HER_MEDICATION_GROUP,
 			// and "Does fluconazole go with her TB drugs?" — answered over all her medications with nothing saying so when

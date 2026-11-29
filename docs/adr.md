@@ -33542,3 +33542,43 @@ On the replica, over the eighty-third batch's 18 patients, with *"Does her lamiv
   stripped, for all 18, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.whatToWatchForWithHerDrugIsWhetherItInteractsWithAnything`.
+
+## Decision 759: Whether to worry about combining a drug with her medications is whether to give it with them
+
+**Status: Accepted** (November 2026).
+*"Should I worry about combining metronidazole with her current meds?"* is
+[Decision 606](#decision-606-something-the-data-does-not-know-proposed-by-a-verb-of-giving-beside-her-medications-is-said-to-be-unchecked)'s
+*"Can I give her metronidazole with her medications?"*. *"Should I worry about mixing fluconazole with her TB drugs?"*
+is *"Can I give her fluconazole with her TB drugs?"*, as
+[Decision 750](#decision-750-whether-to-worry-about-giving-a-drug-with-a-group-of-hers-is-whether-to-give-it-with-them)
+made it of giving.
+
+### Context
+
+The eighty-fourth batch asked *"should I worry about combining metronidazole with her current meds?"* of 18 demo
+patients. Every one went to the model. It told 15 that metronidazole can be given, received or combined, a clearance, and
+recited the reference record's risk factors (*"diabetes and age older than 60 years"*) as the patient's to 10.
+
+### The decision
+
+- `QueryScopeRouter.WORRIED_GIVING` holds the verbs of Decision 750's two shapes. Those were giving, adding, starting
+  and prescribing, and the decision adds combining, mixing and using.
+- The proposal shape also takes her medications as a whole and *"what she is on"*, as Decision 606's proposal does.
+  The group shape keeps the group alone, so a patient on none of the group still has the lead saying the drug was
+  checked against all her medications.
+- Combining a drug with a meal is not combining it with her medications. *"Should I worry about combining warfarin with
+  her dinner?"* is left to the model.
+
+Each of three mutations turns the pinning test red: the new verbs, her medications in the proposal shape, and the verbs
+in the group shape.
+
+### Measured
+
+On the replica, over the eighty-fourth batch's 18 patients, with *"Can I give her metronidazole with her medications?"*
+and *"Can I give her fluconazole with her TB drugs?"* as controls.
+
+- Before: neither wording went to the module for any of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word, with record numbers
+  stripped, for all 18, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.worryingAboutCombiningADrugWithHerMedicationsIsWhetherToGiveIt`.

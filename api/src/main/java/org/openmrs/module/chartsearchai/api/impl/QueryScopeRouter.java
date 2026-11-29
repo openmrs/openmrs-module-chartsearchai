@@ -1250,6 +1250,11 @@ public final class QueryScopeRouter {
 			// be given" (ADR Decision 677)
 			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:watch|look out|monitor|be careful)(?: for| about| of)? (?:if|"
 					+ "when) " + STARTS_A_DRUG,
+			// and BEFORE it is added: "What should I check before adding fluconazole to her regimen?", which the model led
+			// "Fluconazole can be added" and "No — Fluconazole should not be added" (ADR Decision 755)
+			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:check|watch for|look out for|monitor|be careful about) before "
+					+ "(?:adding|giving|starting|prescribing) (?:" + PATIENT + " )?(?:on )?" + D + "(?: to (?:" + PATIENT + "|"
+					+ POSSESSIVE + " " + MEDICATIONS + "))?",
 			// and the interactions to expect: "What interactions should I expect if she starts rifampicin?", which the model led
 			// "No — Rifampicin should not be started" (ADR Decision 717)
 			"what (?:drug )?interactions? (?:should|would|will|might|could|can|do) (?:i|we) (?:expect|anticipate|see) (?:if|when) "

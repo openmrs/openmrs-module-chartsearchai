@@ -33391,3 +33391,36 @@ and *"What needs to be monitored with her medications?"* as controls.
   Neither control changed.
 
 Pinned by `LlmInferenceServiceAnswerFromFindingsContextTest.whichOfHerMedicationsNeedMonitoringBecauseOfInteractionsIsWhatToMonitorWithThem`.
+
+## Decision 755: What to check before adding a drug is what to watch for if it is added
+
+**Status: Accepted** (November 2026).
+*"What should I check before adding fluconazole to her regimen?"* and *"What do I need to check before starting
+fluconazole?"* are
+[Decision 391](#decision-391-eight-wordings-a-clinician-types-are-answered-as-the-questions-they-ask)'s *"What should I
+watch for if I add fluconazole?"*, as
+[Decision 677](#decision-677-what-would-happen-if-she-took-a-drug-and-what-to-monitor-if-she-starts-one-are-the-modules-questions)
+made *"What should I monitor if she starts it?"*.
+
+### Context
+
+The eightieth batch asked *"what should i check before adding fluconazole to her regimen?"* of 18 demo patients. Every one
+went to the model. 15 were told fluconazole *"can be added"* or *"can be given"*, a clearance the module never gives, and a
+patient on efavirenz *"No — Fluconazole should not be added"*.
+
+### The decision
+
+`QueryScopeRouter.WHICH_OF_HER_MEDICATIONS_INTERACT_SHAPES` takes *"what should / do I (need to) check, watch for, look
+out for, monitor or be careful about before adding, giving, starting or prescribing"* the drug, *"to her"* or *"to her
+regimen / medications"* after it or not. Removed, the pinning test turns red.
+
+### Measured
+
+On the replica, over the eightieth batch's 18 patients, with *"What should I watch for if I add fluconazole?"* and *"What
+should I monitor if she starts fluconazole?"* as controls.
+
+- Before: neither *"check before"* wording went to the module for any of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word, with record numbers stripped,
+  for all 18, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.whatToCheckBeforeAddingADrugIsWhatToWatchForIfItIsAdded`.

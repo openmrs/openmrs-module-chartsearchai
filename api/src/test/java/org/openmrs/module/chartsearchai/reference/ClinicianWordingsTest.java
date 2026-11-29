@@ -2243,6 +2243,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * "What should I check before adding fluconazole to her regimen?" is "What should I watch for if I add fluconazole?" —
+	 * the model led 15 of 18 demo patients that fluconazole "can be added" or "can be given", and one "No — Fluconazole
+	 * should not be added" (ADR Decision 755).
+	 */
+	@Test
+	public void whatToCheckBeforeAddingADrugIsWhatToWatchForIfItIsAdded() {
+		String canonical = ask("What should I watch for if I add warfarin?");
+		assertNotNull(canonical, "precondition: the module answers the canonical");
+		for (String question : new String[] { "what should i check before adding warfarin to her regimen?",
+			"What do I need to check before starting warfarin?", "What should we look out for before prescribing her warfarin?",
+			"What should I check before giving warfarin to her?", "What should I monitor before adding warfarin to his meds?" }) {
+			assertEquals(canonical, ask(question), question);
+		}
+	}
+
+	/**
 	 * ADR Decision 678: a question naming TWO drugs, one of them as hers that she is not on, says so before the answer, as
 	 * ADR Decision 315 says it of one. On the demo "Any problems combining her isoniazid with rifampicin?" was answered for
 	 * patients on no isoniazid with the pair's interaction alone, leaving "her isoniazid" standing.

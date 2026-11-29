@@ -33358,3 +33358,36 @@ On the replica, over the seventy-ninth batch's 18 patients, with *"is it safe to
   the 17 on no efavirenz likewise.
 
 Pinned by `StoppingHerDrugQuestionTest.whatHappensIfSheStopsHerDrugIsWhetherItIsSafeToStopIt`.
+
+## Decision 754: Which of her medications need monitoring is what to monitor with them
+
+**Status: Accepted** (November 2026).
+*"Which of her medicines need monitoring because of interactions?"*, *"Which of her medications need to be monitored for
+interactions?"* and *"Which of her medications need monitoring?"* are answered as *"What should I monitor with her current
+medications?"* is, by
+[Decision 297](#decision-297-what-to-monitor-with-her-medications-is-answered-with-the-screen-under-a-lead-setting-no-monitoring):
+the screen, under the lead saying the check does not say what to monitor.
+
+### Context
+
+The seventy-ninth batch asked *"which of her medicines need monitoring because of interactions?"* of 18 demo patients.
+17 went to the model, which phrased the same finding a different way for nearly every patient. Two of them were answered
+*"No — no interactions …"*, a "No" to a question asking which.
+
+### The decision
+
+`QueryScopeRouter.MONITORING_SHAPES` takes *"which of her medications need / require monitoring"* or *"to be monitored"*,
+with or without *"because of / due to / for"* (drug) interactions. Removed, the pinning test turns red.
+
+### Measured
+
+On the replica, over the seventy-ninth batch's 18 patients, with *"What should I monitor with her current medications?"*
+and *"What needs to be monitored with her medications?"* as controls.
+
+- Before: the batch's wording went to the module for 1 of the 18, and matched its control for none. *"Which of her
+  medications need monitoring?"* went to the module for all 18 as the screen without the lead, so it matched its control
+  for none.
+- After: both are their controls' answers word for word, with record numbers stripped, for all 18, with no errors.
+  Neither control changed.
+
+Pinned by `LlmInferenceServiceAnswerFromFindingsContextTest.whichOfHerMedicationsNeedMonitoringBecauseOfInteractionsIsWhatToMonitorWithThem`.

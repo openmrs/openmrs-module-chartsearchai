@@ -3679,6 +3679,27 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	}
 
 	/**
+	 * Which of her medications need monitoring because of interactions is what to monitor with them (ADR Decision 754): on
+	 * the demo "Which of her medicines need monitoring because of interactions?" fitted no shape, and the model answered 17
+	 * of 18 patients, two of them "No — … no interactions", a "No" to a question asking which.
+	 */
+	@Test
+	public void whichOfHerMedicationsNeedMonitoringBecauseOfInteractionsIsWhatToMonitorWithThem() throws Exception {
+		executeDataSet(WARFARIN_ORDER);
+		RecordingProvider control = new RecordingProvider();
+		String monitor = serviceWith(control).search(patient, "What should I monitor with her current medications?").getAnswer();
+		assertEquals(0, control.calls, "precondition: the module answers what to monitor with her medications");
+		for (String question : new String[] { "Which of her medicines need monitoring because of interactions?",
+				"Which of her medications need to be monitored for interactions?",
+				"Which of his meds require monitoring due to drug interactions?", "Which of her medications need monitoring?" }) {
+			RecordingProvider provider = new RecordingProvider();
+			ChartAnswer answer = serviceWith(provider).search(patient, question);
+			assertEquals(0, provider.calls, question + " — the module answers: " + answer.getAnswer());
+			assertEquals(monitor, answer.getAnswer(), question);
+		}
+	}
+
+	/**
 	 * Which of her medications are high risk is answered by the module with the screen, under a lead saying it rates no
 	 * medication's risk (ADR Decision 300). On the 3.7.1 standalone the model named Kevin Brown's recorded allergies as his
 	 * high-risk medications.

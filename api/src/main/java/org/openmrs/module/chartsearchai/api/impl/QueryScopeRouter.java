@@ -4611,7 +4611,11 @@ public final class QueryScopeRouter {
 			// "What monitoring does she need for her medications?"
 			"what monitoring (?:does|do|should) " + SUBJECT + " (?:need|have|get) (?:for|with|on) " + HER_MEDICATIONS,
 			// "What needs to be monitored with her medications?"
-			"what (?:needs|should|has) (?:to )?be monitored (?:with|for|on) " + HER_MEDICATIONS);
+			"what (?:needs|should|has) (?:to )?be monitored (?:with|for|on) " + HER_MEDICATIONS,
+			// "Which of her medicines need monitoring because of interactions?" — the model answered two demo patients "No — …
+			// no interactions", a "No" to which (ADR Decision 754)
+			"which of " + POSSESSIVE + " " + MEDICATIONS + " (?:need|needs|require|requires) (?:monitoring|to be monitored)"
+					+ "(?: (?:because of|due to|for) (?:drug )?interactions?)?");
 
 	/** Her DRUG allergies, asked for — "What are her drug allergies?", "Does she have any drug allergies?", "List her
 	 *  medication allergies" (ADR Decision 366). Never her allergies unqualified, which her food and environmental

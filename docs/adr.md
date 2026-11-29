@@ -33504,3 +33504,41 @@ should she not take with nevirapine?"* as controls.
   patient's active medications and 3 state what the check relates the patient's TB drugs to.
 
 Pinned by `HerMedicationGroupByClassTest.whatHeShouldNotTakeWithAGroupOfHisIsWhatTheGroupInteractsWith`.
+
+## Decision 758: What to watch for with a drug of hers is whether it interacts with anything
+
+**Status: Accepted** (November 2026).
+*"Is there anything to watch for with her lamivudine?"* and *"What should I watch out for with her efavirenz?"* are
+[Decision 449](#decision-449-two-of-her-groups-that-clash-a-drug-of-hers-interacting-with-anything-and-a-drug-added-to-her-regimen-are-the-questions-they-spell)'s
+*"Does her lamivudine interact with anything?"*.
+
+### Context
+
+The eighty-third batch asked *"is there anything to watch for with her lamivudine?"* of 18 demo patients. Every one
+went to the model. Two patients hold lamivudine in two prescriptions, and the model led both *"No — Lamivudine should be
+changed"*: a "No" to whether there is anything to watch for. Another was told of *"an Unknown severity interaction with
+Nevirapine and Zidovudine"*.
+
+### The decision
+
+- Two shapes join `QueryScopeRouter.INTERACTS_WITH_HER_MEDICATIONS_SHAPES` after Decision 449's: *"(is there) anything
+  (I should / to) watch (out) for / look out for with (her) X"* and *"what (should I / do I need to / to) watch (out) for
+  / look out for with (her) X"*.
+- One drug follows *"with"*. *"What should I watch for if I add X?"* stays
+  [Decision 391](#decision-391-eight-wordings-a-clinician-types-are-answered-as-the-questions-they-ask)'s, and two
+  drugs stay
+  [Decision 475](#decision-475-what-to-watch-for-or-monitor-on-two-drugs-is-the-monitoring-question-and-its-if-i-give-branch-fits)'s.
+- The drug not named as hers is asked as *"Does X interact with anything?"*, without the line saying it is not hers.
+
+Removing either shape turns the pinning test red.
+
+### Measured
+
+On the replica, over the eighty-third batch's 18 patients, with *"Does her lamivudine interact with anything?"* and
+*"Does her efavirenz interact with anything?"* as controls.
+
+- Before: neither wording went to the module for any of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word, with record numbers
+  stripped, for all 18, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.whatToWatchForWithHerDrugIsWhetherItInteractsWithAnything`.

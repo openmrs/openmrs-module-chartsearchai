@@ -2276,6 +2276,29 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * ADR Decision 758: what to watch for with one drug of hers is whether it interacts with anything. On the demo "is there
+	 * anything to watch for with her lamivudine?" went to the model, which led two patients holding lamivudine in two
+	 * prescriptions "No — Lamivudine should be changed", a "No" to whether there is anything to watch for.
+	 */
+	@Test
+	public void whatToWatchForWithHerDrugIsWhetherItInteractsWithAnything() {
+		for (String drug : new String[] { "efavirenz", "warfarin", "lamivudine" }) {
+			String canonical = ask("Does her " + drug + " interact with anything?");
+			assertNotNull(canonical, "precondition: the module answers the canonical for " + drug);
+			for (String question : new String[] { "is there anything to watch for with her " + drug + "?",
+				"Is there anything to watch out for with his " + drug + "?", "Anything to look out for with her " + drug + "?",
+				"what should I watch for with her " + drug + "?", "What do I need to watch out for with his " + drug + "?",
+				"what to watch for with her " + drug + "?" }) {
+				assertEquals(canonical, ask(question), question);
+			}
+			// and the drug not named as hers is the drug not named as hers
+			String notHers = ask("Does " + drug + " interact with anything?");
+			assertNotNull(notHers, "precondition: the module answers the drug not named as hers");
+			assertEquals(notHers, ask("Anything I should watch for with " + drug + "?"));
+		}
+	}
+
+	/**
 	 * ADR Decision 678: a question naming TWO drugs, one of them as hers that she is not on, says so before the answer, as
 	 * ADR Decision 315 says it of one. On the demo "Any problems combining her isoniazid with rifampicin?" was answered for
 	 * patients on no isoniazid with the pair's interaction alone, leaving "her isoniazid" standing.

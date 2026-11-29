@@ -1040,6 +1040,12 @@ public final class QueryScopeRouter {
 					+ "|this patient) (?:takes|is taking|is on)",
 			// "Does her simvastatin interact with anything?" (ADR Decision 449)
 			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " interact with anything(?: else)?",
+			// "Is there anything to watch for with her lamivudine?", "What should I watch out for with his efavirenz?" — the
+			// model led two demo patients "No — Lamivudine should be changed" (ADR Decision 758). One drug after "with";
+			// "if I add X" is Decision 391's and two drugs Decision 475's.
+			"(?:is there )?anything (?:(?:i|we) (?:should|need to|must) |to )(?:watch(?: out)?|look out) for with (?:" + POSSESSIVE
+					+ " )?" + D,
+			"what (?:(?:should|do|must) (?:i|we) (?:need to )?|to )(?:watch(?: out)?|look out) for with (?:" + POSSESSIVE + " )?" + D,
 			// "What interactions does her co-trimoxazole have?", "What does her nevirapine interact with?" — the model listed
 			// reference rows for drugs she is not on, and told no patient on no co-trimoxazole that she is not on it (ADR
 			// Decision 691)

@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -742,6 +743,33 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 		assertTrue(noTb.contains("Simvastatin"), noTb);
 		assertEquals("No TB drug is among this patient's active medications the drug data identifies.",
 			ask("Any interactions between his ARVs and TB drugs?").getModuleAnswer());
+	}
+
+	/**
+	 * What he should not take with a group of his is what the group interacts with, as Decision 685 made it of one drug of
+	 * his (ADR Decision 757). On the demo "what drugs should she not take with her TB treatment?" went to the model for 18 of
+	 * 18 patients, which told every one the records do not address it.
+	 */
+	@Test
+	public void whatHeShouldNotTakeWithAGroupOfHisIsWhatTheGroupInteractsWith() {
+		String[] tb = { "What drugs should he not take with his TB treatment?", "What should he not take with his TB drugs?",
+				"What shouldn't he take with his TB drugs?", "Is there anything he shouldn't take with his TB drugs?",
+				"Which medications should he avoid taking with his TB drugs?" };
+		String canonical = askOfSeven("Do his TB drugs interact with anything?").getModuleAnswer();
+		assertNotNull(canonical, "precondition: the module answers the group of his TB drugs");
+		String none = ask("Do his TB drugs interact with anything?").getModuleAnswer();
+		assertEquals("No TB drug is among this patient's active medications the drug data identifies.", none);
+		for (String question : tb) {
+			assertEquals(canonical, askOfSeven(question).getModuleAnswer(), question);
+			assertEquals(none, ask(question).getModuleAnswer(), question + " of a patient on no TB drug");
+		}
+		assertEquals(ask("Do his ARVs interact with anything?").getModuleAnswer(),
+			ask("What should he avoid taking with his ARVs?").getModuleAnswer());
+		// never his medications as a whole, which is no group of his
+		assertNull(askOfSeven("What should he not take with his medications?").getModuleAnswer());
+		// and one drug of his so asked with the medication noun, as Decision 701 answers it without
+		assertEquals(ask("What should he not take with nevirapine?").getModuleAnswer(),
+			ask("What drugs should he not take with nevirapine?").getModuleAnswer());
 	}
 
 	private static PatientChart askOfSeven(String question) {

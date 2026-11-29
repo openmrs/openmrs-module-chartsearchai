@@ -1064,8 +1064,11 @@ public final class QueryScopeRouter {
 			// "what should she take with …", which asks for no interaction.
 			"(?:is there )?anything (?:she|he|they|the patient|this patient) (?:shouldn't|shouldnt|should not|must not|mustn't)"
 					+ " (?:take|use|have|be given) with " + D,
-			"what (?:shouldn't|shouldnt) (?:she|he|they|the patient|this patient) (?:take|use|have) with " + D,
-			"what should (?:she|he|they|the patient|this patient) not (?:take|use|have) with " + D,
+			// and with the medication noun, "What drugs should she not take with nevirapine?" (ADR Decision 757)
+			"what (?:(?:drugs|medications|medicines|meds) )?(?:shouldn't|shouldnt) (?:she|he|they|the patient|this patient) "
+					+ "(?:take|use|have) with " + D,
+			"what (?:(?:drugs|medications|medicines|meds) )?should (?:she|he|they|the patient|this patient) not (?:take|use|have)"
+					+ " with " + D,
 			// "Does clarithromycin react badly with what she takes?" — the model told 18 of 18 replica patients "The records do
 			// not address" it; "react" only with her medications after it, never "Does she react to penicillin?", her allergy
 			// (ADR Decision 747)
@@ -1671,12 +1674,44 @@ public final class QueryScopeRouter {
 	private static final String ONE_GROUP_OF_HERS_INTERACTS = "(?:does|do|will|would) (?:any of )?" + HER_MEDICATION_GROUP
 			+ " (?:interact|clash)(?: with (?:each other|one another))?";
 
-	/** The screen shapes naming no medication word the trigger's own cues know (ADR Decisions 221, 254, 630). */
+	/** "What drugs should she not take with her TB treatment?", "What shouldn't he take with his ARVs?" — what the group
+	 *  interacts with, as Decision 685 reads it of one drug of hers; the model told 18 of 18 demo patients the records do not
+	 *  address it (ADR Decision 757). */
+	private static final String[] WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS = whatNotToTakeWith("(?!" + POSSESSIVE + " (?:other |current "
+			// never her medications as a whole, which Decision 324's drugs to avoid with them answers
+			+ "|active )?" + MEDICATIONS + "$)(?:any of )?" + HER_MEDICATION_GROUP);
+
+	private static String[] whatNotToTakeWith(String group) {
+		return new String[] {
+			"what (?:(?:drugs|medications|medicines|meds) )?(?:should|must) (?:she|he|they|the patient|this patient) not (?:take|"
+					+ "use|have|be given) (?:with|alongside) " + group,
+			"what (?:(?:drugs|medications|medicines|meds) )?(?:shouldn't|shouldnt|mustn't) (?:she|he|they|the patient|this patient)"
+					+ " (?:take|use|have|be given) (?:with|alongside) " + group,
+			"(?:is there )?anything (?:she|he|they|the patient|this patient) (?:shouldn't|shouldnt|should not|must not|mustn't) "
+					+ "(?:take|use|have|be given) (?:with|alongside) " + group,
+			"(?:what|which) (?:(?:drugs|medications|medicines|meds) )?should (?:she|he|they|the patient|this patient) avoid "
+					+ "(?:taking|using) (?:with|alongside) " + group };
+	}
+
+	/** Whether {@code question} asks what she should not take with a group of hers, and nothing else: one of {@link
+	 *  #WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS} (ADR Decision 757). A closed grammar, fail-CLOSED. */
+	public static boolean asksWhatNotToTakeWithAGroupOfHers(String question) {
+		return question != null && fitsAShape(words(question), WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS_SHAPES);
+	}
+
+	private static final List<Pattern> WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS_SHAPES = shapes(
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS);
+
+	/** The screen shapes naming no medication word the trigger's own cues know (ADR Decisions 221, 254, 630, 757). */
 	private static final List<Pattern> MEDICATION_GROUPS_SHAPES = shapes(TWO_OF_HER_MEDICATION_GROUPS_INTERACT,
-			HER_MEDICATION_GROUP_SAFE_TOGETHER, ONE_GROUP_OF_HERS_INTERACTS);
+			HER_MEDICATION_GROUP_SAFE_TOGETHER, ONE_GROUP_OF_HERS_INTERACTS, WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[0],
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[1], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[2],
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[3]);
 
 	private static final List<Pattern> SCREEN_SHAPES = shapes(
 			TWO_OF_HER_MEDICATION_GROUPS_INTERACT, HER_MEDICATION_GROUP_SAFE_TOGETHER, ONE_GROUP_OF_HERS_INTERACTS,
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[0], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[1],
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[2], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[3],
 			// "Any interactions with her TB treatment?", "Any interactions involving her ARVs?" — one group of hers, the screen
 			// of all of them as two groups are (ADR Decision 572)
 			"(?:(?:are|is) there )?any (?:drug )?interactions? (?:with|involving|in) " + HER_MEDICATION_GROUP,

@@ -9783,8 +9783,17 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		String read = unresolved == null ? question : question.replaceAll("(?i)" + Pattern.quote(unresolved), "medications");
+		// What she should not take with them, by the router's closed grammar: its negation asks nothing besides them (ADR
+		// Decision 757). Never a negation elsewhere, which no word list here may read past.
+		if (QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(read)) {
+			read = NEGATION_OF_WHAT_NOT_TO_TAKE.matcher(read).replaceAll(" ");
+		}
 		return QueryScopeRouter.namesNothingBesideHerMedications(DrugClassTerms.withHerGroupsAsHerMedications(read, carried));
 	}
+
+	/** The negation {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers} reads (ADR Decision 757). */
+	private static final Pattern NEGATION_OF_WHAT_NOT_TO_TAKE = Pattern.compile(
+		"(?i)\\b(?:not|shouldn['\u2019]?t|mustn['\u2019]?t|must)\\b");
 
 	/**
 	 * Whether {@code question} names a group of her medications — "his BP meds", "his TB drugs" — and is no question the

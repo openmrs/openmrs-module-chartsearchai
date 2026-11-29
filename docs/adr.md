@@ -33458,3 +33458,49 @@ her nevirapine interact with anything?"* as controls.
   medications: efavirenz for 3 of the 18, nevirapine for 15.
 
 Pinned by `ClinicianWordingsTest.whetherHerDrugInteractsWithAnythingSheTakesIsWhetherItInteractsWithAnything`.
+
+## Decision 757: What she should not take with a group of hers is what the group interacts with
+
+**Status: Accepted** (November 2026).
+*"What drugs should she not take with her TB treatment?"* is
+[Decision 630](#decision-630-a-group-of-her-medications-asked-about-by-name-is-answered-over-that-group)'s *"Do her TB
+drugs interact with anything?"*, as
+[Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with) and
+[Decision 701](#decision-701-anything-she-should-not-take-with-a-drug-is-what-the-drug-interacts-with) made the same
+questions of one drug. *"What drugs should she not take with nevirapine?"* is Decision 701's *"What should she not take
+with nevirapine?"*.
+
+### Context
+
+The eighty-second batch asked *"what drugs should she not take with her TB treatment?"* of 18 demo patients. Every one
+went to the model, which told every one the records do not address it.
+
+### The decision
+
+- `QueryScopeRouter.WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS` holds four shapes: *"what (drugs) should / must she not take
+  with"*, *"what (drugs) shouldn't she take with"*, *"(is there) anything she shouldn't take with"* and *"which (drugs)
+  should she avoid taking with"* a group of hers. They join the screen shapes, as Decision 630's *"Do his ARVs
+  interact?"* does.
+- Her medications as a whole are no group. *"What should she not take with her medications?"* is left as it was, since
+  [Decision 324](#decision-324-which-drugs-to-avoid-in-her-is-answered-with-her-recorded-drug-allergies-and-the-screen-of-her-medications)
+  answers drugs to avoid with them.
+- [Decision 656](#decision-656-a-question-naming-something-besides-her-groups-is-not-answered-over-her-groups-alone)'s
+  test that a question names nothing besides her groups knows no negation word. A question fitting
+  `QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers` has its negation set aside before that test, and no other
+  question does.
+- Decision 701's two *"what"* shapes take a medication noun after *"what"*.
+
+Each of four mutations turns the pinning test red: the negation set aside, the shapes in the screen shapes, the noun
+in Decision 701's shape, and the exclusion of her medications as a whole, which then gave her whole screen.
+
+### Measured
+
+On the replica, over the eighty-second batch's 18 patients, with *"Do her TB drugs interact with anything?"* and *"What
+should she not take with nevirapine?"* as controls.
+
+- Before: neither wording went to the module for any of the 18.
+- After: both went to the module for all 18 and are their controls' answers word for word, with record numbers
+  stripped, for all 18, with no errors. Neither control changed. Of the TB answers, 15 say no TB drug is among the
+  patient's active medications and 3 state what the check relates the patient's TB drugs to.
+
+Pinned by `HerMedicationGroupByClassTest.whatHeShouldNotTakeWithAGroupOfHisIsWhatTheGroupInteractsWith`.

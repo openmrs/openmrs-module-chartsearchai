@@ -746,6 +746,26 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 	}
 
 	/**
+	 * Whether there is a problem with a drug and a group of his is whether the drug interacts with the group (ADR Decision
+	 * 760). On the demo "is there a problem with co-trimoxazole and her ARVs?" told patients already on co-trimoxazole that
+	 * adding it would duplicate their own, and a patient on no ARV nothing of her ARVs.
+	 */
+	@Test
+	public void aProblemWithADrugAndAGroupOfHisIsWhetherTheDrugInteractsWithTheGroup() {
+		String[][] ofSeven = { { "Is there a problem with fluconazole and his ARVs?", "Does fluconazole interact with his ARVs?" },
+			{ "is there any problem with fluconazole and his antiretrovirals?", "Does fluconazole interact with his ARVs?" } };
+		for (String[] pair : ofSeven) {
+			String canonical = askOfSeven(pair[1]).getModuleAnswer();
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, askOfSeven(pair[0]).getModuleAnswer(), pair[0]);
+		}
+		// and of a group he is on none of
+		String none = ask("Does simvastatin interact with his TB drugs?").getModuleAnswer();
+		assertNotNull(none, "precondition: the module answers the group he is on none of");
+		assertEquals(none, ask("Is there a problem with simvastatin and his TB drugs?").getModuleAnswer());
+	}
+
+	/**
 	 * What he should not take with a group of his is what the group interacts with, as Decision 685 made it of one drug of
 	 * his (ADR Decision 757). On the demo "what drugs should she not take with her TB treatment?" went to the model for 18 of
 	 * 18 patients, which told every one the records do not address it.

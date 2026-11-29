@@ -1652,6 +1652,10 @@ public final class QueryScopeRouter {
 			// and with nothing after the group, "Cipro with her antacid?" — never "vs", which Decision 448 reads as asked safe
 			// (ADR Decision 513)
 			D + " (?:and|with|plus) " + HER_MEDICATION_GROUP,
+			// "Is there a problem with co-trimoxazole and her ARVs?" — read as co-trimoxazole proposed, it told demo patients
+			// already on it that adding it would duplicate their own, and a patient on no ARV nothing of her ARVs (ADR
+			// Decision 760)
+			"is there (?:a|any) problems? with (?:" + POSSESSIVE + " )?" + D + " and (?:any of )?" + HER_MEDICATION_GROUP,
 			// "Do his ARVs and klarizom interact?" — a drug joined after the group, as "Do klarizom and his ARVs interact?" joins
 			// one before it (ADR Decision 642)
 			"(?:does|do|will|would|could|can) (?:any of )?" + HER_MEDICATION_GROUP + " and " + D + " (?:interact|clash)(?: with "

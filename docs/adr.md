@@ -33582,3 +33582,42 @@ and *"Can I give her fluconazole with her TB drugs?"* as controls.
   stripped, for all 18, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.worryingAboutCombiningADrugWithHerMedicationsIsWhetherToGiveIt`.
+
+## Decision 760: A problem with a drug and a group of hers is whether the drug interacts with the group
+
+**Status: Accepted** (November 2026).
+*"Is there a problem with co-trimoxazole and her ARVs?"* is
+[Decision 271](#decision-271-one-drug-asked-about-beside-a-group-of-her-medications-is-asked-as-whether-it-interacts-with-them)'s
+*"Does co-trimoxazole interact with her ARVs?"*.
+[Decision 612](#decision-612-allergy-conflicts-asked-with-no-drug-a-problem-with-her-drug-and-her-other-medicines-her-drug-beside-a-group-of-hers-and-a-prescription-causing-problems)
+made the same question of her medications as a whole.
+
+### Context
+
+The eighty-fifth batch asked *"is there a problem with co-trimoxazole and her ARVs?"* of 18 demo patients. The module
+read co-trimoxazole as a drug proposed for her, not as one asked about beside the group.
+
+- Six patients already on co-trimoxazole were told, under *"what the interaction check relates between them"*, that
+  adding it would duplicate the sulfamethoxazole and trimethoprim of their own orders. That relates nothing between the
+  drug and the ARVs.
+- Two patients on no ARV were told only of that duplication, with nothing saying they are on no antiretroviral.
+
+*"Does co-trimoxazole interact with her ARVs?"* answered every one of them correctly.
+
+### The decision
+
+*"Is there (a / any) problem(s) with (her) X and (any of) her group"* joins
+`QueryScopeRouter.BESIDE_A_GROUP_OF_HER_MEDICATIONS_SHAPES`, the shapes of Decision 271. Removing it turns the pinning
+test red.
+
+### Measured
+
+On the replica, over the eighty-fifth batch's 18 patients, with *"Does co-trimoxazole interact with her ARVs?"* and
+*"Does fluconazole interact with her TB drugs?"* as controls.
+
+- Before: the co-trimoxazole wording was its control's answer for 10 of 18, and the fluconazole wording for none. None
+  of the 18 is on a TB drug, and each was answered over all their medications with nothing saying so.
+- After: both are their controls' answers word for word, with record numbers stripped, for all 18, with no errors.
+  Neither control changed.
+
+Pinned by `HerMedicationGroupByClassTest.aProblemWithADrugAndAGroupOfHisIsWhetherTheDrugInteractsWithTheGroup`.

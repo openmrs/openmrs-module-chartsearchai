@@ -33321,3 +33321,40 @@ nevirapine?"*.
   stripped, with no errors. Neither control changed. The three patients on no nevirapine are now told so.
 
 Pinned by `DrugBesideHerMedicationGroupTest.keepingHerOnADrugIsContinuingIt`.
+
+## Decision 753: What happens if she stops her drug is whether it is safe to stop it
+
+**Status: Accepted** (November 2026).
+*"What happens if I stop her nevirapine?"* and *"What will happen if she stops taking her efavirenz?"* are answered as
+*"Is it safe to stop her nevirapine?"* is, by
+[Decision 335](#decision-335-whether-to-stop-her-drug-is-answered-with-what-relates-it-to-her-other-medications-the-stopping-itself-not-weighed):
+what relates the drug to her other medications, under the lead saying the check does not weigh stopping it, and of a drug
+she is not on, that there is no order of it to stop.
+
+### Context
+
+The seventy-ninth batch asked *"what happens if i stop her nevirapine?"* of 18 demo patients. Every one went to the model.
+17 were told the records do not address it. The eighteenth, on no nevirapine but on rifampicin and efavirenz, was told
+*"No — Nevirapine should not be given: it interacts with active order Rifampin"*. On the replica, before the change, that
+patient was told *"No — nevirapine should not be stopped"*, and a patient on nevirapine, lamivudine, stavudine and
+isoniazid *"Stopping nevirapine may result in interactions with lamivudine, stavudine, and isoniazid"*.
+
+### The decision
+
+`QueryScopeRouter.WHAT_IF_HER_D_STOPPED` reads *"what happens / would happen / will happen if"* I or we stop, discontinue
+or hold her drug, or she stops or discontinues it, *"taking"* or not, and *"her"* or not. It is one of the shapes asking
+whether stopping it is safe, so the answer carries Decision 335's lead, and one of the shapes asked beside her
+medications. Each of the three — the stop shape, the subList widened to take it, and the shape beside her medications —
+removed alone turns the pinning test red.
+
+### Measured
+
+On the replica, over the seventy-ninth batch's 18 patients, with *"is it safe to stop her nevirapine?"* as the control.
+
+- Before: *"what happens if i stop her nevirapine?"* and *"What will happen if she stops taking her efavirenz?"* went to
+  the module for none of the 18. The first matched its control for none.
+- After: both went to the module for all 18, and the first is its control's answer word for word, with record numbers
+  stripped, for all 18, with no errors. The control did not change. The three patients on no nevirapine are told so, and
+  the 17 on no efavirenz likewise.
+
+Pinned by `StoppingHerDrugQuestionTest.whatHappensIfSheStopsHerDrugIsWhetherItIsSafeToStopIt`.

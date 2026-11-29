@@ -111,6 +111,28 @@ public class StoppingHerDrugQuestionTest extends BaseModuleContextSensitiveTest 
 		}
 	}
 
+	/**
+	 * What happens if she stops her drug is whether it is safe to stop it (ADR Decision 753): on the demo "What happens if i
+	 * stop her nevirapine?" fitted no shape, and the model told a patient on no nevirapine "No — Nevirapine should not be
+	 * given: it interacts with active order Rifampin".
+	 */
+	@Test
+	public void whatHappensIfSheStopsHerDrugIsWhetherItIsSafeToStopIt() {
+		List<String> questions = Arrays.asList("What happens if I stop her nevirapine?",
+			"What would happen if we discontinue his nevirapine?", "What happens if I stop nevirapine?",
+			"What will happen if she stops taking her nevirapine?", "What happens if he stops nevirapine now?");
+		PatientClinicalContext.ActiveDrugOrder[] orders = {
+				DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine 200mg", "Nevirapine"),
+				DrugReferenceTestSupport.activeOrder("order-rif", "Rifampicin 150mg", "Rifampicin") };
+		String safe = ask("Is it safe to stop her nevirapine?", orders);
+		assertNotNull(safe, "precondition: the module answers whether it is safe to stop her drug");
+		for (String question : questions) {
+			assertEquals(mask(safe), mask(ask(question, orders)), question);
+			assertEquals("Nevirapine is not one of this patient's active medications, so there is no order of it to stop.",
+				ask(question, DrugReferenceTestSupport.activeOrder("order-mtz", "Metronidazole", "Metronidazole")), question);
+		}
+	}
+
 	/** A name the data does not recognise, called hers, in the same question: said so (ADR Decision 335) — after the chart
 	 *  answer, since the data has no near name for it and it may be no drug at all (ADR Decision 384). */
 	@Test

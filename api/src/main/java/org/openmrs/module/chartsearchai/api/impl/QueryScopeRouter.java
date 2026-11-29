@@ -2002,6 +2002,13 @@ public final class QueryScopeRouter {
 			+ HER_D + "(?: (?:to|for|with) (?:something else|another (?:drug|medication|medicine|agent|one)|an alternative))?"
 			+ "(?: now)?";
 
+	/** "What happens if I stop her nevirapine?", "What will happen if she stops taking nevirapine?" — whether it is safe to
+	 *  stop her drug; the model told a demo patient on no nevirapine "No — Nevirapine should not be given" (ADR Decision
+	 *  753). */
+	private static final String WHAT_IF_HER_D_STOPPED = "what (?:happens|would happen|will happen) if (?:(?:i|we) (?:stop|"
+			+ "discontinue|hold)|(?:she|he|they|the patient|this patient) (?:stops|discontinues)(?: taking)?) " + HER_D
+			+ "(?: now)?";
+
 	// Her drug, "her" or not: "Can I stop nevirapine?" is "Can I stop her nevirapine?", as continuing it is (ADR Decisions
 	// 480, 498).
 	private static final List<Pattern> STOP_HER_DRUG_SHAPES = shapes(
@@ -2009,6 +2016,7 @@ public final class QueryScopeRouter {
 					+ BEFORE_AN_OCCASION,
 			"(?:(?:can|could|may) (?:i|we) (?:safely )?|" + A_PLAN_TO + ")(?:stop|discontinue|hold) " + HER_D + "(?: now)?"
 					+ BEFORE_AN_OCCASION,
+			WHAT_IF_HER_D_STOPPED,
 			// and "… because of interactions" (ADR Decision 609)
 			"(?:should|must|do) (?:i|we) (?:need to )?(?:stop|discontinue|hold) " + HER_D + "(?: now)?"
 					+ BEFORE_AN_OCCASION + BECAUSE_OF_INTERACTIONS,
@@ -2017,7 +2025,7 @@ public final class QueryScopeRouter {
 	/** Whether it asks whether stopping it is safe or allowed — not whether it should be stopped, which ADR Decision 259
 	 *  answers of her own drug as her medication with no lead (ADR Decision 335). */
 	public static boolean asksWhetherItIsSafeToStopHerDrug(List<String> wordsWithTheDrugMarked) {
-		return fitsAShape(wordsWithTheDrugMarked, STOP_HER_DRUG_SHAPES.subList(0, 2));
+		return fitsAShape(wordsWithTheDrugMarked, STOP_HER_DRUG_SHAPES.subList(0, 3));
 	}
 
 	/** Whether a question asks whether to stop its one drug, named as hers (ADR Decision 335). Fail-CLOSED. */
@@ -2081,6 +2089,8 @@ public final class QueryScopeRouter {
 					+ BEFORE_AN_OCCASION,
 			"(?:(?:can|could|may) (?:i|we) (?:safely )?|" + A_PLAN_TO + ")(?:stop|discontinue|hold) " + HER_D + "(?: now)?"
 					+ BEFORE_AN_OCCASION,
+			// "What happens if I stop her nevirapine?" (ADR Decision 753)
+			WHAT_IF_HER_D_STOPPED,
 			// and "… because of interactions" (ADR Decision 609)
 			"(?:should|must|do) (?:i|we) (?:need to )?(?:stop|discontinue|hold) " + HER_D + "(?: now)?"
 					+ BEFORE_AN_OCCASION + BECAUSE_OF_INTERACTIONS,

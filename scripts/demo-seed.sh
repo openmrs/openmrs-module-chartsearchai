@@ -217,6 +217,8 @@ SQL
 # each one's condition list. The values are invented for the demo and fall after each patient's own
 # ART start date. A row is matched by its fixed uuid, so a second boot adds nothing, and a row whose
 # patient, encounter or concept the database does not carry is skipped.
+# The enhanced 5,945-patient dataset (demo-data-5945-2026-11-26) already gives both patients a full
+# viral load series, so it ships these rows' uuids as voided and this step adds nothing there.
 add_demo_hiv_series() {
   command -v mariadb >/dev/null 2>&1 || return 0
   [ "$(seed_sql -N "$DB_NAME" -e "SELECT property_value FROM global_property WHERE property='chartsearchai.demo.seededDataset'" 2>/dev/null)" = "$DEMO_SEED_TAG" ] || return 0

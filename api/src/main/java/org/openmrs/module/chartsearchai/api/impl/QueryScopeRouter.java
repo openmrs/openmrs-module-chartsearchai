@@ -697,7 +697,10 @@ public final class QueryScopeRouter {
 			// and given her by the one asking, "Can I give her boldo with her medications?" — the same proposal by a verb of
 			// giving, whose word the data does not know is said to be unchecked as the one she would take is (ADR Decision 606)
 			"(?:can|could|may|should) (?:i|we) (?:also )?(?:safely )?(?:give|add|start|prescribe|administer) (?:" + PATIENT
-					+ " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")? (?:with|alongside|while (?:on|taking)) (?:" + POSSESSIVE
+					+ " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")? (?:with|alongside|while (?:on|taking)"
+					// and "given (considering) what she takes", which the model led demo patients "Erythromycin can be given"
+					// (ADR Decision 765)
+					+ "|given|considering) (?:" + POSSESSIVE
 					+ " (?:other )?" + MEDICATIONS + "|" + HER_MEDICATION_GROUP + "|" + WHAT_SHE_IS_ON + ")"
 					// and the patient after the drug, and what is asked after: "Can I give klarizom to him with his ARVs, any
 					// interactions?" was answered with his ARVs' interactions (ADR Decision 642)

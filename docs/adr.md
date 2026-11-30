@@ -33769,3 +33769,36 @@ takes rifampicin?"* and *"Should she stop her nevirapine if she takes fluconazol
   stripped, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.whetherSheShouldStopHerDrugIfAnotherIsStartedIsWhetherToStopIt`.
+
+## Decision 765: Giving her a drug given what she takes is giving it with what she is on
+
+**Status: Accepted** (December 2026).
+*"Can I give her erythromycin given what she takes?"* and *"Could we start her on fluconazole considering what she is
+already taking?"* are *"Can I give her erythromycin with what she is on?"*. Under
+[Decision 606](#decision-606-something-the-data-does-not-know-proposed-by-a-verb-of-giving-beside-her-medications-is-said-to-be-unchecked)'s
+shape, with [Decision 714](#decision-714-a-drug-with-what-she-is-on-is-a-drug-with-her-medications)'s *"what she is on"*,
+that is the proposal.
+
+### Context
+
+The ninetieth batch asked *"can i give her erythromycin given what she takes?"* of 18 demo patients. Every one went to
+the model. It led 16 answers *"Erythromycin can be given"*, a clearance the module never gives, and 2 *"No — Erythromycin
+should not be given"*.
+[Decision 763](#decision-763-avoiding-a-drug-given-what-she-takes-is-whether-to-avoid-it) took the same trailing phrase
+after *"Should I avoid X"*; the proposal shape did not yet take it.
+
+### The decision
+
+Decision 606's shape among `QueryScopeRouter`'s proposal shapes joins *"given"* and *"considering"* to *"with / alongside /
+while on"* before her medications, her group or what she is on. Removing *"considering"* turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninetieth batch's 18 patients. The controls were *"Can I give her erythromycin with what she is
+on?"* and *"Could we start her on fluconazole with what she is taking?"*.
+
+- Before: neither wording went to the module for any patient, and neither was its control's answer for any of them.
+- After: both went to the module for all 18, and both are their controls' answers word for word, with record numbers
+  stripped, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.givingADrugGivenWhatSheTakesIsGivingItWithWhatSheIsOn`.

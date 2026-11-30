@@ -2590,6 +2590,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether I can give her a drug given what she takes is whether I can give it with what she is on (ADR Decision 765). On
+	 * the demo the model answered all 18 patients, leading 16 "Erythromycin can be given", a clearance the module never gives.
+	 */
+	@Test
+	public void givingADrugGivenWhatSheTakesIsGivingItWithWhatSheIsOn() {
+		String[][] pairs = { { "can i give her erythromycin given what she takes?", "Can I give her erythromycin with what she is on?" },
+			{ "Could we start him on fluconazole considering what he is already taking?",
+				"Could we start him on fluconazole with what he is taking?" },
+			{ "can i prescribe clarithromycin given what she's on?", "Can I prescribe clarithromycin with what she's on?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

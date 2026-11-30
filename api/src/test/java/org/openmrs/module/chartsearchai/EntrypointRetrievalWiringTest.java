@@ -1601,12 +1601,6 @@ public class EntrypointRetrievalWiringTest {
 				"\t\t: ;;",
 				"\t'SELECT (SELECT COUNT(*) FROM program_workflow_state'*)",
 				"\t\techo 0 ;;",
-				// And its HIV series and the count it reports after it: no obs or conditions tables here, so nothing is
-				// added and none is counted.
-				"\t'INSERT INTO obs (person_id, concept_id, encounter_id'*)",
-				"\t\t: ;;",
-				"\t'SELECT COUNT(*) FROM obs WHERE uuid IN'*)",
-				"\t\techo 0 ;;",
 				"\t'UPDATE global_property SET property_value='*)",
 				"\t\t_value=$(printf '%s' \"$_sql\" \\",
 				"\t\t\t| sed -n \"s/^UPDATE global_property SET property_value='\\\\([^']*\\\\)'.*/\\\\1/p\")",

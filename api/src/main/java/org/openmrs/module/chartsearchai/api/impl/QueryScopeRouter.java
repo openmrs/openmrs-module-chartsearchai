@@ -2394,8 +2394,14 @@ public final class QueryScopeRouter {
 			// "… while she is on fluconazole" (ADR Decision 428), and "… while on fluconazole" (ADR Decision 501)
 			+ "|(?:i|we) (?:start|give|add|prescribe)|(?:she|he|they) (?:is|are) (?:on|taking)|on|taking) " + D
 			// "Should she stop aspirin if she takes ibuprofen?" (ADR Decision 444)
-			+ "|(?:should|must) (?:she|he|they|the patient|this patient) stop (?:taking )?" + HER_D + " (?:if|when|while|before) "
-			+ "(?:she|he|they) (?:takes|take|starts|start|is on|are on|is given|are given|gets|get) " + HER_D
+			+ "|(?:(?:should|must) (?:she|he|they|the patient|this patient)"
+			// and her needing to, "Does she need to stop her co-trimoxazole if I start rifampicin?", and the drug started by
+			// the speaker, "Should she stop her co-trimoxazole if I start rifampicin?" — the model led all 18 demo patients
+			// "… can be started" or "No — Rifampicin should not be started" (ADR Decision 764)
+			+ "|(?:does|do|will) (?:she|he|they|the patient|this patient) (?:need|have) to)"
+			+ " stop (?:taking )?" + HER_D + " (?:if|when|while|before) "
+			+ "(?:(?:she|he|they) (?:takes|take|starts|start|is on|are on|is given|are given|gets|get)"
+			+ "|(?:i|we) (?:start|give|add|prescribe)(?: " + PATIENT + ")?(?: on)?) " + HER_D
 			// "Do I need to stop nevirapine for rifampicin?", answered "No — Nevirapine should not be given" (ADR Decision 441)
 			+ "|(?:(?:(?:do|will) (?:i|we) (?:need|have) to|should (?:i|we)) (?:stop|hold|pause|suspend|discontinue) " + HER_D
 			+ " (?:for|because of|due to|with) " + HER_D + ")"

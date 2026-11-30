@@ -2575,6 +2575,21 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether she should stop her drug if I start another is whether she should stop it if she takes it (ADR Decision 764). On the demo the model
+	 * answered all 18 patients, leading "Co-trimoxazole can be started", "Rifampicin can be started" or "No — Rifampicin
+	 * should not be started", none of them about stopping her drug.
+	 */
+	@Test
+	public void whetherSheShouldStopHerDrugIfAnotherIsStartedIsWhetherToStopIt() {
+		String stop = ask("Should she stop nevirapine if she takes warfarin?");
+		assertNotNull(stop, "precondition: the module answers whether she should stop her drug for another");
+		for (String question : Arrays.asList("Should she stop her nevirapine if I start warfarin?",
+			"Does she need to stop her nevirapine if we add warfarin?", "Should the patient stop nevirapine if I give warfarin?")) {
+			assertEquals(stop, ask(question), question);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

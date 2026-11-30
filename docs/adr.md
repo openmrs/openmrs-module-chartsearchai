@@ -33729,3 +33729,43 @@ On the replica, over the eighty-eighth batch's 18 patients. The controls were *"
   stripped, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.avoidingADrugGivenWhatSheTakesIsWhetherToAvoidIt`.
+
+## Decision 764: Whether she should stop her drug if I start another is whether she should stop it if she takes it
+
+**Status: Accepted** (November 2026).
+*"Should she stop her co-trimoxazole if I start rifampicin?"* and *"Does she need to stop her nevirapine if I add
+fluconazole?"* are *"Should she stop her co-trimoxazole if she takes rifampicin?"*, the wording
+[Decision 444](#decision-444-a-drug-given-while-she-is-on-another-or-failing-with-it-is-the-question-it-spells-of-two-of-hers-too)
+gave
+[Decision 252](#decision-252-whether-to-stop-or-keep-her-drug-for-another-or-to-monitor-the-two-is-answered-with-neither-yes-nor-no)'s
+answer.
+
+### Context
+
+The eighty-ninth batch asked *"should she stop her co-trimoxazole if i start rifampicin?"* of 18 demo patients. Every one
+went to the model. It led *"Co-trimoxazole can be started"*, *"Rifampicin can be started"* or *"No — Rifampicin should not
+be started"*, and none of these answers was about stopping her co-trimoxazole. Decision 444's shape took the patient as the
+one stopping the drug only when she also takes the second drug, not when the speaker starts it.
+
+### The decision
+
+Decision 444's alternative in `QueryScopeRouter`'s `STOP_OR_KEEP_ONE_FOR_THE_OTHER` gains two things:
+- a second subject, *"(does / do / will) (she / he / …) (need / have) to"*;
+- a second clause after *"if / when / while / before"*, *"(I / we) (start / give / add / prescribe) (her) (on)"*.
+
+A first cut instead let *"she"* be the subject of Decision 402's *"Should I stop her X if I start Y?"*. That turned
+`ClinicianWordingsTest.aPairGivenWhileOnTheOtherOrFailingWithItIsTheQuestionItSpells` red, because it pins Decision 444's
+*"Should she stop nevirapine if she takes warfarin?"* to Decision 252's answer. The patient as the subject stays with
+Decision 444. Removing the *"need to"* subject turns the pinning test red.
+
+### Measured
+
+On the replica, over the eighty-ninth batch's 18 patients. The controls were *"Should she stop her co-trimoxazole if she
+takes rifampicin?"* and *"Should she stop her nevirapine if she takes fluconazole?"*.
+
+- Before: neither *"should she stop her co-trimoxazole if i start rifampicin?"* nor *"does she need to stop her nevirapine
+  if i add fluconazole?"* went to the module for any patient, and neither was its control's answer for any of them.
+- After: both went to the module for all 18, and both are their controls' answers word for word, with record numbers
+  stripped, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.whetherSheShouldStopHerDrugIfAnotherIsStartedIsWhetherToStopIt`.

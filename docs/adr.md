@@ -33662,3 +33662,35 @@ her ciprofloxacin?"* and *"If I add fluconazole, which of her drugs are affected
   for all 18, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.whatCouldGoWrongIfIGiveADrugIsWhichOfHersItInteractsWith`.
+
+## Decision 762: A group of hers and a drug safe together is whether the drug interacts with the group
+
+**Status: Accepted** (November 2026).
+*"Are her ARVs and co-trimoxazole safe together?"* is *"Does co-trimoxazole interact with her ARVs?"*, as
+[Decision 760](#decision-760-a-problem-with-a-drug-and-a-group-of-hers-is-whether-the-drug-interacts-with-the-group)
+made *"Is there a problem with co-trimoxazole and her ARVs?"*.
+
+### Context
+
+The eighty-seventh batch asked *"are her ARVs and co-trimoxazole safe together?"* of 18 demo patients. The module read
+co-trimoxazole as a drug proposed for her, as Decision 760 found of the problem wording. Eight patients already on
+co-trimoxazole were told that adding it would duplicate the sulfamethoxazole and trimethoprim of their own orders.
+
+### The decision
+
+*"Are her group and (her) X (safe / ok / okay / fine / alright) (to give / take / use) (together)"* joins
+`QueryScopeRouter.BESIDE_A_GROUP_OF_HER_MEDICATIONS_SHAPES`, beside Decision 760's shape. The drug comes after the group
+in this wording, the order Decision 642's *"Do his ARVs and klarizom interact?"* takes. Removing the shape turns the
+pinning test red, and so does removing its *"to take"* clause.
+
+### Measured
+
+On the replica, over the eighty-seventh batch's 18 patients. The controls were *"Does co-trimoxazole interact with her
+ARVs?"* and *"Does fluconazole interact with her TB drugs?"*.
+
+- Before: both *"are her ARVs and co-trimoxazole safe together?"* and *"are her TB drugs and fluconazole ok to take
+  together?"* went to the module for all 18, and neither was its control's answer for any of them.
+- After: both are their controls' answers word for word, with record numbers stripped, for all 18, with no errors.
+  Neither control changed.
+
+Pinned by `HerMedicationGroupByClassTest.aGroupOfHisAndADrugSafeTogetherIsWhetherTheDrugInteractsWithTheGroup`.

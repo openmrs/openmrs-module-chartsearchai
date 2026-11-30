@@ -1662,6 +1662,9 @@ public final class QueryScopeRouter {
 			// already on it that adding it would duplicate their own, and a patient on no ARV nothing of her ARVs (ADR
 			// Decision 760)
 			"is there (?:a|any) problems? with (?:" + POSSESSIVE + " )?" + D + " and (?:any of )?" + HER_MEDICATION_GROUP,
+			// and "Are her ARVs and co-trimoxazole safe together?", which told eight demo patients already on co-trimoxazole that
+			// adding it would duplicate their own (ADR Decision 762)
+			"are " + HER_MEDICATION_GROUP + " and " + HER_D + " (?:safe|ok|okay|fine|alright)(?: to (?:give|take|use))?(?: together)?",
 			// "Do his ARVs and klarizom interact?" — a drug joined after the group, as "Do klarizom and his ARVs interact?" joins
 			// one before it (ADR Decision 642)
 			"(?:does|do|will|would|could|can) (?:any of )?" + HER_MEDICATION_GROUP + " and " + D + " (?:interact|clash)(?: with "

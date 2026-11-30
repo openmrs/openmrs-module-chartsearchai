@@ -869,6 +869,10 @@ public final class QueryScopeRouter {
 			// "Should I avoid ibuprofen?", "Should ibuprofen be avoided?", "Do I need to avoid ibuprofen in her?" (ADR Decision
 			// 247)
 			"(?:should|must) (?:i|we) avoid (?:giving )?(?:" + PATIENT + " )?" + D + "(?: (?:for|in) " + PATIENT + ")?",
+			// and "Should I avoid ketoconazole given what she takes?", which the model led demo patients "Ketoconazole can be
+			// given" (ADR Decision 763)
+			"(?:should|must) (?:i|we) avoid (?:giving )?(?:" + PATIENT + " )?" + D + " (?:given|considering|because of) "
+					+ WHAT_SHE_IS_ON,
 			"(?:should|must) " + D + " be avoided(?: (?:for|in) " + PATIENT + ")?",
 			// "Should fluconazole be used cautiously in her?" (ADR Decision 446)
 			"(?:should|must) " + D + " be (?:used|given|prescribed) (?:cautiously|with caution|carefully)(?: (?:for|in) " + PATIENT + ")?",

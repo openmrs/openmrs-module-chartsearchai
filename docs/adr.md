@@ -33694,3 +33694,38 @@ ARVs?"* and *"Does fluconazole interact with her TB drugs?"*.
   Neither control changed.
 
 Pinned by `HerMedicationGroupByClassTest.aGroupOfHisAndADrugSafeTogetherIsWhetherTheDrugInteractsWithTheGroup`.
+
+## Decision 763: Avoiding a drug given what she takes is whether to avoid it
+
+**Status: Accepted** (November 2026).
+*"Should I avoid ketoconazole given what she takes?"* is *"Should I avoid ketoconazole?"*, which
+[Decision 247](#decision-247-should-i-avoid-x-is-answered-as-is-there-any-reason-not-to-give-x-is-with-neither-yes-nor-no)
+answers from the module's findings.
+
+### Context
+
+The eighty-eighth batch asked *"should i avoid ketoconazole given what she takes?"* of 18 demo patients. Every one went
+to the model. Most were told *"Ketoconazole can be given"*. One patient on lopinavir/ritonavir and abacavir was told
+*"No — Ketoconazole should be avoided due to major interactions"*. Decision 247 says this question gets neither "Yes"
+nor "No". The trailing *"given what she takes"* only restates that the question is about her own medications, and
+that is already what *"Should I avoid ketoconazole?"* asks.
+
+### The decision
+
+*"(Should / must) (I / we) avoid (giving) (her) X (given / considering / because of) what she is on"* joins the
+avoid shapes in `QueryScopeRouter`, beside the bare *"Should I avoid X?"* shape. The last part is `WHAT_SHE_IS_ON`,
+the phrase list the other *"with what she is on"* shapes already use. Removing the *"because of"* alternative turns the
+pinning test red.
+
+### Measured
+
+On the replica, over the eighty-eighth batch's 18 patients. The controls were *"Should I avoid ketoconazole?"* and
+*"Should I avoid giving her fluconazole?"*.
+
+- Before: neither *"should i avoid ketoconazole given what she takes?"* nor *"should i avoid giving her fluconazole
+  because of what she's on?"* went to the module for any patient, and neither was its control's answer for any of
+  them.
+- After: both went to the module for all 18, and both are their controls' answers word for word, with record numbers
+  stripped, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.avoidingADrugGivenWhatSheTakesIsWhetherToAvoidIt`.

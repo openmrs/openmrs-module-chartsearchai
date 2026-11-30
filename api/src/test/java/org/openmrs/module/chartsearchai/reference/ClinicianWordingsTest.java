@@ -3737,6 +3737,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * "Should I avoid ketoconazole given what she takes?" is "Should I avoid ketoconazole?" — the model led demo patients
+	 * "Ketoconazole can be given" and told one of a Major interaction with abacavir (ADR Decision 763).
+	 */
+	@Test
+	public void avoidingADrugGivenWhatSheTakesIsWhetherToAvoidIt() {
+		String[][] pairs = { { "should i avoid ketoconazole given what she takes?", "Should I avoid ketoconazole?" },
+			{ "Should we avoid warfarin considering what he is already taking?", "Should we avoid warfarin?" },
+			{ "should i avoid giving her fluconazole because of what she's on?", "Should I avoid giving her fluconazole?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * "Does clarithromycin react badly with what she takes?" is "Does clarithromycin interact with what she takes?" — the
 	 * model told 18 of 18 replica patients "The records do not address" it (ADR Decision 747).
 	 */

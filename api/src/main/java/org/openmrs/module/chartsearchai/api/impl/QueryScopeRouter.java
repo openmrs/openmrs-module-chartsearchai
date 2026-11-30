@@ -1281,6 +1281,12 @@ public final class QueryScopeRouter {
 			// stated" (ADR Decision 746)
 			"what (?:drug )?(?:interactions?|problems?|issues?|complications?) (?:might|could|would|will|may|can) (?:occur|happen|"
 					+ "arise) (?:if|when) " + STARTS_A_DRUG,
+			// and "What could go wrong if I give her ciprofloxacin?", which the model told a demo patient "The records do not
+			// address", and "Which of her drugs should I be careful with if I add fluconazole?", which it led two "Nevirapine
+			// can be given" (ADR Decision 761)
+			"what (?:might|could|would|will|may|can) go wrong (?:if|when) " + STARTS_A_DRUG,
+			"which of " + POSSESSIVE + " (?:medications|meds|medicines|drugs) should (?:i|we) (?:be careful|be cautious|watch "
+					+ "out) (?:with|about|for) (?:if|when) (?:i|we) (?:add|give|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D,
 			"(?:which|what) (?:of )?" + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs|"
 					// and "Which of her medications could interact with efavirenz?" (ADR Decision 672)
 					// and "Which of her drugs clash with ketoconazole?" — the model told a patient on lamivudine, nevirapine and

@@ -33621,3 +33621,44 @@ On the replica, over the eighty-fifth batch's 18 patients, with *"Does co-trimox
   Neither control changed.
 
 Pinned by `HerMedicationGroupByClassTest.aProblemWithADrugAndAGroupOfHisIsWhetherTheDrugInteractsWithTheGroup`.
+
+## Decision 761: What could go wrong if a drug is given, and which of hers to be careful with if it is added, are which of hers it interacts with
+
+**Status: Accepted** (November 2026).
+*"What could go wrong if I give her ciprofloxacin?"* is
+[Decision 746](#decision-746-the-problems-that-could-arise-if-she-starts-a-drug-are-the-interactions-that-might-occur)'s
+*"What interactions might occur if I give her ciprofloxacin?"*. *"Which of her drugs should I be careful with if I add
+fluconazole?"* is
+[Decision 449](#decision-449-two-of-her-groups-that-clash-a-drug-of-hers-interacting-with-anything-and-a-drug-added-to-her-regimen-are-the-questions-they-spell)'s
+*"If I add fluconazole, which of her drugs are affected?"*.
+
+### Context
+
+The eighty-seventh batch asked both wordings of 18 demo patients. No shape held either, and the model answered all 36.
+
+- It told one patient on lamivudine, nevirapine and stavudine *"The records do not address the safety of giving
+  Ciprofloxacin"*. Four other patients on the same three drugs were told the data lists ciprofloxacin against each of
+  them.
+- For the fluconazole wording, it led one patient *"Nevirapine can be given"*, which names the wrong drug as the one
+  given. It told another, on rifampicin, *"Lopinavir / ritonavir can be given"* and *"Nevirapine can be given"*.
+
+### The decision
+
+Two shapes join `QueryScopeRouter.WHICH_OF_HER_MEDICATIONS_INTERACT_SHAPES`, beside Decision 746's:
+
+- *"What (might / could / would / will / may / can) go wrong (if / when)"*, followed by a drug she starts or is given.
+- *"Which of her (medications / meds / medicines / drugs) should (I / we) (be careful / be cautious / watch out) (with /
+  about / for) (if / when) (I / we) (add / give / start / prescribe)"* a drug.
+
+Removing either shape turns the pinning test red on that shape's wording.
+
+### Measured
+
+On the replica, over the eighty-seventh batch's 18 patients. The controls were *"What interactions might occur if I give
+her ciprofloxacin?"* and *"If I add fluconazole, which of her drugs are affected?"*.
+
+- Before: neither wording went to the module for any of the 18.
+- After: both went to the module for all 18. Each is its control's answer word for word, with record numbers stripped,
+  for all 18, with no errors. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.whatCouldGoWrongIfIGiveADrugIsWhichOfHersItInteractsWith`.

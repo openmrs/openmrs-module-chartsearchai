@@ -3718,6 +3718,25 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * "What could go wrong if I give her ciprofloxacin?" is "What interactions might occur if I give her ciprofloxacin?", and
+	 * "Which of her drugs should I be careful with if I add fluconazole?" is "If I add fluconazole, which of her drugs are
+	 * affected?" — the model told one demo patient "The records do not address the safety of giving Ciprofloxacin" and two
+	 * "Nevirapine can be given" (ADR Decision 761).
+	 */
+	@Test
+	public void whatCouldGoWrongIfIGiveADrugIsWhichOfHersItInteractsWith() {
+		String[][] pairs = { { "what could go wrong if i give her ciprofloxacin?", "What interactions might occur if I give her ciprofloxacin?" },
+			{ "What might go wrong if she starts fluconazole?", "What interactions might occur if she starts fluconazole?" },
+			{ "which of her drugs should i be careful with if i add fluconazole?", "If I add fluconazole, which of her drugs are affected?" },
+			{ "Which of his medications should we be cautious about when we start rifampicin?", "If we start rifampicin, which of his medications are affected?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * "Does clarithromycin react badly with what she takes?" is "Does clarithromycin interact with what she takes?" — the
 	 * model told 18 of 18 replica patients "The records do not address" it (ADR Decision 747).
 	 */

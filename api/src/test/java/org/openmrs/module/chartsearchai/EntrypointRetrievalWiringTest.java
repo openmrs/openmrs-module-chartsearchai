@@ -1500,8 +1500,8 @@ public class EntrypointRetrievalWiringTest {
 	/**
 	 * A stand-in for the {@code mariadb} client, understanding only the statements this wiring
 	 * issues: the reachability and schema probes, the two global-property reads, the
-	 * insert-if-blank, the update that turns the sweep off, and the demo seed's program repair and HIV
-	 * series, each with the count that follows it. Anything else is recorded and
+	 * insert-if-blank, the update that turns the sweep off, and the demo seed's program repair with the
+	 * count that follows it. Anything else is recorded and
 	 * refused — a stand-in that accepted a statement it did not understand would let a case pass for
 	 * a reason nobody checked.
 	 *

@@ -34064,3 +34064,92 @@ what he's taking?"*.
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.combiningADrugWithWhatSheIsOnIsThatDrugWithWhatSheIsOn`.
+
+## Decision 774: Any drug she is on not to give with a drug is which of hers not to give with it
+
+**Status: Accepted** (December 2026).
+*"Are there any drugs she is on that I should not give with clarithromycin?"* is
+[Decision 671](#decision-671-how-a-drug-affects-her-medications-which-of-hers-not-to-combine-with-it-continuing-them-with-it-and-the-risks-of-adding-it-are-the-modules-questions)'s
+*"Which of her drugs should not be given with clarithromycin?"*.
+
+### Context
+
+The ninety-sixth batch asked it of 18 demo patients. No shape read *"any drugs she is on that"*, so all 18 went to the
+model, which led 14 *"Clarithromycin can be given"*: an answer about the drug asked of, where the question asks which of
+hers.
+
+### The decision
+
+Beside Decision 671's shape, a new one reads *"are / is there any"* drug she *"is on"* or takes *"that I / we should not /
+never give / combine / use / prescribe / mix with / alongside"* the drug. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Which of her drugs should not be given with
+clarithromycin?"* as the control.
+
+- Before: the wording went to the module for no patient.
+- After: it went to the module for all 18, with no errors, with the control's answer word for word, with record numbers
+  stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.anyDrugSheIsOnNotToGiveWithADrugIsWhichOfHersNotToGiveWithIt`.
+
+## Decision 775: Whether any of her medications needs a dose change if a drug is started is whether she needs any
+
+**Status: Accepted** (December 2026).
+*"Do any of her meds need a dose change if I start rifabutin?"* is
+[Decision 684](#decision-684-whether-she-needs-any-dose-changes-if-a-drug-is-added-and-whether-her-drug-will-interact-with-anything-new-are-the-modules-questions)'s
+*"Does she need any dose changes if I start rifabutin?"*.
+
+### Context
+
+The ninety-sixth batch asked it of 18 demo patients. Decision 684's shape has her as the subject, and no shape had her
+medications as the subject, so all 18 went to the model. It led 4 *"Nevirapine can be given"*, a verdict on giving a drug
+she already takes.
+
+### The decision
+
+Beside Decision 684's shape, a new one reads *"do / does / will / would any (of) her medications need / require"* a dose
+change, adjustment, *"adjusting"* or *"to be adjusted / changed"*, *"if / when"* a drug is started. Without it the
+pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Does she need any dose changes if I start rifabutin?"*
+as the control.
+
+- Before: the wording went to the module for no patient.
+- After: it went to the module for all 18, with no errors, with the control's answer word for word, with record numbers
+  stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.anyOfHerMedicationsNeedingADoseChangeIfADrugIsStartedIsWhetherSheNeedsAny`.
+
+## Decision 776: What to monitor if a drug is added to her regimen is what to monitor if it is added
+
+**Status: Accepted** (December 2026).
+*"What should I monitor if I add fluconazole to her regimen?"* is
+[Decision 391](#decision-391-eight-wordings-a-clinician-types-are-answered-as-the-questions-they-ask)'s *"What should I
+monitor if I add fluconazole?"*.
+
+### Context
+
+The ninety-sixth batch asked it of 18 demo patients. Decision 391's shape ended at the drug, so all 18 went to the
+model. One patient on efavirenz was told *"No — Fluconazole should not be added"*, for a genotype note about efavirenz
+alone.
+
+### The decision
+
+Decision 391's shape takes a trailing *"to"* her, or *"to"* her medications or regimen. That is the tail
+[Decision 755](#decision-755-what-to-check-before-adding-a-drug-is-what-to-watch-for-if-it-is-added)'s *"before
+adding"* shape already takes. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What should I monitor if I add fluconazole?"* as the
+control.
+
+- Before: the wording went to the module for no patient.
+- After: it went to the module for all 18, with no errors, with the control's answer word for word, with record numbers
+  stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatToMonitorIfADrugIsAddedToHerRegimenIsWhatToMonitorIfItIsAdded`.

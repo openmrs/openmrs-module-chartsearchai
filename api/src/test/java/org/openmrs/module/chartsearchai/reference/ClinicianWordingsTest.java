@@ -2738,6 +2738,58 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Any drug she is on that should not be given with a drug is which of her drugs should not be given with it (ADR
+	 * Decision 774). On the demo the model answered all 18 patients, leading 14 "Clarithromycin can be given".
+	 */
+	@Test
+	public void anyDrugSheIsOnNotToGiveWithADrugIsWhichOfHersNotToGiveWithIt() {
+		String[][] pairs = {
+			{ "are there any drugs she is on that i should not give with clarithromycin?",
+				"Which of her drugs should not be given with clarithromycin?" },
+			{ "Is there any medication he takes that we should not combine with rifampicin?",
+				"Which of his medications should not be combined with rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Whether any of her medications needs a dose change if a drug is started is whether she needs any (ADR Decision 775).
+	 * On the demo the model answered all 18 patients, leading 4 "Nevirapine can be given" of a drug she already takes.
+	 */
+	@Test
+	public void anyOfHerMedicationsNeedingADoseChangeIfADrugIsStartedIsWhetherSheNeedsAny() {
+		String[][] pairs = {
+			{ "do any of her meds need a dose change if i start rifabutin?", "Does she need any dose changes if I start rifabutin?" },
+			{ "Will any of his medications need adjusting if he starts rifampicin?",
+				"Will he need any dose adjustments if he starts rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * What to monitor if a drug is added to her regimen is what to monitor if it is added (ADR Decision 776). On the demo the
+	 * model answered all 18 patients, and told one on efavirenz "No — Fluconazole should not be added", over a genotype note
+	 * on efavirenz alone.
+	 */
+	@Test
+	public void whatToMonitorIfADrugIsAddedToHerRegimenIsWhatToMonitorIfItIsAdded() {
+		String[][] pairs = {
+			{ "what should i monitor if i add fluconazole to her regimen?", "What should I monitor if I add fluconazole?" },
+			{ "What should we watch for if we give clarithromycin to him?", "What should we watch for if we give clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

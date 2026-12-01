@@ -1233,6 +1233,11 @@ public final class QueryScopeRouter {
 			// rifampicin?" — the model told demo patients "Rifabutin can be started" (ADR Decision 724)
 			"(?:does|do|will|would) (?:she|he|they|the patient|this patient) (?:need|require) any (?:dose |dosage |dosing |"
 					+ "medication |medicine |treatment )?(?:adjustments?|changes?) (?:if|when) " + STARTS_A_DRUG,
+			// and any of her medications needing one, "Do any of her meds need a dose change if I start rifabutin?" — the model
+			// answered all 18 demo patients, leading 4 "Nevirapine can be given" (ADR Decision 775)
+			"(?:do|does|will|would) any (?:of )?" + POSSESSIVE + " " + MEDICATIONS + " (?:need|require) (?:(?:a |any )?(?:dose |dosage "
+					+ "|dosing )?(?:adjustments?|changes?)|adjusting|changing|(?:to be )?(?:adjusted|changed)) (?:if|when) "
+					+ STARTS_A_DRUG,
 			// "Is there no interaction between fluconazole and her meds?" — which interact, with no "Yes" or "No" (ADR Decision
 			// 406)
 			"(?:is|are) there no (?:drug )?interactions? (?:between " + D + " and " + POSSESSIVE + " " + MEDICATIONS + "|with " + D
@@ -1276,8 +1281,11 @@ public final class QueryScopeRouter {
 					+ "prescribe) (?:" + PATIENT + " )?(?:on )?" + D,
 			// "What should I watch for if I add clarithromycin?" (ADR Decision 391), and "What should I be careful about if I
 			// prescribe her ketoconazole?" (ADR Decision 673)
+			// and to her regimen, "What should I monitor if I add fluconazole to her regimen?" — the model answered all 18 demo
+			// patients, one "No — Fluconazole should not be added" (ADR Decision 776)
 			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:watch|look out|monitor|be careful)(?: for| about| of)? if "
-					+ "(?:i|we) (?:add|give|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D,
+					+ "(?:i|we) (?:add|give|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D + "(?: to (?:" + PATIENT + "|"
+					+ POSSESSIVE + " " + MEDICATIONS + "))?",
 			// and if SHE starts it: "What should I monitor if she starts phenytoin?", which the model answered "Phenytoin can
 			// be given" (ADR Decision 677)
 			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:watch|look out|monitor|be careful)(?: for| about| of)? (?:if|"
@@ -1317,6 +1325,11 @@ public final class QueryScopeRouter {
 			// not be combined with clarithromycin due to a Moderate interaction" (ADR Decision 671)
 			"which of " + POSSESSIVE + " (?:medications|meds|medicines|drugs) should (?:not|never) be (?:combined|given|taken|used|"
 					+ "mixed) (?:with|alongside) " + D,
+			// and any drug she is on, "Are there any drugs she is on that I should not give with clarithromycin?" — the model
+			// answered all 18 demo patients, leading 14 "Clarithromycin can be given" (ADR Decision 774)
+			"(?:are|is) there any (?:drugs?|medications?|meds|medicines?) (?:(?:that )?(?:she|he|they|the patient|this patient) "
+					+ "(?:is|are) on|(?:that )?" + SUBJECT_TAKES + ") (?:that )?(?:i|we) (?:should|must) (?:not|never) (?:give|"
+					+ "combine|use|prescribe|mix) (?:with|alongside) " + D,
 			// "Fluconazole: what interactions does she have?" (ADR Decision 446)
 			D + " what (?:drug )?interactions (?:does|do|would|will) (?:she|he|they|the patient|this patient) have",
 			"what (?:drug )?interactions (?:does|do|would|will) (?:she|he|they|the patient|this patient) have with " + D,

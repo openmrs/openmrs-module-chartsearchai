@@ -869,6 +869,10 @@ public final class QueryScopeRouter {
 			"is " + D + " contraindicated(?: (?:for|in) " + PATIENT + ")?(?: now| today)?",
 			// "Would ibuprofen be contraindicated for her?" (ADR Decision 243)
 			"(?:would|will) " + D + " be contraindicated(?: (?:for|in) " + PATIENT + ")?(?: now| today)?",
+			// and with what she is on, "Is warfarin contraindicated with what she is on?" — the model led demo patients
+			// "Warfarin can be given" (ADR Decision 767)
+			"(?:is " + D + "|(?:would|will) " + D + " be) contraindicated (?:with|alongside|given) (?:any of )?(?:" + POSSESSIVE
+					+ " (?:other |current )?" + MEDICATIONS + "|" + WHAT_SHE_IS_ON + ")",
 			// "Should I avoid ibuprofen?", "Should ibuprofen be avoided?", "Do I need to avoid ibuprofen in her?" (ADR Decision
 			// 247)
 			"(?:should|must) (?:i|we) avoid (?:giving )?(?:" + PATIENT + " )?" + D + "(?: (?:for|in) " + PATIENT + ")?",
@@ -1300,6 +1304,10 @@ public final class QueryScopeRouter {
 					// stavudine that all three clash with it (ADR Decision 738)
 					+ "prescriptions) (?:(?:could|might|may|would|will|can) )?(?:interact|interacts|interfere|interferes|clash|"
 					+ "clashes|conflict|conflicts) with " + D,
+			// and the drug the subject, "Which of her drugs would fluconazole interact with?" — the model named drugs the check
+			// rates nothing with as interactions (ADR Decision 766)
+			"(?:which|what) (?:of )?" + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs|"
+					+ "prescriptions) (?:does|do|would|will|might|could|may|can) " + D + " (?:interact|interfere|clash|conflict) with",
 			"which of " + POSSESSIVE + " (?:medications|meds|medicines|drugs) (?:is|are) the problems? with " + D,
 			// "Which of her drugs should not be combined with clarithromycin?" — the model told one patient "Efavirenz should
 			// not be combined with clarithromycin due to a Moderate interaction" (ADR Decision 671)

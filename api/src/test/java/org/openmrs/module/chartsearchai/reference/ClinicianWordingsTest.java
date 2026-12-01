@@ -2607,6 +2607,38 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Which of her drugs a drug would interact with is which of her drugs interact with it (ADR Decision 766). On the demo
+	 * the model answered all 18 patients, naming drugs the check rates nothing with as interactions.
+	 */
+	@Test
+	public void whichOfHerDrugsADrugWouldInteractWithIsWhichInteractWithIt() {
+		String[][] pairs = { { "which of her drugs would fluconazole interact with?", "Which of her drugs interact with fluconazole?" },
+			{ "Which of his medications does rifampicin interact with?", "Which of his medications interact with rifampicin?" },
+			{ "which of her meds might clarithromycin interact with?", "Which of her meds interact with clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Whether a drug is contraindicated with what she is on is whether it is contraindicated for her (ADR Decision 767). On
+	 * the demo the model answered all 18 patients, leading 11 "Warfarin can be given", a clearance the module never gives.
+	 */
+	@Test
+	public void aDrugContraindicatedWithWhatSheIsOnIsADrugContraindicatedForHer() {
+		String[][] pairs = { { "is warfarin contraindicated with what she is on?", "Is warfarin contraindicated for her?" },
+			{ "Is ketoconazole contraindicated with his medications?", "Is ketoconazole contraindicated for him?" },
+			{ "would fluconazole be contraindicated with what she's taking?", "Would fluconazole be contraindicated for her?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

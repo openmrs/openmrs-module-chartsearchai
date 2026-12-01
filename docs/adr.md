@@ -33802,3 +33802,65 @@ on?"* and *"Could we start her on fluconazole with what she is taking?"*.
   stripped, with no errors. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.givingADrugGivenWhatSheTakesIsGivingItWithWhatSheIsOn`.
+
+## Decision 766: Which of her drugs a drug would interact with is which of her drugs interact with it
+
+**Status: Accepted** (December 2026).
+*"Which of her drugs would fluconazole interact with?"* and *"Which of his medications does rifampicin interact with?"*
+are *"Which of her drugs interact with fluconazole?"*, answered with the findings under
+[Decision 319](#decision-319-which-of-her-medications-interact-with-a-drug-is-answered-with-the-findings-and-whether-anything-she-takes-interacts-with-it-as-whether-it-interacts).
+
+### Context
+
+The ninety-first batch asked *"which of her drugs would fluconazole interact with?"* of 18 demo patients. Every one went
+to the model, which named as interactions drugs the check rates nothing with.
+[Decision 672](#decision-672-which-of-her-medications-could-interact-with-a-drug-is-which-of-them-interact-with-it) and
+[Decision 738](#decision-738-which-of-hers-clash-with-a-drug-is-which-of-them-interact-with-it) took her medications as
+the subject of the verb; with the drug as its subject, the question fell through.
+
+### The decision
+
+`QueryScopeRouter`'s which-of-her-medications-interact shapes take *"which of her medications does / would / might …
+X interact / interfere / clash / conflict with"*. Removing *"does"* turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-first batch's 18 patients, with *"Which of her drugs interact with fluconazole?"* as the
+control.
+
+- Before: the wording went to the module for no patient, and was its control's answer for none.
+- After: it went to the module for all 18, and is its control's answer word for word, with record numbers stripped, with
+  no errors. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whichOfHerDrugsADrugWouldInteractWithIsWhichInteractWithIt`.
+
+## Decision 767: A drug contraindicated with what she is on is a drug contraindicated for her
+
+**Status: Accepted** (December 2026).
+*"Is warfarin contraindicated with what she is on?"* and *"Would fluconazole be contraindicated with what she's
+taking?"* are *"Is warfarin contraindicated for her?"*, answered as
+[Decision 243](#decision-243-would-x-be-contraindicated-is-answered-as-is-x-contraindicated-is-with-neither-yes-nor-no)
+answers it, with neither *"Yes"* nor *"No"*.
+
+### Context
+
+The ninety-first batch asked *"is warfarin contraindicated with what she is on?"* of 18 demo patients. Every one went to
+the model. It led 11 answers *"Warfarin can be given"*, a clearance the module never gives, 6 *"No — Warfarin
+should…"* and 1 *"Yes, Warfarin is contraindicated"*.
+[Decision 714](#decision-714-a-drug-with-what-she-is-on-is-a-drug-with-her-medications) took *"what she is on"* as her
+medications beside a proposal; the contraindication shapes did not yet take it.
+
+### The decision
+
+`QueryScopeRouter` takes *"is X / would X be contraindicated with / alongside / given"* her medications or what she is
+on. Removing *"what she is on"* turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-first batch's 18 patients, with *"Is warfarin contraindicated for her?"* as the control.
+
+- Before: the wording went to the module for no patient, and was its control's answer for none.
+- After: it went to the module for all 18, and is its control's answer word for word, with record numbers stripped, with
+  no errors. The control did not change.
+
+Pinned by `ClinicianWordingsTest.aDrugContraindicatedWithWhatSheIsOnIsADrugContraindicatedForHer`.

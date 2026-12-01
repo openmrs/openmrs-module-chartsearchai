@@ -25,6 +25,49 @@ drop_all_tables() {
   printf 'SET FOREIGN_KEY_CHECKS=0;\n%s\nSET FOREIGN_KEY_CHECKS=1;\n' "$_drops" | seed_sql "$DB_NAME"
 }
 
+# Whether gunzip's exit status $1 means the data came out whole: 0, or 2 for a warning about bytes after
+# the gzip data, which gunzip reads past (GNU gzip warns about bytes that are not zeros, Apple's about any).
+gunzip_read_whole() { [ "$1" = 0 ] || [ "$1" = 2 ]; }
+
+# The dump's CREATE DATABASE and USE lines, dropped so the import needs no CREATE-database privilege and
+# lands in $DB_NAME whatever the dump names.
+strip_db_lines() { sed -E '/^CREATE DATABASE/d; /^USE /d'; }
+
+# Loads the gzipped SQL file $1 into $DB_NAME, through the filter function $2 if one is named. A pipeline
+# answers with its last command's status, and a client handed nothing loads it without an error, so
+# gunzip's and the filter's own statuses fail the load too: a file that is missing or not gzip would
+# otherwise load nothing and pass. The backup is loaded with no filter, as it always was: BSD sed under a
+# UTF-8 locale stops at bytes that locale cannot decode, and the demo dataset's tables carry them.
+# For maybe_seed_demo_data only: the statuses go beside the dump, where its download has just written. A
+# resumed seed writes nothing to its state directory before the import, so that directory may refuse them.
+seed_load() {
+  { gunzip -c "$1"; echo $? > "$_dump.gunzip-status"; } \
+    | { "${2:-cat}"; echo $? > "$_dump.filter-status"; } \
+    | seed_sql "$DB_NAME"
+  _load_sql=$?
+  _load_gunzip=$(cat "$_dump.gunzip-status" 2>/dev/null)
+  _load_filter=$(cat "$_dump.filter-status" 2>/dev/null)
+  rm -f "$_dump.gunzip-status" "$_dump.filter-status"
+  [ "$_load_sql" = 0 ] && gunzip_read_whole "$_load_gunzip" && [ "$_load_filter" = 0 ]
+}
+
+# Whether $DB_NAME holds the table $1.
+seed_has_table() {
+  [ "$(seed_sql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name='$1'" 2>/dev/null)" = 1 ]
+}
+
+# Loads the backup back after the seed's $1 step failed, and only then records that failure: the backup
+# was taken while the status read "backing up current DB", so a failure recorded before the load is
+# replaced by that.
+restore_backup() {
+  if seed_load "$_bk"; then
+    seed_status "FAILED: $1 (backup restored)"
+  else
+    seed_status "FAILED: $1 (backup restore failed)"
+    echo "[demo-seed] WARNING: restore failed; DB may be inconsistent."
+  fi
+}
+
 maybe_seed_demo_data() {
   command -v mariadb >/dev/null 2>&1 || { echo "[demo-seed] mariadb client absent; skipping."; return 0; }
   echo "[demo-seed] db host=$DB_HOST name=$DB_NAME user=$DB_USER (creds from ${RTP:-env/defaults})"
@@ -69,6 +112,12 @@ maybe_seed_demo_data() {
   if ! curl -fsSL --retry 3 -o "$_dump" "$DEMO_DUMP_URL"; then
     seed_status "FAILED: dump download"; echo "[demo-seed] dump download failed; starting with existing data."; return 0
   fi
+  # A dump gunzip cannot read would load nothing, so it stops the seed here, before the backup and the drop,
+  # as a failed download does. seed_load is what catches a dump that goes bad after this check.
+  gunzip -t "$_dump"
+  if ! gunzip_read_whole $?; then
+    seed_status "FAILED: dump is not a readable gzip file"; echo "[demo-seed] dump is not a readable gzip file; starting with existing data."; return 0
+  fi
 
   if [ -f "$_gp" ]; then
     # A previous boot started this seed and did not finish it, so the database now holds part of the dump: its
@@ -102,17 +151,17 @@ maybe_seed_demo_data() {
   echo "[demo-seed] clearing existing tables ..."
   seed_status "clearing tables"
   if ! drop_all_tables; then
-    seed_status "FAILED: clear tables (restoring backup)"; echo "[demo-seed] failed to clear tables; restoring backup."; gunzip -c "$_bk" | seed_sql "$DB_NAME" || true; return 0
+    echo "[demo-seed] failed to clear tables; restoring backup."; restore_backup "clear tables"; return 0
   fi
 
   echo "[demo-seed] importing dump ..."
   seed_status "importing dump"
-  # strip CREATE DATABASE / USE so the import needs no CREATE-database privilege;
-  # everything targets the existing $DB_NAME via the client's default database.
-  if ! gunzip -c "$_dump" | sed -E '/^CREATE DATABASE/d; /^USE /d' | seed_sql "$DB_NAME"; then
-    seed_status "FAILED: import (restoring backup)"; echo "[demo-seed] import failed; restoring backup."
+  # A dump can be valid gzip and still hold no dataset, and then its load succeeds. A database the import
+  # left without a patient table is the one the next boot would back up over the only backup.
+  if ! seed_load "$_dump" strip_db_lines || ! seed_has_table patient; then
+    echo "[demo-seed] import failed; restoring backup."
     drop_all_tables || true
-    gunzip -c "$_bk" | seed_sql "$DB_NAME" || echo "[demo-seed] WARNING: restore failed; DB may be inconsistent."
+    restore_backup import
     return 0
   fi
 

@@ -1870,6 +1870,10 @@ public final class QueryScopeRouter {
 					+ "(?: risks?)?(?: (?:in|on|among|between|of) (?:" + POSSESSIVE + " "
 					+ MEDICATIONS + "|the (?:drugs|medicines|medications) " + SUBJECT_TAKES + ")| (?:she|he|they|the patient|"
 					+ "this patient) (?:has|have))?",
+			// and the drug on her list most likely to cause one, "Which drug on her list is most likely to cause interactions?" —
+			// the model answered all 18 demo replica patients, each in its own shape (ADR Decision 780)
+			"(?:what|which) (?:drug|medication|medicine|med) (?:on|in|of) " + POSSESSIVE + " " + MEDICATIONS + " (?:is|would be) "
+					+ "(?:the )?(?:most likely|likeliest) to (?:cause|have|give) (?:an |any )?(?:drug )?interactions?",
 			// "Which of her drugs is the most dangerous combination?", "What is the most dangerous combination in her
 			// medications?" — the screen, as the most dangerous interaction is; the model answered "No — the most dangerous
 			// combination is …" and called a Moderate pair one that "can be taken" (ADR Decision 680)

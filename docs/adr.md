@@ -34222,3 +34222,35 @@ metronidazole?"* as the controls.
 Pinned by `ClinicianWordingsTest.herDrugClashingWithAnythingElseSheTakesIsHerDrugInteractingWithIt`,
 `ClinicianWordingsTest.anyReasonICannotGiveADrugIsAnyReasonIShouldNotGiveIt` and
 `ClinicianWordingsTest.beingCarefulGivingADrugIsAReasonToBeCarefulWithIt`.
+
+## Decision 780: The drug on her list most likely to cause interactions is the biggest interaction risk on it
+
+**Status: Accepted** (December 2026).
+*"Which drug on her list is most likely to cause interactions?"* is
+[Decision 696](#decision-696-the-biggest-interaction-risk-on-her-list-is-the-biggest-interaction-on-it)'s *"What is the
+biggest interaction risk on her list?"*, as
+[Decision 772](#decision-772-which-of-her-medications-is-the-biggest-interaction-risk-is-the-biggest-interaction-on-her-list)'s
+*"Which of her medications is the biggest interaction risk?"* is.
+
+### Context
+
+While the demo was down for its dataset reload, the question was asked of the replica, over the ninety-sixth batch's 18
+patients. No shape read it, so all 18 went to the model, which answered each in its own shape: a finding restated, a
+drug named as *"the drug mentioned in the interaction finding"*, a list of *"potential interactions"*.
+
+### The decision
+
+Beside Decision 610's shape, a new one reads *"what / which drug / medication / medicine / med on / in / of"* her
+medications or regimen *"is / would be (the) most likely / likeliest to cause / have / give"* an interaction. Without it
+the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What is the biggest interaction risk on her / his
+list?"* as the controls.
+
+- Before: both wordings went to the module for no patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.theDrugOnHerListMostLikelyToCauseInteractionsIsTheBiggestInteractionRisk`.

@@ -2838,6 +2838,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * The drug on her list most likely to cause interactions is the biggest interaction risk on it (ADR Decision 780). On the
+	 * demo replica the model answered all 18 patients, each in its own shape.
+	 */
+	@Test
+	public void theDrugOnHerListMostLikelyToCauseInteractionsIsTheBiggestInteractionRisk() {
+		String[][] pairs = {
+			{ "which drug on her list is most likely to cause interactions?", "What is the biggest interaction risk on her list?" },
+			{ "What medication in his regimen is most likely to cause an interaction?",
+				"What is the biggest interaction risk on his list?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

@@ -2855,6 +2855,24 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether adding a drug could cause a named problem with her medications is whether the drug could (ADR Decision 782).
+	 * On the demo replica the model answered all 18 patients, some "The records do not address", some "Azithromycin can be
+	 * given".
+	 */
+	@Test
+	public void addingADrugCausingAProblemWithHerMedicationsIsTheDrugCausingIt() {
+		String[][] pairs = {
+			{ "could adding azithromycin cause qt problems with her meds?", "Could azithromycin cause QT problems with her meds?" },
+			{ "Will starting fluconazole cause liver toxicity with his medications?",
+				"Will fluconazole cause liver toxicity with his medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

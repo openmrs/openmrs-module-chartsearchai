@@ -34296,3 +34296,32 @@ seed's backup runs `mariadb-dump`, which exits 2 on a view whose table is gone, 
 - *"a JobRunr schema whose migrations all ran is left alone"* turns red when the repair's v004 read is broken.
 
 `EntrypointRetrievalWiringTest`'s `mariadb` stand-in answers the repair's v004 read as a schema whose v004 ran.
+
+## Decision 782: Whether adding a drug could cause a problem with her medications is whether the drug could
+
+**Status: Accepted** (December 2026).
+*"Could adding azithromycin cause QT problems with her meds?"* is
+[Decision 426](#decision-426-a-wording-that-weighs-a-drug-for-her-is-the-question-it-spells)'s *"Could azithromycin
+cause QT problems with her meds?"*.
+
+### Context
+
+While the demo's index was rebuilt after its dataset reload, the question was asked of the replica, over the
+ninety-sixth batch's 18 patients. Decision 426's shape had the drug straight after the modal, so all 18 went to the
+model. Some answers were *"The records do not address"*, and others *"Azithromycin can be given"*.
+
+### The decision
+
+Decision 426's shape takes *"adding / giving / starting / prescribing"* before the drug. Without it the pinning test is
+red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Could azithromycin cause QT problems with her meds?"*
+and *"Will fluconazole cause liver toxicity with his medications?"* as the controls.
+
+- Before: neither wording went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.addingADrugCausingAProblemWithHerMedicationsIsTheDrugCausingIt`.

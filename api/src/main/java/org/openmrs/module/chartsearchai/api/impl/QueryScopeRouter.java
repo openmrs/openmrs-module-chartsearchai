@@ -809,8 +809,11 @@ public final class QueryScopeRouter {
 					+ PATIENT + ")? (?:any )?(?:thoughts|what do you think)",
 			"(?:do|does|would|will|could) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS + " make " + D
 					+ " (?:unsafe|dangerous|risky|contraindicated|a problem)",
-			"(?:could|would|will|might|can|does) " + D + " cause (?:any )?(?:\\p{L}+ ){0,2}(?:problems?|issues?|prolongation|toxicity"
-					+ "|damage) (?:with|alongside) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS,
+			// and of adding it, "Could adding azithromycin cause QT problems with her meds?" — the model answered all 18 demo
+			// replica patients, some "The records do not address", some "Azithromycin can be given" (ADR Decision 782)
+			"(?:could|would|will|might|can|does) (?:adding |giving |starting |prescribing )?" + D + " cause (?:any )?(?:\\p{L}+ ){0,2}"
+					+ "(?:problems?|issues?|prolongation|toxicity|damage) (?:with|alongside) (?:any of )?" + POSSESSIVE + " (?:other )?"
+					+ MEDICATIONS,
 			// and "Can ibuprofen worsen her kidney function with her other drugs?" (ADR Decision 433)
 			"(?:could|would|will|might|does|can) " + D + " (?:affect|harm|damage|worsen) " + POSSESSIVE + " (?:\\p{L}+ ){1,2}(?:with|alongside|"
 					+ "given) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS,

@@ -16,9 +16,12 @@ seed_status() {
   seed_sql "$DB_NAME" -e "INSERT INTO global_property (property,property_value,uuid) VALUES ('chartsearchai.demo.seedStatus','$1',UUID()) ON DUPLICATE KEY UPDATE property_value='$1';" >/dev/null 2>&1 || true
 }
 
+# Views as well as tables: DROP TABLE IF EXISTS passes over a view with only a note, and JobRunr's
+# jobrunr_jobs_stats view then outlived the clear and failed its v004 migration on every boot (ADR
+# Decision 781).
 drop_all_tables() {
   _drops=$(seed_sql -N "$DB_NAME" -e \
-    "SELECT CONCAT('DROP TABLE IF EXISTS \`', table_name, '\`;') FROM information_schema.tables WHERE table_schema='$DB_NAME'" 2>/dev/null)
+    "SELECT CONCAT(IF(table_type='VIEW','DROP VIEW','DROP TABLE'), ' IF EXISTS \`', table_name, '\`;') FROM information_schema.tables WHERE table_schema='$DB_NAME'" 2>/dev/null)
   printf 'SET FOREIGN_KEY_CHECKS=0;\n%s\nSET FOREIGN_KEY_CHECKS=1;\n' "$_drops" | seed_sql "$DB_NAME"
 }
 
@@ -207,4 +210,31 @@ SQL
   fi
   _left=$(seed_sql -N "$DB_NAME" -e "SELECT (SELECT COUNT(*) FROM program_workflow_state s WHERE $_s) + (SELECT COUNT(*) FROM program_workflow w WHERE $_w) + (SELECT COUNT(*) FROM program p WHERE $_p)" 2>/dev/null)
   echo "[demo-seed] program repair done; rows still naming a missing concept (kept, a patient's data uses them): ${_left:-unknown}"
+}
+
+# Every boot, before OpenMRS starts: a JobRunr schema whose v004 migration cannot run is cleared for JobRunr
+# to rebuild. v004 creates jobrunr_job_counters and the jobrunr_jobs_stats view; where either is present
+# with no v004 row in jobrunr_migrations, v004 fails on it at every start, and core's scheduler with it
+# ("Table 'jobrunr_job_counters' already exists": the demo after its 5,945-patient seed, whose clear had
+# left the old server's view standing; ADR Decision 781). The tables hold the scheduler's own state, which
+# core registers again at startup. A schema with its v004 row, or with no JobRunr at all, is left alone.
+repair_jobrunr_schema() {
+  command -v mariadb >/dev/null 2>&1 || return 0
+  _objects=$(seed_sql -N "$DB_NAME" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME'
+    AND table_name IN ('jobrunr_job_counters','jobrunr_jobs_stats')" 2>/dev/null) || return 0
+  [ "$_objects" != 0 ] || return 0
+  _migrations=$(seed_sql -N "$DB_NAME" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME'
+    AND table_name='jobrunr_migrations'" 2>/dev/null) || return 0
+  if [ "$_migrations" != 0 ]; then
+    _v004=$(seed_sql -N "$DB_NAME" -e "SELECT COUNT(*) FROM jobrunr_migrations WHERE script='v004__create_job_stats_view.sql'" \
+      2>/dev/null) || return 0
+    [ "$_v004" = 0 ] || return 0
+  fi
+  _drops=$(seed_sql -N "$DB_NAME" -e "SELECT CONCAT(IF(table_type='VIEW','DROP VIEW','DROP TABLE'), ' IF EXISTS \`', table_name, '\`;')
+    FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name LIKE 'jobrunr\\_%'" 2>/dev/null) || return 0
+  if printf 'SET FOREIGN_KEY_CHECKS=0;\n%s\nSET FOREIGN_KEY_CHECKS=1;\n' "$_drops" | seed_sql "$DB_NAME"; then
+    echo "[demo-seed] cleared a JobRunr schema whose v004 migration could not run; JobRunr rebuilds it at startup."
+  else
+    echo "[demo-seed] JobRunr schema repair failed; core's scheduler may not start."
+  fi
 }

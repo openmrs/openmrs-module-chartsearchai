@@ -34254,3 +34254,45 @@ list?"* as the controls.
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.theDrugOnHerListMostLikelyToCauseInteractionsIsTheBiggestInteractionRisk`.
+
+## Decision 781: A demo seed clears views with its tables, and a JobRunr schema whose v004 migration cannot run is cleared at boot
+
+**Status: Accepted** (December 2026).
+`drop_all_tables` drops views as well as tables. Every boot, before OpenMRS starts, `repair_jobrunr_schema` clears a
+JobRunr schema whose v004 migration cannot run, for JobRunr to rebuild.
+
+### Context
+
+The first boot of the 5,945-patient dataset (`DEMO_SEED_TAG` 5945-2026-11-26, deployed 2026-12-01 13:48Z) loaded the
+dump, then never started. After 45 minutes the deploy's started gate had read only 502 and 503, and OpenMRS's own page
+said *"The OpenMRS server is not able to start"*. Core's `schedulerService` could not be created because JobRunr's
+storage provider failed *"Error running database migration v004__create_job_stats_view.sql"*: *"Table
+'jobrunr_job_counters' already exists"*.
+
+The dump carries no JobRunr object; the old database did. `drop_all_tables` wrote `DROP TABLE IF EXISTS` for every row of
+`information_schema.tables`, and MariaDB passes over a view with that statement with only a note: on `mariadb:10.11`, a
+table and a view over it were cleared to the view alone, with exit status 0. So the old server's `jobrunr_jobs_stats`
+view outlived the clear. JobRunr's v004 created `jobrunr_job_counters` and then failed on the view, unrecorded, and every
+later start failed on the table v004 had left.
+
+The seed had recorded the dataset's tag, so no later boot seeds again. Bumping the tag would not reach it either: the
+seed's backup runs `mariadb-dump`, which exits 2 on a view whose table is gone, and the seed stops there.
+
+### The decision
+
+- `drop_all_tables` writes `DROP VIEW` for a view and `DROP TABLE` for a table.
+- `repair_jobrunr_schema`, called from `backend-init.sh` beside `repair_demo_programs`, drops every `jobrunr_` table
+  and view when `jobrunr_job_counters` or `jobrunr_jobs_stats` exists and `jobrunr_migrations` is absent or holds no
+  v004 row. Those tables hold the scheduler's own state, which core registers again at startup. A schema whose v004
+  ran, which every schema JobRunr finished has, and one with no JobRunr at all, are left alone.
+
+### Measured
+
+`scripts/demo-seed.test.sh` against `mariadb:10.11`:
+
+- *"an existing database's views go with its tables"* is red before the `drop_all_tables` change, on the view.
+- *"a JobRunr schema whose v004 migration half ran is cleared for JobRunr to rebuild"* builds the demo's state: v000 to
+  v003 recorded, v004's table, and the old view pointing at a table that is gone. It is red without the repair.
+- *"a JobRunr schema whose migrations all ran is left alone"* turns red when the repair's v004 read is broken.
+
+`EntrypointRetrievalWiringTest`'s `mariadb` stand-in answers the repair's v004 read as a schema whose v004 ran.

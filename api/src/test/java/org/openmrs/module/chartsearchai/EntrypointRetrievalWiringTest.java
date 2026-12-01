@@ -1501,7 +1501,7 @@ public class EntrypointRetrievalWiringTest {
 	 * A stand-in for the {@code mariadb} client, understanding only the statements this wiring
 	 * issues: the reachability and schema probes, the two global-property reads, the
 	 * insert-if-blank, the update that turns the sweep off, and the demo seed's program repair with the
-	 * count that follows it. Anything else is recorded and
+	 * count that follows it, and its JobRunr schema repair's read of whether v004 ran. Anything else is recorded and
 	 * refused — a stand-in that accepted a statement it did not understand would let a case pass for
 	 * a reason nobody checked.
 	 *
@@ -1601,6 +1601,10 @@ public class EntrypointRetrievalWiringTest {
 				"\t\t: ;;",
 				"\t'SELECT (SELECT COUNT(*) FROM program_workflow_state'*)",
 				"\t\techo 0 ;;",
+				// The demo seed's JobRunr schema repair, whose information_schema probes count as above: it
+				// reads whether v004 ran, and a schema whose v004 ran is left alone (ADR Decision 781).
+				"\t'SELECT COUNT(*) FROM jobrunr_migrations'*)",
+				"\t\techo 1 ;;",
 				"\t'UPDATE global_property SET property_value='*)",
 				"\t\t_value=$(printf '%s' \"$_sql\" \\",
 				"\t\t\t| sed -n \"s/^UPDATE global_property SET property_value='\\\\([^']*\\\\)'.*/\\\\1/p\")",

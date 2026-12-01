@@ -321,6 +321,9 @@ maybe_seed_demo_data || echo "[demo-seed] seed step errored; continuing to start
 # Every boot, after the seed: the demo dataset's programs name concepts its dump never carried, and
 # every REST read of a program answers 400 until they go. The function's comment says what it removes.
 repair_demo_programs || echo "[demo-seed] program repair errored; continuing to start OpenMRS."
+# And a JobRunr schema whose v004 migration cannot run, which stops core's scheduler and OpenMRS with it at
+# every start. The function's comment says when it clears one (ADR Decision 781).
+repair_jobrunr_schema || echo "[demo-seed] JobRunr schema repair errored; continuing to start OpenMRS."
 
 # ---- does this database already carry an OpenMRS schema? --------------------
 # The three steps below all need to tell a virgin database from one this

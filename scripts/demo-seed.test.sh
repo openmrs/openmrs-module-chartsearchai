@@ -80,6 +80,17 @@ check "the operator's engine is restored" "$(gp chartsearchai.llm.engine)" local
 check "the operator's drug reference is restored" "$(gp chartsearchai.drugReference.enabled)" true
 check "the backup holds the data replaced" "$(gunzip -c "$DEMO_SEED_STATE_DIR/pre-demo-seed-backup.sql.gz" | grep -c 'CREATE TABLE `operator_marker`')" 1
 
+echo "== an existing database's views go with its tables"
+# JobRunr keeps a view (jobrunr_jobs_stats). DROP TABLE IF EXISTS passes over a view with only a note,
+# so a view outlived the clear, and JobRunr's v004 migration, which creates it, then failed on every
+# boot of the 5,945-patient seed (ADR Decision 781).
+operator_db demo_seed_t_view
+q "CREATE TABLE jobrunr_jobs (i INT); CREATE VIEW jobrunr_jobs_stats AS SELECT i FROM jobrunr_jobs;"
+maybe_seed_demo_data >/dev/null 2>&1
+check "the dataset is loaded" "$(q 'SELECT COUNT(*) FROM patient')" 3
+check "the view is gone" "$(has_table jobrunr_jobs_stats)" 0
+check "its table is gone" "$(has_table jobrunr_jobs)" 0
+
 echo "== an empty database is seeded"
 fresh_run demo_seed_t_empty
 maybe_seed_demo_data >/dev/null 2>&1
@@ -180,5 +191,27 @@ check "its programs, workflows and states all stay" "$(q 'SELECT COUNT(*) FROM p
 check "its enrollments with no date keep none" "$(q 'SELECT COUNT(*) FROM patient_program WHERE date_enrolled IS NULL')" 2
 
 for db in seeded existing empty lookup snapshot backup killed programs programs_other; do seed_sql -e "DROP DATABASE IF EXISTS demo_seed_t_$db"; done
+echo "== a JobRunr schema whose v004 migration half ran is cleared for JobRunr to rebuild"
+# The demo's state after the 5,945-patient seed (ADR Decision 781): v000-v003 recorded, v004's table
+# created, and the old server's view, now pointing at a table that is gone, in v004's way.
+fresh_run demo_seed_t_jobrunr
+q "CREATE TABLE patient (patient_id INT PRIMARY KEY); INSERT INTO patient VALUES (1);
+   CREATE TABLE jobrunr_migrations (id CHAR(36), script VARCHAR(64), installedOn VARCHAR(29));
+   INSERT INTO jobrunr_migrations VALUES (UUID(),'v000__create_migrations_table.sql','x'),(UUID(),'v001__create_job_table.sql','x'),
+     (UUID(),'v002__create_recurring_job_table.sql','x'),(UUID(),'v003__create_background_job_server_table.sql','x');
+   CREATE TABLE jobrunr_jobs (id CHAR(36)); CREATE TABLE jobrunr_job_counters (name VARCHAR(64), amount INT);
+   CREATE TABLE jobrunr_metadata (id INT); CREATE VIEW jobrunr_jobs_stats AS SELECT id FROM jobrunr_metadata; DROP TABLE jobrunr_metadata;"
+repair_jobrunr_schema >/dev/null 2>&1
+check "every JobRunr table and view is gone" "$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name LIKE 'jobrunr%'")" 0
+check "the rest of the data stays" "$(q 'SELECT COUNT(*) FROM patient')" 1
+
+echo "== a JobRunr schema whose migrations all ran is left alone"
+fresh_run demo_seed_t_jobrunr_ok
+q "CREATE TABLE jobrunr_migrations (id CHAR(36), script VARCHAR(64), installedOn VARCHAR(29));
+   INSERT INTO jobrunr_migrations VALUES (UUID(),'v004__create_job_stats_view.sql','x');
+   CREATE TABLE jobrunr_jobs (id CHAR(36)); CREATE VIEW jobrunr_jobs_stats AS SELECT id FROM jobrunr_jobs;"
+repair_jobrunr_schema >/dev/null 2>&1
+check "its tables and view stay" "$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name LIKE 'jobrunr%'")" 3
+
 [ "$FAILED" = 0 ] && echo "all cases pass" || echo "SOME CASES FAILED"
 exit "$FAILED"

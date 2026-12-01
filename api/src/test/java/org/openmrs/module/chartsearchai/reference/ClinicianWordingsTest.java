@@ -2721,6 +2721,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Combining a drug with what she is on is that drug with what she is on (ADR Decision 773). On the demo the model
+	 * answered all 18 patients, and told one on efavirenz "No — Fluconazole should not be combined with Efavirenz", over a
+	 * genotype note on efavirenz alone.
+	 */
+	@Test
+	public void combiningADrugWithWhatSheIsOnIsThatDrugWithWhatSheIsOn() {
+		String[][] pairs = {
+			{ "is it ok to combine fluconazole with what she is already on?", "Is fluconazole ok with what she is already on?" },
+			{ "Is it safe to combine clarithromycin with what he's taking?", "Is clarithromycin safe with what he's taking?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

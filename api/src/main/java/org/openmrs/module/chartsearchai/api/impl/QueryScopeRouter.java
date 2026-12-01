@@ -1969,6 +1969,9 @@ public final class QueryScopeRouter {
 			// and "alongside", "Is co-trimoxazole safe alongside what she is already taking?" — the model answered all 18 demo
 			// patients, leading 14 "can be given" (ADR Decision 771)
 			"(?:will|would|is) " + D + " (?:be )?(?:ok|okay|safe|fine) (?:with|alongside) " + WHAT_SHE_IS_ON,
+			// and combined with it, "Is it ok to combine fluconazole with what she is already on?" — the model answered all 18 demo
+			// patients, one "No — Fluconazole should not be combined with Efavirenz" (ADR Decision 773)
+			"is it (?:safe|ok|okay|alright|appropriate|fine) to combine " + D + " (?:with|alongside) " + WHAT_SHE_IS_ON,
 			D + " on top of " + HER_MEDICATION_GROUP + " (?:safe|ok|okay|fine)",
 			// "Can I give fluconazole to a pregnant patient on ARVs?" (ADR Decision 452)
 			"(?:can|could|may|should) (?:i|we) (?:safely )?(?:give|start|prescribe|add) " + D + " to (?:a|the|this) (?:\\p{L}+ )?"

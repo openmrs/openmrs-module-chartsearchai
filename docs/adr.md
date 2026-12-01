@@ -34032,3 +34032,35 @@ list?"* as the controls.
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.whichOfHerMedicationsIsTheBiggestInteractionRiskIsTheBiggestInteraction`.
+
+## Decision 773: Combining a drug with what she is on is that drug with what she is on
+
+**Status: Accepted** (December 2026).
+*"Is it ok to combine fluconazole with what she is already on?"* is
+[Decision 440](#decision-440-a-drug-started-while-she-is-on-another-one-potentiating-another-and-a-pair-mixed-are-the-questions-they-spell)'s
+*"Is fluconazole ok with what she is already on?"*.
+
+### Context
+
+The ninety-fifth batch asked it of 18 demo patients. No shape read *"combine"* the drug with what she is on.
+[Decision 422](#decision-422-a-proposal-a-screen-or-a-pair-asked-as-a-clinician-types-it-is-the-question-it-is)'s
+*"Is it ok to combine ciprofloxacin with her ART?"* names a group of hers instead. All 18 went to the model, and its
+answers disagreed with one another. One patient on efavirenz was told *"No — Fluconazole should not be combined with
+Efavirenz"*, for a genotype note about efavirenz alone.
+
+### The decision
+
+Beside Decision 440's shape, a new one reads *"is it safe / ok / okay / alright / appropriate / fine to combine"* the drug
+*"with / alongside"* what she is on. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-fifth batch's 18 patients. The controls were *"Is fluconazole ok with what she is
+already on?"* and *"Is clarithromycin safe with what he's taking?"*, beside *"Is it safe to combine clarithromycin with
+what he's taking?"*.
+
+- Before: both wordings went to the module for no patient.
+- After: both went to the module for all 18, with no errors, and each answer is its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.combiningADrugWithWhatSheIsOnIsThatDrugWithWhatSheIsOn`.

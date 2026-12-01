@@ -263,7 +263,7 @@ fetch_llm_in_background \
   " (standby model — chart search keeps using the currently-served weights)"
 
 # ---- one-shot demo dataset seed --------------------------------------------
-# Load a fixed OpenMRS demo dump (5,284-patient reference set) into the database
+# Load a fixed OpenMRS demo dump (5,945-patient enhanced reference set) into the database
 # the first time a backend built with this entrypoint boots against a DB that
 # hasn't been seeded with it yet. This is how the chartsearchai.openmrs.org demo
 # gets its dataset without any direct DB access: the seed runs in-container
@@ -293,9 +293,9 @@ fetch_llm_in_background \
 # The repairs mirror what loading this dump requires (orphan rows, stale module
 # changelog rows, liquibase checksums); see commit history for the rationale.
 # shellcheck disable=SC2034 # DEMO_DUMP_URL and DEMO_SEED_TAG are read by maybe_seed_demo_data (demo-seed.sh)
-DEMO_DUMP_URL="${CHARTSEARCHAI_DEMO_DUMP_URL:-https://github.com/openmrs/openmrs-module-chartsearchai/releases/download/demo-data-5284-2026-05-19/openmrs-2.8-refapp-demo-5284-patients-2026-05-19.sql.gz}"
+DEMO_DUMP_URL="${CHARTSEARCHAI_DEMO_DUMP_URL:-https://github.com/openmrs/openmrs-module-chartsearchai/releases/download/demo-data-5945-2026-11-26/openmrs-2.8-refapp-demo-5945-patients-enhanced-2026-11-26.sql.gz}"
 # shellcheck disable=SC2034
-DEMO_SEED_TAG="5284-2026-05-19"
+DEMO_SEED_TAG="5945-2026-11-26"
 
 # Resolve DB connection from the runtime properties OpenMRS actually uses. The
 # deployed compose injects creds in its own way (not necessarily the OMRS_CONFIG_*
@@ -321,8 +321,6 @@ maybe_seed_demo_data || echo "[demo-seed] seed step errored; continuing to start
 # Every boot, after the seed: the demo dataset's programs name concepts its dump never carried, and
 # every REST read of a program answers 400 until they go. The function's comment says what it removes.
 repair_demo_programs || echo "[demo-seed] program repair errored; continuing to start OpenMRS."
-# Every boot, after the seed: a viral load series for two of the demo's HIV patients (the function's comment says why).
-add_demo_hiv_series || echo "[demo-seed] HIV series errored; continuing to start OpenMRS."
 
 # ---- does this database already carry an OpenMRS schema? --------------------
 # The three steps below all need to tell a virgin database from one this

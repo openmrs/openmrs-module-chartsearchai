@@ -646,7 +646,11 @@ public final class QueryScopeRouter {
 			// "Can I give her ibuprofen?", "Should I start her on clarithromycin?", "Can I give
 			// ibuprofen to her?", and "… two hours after her other medicines" (ADR Decision 394)
 			"(?:can|could|may|should) (?:i|we) (?:also )?(?:safely )?(?:give|start|prescribe|administer|add) (?:"
-					+ PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?(?: now| today)?" + A_TIMING,
+					+ PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?(?: now| today)?" + A_TIMING
+					// and "or will it interact?", "Can I give her erythromycin or will it interact?" — the model led 15 of 18
+					// demo patients "Erythromycin can be given" (ADR Decision 770)
+					+ "(?: or (?:will|would|does|could|might|can) it interact(?: with (?:anything|(?:any of )?" + POSSESSIVE
+					+ " (?:other )?" + MEDICATIONS + "))?)?",
 			// "Is ibuprofen safe given her kidney disease?" — a condition the question names, which the check weighs only as her
 			// chart records it (ADR Decision 394)
 			"is " + D + " (?:safe|ok|okay|appropriate|suitable)(?: (?:for|in) " + PATIENT + ")? " + GIVEN_A_CONDITION
@@ -1958,7 +1962,9 @@ public final class QueryScopeRouter {
 			"is it (?:safe|ok|okay|alright|appropriate|fine) to keep (?:" + PATIENT + " )?on " + D + " (?:with|alongside|together "
 					+ "with) (?:any of )?(?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|" + HER_MEDICATION_GROUP + ")",
 			// "Will fluconazole be okay with what she's on?", "Rifampicin on top of her ARVs - safe?" (ADR Decision 440)
-			"(?:will|would|is) " + D + " (?:be )?(?:ok|okay|safe|fine) with " + WHAT_SHE_IS_ON,
+			// and "alongside", "Is co-trimoxazole safe alongside what she is already taking?" — the model answered all 18 demo
+			// patients, leading 14 "can be given" (ADR Decision 771)
+			"(?:will|would|is) " + D + " (?:be )?(?:ok|okay|safe|fine) (?:with|alongside) " + WHAT_SHE_IS_ON,
 			D + " on top of " + HER_MEDICATION_GROUP + " (?:safe|ok|okay|fine)",
 			// "Can I give fluconazole to a pregnant patient on ARVs?" (ADR Decision 452)
 			"(?:can|could|may|should) (?:i|we) (?:safely )?(?:give|start|prescribe|add) " + D + " to (?:a|the|this) (?:\\p{L}+ )?"

@@ -2675,6 +2675,38 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
+	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
+	 */
+	@Test
+	public void givingADrugOrWhetherItWillInteractIsWhetherToGiveIt() {
+		String[][] pairs = { { "can i give her erythromycin or will it interact?", "Can I give her erythromycin?" },
+			{ "Can we start him on fluconazole, or would it interact with his medications?", "Can we start him on fluconazole?" },
+			{ "should i prescribe clarithromycin or does it interact with anything?", "Should I prescribe clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * A drug safe alongside what she is on is a drug safe with what she is on (ADR Decision 771). On the demo the model
+	 * answered all 18 patients, leading 14 "can be given", a clearance the module never gives.
+	 */
+	@Test
+	public void aDrugSafeAlongsideWhatSheIsOnIsADrugSafeWithIt() {
+		String[][] pairs = {
+			{ "is co-trimoxazole safe alongside what she is already taking?", "Is co-trimoxazole safe with what she is already taking?" },
+			{ "Would fluconazole be ok alongside what he's on?", "Would fluconazole be ok with what he's on?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

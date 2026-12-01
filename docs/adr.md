@@ -33940,3 +33940,63 @@ drugs?"* as the control.
 
 Pinned by `ClinicianWordingsTest.safeToGiveADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications` and
 `DrugBesideHerMedicationGroupTest.safeToGiveADrugWithHerGroupIsAnsweredOverTheGroup`.
+
+## Decision 770: Whether to give a drug or whether it will interact is whether to give it
+
+**Status: Accepted** (December 2026).
+*"Can I give her erythromycin or will it interact?"* is
+[Decision 394](#decision-394-a-proposal-asking-a-dose-naming-a-timing-or-a-condition-or-asking-for-a-reason-not-to-give-the-drug-is-answered-as-the-proposal-saying-what-was-not-weighed)'s
+*"Can I give her erythromycin?"*, and is answered as it is.
+
+### Context
+
+The ninety-fourth batch asked *"can i give her erythromycin or will it interact?"* of 18 demo patients. No shape read it,
+so all 18 went to the model, which led 15 *"Erythromycin can be given"*. The module answers *"Can I give her
+erythromycin?"* for all 18.
+
+### The decision
+
+Decision 394's first proposal shape takes a trailing *"or will / would / does / could / might / can it interact"*. It also
+takes an optional *"with anything"* or *"with her (other) medications"*. A question asking whether the drug interacts is
+already asking what giving it would meet, which is what the proposal's answer says. Removing the *"or … it interact"* tail
+turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-fourth batch's 18 patients, with *"Can I give her erythromycin?"* as the control.
+
+- Before: the wording went to the module for no patient.
+- After: it went to the module for all 18, with no errors, and its answer is the control's word for word, with record
+  numbers stripped, for every one. The control did not change.
+
+Pinned by `ClinicianWordingsTest.givingADrugOrWhetherItWillInteractIsWhetherToGiveIt`.
+
+## Decision 771: A drug safe alongside what she is on is a drug safe with what she is on
+
+**Status: Accepted** (December 2026).
+*"Is co-trimoxazole safe alongside what she is already taking?"* is
+[Decision 440](#decision-440-a-drug-started-while-she-is-on-another-one-potentiating-another-and-a-pair-mixed-are-the-questions-they-spell)'s
+*"Is co-trimoxazole safe with what she is already taking?"*.
+
+### Context
+
+The ninety-fourth batch asked it of 18 demo patients. No shape read *"alongside"*, so all 18 went to the model, which led
+14 *"can be given"*. The *"with"* wording, which
+[Decision 714](#decision-714-a-drug-with-what-she-is-on-is-a-drug-with-her-medications) reads, is answered by the module
+for 8 of them.
+
+### The decision
+
+Decision 440's *"will / would / is"* the drug *"(be) ok / safe / fine with"* what she is on also takes *"alongside"*. Removing
+*"alongside"* turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-fourth batch's 18 patients, with *"Is co-trimoxazole safe with what she is already
+taking?"* as the control.
+
+- Before: the wording went to the module for no patient; the control went for 8.
+- After: it goes to the module for the same 8, with no errors, with the control's answer word for word, with record
+  numbers stripped. The other 10 go to the model, as the control's do. The control did not change.
+
+Pinned by `ClinicianWordingsTest.aDrugSafeAlongsideWhatSheIsOnIsADrugSafeWithIt`.

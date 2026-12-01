@@ -2790,6 +2790,54 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Her drug clashing with anything else she takes is her drug interacting with anything she takes (ADR Decision 777). On
+	 * the demo replica the model answered all 18 patients, two "No — nevirapine should not be given".
+	 */
+	@Test
+	public void herDrugClashingWithAnythingElseSheTakesIsHerDrugInteractingWithIt() {
+		String[][] pairs = {
+			{ "does her nevirapine clash with anything else she takes?", "Does her nevirapine interact with anything she takes?" },
+			{ "Does his efavirenz conflict with anything?", "Does his efavirenz interact with anything?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Any reason I can't give a drug, with her other medications or not, is any reason I shouldn't give it (ADR Decision
+	 * 778). On the demo replica the model answered all 18 patients, three "No — fluconazole should not be given".
+	 */
+	@Test
+	public void anyReasonICannotGiveADrugIsAnyReasonIShouldNotGiveIt() {
+		String[][] pairs = {
+			{ "any reason i can't give her fluconazole with her other meds?", "Is there any reason I shouldn't give her fluconazole?" },
+			{ "Is there a reason we cannot start him on clarithromycin?", "Is there any reason we shouldn't start him on clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Whether to be careful giving a drug is whether there is a reason to be careful with it (ADR Decision 779). On the demo
+	 * replica the model answered all 18 patients, leading 15 "Metronidazole can be given".
+	 */
+	@Test
+	public void beingCarefulGivingADrugIsAReasonToBeCarefulWithIt() {
+		String[][] pairs = {
+			{ "should i be careful giving her metronidazole?", "Is there a reason to be careful with giving metronidazole?" },
+			{ "Do we need to be cautious about starting him on fluconazole?", "Is there a reason to be cautious about giving fluconazole?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

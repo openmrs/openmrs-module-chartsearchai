@@ -34153,3 +34153,72 @@ control.
   stripped. The control did not change.
 
 Pinned by `ClinicianWordingsTest.whatToMonitorIfADrugIsAddedToHerRegimenIsWhatToMonitorIfItIsAdded`.
+
+## Decision 777: Her drug clashing with anything else she takes is her drug interacting with anything she takes
+
+**Status: Accepted** (December 2026).
+*"Does her nevirapine clash with anything else she takes?"* is
+[Decision 756](#decision-756-whether-a-drug-named-as-hers-interacts-with-anything-she-takes-is-whether-it-interacts-with-anything)'s
+*"Does her nevirapine interact with anything she takes?"*. *"Does his efavirenz conflict with anything?"* is
+[Decision 449](#decision-449-two-of-her-groups-that-clash-a-drug-of-hers-interacting-with-anything-and-a-drug-added-to-her-regimen-are-the-questions-they-spell)'s
+*"Does his efavirenz interact with anything?"*.
+
+### Context
+
+While the demo was down for its dataset reload, the questions were asked of the replica, over the ninety-sixth batch's
+18 patients. Both shapes spelled only *"interact"*, and Decision 756's took no *"else"*, so all 18 went to the model. It
+told two *"No — nevirapine should not be given"*, a verdict on giving a drug the question names as hers.
+
+### The decision
+
+Both shapes take *"clash / conflict / interfere"* beside *"interact"*, and Decision 756's takes *"anything else"* she
+takes. Without them the pinning test is red.
+
+## Decision 778: Any reason I can't give a drug, with her other medications or not, is any reason I shouldn't give it
+
+**Status: Accepted** (December 2026).
+*"Any reason I can't give her fluconazole with her other meds?"* is
+[Decision 394](#decision-394-a-proposal-asking-a-dose-naming-a-timing-or-a-condition-or-asking-for-a-reason-not-to-give-the-drug-is-answered-as-the-proposal-saying-what-was-not-weighed)'s
+*"Is there any reason I shouldn't give her fluconazole?"*.
+
+### Context
+
+Asked of the same 18 replica patients, all went to the model: Decision 394's shape spelled only *"shouldn't"* and
+required *"is there"*. Three were told *"No — fluconazole should not be given"*.
+
+### The decision
+
+Decision 394's shape takes *"can't / cannot"* beside *"shouldn't"*, an optional *"is there"* and *"why"*, as
+[Decision 431](#decision-431-an-abbreviation-a-monitoring-severity-or-effect-question-and-a-comparison-are-the-questions-they-spell)'s
+*"Any reason she can't have fluconazole?"* does. It also takes a trailing *"with"* her (other) medications, which asks
+what the proposal is already checked against. Without them the pinning test is red.
+
+## Decision 779: Whether to be careful giving a drug is whether there is a reason to be careful with it
+
+**Status: Accepted** (December 2026).
+*"Should I be careful giving her metronidazole?"* is
+[Decision 434](#decision-434-whether-to-avoid-a-drug-whether-it-is-a-mistake-or-ruled-out-and-whether-a-pair-is-contraindicated-are-answered-with-no-lead)'s
+*"Is there a reason to be careful with giving metronidazole?"*.
+
+### Context
+
+Asked of the same 18 replica patients, all went to the model, which led 15 *"Metronidazole can be given"*.
+
+### The decision
+
+Beside Decision 434's shape, a new one reads *"should / must / do I / we (need to) be careful / cautious (with / about /
+when / in)"* giving, starting, prescribing or adding the drug. Without it the pinning test is red.
+
+### Measured, for Decisions 777 to 779
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Does her nevirapine interact with anything she takes?"*,
+*"Is there any reason I shouldn't give her fluconazole?"* and *"Is there a reason to be careful with giving
+metronidazole?"* as the controls.
+
+- Before: none of the three wordings went to the module for any patient.
+- After: each went to the module for all 18, with no errors, with its control's answer word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.herDrugClashingWithAnythingElseSheTakesIsHerDrugInteractingWithIt`,
+`ClinicianWordingsTest.anyReasonICannotGiveADrugIsAnyReasonIShouldNotGiveIt` and
+`ClinicianWordingsTest.beingCarefulGivingADrugIsAReasonToBeCarefulWithIt`.

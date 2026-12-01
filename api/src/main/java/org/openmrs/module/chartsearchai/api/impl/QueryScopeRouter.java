@@ -852,8 +852,11 @@ public final class QueryScopeRouter {
 			"(?:can't|can’t|cant|cannot|can not|shouldn't|shouldn’t|shouldnt|should not) (?:i|we) (?:give|start|prescribe|"
 					+ "administer|add) (?:" + PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?",
 			// "Is there any reason I shouldn't give her ciprofloxacin?" (ADR Decision 394)
-			"is there (?:any )?reason (?:i|we) (?:shouldn't|shouldn’t|should not|shouldnt) (?:give|start|prescribe|administer|use|add) (?:"
-					+ PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?",
+			// and "any reason I can't give her fluconazole with her other meds?" — the model told three demo replica patients "No —
+			// fluconazole should not be given" (ADR Decision 778)
+			"(?:is there )?(?:any |a )?reason (?:why )?(?:i|we) (?:shouldn't|shouldn’t|should not|shouldnt|can't|can’t|cant|cannot|"
+					+ "can not) (?:give|start|prescribe|administer|use|add) (?:" + PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) "
+					+ PATIENT + ")?(?: (?:with|alongside) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS + ")?",
 			// "Any reason she can't have fluconazole?" (ADR Decision 431)
 			"(?:is there )?(?:any |a )?reason (?:why )?(?:she|he|they|the patient|this patient) (?:can't|cant|cannot|can not|"
 					+ "shouldn't|shouldnt|should not) (?:have|take|get|receive|be given|use) " + D + "(?: now| today)?",
@@ -995,6 +998,10 @@ public final class QueryScopeRouter {
 			"(?:does|do) (?:she|he|they|the patient|this patient) have anything that (?:rules out|contraindicates) " + D,
 			"is there (?:a |any )?reason to be (?:careful|cautious) (?:with|about) (?:giving )?" + D + "(?: (?:for|in) " + PATIENT
 					+ ")?",
+			// and asked of the speaker, "Should I be careful giving her metronidazole?" — the model led 15 of 18 demo replica
+			// patients "Metronidazole can be given" (ADR Decision 779)
+			"(?:should|must|do) (?:i|we) (?:need to )?be (?:careful|cautious) (?:(?:with|about|when|in) )?(?:giving|starting|"
+					+ "prescribing|adding) (?:" + PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?",
 			"(?:are there )?any (?:red flags|warnings|cautions|precautions) (?:with|for|about) (?:giving )?" + D + "(?: (?:for|in) "
 					+ PATIENT + ")?"
 					// and "… with what she takes" — the model led 13 of 18 demo patients "Itraconazole can be given" (ADR
@@ -1058,10 +1065,13 @@ public final class QueryScopeRouter {
 			"is (?:she|he|they|the patient|this patient) (?:on|taking) any (?:drugs|medications|medicines|meds) that "
 					+ "(?:interact|interfere) with " + D,
 			// and the drug named as hers: "Does his efavirenz interact with anything he takes?" (ADR Decision 756)
-			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " interact with anything (?:she|he|they|the patient"
-					+ "|this patient) (?:takes|is taking|is on)",
+			// and "clash / conflict / interfere with anything else she takes" — the model told two demo replica patients "No —
+			// nevirapine should not be given" (ADR Decision 777)
+			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " (?:interact|clash|conflict|interfere) with anything "
+					+ "(?:else )?(?:she|he|they|the patient|this patient) (?:takes|is taking|is on)",
 			// "Does her simvastatin interact with anything?" (ADR Decision 449)
-			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " interact with anything(?: else)?",
+			"(?:does|will|would|could|can) (?:" + POSSESSIVE + " )?" + D + " (?:interact|clash|conflict|interfere) with anything"
+					+ "(?: else)?",
 			// "Is there anything to watch for with her lamivudine?", "What should I watch out for with his efavirenz?" — the
 			// model led two demo patients "No — Lamivudine should be changed" (ADR Decision 758). One drug after "with";
 			// "if I add X" is Decision 391's and two drugs Decision 475's.

@@ -1837,8 +1837,12 @@ public final class QueryScopeRouter {
 			// "What is the most dangerous interaction in her list?", "Which is the worst drug interaction she has?" — the
 			// screen states its Major interactions first; the model named Moderate cautions "the most dangerous" (ADR
 			// Decision 610)
-			"(?:what|which) (?:is|are) the (?:most (?:dangerous|serious|severe|important|significant|concerning|risky)|worst|"
-					+ "biggest|riskiest) (?:drug )?(?:interactions?|ddis?)"
+			// and asked of her medications, "Which of her medications is the biggest interaction risk?", "Which of his drugs has
+			// the biggest interaction risk?" — the model answered all 18 demo patients, ranking the findings itself (ADR
+			// Decision 772)
+			"(?:what|which) (?:of " + POSSESSIVE + " " + MEDICATIONS + " )?(?:is|are|has|have|carries|carry) the (?:most "
+					+ "(?:dangerous|serious|severe|important|significant|concerning|risky)|worst|biggest|riskiest) (?:drug )?"
+					+ "(?:interactions?|ddis?)"
 					// and its risk, "What is the biggest interaction risk on her list?" (ADR Decision 696)
 					+ "(?: risks?)?(?: (?:in|on|among|between|of) (?:" + POSSESSIVE + " "
 					+ MEDICATIONS + "|the (?:drugs|medicines|medications) " + SUBJECT_TAKES + ")| (?:she|he|they|the patient|"

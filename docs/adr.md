@@ -34000,3 +34000,35 @@ taking?"* as the control.
   numbers stripped. The other 10 go to the model, as the control's do. The control did not change.
 
 Pinned by `ClinicianWordingsTest.aDrugSafeAlongsideWhatSheIsOnIsADrugSafeWithIt`.
+
+## Decision 772: Which of her medications is the biggest interaction risk is the biggest interaction on her list
+
+**Status: Accepted** (December 2026).
+[Decision 696](#decision-696-the-biggest-interaction-risk-on-her-list-is-the-biggest-interaction-on-it)'s *"What is the
+biggest interaction risk on her list?"*, also asked of her medications: *"Which of her medications is the biggest
+interaction risk?"*, *"Which of his drugs has the biggest interaction risk?"*.
+
+### Context
+
+The ninety-fourth batch asked *"which of her medications is the biggest interaction risk?"* of 18 demo patients. No
+shape read *"of her medications"* before the verb, so all 18 went to the model, which ranked the findings itself, the
+error [Decision 610](#decision-610-the-worst-interaction-a-drug-to-stop-now-spacing-a-drug-from-her-medications-and-two-more-wordings-are-the-modules-questions)
+records.
+
+### The decision
+
+Decision 610's shape takes an optional *"of"* her medications after *"what / which"*, as
+[Decision 680](#decision-680-the-most-dangerous-combination-of-her-drugs-and-which-of-hers-to-stop-if-a-drug-is-added-are-the-modules-questions)'s
+combination shape does. Its verb is also *"has / have / carries / carry"*. Removing the *"of"* her medications prefix
+turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-fourth batch's 18 patients, with *"What is the biggest interaction risk on her / his
+list?"* as the controls.
+
+- Before: both wordings went to the module for no patient.
+- After: both went to the module for all 18, with no errors, and each answer is its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.whichOfHerMedicationsIsTheBiggestInteractionRiskIsTheBiggestInteraction`.

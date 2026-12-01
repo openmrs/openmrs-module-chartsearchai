@@ -2707,6 +2707,20 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Which of her medications is the biggest interaction risk is the biggest interaction on her list (ADR Decision 772). On
+	 * the demo the model answered all 18 patients, ranking the findings itself.
+	 */
+	@Test
+	public void whichOfHerMedicationsIsTheBiggestInteractionRiskIsTheBiggestInteraction() {
+		String screen = ask("What is the biggest interaction risk on her list?");
+		assertNotNull(screen, "precondition: the module answers the screen");
+		for (String question : Arrays.asList("which of her medications is the biggest interaction risk?",
+			"Which of his drugs has the biggest interaction risk?", "Which of her meds carries the most serious interaction risk?")) {
+			assertEquals(screen, ask(question), question);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

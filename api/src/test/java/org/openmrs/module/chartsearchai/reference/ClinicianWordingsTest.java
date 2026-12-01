@@ -2639,6 +2639,42 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether to worry about her drug if she starts another is whether to adjust it if she starts it (ADR Decision 768). On
+	 * the demo the model answered all 18 patients "can be given", and told patients on no nevirapine "Nevirapine can be given".
+	 */
+	@Test
+	public void worryingAboutHerDrugIfSheStartsAnotherIsWhetherToAdjustIt() {
+		String[][] pairs = {
+			{ "should i worry about her nevirapine if she starts clarithromycin?",
+				"Should I adjust her nevirapine dose if she starts clarithromycin?" },
+			{ "Should we be concerned about his efavirenz if I start rifampicin?",
+				"Should we adjust his efavirenz dose if I start rifampicin?" },
+			{ "should i be worried about her warfarin when she starts fluconazole?",
+				"Should I adjust her warfarin dose when she starts fluconazole?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * "Is it safe to give her ketoconazole with her TB drugs?" of a patient on no TB drug says the drug was checked against
+	 * all her medications — the demo answered the 13 of 18 patients on no TB drug over all their medications with nothing
+	 * saying so (ADR Decision 769).
+	 */
+	@Test
+	public void safeToGiveADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications() {
+		String lead = "This check checked Fluconazole against all of this patient's active medications.\n";
+		for (String question : new String[] { "is it safe to give her fluconazole with her TB drugs?",
+			"Is it ok to start her on fluconazole alongside her TB treatment?", "is it safe to add fluconazole to her TB drugs?" }) {
+			String answer = ask(question);
+			assertNotNull(answer, question);
+			assertTrue(answer.startsWith(lead), question + ": " + answer);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

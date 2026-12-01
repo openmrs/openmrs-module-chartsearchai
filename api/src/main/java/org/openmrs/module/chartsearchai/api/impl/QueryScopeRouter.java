@@ -2044,6 +2044,22 @@ public final class QueryScopeRouter {
 		return fitsAShape(wordsWithTheDrugMarked, SAFE_WITH_HER_MEDICATIONS_SHAPES);
 	}
 
+	/** "Is it safe to give her ketoconazole with her TB drugs?" — a proposal of the drug beside a group of hers. */
+	private static final List<Pattern> SAFE_TO_GIVE_WITH_HER_GROUP_SHAPES = shapes(
+			"is it (?:safe|ok|okay|alright|fine|appropriate) to (?:give|start|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + D
+					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP);
+
+	/**
+	 * Whether a question asks whether it is safe to give its one drug with a group of her medications — <em>"Is it safe to
+	 * give her ketoconazole with her TB drugs?"</em> — over {@link #words} with the drug marked (ADR Decision 769). The 13
+	 * of 18 demo patients on no TB drug were answered over all their medications with nothing saying so. Kept out of
+	 * {@link #SAFE_WITH_HER_MEDICATIONS_SHAPES}: beside a group the module cannot resolve, the question is the proposal
+	 * Decision 488 answers, with no lead.
+	 */
+	public static boolean asksWhetherItIsSafeToGiveADrugWithHerGroup(List<String> wordsWithTheDrugMarked) {
+		return fitsAShape(wordsWithTheDrugMarked, SAFE_TO_GIVE_WITH_HER_GROUP_SHAPES);
+	}
+
 	/** "If I stop her rifampicin, which interactions go away?" — which interactions stopping her drug would end (ADR
 	 *  Decision 333): of her own drug, what interacts with it. */
 	private static final String GO_AWAY = "(?:go away|would go away|will go away|resolve|would resolve|end|would end|stop|"
@@ -2531,6 +2547,9 @@ public final class QueryScopeRouter {
 			// and her starting it, "Should I adjust her efavirenz dose if she starts rifampicin?" — answered "Efavirenz can be
 			// given" to patients on no efavirenz (ADR Decision 694)
 			+ "|(?:if|when) " + STARTS_A_DRUG + ")"
+			// and the clinician's worry, "Should I worry about her nevirapine if she starts clarithromycin?" — answered
+			// "Nevirapine can be given" to patients on no nevirapine (ADR Decision 768)
+			+ "|(?:should|must) (?:i|we) (?:worry|be worried|be concerned) about " + HER_D + " (?:if|when) " + STARTS_A_DRUG
 			// "Does her isoniazid need to be stopped if I start rifampicin?" — her drug the passive subject (ADR Decision 688)
 			+ "|(?:(?:should|must) " + HER_D + "|(?:does|do|will) " + HER_D + " need to) be (?:stopped|discontinued|held|changed"
 			+ "|switched) if (?:i|we) (?:start|give|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D

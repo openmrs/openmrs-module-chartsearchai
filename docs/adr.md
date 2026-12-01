@@ -33864,3 +33864,79 @@ On the replica, over the ninety-first batch's 18 patients, with *"Is warfarin co
   no errors. The control did not change.
 
 Pinned by `ClinicianWordingsTest.aDrugContraindicatedWithWhatSheIsOnIsADrugContraindicatedForHer`.
+
+## Decision 768: Whether to worry about her drug if she starts another is whether to adjust it if she starts it
+
+**Status: Accepted** (December 2026).
+*"Should I worry about her nevirapine if she starts clarithromycin?"* and *"Should we be concerned about his efavirenz if
+I start rifampicin?"* are
+[Decision 694](#decision-694-her-drugs-dose-changed-if-she-starts-another-is-her-drugs-dose-changed-if-i-start-it)'s
+*"Should I adjust her nevirapine dose if she starts clarithromycin?"*, without the dose.
+
+### Context
+
+The ninety-second batch asked *"should i worry about her nevirapine if she starts clarithromycin?"* of 18 demo patients.
+Every one went to the model. It led every answer *"… can be given"*, a clearance the module never gives, and told
+patients on no nevirapine *"Nevirapine can be given"*.
+[Decision 706](#decision-706-whether-to-worry-about-her-drug-is-whether-there-are-concerns-with-it) took the worry about
+her drug alone; with a second drug started, the question fell through.
+
+### The decision
+
+`QueryScopeRouter`'s change-hers-if-starting shape takes *"should I / we worry about, be worried about, be concerned
+about"* her drug *"if / when"* she, or the speaker, starts another. Removing *"be concerned"* turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-second batch's 18 patients, with *"Should I adjust her nevirapine dose if she starts
+clarithromycin?"* as the control.
+
+- Before: the wording went to the module for no patient.
+- After: it went to the module for all 18, with no errors. For every patient its answer is the control's word for word,
+  with record numbers stripped, less the control's closing line *"The dose asked about was not checked: …"*, which
+  answers a dose the worry never asked. The control did not change.
+
+Pinned by `ClinicianWordingsTest.worryingAboutHerDrugIfSheStartsAnotherIsWhetherToAdjustIt`.
+
+## Decision 769: Whether it is safe to give a drug with a group she is on none of says the drug was checked against all her medications
+
+**Status: Accepted** (December 2026).
+*"Is it safe to give her ketoconazole with her TB drugs?"* tells a patient on no TB drug that the drug was checked
+against all her medications, as
+[Decision 725](#decision-725-is-it-safe-for-her-to-take-a-drug-with-her-group-is-whether-she-can-take-it-with-the-group)'s
+*"Is it safe for her to take ketoconazole with her TB drugs?"* does.
+
+### Context
+
+The ninety-second batch asked *"is it safe to give her ketoconazole with her TB drugs?"* of 18 demo patients. The 5 on a
+TB drug were answered over their TB drugs. The 13 on none were answered over all their medications, with nothing saying
+she is on no TB drug, which
+[Decision 719](#decision-719-what-about-giving-her-a-drug-with-her-group-is-whether-to-give-it) and Decision 725 have
+their shapes say.
+
+### The decision
+
+A new `QueryScopeRouter.asksWhetherItIsSafeToGiveADrugWithHerGroup` reads *"is it safe / ok to give / start / add /
+prescribe"* the drug *"with / alongside / to"* a group of hers. `DrugReferenceInjector` writes the *"checked … against all
+of this patient's active medications"* lead for such a question only beside groups the module resolves
+([Decision 646](#decision-646-one-drug-beside-groups-of-her-medications-the-module-resolves-is-answered-over-them-and-no-lead-says-it-cannot-tell-which-they-are)).
+
+First tried, and rejected: adding the shape to `SAFE_WITH_HER_MEDICATIONS_SHAPES`, as Decision 725 did. Beside a group
+the module cannot resolve, that gave *"Is it safe to give her warfarin with her antacid?"* Decision 313's *"cannot tell
+which … are the "antacid""* lead, where
+[Decision 488](#decision-488-giving-a-drug-with-a-group-of-her-medications-by-any-of-its-names-is-proposing-it-beside-them)
+pins it to *"Can I give her warfarin?"*'s answer.
+`ClinicianWordingsTest.givingADrugWithAGroupOfHerMedicationsIsProposingItBesideThem` caught it. Disabling the injector's
+new clause turns the pinning test red.
+
+### Measured
+
+On the replica, over the ninety-second batch's 18 patients, with *"Is it safe for her to take ketoconazole with her TB
+drugs?"* as the control.
+
+- Before: the wording went to the module for all 18, and was its control's answer for the 5 on a TB drug.
+- After: it is its control's answer word for word, with record numbers stripped, for all 18, with no errors. The 13 that
+  changed are the patients on no TB drug. The control did not change.
+
+Pinned by `ClinicianWordingsTest.safeToGiveADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications` and
+`DrugBesideHerMedicationGroupTest.safeToGiveADrugWithHerGroupIsAnsweredOverTheGroup`.

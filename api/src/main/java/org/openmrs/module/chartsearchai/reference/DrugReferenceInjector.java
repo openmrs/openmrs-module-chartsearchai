@@ -2095,7 +2095,9 @@ public class DrugReferenceInjector {
 		if (group != null && ofTheDrugBesideThem) {
 			moduleAnswer = GROUP_NOT_IDENTIFIED_OPENING + group + GROUP_NOT_IDENTIFIED_CLOSING
 					+ askedDrugs(question, questionDrugs, context, false).get(0).label + " against all of them.\n" + moduleAnswer;
-		} else if (resolvedGroupOnly && ofTheDrugBesideThem) {
+		} else if (resolvedGroupOnly && (ofTheDrugBesideThem || !questionDrugs.isEmpty()
+				// and whether it is safe to give it with them, a proposal beside a group it resolves (ADR Decision 769)
+				&& QueryScopeRouter.asksWhetherItIsSafeToGiveADrugWithHerGroup(wordsBesideItsNames(question, questionDrugs)))) {
 			// Beside groups it resolves, what else the question asks of, or the drug being one of them, kept the drug against
 			// all her medications, which is said (ADR Decision 646).
 			moduleAnswer = ALL_HER_MEDICATIONS_OPENING + askedDrugs(question, questionDrugs, context, false).get(0).label

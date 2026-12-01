@@ -129,6 +129,20 @@ public class DrugBesideHerMedicationGroupTest extends BaseModuleContextSensitive
 	}
 
 	/**
+	 * Whether it is safe to give a drug with her TB drugs is answered over her TB drugs for a patient on one (ADR Decision
+	 * 769).
+	 */
+	@Test
+	public void safeToGiveADrugWithHerGroupIsAnsweredOverTheGroup() {
+		for (String question : new String[] { "is it safe to give her fluconazole with her TB drugs?",
+			"Is it ok to start her on fluconazole alongside her TB treatment?", "is it safe to add fluconazole to her TB drugs?" }) {
+			String answer = ask(question);
+			assertNotNull(answer, question);
+			assertTrue(answer.startsWith("Fluconazole and this patient's TB drugs ("), question + ": " + answer);
+		}
+	}
+
+	/**
 	 * Whether to worry about giving a drug with her TB drugs is answered over her TB drugs for a patient on one (ADR
 	 * Decision 750).
 	 */

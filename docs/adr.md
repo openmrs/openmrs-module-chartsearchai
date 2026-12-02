@@ -34629,3 +34629,32 @@ On the replica, over the ninety-sixth batch's 18 patients, with each wording's *
   zidovudine), who keeps Decision 264's answer. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.whatTheInteractionIsBetweenTwoDrugsWithNoFindingBetweenThemIsWhetherTheyInteract`.
+
+## Decision 790: The drugs she should avoid with her drug are the drugs to avoid giving with it
+
+**Status: Accepted** (December 2026).
+*"What drugs should she avoid with her efavirenz?"* is *"What drugs should I avoid giving with her efavirenz?"*:
+[Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with)'s reading, what her drug interacts with, with the patient the one avoiding them.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients. Decision 685's shapes take only
+*"I / we"* as the one avoiding, so all 18 went to the model. It led some answers *"No."* and one *"Efavirenz can be
+given, with a caution"*, a clearance the module never gives.
+
+### The decision
+
+The shape also takes *"what / which drugs (medications, medicines, meds) should she (he, they, the patient) avoid
+(taking / using / combining) with her X"*. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with each wording's *"I avoid giving"* form as its control:
+*"What drugs should she avoid with her efavirenz?"* and *"Which medications should he avoid taking with his
+nevirapine?"*.
+
+- Before: neither went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.drugsSheShouldAvoidWithHerDrugAreDrugsToAvoidGivingWithIt`.

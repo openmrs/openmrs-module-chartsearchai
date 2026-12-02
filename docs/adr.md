@@ -15219,6 +15219,50 @@ made before a function call after the call returns, so the lookup case's shim st
 backup cases stopped at the lookup instead of at the step they test. The `demo-seed-test` job runs dash, which does not
 keep it.
 
+### Amendment (December 2026): the seed's status says what the boot did, and its tag is written last
+
+`maybe_seed_demo_data` wrote "connected; starting seed of <tag>" to `chartsearchai.demo.seedStatus` as soon as it reached
+the database, before it read the tag, and a boot that found the dataset already loaded returned without writing another.
+Every boot after a seed therefore told a REST reader that a seed was starting: at 12:07 UTC on 2026-12-02 the demo read
+"connected; starting seed of 5945-2026-11-26" while it served that dataset, loaded the day before. A boot that could not
+read the schema left the same status.
+
+The decision, in `scripts/demo-seed.sh`: no status is written until the boot knows whether it seeds, and each way out
+writes its own. A boot that finds the dataset loaded writes "dataset <tag> already loaded; seed skipped", and one that
+cannot read the schema "SKIPPED: could not read the schema", beside the existing "SKIPPED: could not read
+seededDataset". A seed's first status is now "downloading dump", which used to replace the removed one at once.
+
+The tag is now written after the two settings the seed asserts once the dataset is in, `querystore.bootstrap.autostart`
+and `chartsearchai.querystore.enabled`, rather than before them. A seed killed between the two passed for loaded on every
+later boot, and the new status would have called it loaded. Where the server's own settings did not already switch
+retrieval on, as on a first seed into an empty database, retrieval stayed off for good. The next boot now finishes such
+a seed, as it does one killed during its import.
+
+The snapshot of the server's properties now leaves out `chartsearchai.demo.seedStatus`. It was taken while the status read
+"backing up current DB", and restoring it put that back over "repairing + restoring config" for the seed's last steps,
+where a seed killed in them left it. A snapshot an earlier image took still holds the status, and a seed resumed from
+one puts it back once.
+
+Two smaller shapes were measured against the same cases, and each leaves part of the problem:
+
+- Writing the new status on the already-loaded branch and keeping the early write: a boot that cannot read the schema
+  still reads "connected; starting seed of <tag>".
+- Moving the early write to where a seed starts, with nothing written on the way out: a boot that finds the dataset
+  loaded keeps what an earlier boot wrote, which on the demo is the status above.
+
+A boot whose status writes do not land still leaves the status the last one a boot could write: its database cannot be
+reached, its image has no `mariadb` client, it loses the database after reaching it, or the database refuses its writes,
+which `seed_status` does not log.
+
+**The gate.** In `scripts/demo-seed.test.sh`, *"an already seeded database is left alone, and the status says so"*
+starts from the status the demo carried and counts the statuses the boot writes, and *"a read of the schema that fails
+stops the seed, and the status says why"* fails only the read of the schema. Both are red on main and on each of the two
+shapes above. Putting the early write back in front of the new statuses reddens the count alone: every way out replaces
+that status before the seed returns, so only a boot that loses the database between the two writes would keep it.
+*"A seed killed as it writes its last settings is finished by the next boot, not taken for loaded"* kills the seed at
+the autostart write. With the tag written first, the next boot skips it and leaves retrieval off. The case also reads
+the status the kill left, which the old snapshot turned back to "backing up current DB".
+
 ## Decision 173: The allergy answer's conflicting orders are a headed list, one item per order
 
 **Status: Accepted** (October 2026) — implemented, no issue. Amends the layout of

@@ -80,7 +80,8 @@ maybe_seed_demo_data() {
   if ! seed_sql -N -e "SELECT 1" >/dev/null 2>&1; then
     echo "[demo-seed] DB $DB_HOST unreachable / auth failed; starting normally without seeding."; return 0
   fi
-  seed_status "connected; starting seed of $DEMO_SEED_TAG"
+  # No status is written until this boot knows whether it seeds; each way out below writes its own. One written
+  # here stood on every boot that found the dataset loaded, telling a REST reader a seed was starting.
 
   # What a seed keeps until it finishes, on the data volume so a boot killed part-way leaves them to the
   # next: the backup of the data it replaces and the snapshot of this server's own properties.
@@ -91,6 +92,7 @@ maybe_seed_demo_data() {
   # The tag is read only where global_property exists, and a lookup that FAILS stops the seed: an unreadable
   # tag is not an absent one, and a seed replaces every table.
   if ! _has_gp=$(seed_sql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name='global_property'" 2>/dev/null); then
+    seed_status "SKIPPED: could not read the schema"
     echo "[demo-seed] could not read the schema; starting without seeding."; return 0
   fi
   if [ "$_has_gp" != 0 ]; then
@@ -102,6 +104,7 @@ maybe_seed_demo_data() {
     if [ "$_seeded" = "$DEMO_SEED_TAG" ]; then
       # A snapshot left by a seed killed after writing the tag would otherwise be taken for an unfinished one's.
       rm -f "$_gp"
+      seed_status "dataset $DEMO_SEED_TAG already loaded; seed skipped"
       echo "[demo-seed] dataset $DEMO_SEED_TAG already loaded; skipping."; return 0
     fi
   fi
@@ -136,11 +139,13 @@ maybe_seed_demo_data() {
     rm -f "$_state/.backup-status"
 
     # This server's own properties, put back over the dump's below. A snapshot that fails stops the seed, since
-    # going on would leave the dump's in their place. Written aside and moved, so only a whole one is resumed.
+    # going on would leave the dump's in their place. Written aside and moved, so only a whole one is resumed. The seed's
+    # own status stays out: taken while it read "backing up current DB", it put that back over the seed's last steps.
     if [ "$_has_gp" = 0 ]; then
       : > "$_gp.tmp"
     elif ! seed_dump --replace --no-create-info --skip-extended-insert "$DB_NAME" global_property \
-        --where="property LIKE 'chartsearchai%' OR property LIKE 'querystore%'" > "$_gp.tmp" 2>/dev/null; then
+        --where="(property LIKE 'chartsearchai%' OR property LIKE 'querystore%') AND property <> 'chartsearchai.demo.seedStatus'" \
+        > "$_gp.tmp" 2>/dev/null; then
       seed_status "FAILED: property snapshot"
       echo "[demo-seed] could not snapshot this server's properties; aborting seed, starting with existing data."
       rm -f "$_gp.tmp"; return 0
@@ -184,9 +189,6 @@ SQL
 
   { echo 'SET FOREIGN_KEY_CHECKS=0;'; cat "$_gp"; } | seed_sql -f "$DB_NAME" || true
 
-  seed_sql "$DB_NAME" -e \
-    "INSERT INTO global_property (property, property_value, uuid) VALUES ('chartsearchai.demo.seededDataset','$DEMO_SEED_TAG', UUID()) ON DUPLICATE KEY UPDATE property_value='$DEMO_SEED_TAG';" || true
-
   # A fresh dump bypasses querystore's write-path sync, so its read index starts empty and the FIRST
   # chart query on each patient would pay a ~40s lazy projection (getPatientChart -> ensureIndexedSafely
   # embeds all of that patient's records on the request thread). querystore already has the cure: a
@@ -206,6 +208,11 @@ SQL
   # deliberate false.
   seed_sql "$DB_NAME" -e \
     "INSERT INTO global_property (property, property_value, uuid) VALUES ('chartsearchai.querystore.enabled','true', UUID()) ON DUPLICATE KEY UPDATE property_value='true';" || true
+
+  # The tag last, so a seed killed before it is finished by the next boot rather than taken for loaded. Written before
+  # the two settings, it let a seed killed between them pass for loaded on every later boot.
+  seed_sql "$DB_NAME" -e \
+    "INSERT INTO global_property (property, property_value, uuid) VALUES ('chartsearchai.demo.seededDataset','$DEMO_SEED_TAG', UUID()) ON DUPLICATE KEY UPDATE property_value='$DEMO_SEED_TAG';" || true
 
   rm -f "$_dump" "$_gp"
   _count=$(seed_sql -N "$DB_NAME" -e 'SELECT COUNT(*) FROM patient' 2>/dev/null)

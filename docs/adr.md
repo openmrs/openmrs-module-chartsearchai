@@ -15156,6 +15156,69 @@ functions over seven database states. Before the change its four new cases faile
 backup and the failed snapshot each seeded, and the killed import restored the dump's engine and lost the backup. Its
 three controls passed: a seeded database, an existing database and an empty database.
 
+### Amendment (December 2026): an import that loads no dataset stops the seed, and a restore no longer hides the failure
+
+Two ways the seed still failed unsafely, both reproduced by `scripts/demo-seed.test.sh` before the change:
+
+- **An import was judged by the client's exit status alone.** `gunzip -c | sed | mariadb` reports the client's
+  status, and a client handed nothing loads it without an error. A dump that was missing or not gzip therefore
+  "imported" after every table had been dropped. The seed logged `done. patients now:` with no count and deleted its
+  property snapshot, and the next boot backed up the empty database over the only backup. A replay of the seed
+  functions on MariaDB 10.11 on 2026-11-30 measured it: the backup went from 42,841,260 bytes to 495, and the
+  operator's `llm.engine` was lost. A blind review of this change's first version found a second way in: a file that
+  is valid gzip but holds no dataset, only a dump's header comment or nothing at all, loads cleanly and did the same,
+  on main and on that version alike.
+- **A failed clear or import put the backup back, and with it the status the backup was taken under.** The failure was
+  recorded before the restore, and the backup holds `chartsearchai.demo.seedStatus` as "backing up current DB", so a
+  REST reader was told a seed was still under way.
+
+The decision, in `scripts/demo-seed.sh`:
+
+- The dump is tested with `gunzip -t` right after the download. A dump that fails stops the seed before the backup and
+  the drop, as a failed download does, with the status "FAILED: dump is not a readable gzip file". Here and in
+  `seed_load`, `gunzip_read_whole` takes gunzip's exit 2 as whole: it is the warning for bytes after the gzip data,
+  which gunzip reads past. On 2026-12-01 GNU gzip 1.14 exited 0 on zero padding and 2 on other trailing bytes, Apple
+  gzip 457 exited 2 on both, and both exited 1 on a truncated file and on one that is not gzip. A blind review of a
+  version that took only 0 found it refused a padded dump that main loads.
+- The import and both restores go through `seed_load`, which fails when gunzip, the filter or the client fails. It keeps
+  each producer's own status the way the backup already keeps the dump's, and it catches a dump that goes bad after the
+  check, a gunzip that reports a CRC error only after writing its output among them. It writes those statuses beside the
+  dump, where the download has just written, and not in the state directory: a resumed seed writes nothing there before
+  its import, and a blind review measured that a version writing them there, given a read-only state directory, judged a
+  good import failed, restored, reported the restore failed too, and never finished, where main finishes. Only the
+  import is filtered, by `strip_db_lines`; the backup loads unfiltered, as it always did. A first version filtered the
+  backup too, and on 2026-12-01 a reseed of the 5,945-patient dataset under a UTF-8 locale on macOS showed what that
+  costs: BSD sed stopped at bytes that locale cannot decode, in the import and then in the restore, and the database was
+  left empty.
+- An import that leaves no `patient` table is a failed import too, whatever the statuses say.
+- `restore_backup` records the failure after the backup is loaded: "FAILED: import (backup restored)", or "(backup
+  restore failed)" when the load itself fails.
+
+Reading gunzip's and the filter's statuses does not fail a real seed in the image. In `eclipse-temurin:21-jre`, the base
+of the backend image's last stage (Ubuntu 26.04, GNU sed 4.9, gzip 1.14, `LC_ALL=en_US.UTF-8`), `gunzip -t`, `gunzip -c`
+and the filter all exit 0 on both the 5,284- and the 5,945-patient dumps, measured on 2026-12-01.
+
+Pinning the dump's sha256 was not taken: it would also refuse a dump that is not the published one, but Decision 106
+leaves the dump's fetch out of its scope as a separate decision about whom the project trusts, and
+`CHARTSEARCHAI_DEMO_DUMP_URL` exists to load other dumps.
+
+**The gate.** Each of these cases in `scripts/demo-seed.test.sh` failed before the change: a dump that is not gzip, and
+one that is valid gzip but holds no dataset, which emptied the database; a dump gunzip reports corrupt at the import
+after writing its data, and a filter that fails there, which loaded the dataset as if nothing had gone wrong; an import
+that fails and a clear that fails, which left the status reading "backing up current DB"; and a backup that does not
+load back, which was not reported. The failing import's bad statement comes after its patients, so only the client's own
+status fails it, and the failing clear drops the tables before it reports, so only the restore brings them back. Two
+cases pass on main and must keep passing: a dump with bytes after its gzip data is seeded, and so is a seed resumed with
+its state directory read-only. The dataset fixture now names a database of its own, as a dump made with `--databases`
+does, so an import that loses its filter reddens every case that seeds. Mutating any one guard reddens its own case. The
+residue is the restores' use of `seed_load` rather than the old pipeline: a backup gunzip cannot read leaves no table a
+status could be written to, so only the log tells the two apart, and no case reads the log.
+
+The cases that put a shim on `PATH` now run the seed in a subshell. macOS's `/bin/sh` (bash 3.2) keeps an assignment
+made before a function call after the call returns, so the lookup case's shim stayed on `PATH`, and the snapshot and
+backup cases stopped at the lookup instead of at the step they test. The `demo-seed-test` job runs dash, which does not
+keep it.
+
 ## Decision 173: The allergy answer's conflicting orders are a headed list, one item per order
 
 **Status: Accepted** (October 2026) — implemented, no issue. Amends the layout of

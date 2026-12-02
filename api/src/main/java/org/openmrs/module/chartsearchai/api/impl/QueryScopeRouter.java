@@ -2097,7 +2097,12 @@ public final class QueryScopeRouter {
 			// and contraindicated with it, "Is ketoconazole contraindicated with her ARVs?", which the demo replica answered of
 			// an infant on no ARV with a caution about her co-trimoxazole and nothing saying so (ADR Decision 785)
 			"(?:is " + D + "|(?:would|will) " + D + " be) contraindicated (?:with|alongside|given) (?:any of )?"
-					+ HER_MEDICATION_GROUP);
+					+ HER_MEDICATION_GROUP,
+			// and a risk in giving it with it, "Is there a risk if I give her fluconazole with her TB drugs?", which the module
+			// answered over all her medications with nothing saying so (ADR Decision 788)
+			"is there (?:a |any )?(?:risk|danger|problem) (?:(?:if|when) (?:i|we) (?:give|add|start|prescribe)|(?:in|with) "
+					+ "(?:giving|adding|starting|prescribing)) (?:" + PATIENT + " )?(?:on )?" + D
+					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP);
 
 	/**
 	 * Whether a question asks whether it is safe to give its one drug with a group of her medications — <em>"Is it safe to

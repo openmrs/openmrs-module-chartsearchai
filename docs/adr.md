@@ -34557,3 +34557,38 @@ On the replica, over the ninety-sixth batch's 18 patients, each wording with its
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.aRiskOfAnEffectIfADrugIsGivenWithHerMedicationsIsTheDrugCausingItWithThem`.
+
+## Decision 788: A risk in giving a drug with a group she is on none of says the drug was checked against all her medications
+
+**Status: Accepted** (December 2026).
+*"Is there a risk if I give her fluconazole with her TB drugs?"*, of a patient on no TB drug, opens as
+[Decision 769](#decision-769-whether-it-is-safe-to-give-a-drug-with-a-group-she-is-on-none-of-says-the-drug-was-checked-against-all-her-medications)'s
+*"Is it safe to give her fluconazole with her TB drugs?"* does: *"This check checked Fluconazole against all of this
+patient's active medications."*, then the answer to *"Is there a risk if I give her fluconazole?"*.
+
+### Context
+
+The wording went to the module, which answered a patient on no TB drug over all her medications and said nothing about
+the group she was asked about. That is the gap Decision 769 closed for *"is it safe"*, and Decision 785 for
+*"contraindicated"*. The answer body is not the *"is it safe"* wording's: that one leads *"No —"*, which would answer a
+risk question backwards. The body stays the risk question's own.
+
+### The decision
+
+`SAFE_TO_GIVE_WITH_HER_GROUP_SHAPES` also takes *"is there (a / any) risk / danger / problem if / when I (we) give / add /
+start / prescribe (her) X"* and *"… in / with giving … X"*, followed by *"with / alongside / together with / to (any
+of)"* a group of her medications. Its only caller is the lead, so a patient on the group keeps
+[Decision 632](#decision-632-one-drug-asked-about-beside-a-group-of-her-medications-the-module-resolves-is-answered-over-that-group)'s
+group answer. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Is there a risk if I give her fluconazole with her TB
+drugs?"* and *"is there any risk in giving her azithromycin alongside her ARVs?"*:
+
+- Before: none of the 36 answers carried the lead.
+- After: the 14 patients on no TB drug and the 2 on no ARV were answered with the lead, then their control's answer
+  word for word, with record numbers stripped. The 4 patients on a TB drug and the 16 on an ARV kept their answers
+  unchanged. The controls did not change, and there were no errors.
+
+Pinned by `ClinicianWordingsTest.aRiskInGivingADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications`.

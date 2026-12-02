@@ -2691,6 +2691,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * A risk in giving a drug with a group she is on none of says the drug was checked against all her medications, as
+	 * whether it is safe to give it with them does (ADR Decision 788). The module answered it over all her medications with
+	 * nothing saying so.
+	 */
+	@Test
+	public void aRiskInGivingADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications() {
+		String alone = ask("Is there a risk if I give her fluconazole?");
+		assertNotNull(alone, "precondition: the module answers whether there is a risk in giving it");
+		for (String question : new String[] { "Is there a risk if I give her fluconazole with her TB drugs?",
+			"is there any risk in giving her fluconazole alongside her TB treatment?", "Is there a danger if we add fluconazole to her TB drugs?" }) {
+			assertEquals("This check checked Fluconazole against all of this patient's active medications.\n" + alone,
+				ask(question), question);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

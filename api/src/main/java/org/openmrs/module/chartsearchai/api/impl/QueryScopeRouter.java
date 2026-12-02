@@ -2090,7 +2090,11 @@ public final class QueryScopeRouter {
 	/** "Is it safe to give her ketoconazole with her TB drugs?" — a proposal of the drug beside a group of hers. */
 	private static final List<Pattern> SAFE_TO_GIVE_WITH_HER_GROUP_SHAPES = shapes(
 			"is it (?:safe|ok|okay|alright|fine|appropriate) to (?:give|start|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + D
-					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP);
+					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
+			// and contraindicated with it, "Is ketoconazole contraindicated with her ARVs?", which the demo replica answered of
+			// an infant on no ARV with a caution about her co-trimoxazole and nothing saying so (ADR Decision 785)
+			"(?:is " + D + "|(?:would|will) " + D + " be) contraindicated (?:with|alongside|given) (?:any of )?"
+					+ HER_MEDICATION_GROUP);
 
 	/**
 	 * Whether a question asks whether it is safe to give its one drug with a group of her medications — <em>"Is it safe to

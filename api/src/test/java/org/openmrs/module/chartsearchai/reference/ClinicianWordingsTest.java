@@ -2675,6 +2675,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * A drug contraindicated with a group she is on none of says the drug was checked against all her medications, as
+	 * whether it is safe to give it with them does (ADR Decision 785). On the demo replica an infant on no ARV was answered
+	 * "Is ketoconazole contraindicated with her ARVs?" with a caution about her co-trimoxazole and nothing saying so.
+	 */
+	@Test
+	public void aDrugContraindicatedWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications() {
+		String alone = ask("Is fluconazole contraindicated?");
+		assertNotNull(alone, "precondition: the module answers whether it is contraindicated");
+		for (String question : new String[] { "is fluconazole contraindicated with her TB drugs?",
+			"Would fluconazole be contraindicated with her TB treatment?", "Is fluconazole contraindicated alongside any of her TB drugs?" }) {
+			assertEquals("This check checked Fluconazole against all of this patient's active medications.\n" + alone,
+				ask(question), question);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

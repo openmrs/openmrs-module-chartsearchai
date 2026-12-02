@@ -34454,3 +34454,44 @@ On the replica, over the ninety-sixth batch's 18 patients, with *"Will her nevir
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.herDrugAffectingTheDoseOfADrugIsHerDrugAffectingItsLevels`.
+
+## Decision 785: A drug contraindicated with a group she is on none of says the drug was checked against all her medications
+
+**Status: Accepted** (December 2026).
+*"Is ketoconazole contraindicated with her ARVs?"* of a patient on no antiretroviral opens *"This check checked
+Ketoconazole against all of this patient's active medications."*, as
+[Decision 769](#decision-769-whether-it-is-safe-to-give-a-drug-with-a-group-she-is-on-none-of-says-the-drug-was-checked-against-all-her-medications)'s
+*"Is it safe to give her ketoconazole with her TB drugs?"* does.
+
+### Context
+
+While the demo's index was rebuilt after its dataset reload, the question was asked of the replica, over the
+ninety-sixth batch's 18 patients. The module answered all 18. The 16 on an antiretroviral were answered over their
+antiretrovirals, as
+[Decision 632](#decision-632-one-drug-asked-about-beside-a-group-of-her-medications-the-module-resolves-is-answered-over-that-group)
+answers a drug beside a group the module resolves. The two infants on none, whose active orders are co-trimoxazole and
+vaccines, were answered *"1 interaction caution for Ketoconazole — Minor, with Sulfamethoxazole."*: an answer over all
+their medications, under a question about their antiretrovirals, with nothing saying so.
+
+The answer over all her medications is decided (Decision 632): a group she has none of leaves the drug against all of
+them. What was missing is Decision 769's opening, whose shape read *"is it safe to give … with her group"* and not
+[Decision 767](#decision-767-a-drug-contraindicated-with-what-she-is-on-is-a-drug-contraindicated-for-her)'s
+*"contraindicated with"*.
+
+### The decision
+
+`QueryScopeRouter.asksWhetherItIsSafeToGiveADrugWithHerGroup` also reads *"Is X / Would X be contraindicated with
+(alongside, given) her group"*. It is read only where Decision 769 reads it, beside groups the module resolves and she is
+on none of. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Is ketoconazole contraindicated with her ARVs?"* and
+*"Would fluconazole be contraindicated with her TB drugs?"*:
+
+- The 16 and 4 patients on the group kept their answers over it, word for word.
+- The 2 and 14 on none now open with the line, followed word for word by the answer to *"Is ketoconazole
+  contraindicated?"* or *"Would fluconazole be contraindicated?"*, with record numbers stripped. No answer had an error, and
+  those two controls did not change.
+
+Pinned by `ClinicianWordingsTest.aDrugContraindicatedWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications`.

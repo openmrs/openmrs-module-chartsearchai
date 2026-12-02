@@ -1107,6 +1107,11 @@ public final class QueryScopeRouter {
 			// demo replica patients, leading some "No." and one "Efavirenz can be given" (ADR Decision 790)
 			"(?:what|which) (?:drugs|medications|medicines|meds) should (?:she|he|they|the patient|this patient) avoid "
 					+ "(?:taking |using |combining )?with " + POSSESSIVE + " " + D,
+			// and whether there are any, "Are there drugs she should not take with her nevirapine?", which the model answered all
+			// 18 demo replica patients, listing her own lamivudine and stavudine off unrated rows (ADR Decision 791)
+			"(?:(?:are|is) there )?(?:any )?(?:drugs|medications|medicines|meds) (?:that )?(?:she|he|they|the patient|this patient) "
+					+ "(?:(?:should not|shouldn't|shouldnt|must not|mustn't) (?:take|use|have|be given)|should avoid(?: taking)?) with "
+					+ POSSESSIVE + " " + D,
 			// "Is there anything she shouldnt take with nevirapine?", "What shouldn't she take with nevirapine?" — what the drug
 			// interacts with; the model told all 18 demo patients the records do not address it (ADR Decision 701). Never
 			// "what should she take with …", which asks for no interaction.

@@ -34658,3 +34658,36 @@ nevirapine?"*.
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.drugsSheShouldAvoidWithHerDrugAreDrugsToAvoidGivingWithIt`.
+
+## Decision 791: Whether there are drugs she should not take with her drug is whether there are drugs to avoid giving with it
+
+**Status: Accepted** (December 2026).
+*"Are there drugs she should not take with her nevirapine?"* is *"Are there any drugs I should avoid giving with her
+nevirapine?"*: [Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with)'s
+reading, with the patient the one not taking them, as
+[Decision 790](#decision-790-the-drugs-she-should-avoid-with-her-drug-are-the-drugs-to-avoid-giving-with-it) reads
+*"what drugs should she avoid"*.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and all 18 went to the model. It
+listed her own lamivudine and stavudine as drugs to avoid, off rows the drug data rates at no severity, which is the
+answer Decision 685 was made to end.
+
+### The decision
+
+The shape also takes *"(are there) (any) drugs (medications, medicines, meds) (that) she (he, they, the patient) should
+not / shouldn't / must not take (use, have, be given) with her X"*, and *"… should avoid (taking) with her X"*. Without
+it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with each wording's *"I should avoid giving"* form as its
+control: *"Are there drugs she should not take with her nevirapine?"* and *"Are there any medicines he shouldn't take
+with his efavirenz?"*.
+
+- Before: neither went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.drugsSheShouldNotTakeWithHerDrugAreDrugsToAvoidGivingWithIt`.

@@ -2741,6 +2741,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether there are drugs she should not take with her drug is whether there are drugs to avoid giving with it (ADR
+	 * Decision 791). On the demo replica the model answered all 18 patients asked "Are there drugs she should not take with
+	 * her nevirapine?", listing her own lamivudine and stavudine off unrated rows.
+	 */
+	@Test
+	public void drugsSheShouldNotTakeWithHerDrugAreDrugsToAvoidGivingWithIt() {
+		String[][] pairs = { { "are there drugs she should not take with her nevirapine?", "Are there any drugs I should avoid giving with her nevirapine?" },
+			{ "Are there any medicines he shouldn't take with his efavirenz?", "Are there any medicines I should avoid giving with his efavirenz?" },
+			{ "any drugs she should avoid with her nevirapine?", "Any drugs I should avoid giving with her nevirapine?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

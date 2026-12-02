@@ -2758,6 +2758,40 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * What she cannot be given with her drug is what to avoid giving with it (ADR Decision 792). On the demo replica the
+	 * model answered all 18 patients asked "What can I not give her with her nevirapine?", listing reference rows for drugs
+	 * she is not on.
+	 */
+	@Test
+	public void whatCannotBeGivenWithHerDrugIsWhatToAvoidGivingWithIt() {
+		String[][] pairs = { { "what can i not give her with her nevirapine?", "What should I avoid giving with her nevirapine?" },
+			{ "What can't I give him with his efavirenz?", "What should I avoid giving with his efavirenz?" },
+			{ "what cannot we prescribe with her nevirapine?", "What should we avoid prescribing with her nevirapine?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Whether her drug needs a dose change if another is added is whether it needs a dose adjustment with it (ADR Decision
+	 * 793). On the demo replica the model answered all 18 patients asked "Does her efavirenz need a dose change if I add
+	 * rifampicin?", most "No dose change is required", a ruling no finding makes.
+	 */
+	@Test
+	public void herDrugNeedingADoseChangeIfAnotherIsAddedIsItNeedingAdjustmentWithIt() {
+		String[][] pairs = { { "does her efavirenz need a dose change if i add rifampicin?", "Does her efavirenz need a dose adjustment with rifampicin?" },
+			{ "Will his efavirenz need a dose change with rifampicin?", "Will his efavirenz need a dose adjustment with rifampicin?" },
+			{ "Does her efavirenz require a dose adjustment when we start rifampicin?", "Does her efavirenz require a dose adjustment with rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

@@ -1103,6 +1103,10 @@ public final class QueryScopeRouter {
 			"(?:are|is) there (?:any )?(?:drugs|medications|medicines|meds) to avoid (?:giving |combining |using )?with "
 					+ POSSESSIVE + " " + D,
 			"what should (?:i|we) avoid (?:giving|combining|prescribing) with " + POSSESSIVE + " " + D,
+			// and what cannot be given with it, "What can I not give her with her nevirapine?", which the model answered all 18
+			// demo replica patients with reference rows for drugs she is not on (ADR Decision 792)
+			"what (?:can (?:i|we) not|can't (?:i|we)|cant (?:i|we)|cannot (?:i|we)) (?:give|prescribe|use|combine|add)(?: "
+					+ PATIENT + ")? with " + POSSESSIVE + " " + D,
 			// and she the one avoiding them, "What drugs should she avoid with her efavirenz?", which the model answered all 18
 			// demo replica patients, leading some "No." and one "Efavirenz can be given" (ADR Decision 790)
 			"(?:what|which) (?:drugs|medications|medicines|meds) should (?:she|he|they|the patient|this patient) avoid "
@@ -2551,7 +2555,11 @@ public final class QueryScopeRouter {
 			// "Efavirenz dose with rifampicin?", "Does efavirenz need adjusting with rifampicin?" (ADR Decision 446)
 			+ "|(?:the )?" + HER_D + " (?:dose|dosage|dosing) (?:with|alongside|on) " + HER_D
 			+ "|(?:does|do|will|would) " + HER_D + " (?:dose )?(?:need|require) (?:adjusting|adjustment|a dose adjustment|dose adjustment|"
-			+ "changing|to be adjusted|to be changed) (?:with|alongside|on|because of|due to) " + HER_D
+			// and a dose change, and the other added, "Does her efavirenz need a dose change if I add rifampicin?", which the
+			// model answered all 18 demo replica patients, most "No dose change is required" (ADR Decision 793)
+			+ "a dose change|dose change|a change (?:in|of) dose|"
+			+ "changing|to be adjusted|to be changed) (?:with|alongside|on|because of|due to|(?:if|when) (?:i|we) (?:add|start|give|"
+			+ "prescribe)(?: " + PATIENT + ")?(?: on)?) " + HER_D
 			// "Should I double the efavirenz dose with rifampicin?", answered "Efavirenz can be given" (ADR Decision 441)
 			+ "|(?:should|must|do) (?:i|we) (?:need to )?(?:double|halve|increase|raise|reduce|lower|decrease|adjust|change) (?:the |"
 			+ POSSESSIVE + " )?(?:" + D + " (?:dose|dosage)|(?:dose|dosage) of " + HER_D + ") (?:with|because of|due to|on|alongside|"

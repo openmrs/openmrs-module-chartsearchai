@@ -34691,3 +34691,61 @@ with his efavirenz?"*.
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.drugsSheShouldNotTakeWithHerDrugAreDrugsToAvoidGivingWithIt`.
+
+## Decision 792: What she cannot be given with her drug is what to avoid giving with it
+
+**Status: Accepted** (December 2026).
+*"What can I not give her with her nevirapine?"* is *"What should I avoid giving with her nevirapine?"*:
+[Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with)'s reading,
+asked as what cannot be given rather than what to avoid.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the
+module. The model answered from the interaction rows instead: it listed drugs she is not on, and named her own
+lamivudine and stavudine off rows the drug data rates at no severity. Decision 685 was made to end that answer.
+
+### The decision
+
+The shape also takes *"what can I (we) not / can't I / cannot I give (prescribe, use, combine, add) (her) with her X"*.
+Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What should I avoid giving with her nevirapine?"*
+as the control for *"what can i not give her with her nevirapine?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatCannotBeGivenWithHerDrugIsWhatToAvoidGivingWithIt`.
+
+## Decision 793: Whether her drug needs a dose change if another is added is whether it needs a dose adjustment with it
+
+**Status: Accepted** (December 2026).
+*"Does her efavirenz need a dose change if I add rifampicin?"* is *"Does her efavirenz need a dose adjustment with
+rifampicin?"*, the question
+[Decision 446](#decision-446-a-drug-affected-by-another-or-dosed-with-it-is-the-question-it-spells) answers.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the
+module. Most answers opened *"No dose change is required"*, a conclusion that no interaction finding states.
+
+### The decision
+
+The dose-adjustment shape also takes *"a dose change"*, *"dose change"* and *"a change in (of) dose"* beside
+*"a dose adjustment"*. It also takes *"if (when) I (we) add (start, give, prescribe) (her) (on)"* as a joiner beside
+*"with"*. Without either, the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Does her efavirenz need a dose adjustment with
+rifampicin?"* as the control for *"does her efavirenz need a dose change if i add rifampicin?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.herDrugNeedingADoseChangeIfAnotherIsAddedIsItNeedingAdjustmentWithIt`.

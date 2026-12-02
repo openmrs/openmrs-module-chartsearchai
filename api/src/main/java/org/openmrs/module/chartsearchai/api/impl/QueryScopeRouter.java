@@ -1853,6 +1853,11 @@ public final class QueryScopeRouter {
 			"what are " + POSSESSIVE + " (?:drug )?interactions",
 			// "Are any of her drugs contraindicated together?", "Can her medications be taken together?", "Do her meds clash?"
 			"are any of " + POSSESSIVE + " " + MEDICATIONS + " contraindicated (?:together|with each other)",
+			// and which of them should not be, "Which of her drugs should not be given together?" — the model answered all 18
+			// demo replica patients, telling some two drugs rated only a caution "should not be given together" (ADR
+			// Decision 794)
+			"which of " + POSSESSIVE + " " + MEDICATIONS + " (?:should not|shouldn't|shouldnt|must not|mustn't|cannot|can't|"
+					+ "should never) be (?:given|taken|used|combined|mixed)(?: together| with each other)?",
 			"can " + POSSESSIVE + " " + MEDICATIONS + " be (?:taken|given|used) together",
 			// "Can she safely take all her medicines together?", "Are there any QT prolonging drugs in her list?" — the screen,
 			// as "Is there a risk of QT prolongation with her meds?" is (ADR Decision 427)

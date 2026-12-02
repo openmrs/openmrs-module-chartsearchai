@@ -34749,3 +34749,35 @@ rifampicin?"* as the control for *"does her efavirenz need a dose change if i ad
   numbers stripped. The control did not change.
 
 Pinned by `ClinicianWordingsTest.herDrugNeedingADoseChangeIfAnotherIsAddedIsItNeedingAdjustmentWithIt`.
+
+## Decision 794: Which of her drugs should not be given together is a screen of her medications
+
+**Status: Accepted** (December 2026).
+*"Which of her drugs should not be given together?"* is *"Are any of her drugs contraindicated together?"*: a screen of
+her own medications, as
+[Decision 221](#decision-221-whether-two-groups-of-her-own-medications-interact-is-a-screen-of-her-medications) made
+the questions over them. The screen states every pair among her orders with its own rating.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered every patient itself. Some were told two drugs the data rates only a caution "should not be given
+together", which turns a caution into a reason to withhold.
+
+### The decision
+
+The screen shapes also take *"which of her drugs (medications, medicines, meds) should not / shouldn't / must not /
+cannot / should never be given (taken, used, combined, mixed) (together, with each other)"*. Without it the pinning
+test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Are any of her drugs contraindicated together?"* as
+the control for *"which of her drugs should not be given together?"*, and *"are any of her medicines unsafe
+together?"* for *"Which of his medications shouldn't be taken together?"*:
+
+- Before: neither wording went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.whichOfHerDrugsShouldNotBeGivenTogetherIsWhetherAnyAreContraindicatedTogether`.

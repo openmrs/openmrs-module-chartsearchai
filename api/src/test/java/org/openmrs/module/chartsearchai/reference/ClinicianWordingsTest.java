@@ -2792,6 +2792,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Which of her drugs should not be given together is whether any of them are contraindicated together (ADR Decision
+	 * 794). On the demo replica the model answered all 18 patients asked "Which of her drugs should not be given
+	 * together?", telling some that two drugs rated only a caution "should not be given together".
+	 */
+	@Test
+	public void whichOfHerDrugsShouldNotBeGivenTogetherIsWhetherAnyAreContraindicatedTogether() {
+		String[][] pairs = { { "which of her drugs should not be given together?", "Are any of her drugs contraindicated together?" },
+			{ "Which of his medications shouldn't be taken together?", "Are any of his medications contraindicated together?" },
+			{ "which of her meds must not be combined?", "Are any of her meds contraindicated together?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

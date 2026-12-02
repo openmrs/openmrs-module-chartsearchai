@@ -34592,3 +34592,40 @@ drugs?"* and *"is there any risk in giving her azithromycin alongside her ARVs?"
   unchanged. The controls did not change, and there were no errors.
 
 Pinned by `ClinicianWordingsTest.aRiskInGivingADrugWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications`.
+
+## Decision 789: What the interaction between two drugs with no finding between them is, is answered as whether they interact
+
+**Status: Accepted** (December 2026).
+*"What are the interactions between her lamivudine and stavudine?"* is answered as *"Do her lamivudine and stavudine
+interact?"* is, wherever no finding relates the two:
+[Decision 302](#decision-302-two-drugs-the-interaction-data-relates-in-no-way-are-said-to-be-so-with-which-of-them-she-takes)'s
+answer, or [Decision 329](#decision-329-two-drugs-the-data-lists-against-each-other-only-below-the-severity-floor-are-answered-with-that-listing)'s
+where the data lists them against each other unrated.
+
+### Context
+
+[Decision 264](#decision-264-what-the-interaction-between-two-drugs-is-is-answered-with-the-findings-relating-them-whole)
+answers what the interaction between two drugs is with the findings relating them, and with none leaves the pair to the
+model. That fallback predates Decisions 302 and 329, whose answer was gated only on whether the two interact, whether
+they are safe together, and whether to give them together. On the replica, over the ninety-sixth batch's 18 patients,
+*"What are the interactions between her lamivudine and stavudine?"* went to the model for 17 and *"… her nevirapine and
+lamivudine?"* for all 18. It listed each drug's interactions with other drugs (efavirenz, trimethoprim, ketoconazole) as
+the pair's, or said the records do not address them.
+
+### The decision
+
+`DrugReferenceInjector.composeTwoDrugsTheDataDoesNotRelate` also answers a question
+`QueryScopeRouter.asksAboutThePairsInteraction` reads. Decision 264's answer is reached first, so a pair a finding
+relates keeps it. Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with each wording's *"Do her … interact?"* form as its control:
+
+- Before: *"What is the interaction between her lamivudine and stavudine?"* went to the module for 1 patient, and
+  *"what are the interactions between her nevirapine and lamivudine?"* for none.
+- After: both went to the module for all 18, with no errors. Every answer was its control's word for word, with record
+  numbers stripped. The one exception was the patient a finding relates the two for (stavudine against her lamivudine /
+  zidovudine), who keeps Decision 264's answer. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.whatTheInteractionIsBetweenTwoDrugsWithNoFindingBetweenThemIsWhetherTheyInteract`.

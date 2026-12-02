@@ -2707,6 +2707,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * What the interaction between two drugs the data rates no finding between is, is answered as whether they interact
+	 * (ADR Decision 789). On the demo replica 17 of 18 patients asked "What are the interactions between her lamivudine and
+	 * stavudine?" went to the model, which listed each drug's interactions with other drugs as the pair's.
+	 */
+	@Test
+	public void whatTheInteractionIsBetweenTwoDrugsWithNoFindingBetweenThemIsWhetherTheyInteract() {
+		String[][] pairs = { { "what are the interactions between her lamivudine and stavudine?", "Do her lamivudine and stavudine interact?" },
+			{ "What is the interaction between lamivudine and zidovudine?", "Do lamivudine and zidovudine interact?" },
+			{ "what are the interactions between her nevirapine and lamivudine?", "Do her nevirapine and lamivudine interact?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

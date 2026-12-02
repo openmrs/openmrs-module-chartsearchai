@@ -8602,8 +8602,11 @@ public class DrugReferenceInjector {
 			return null;
 		}
 		List<String> words = wordsBesideItsNames(question, questionDrugs);
+		// and what the interaction between them is, which Decision 264's answer leaves to the model where no finding relates
+		// them: "What are the interactions between her lamivudine and stavudine?" was answered with each drug's interactions
+		// with other drugs (ADR Decision 789)
 		if (!QueryScopeRouter.asksWhetherTwoDrugsInteract(words) && !QueryScopeRouter.asksAboutTwoDrugsTogether(words)
-				&& !QueryScopeRouter.asksWhetherToGiveDrugsTogether(words)) {
+				&& !QueryScopeRouter.asksWhetherToGiveDrugsTogether(words) && !QueryScopeRouter.asksAboutThePairsInteraction(words)) {
 			return null;
 		}
 		List<AskedDrug> asked = askedDrugs(question, questionDrugs, context, true);

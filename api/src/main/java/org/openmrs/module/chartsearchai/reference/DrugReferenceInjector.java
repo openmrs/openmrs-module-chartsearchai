@@ -9700,6 +9700,12 @@ public class DrugReferenceInjector {
 	 * one another, which their own answers give, nor of something else of hers beside them.
 	 */
 	static boolean asksOfTheSafetyOfAGroupOfHers(String question, List<CrossReactivityGroup> carried) {
+		// What to avoid giving her with or because of a group of hers, by the router's closed grammar, is what to avoid giving
+		// with it: "her" given the drug is no thing of hers, nor "because" a word asking of something besides them (ADR
+		// Decision 796).
+		if (question != null && QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(question)) {
+			question = TO_AVOID_GIVING_HER_WITH.matcher(question).replaceAll("$1 with");
+		}
 		List<String> groups = DrugClassTerms.herMedicationGroupsNamed(question, carried);
 		boolean unresolved = DrugClassTerms.unresolvedGroupOfHers(question, carried) != null;
 		if (groups.isEmpty() && !unresolved) {
@@ -9795,6 +9801,11 @@ public class DrugReferenceInjector {
 		}
 		return QueryScopeRouter.namesNothingBesideHerMedications(DrugClassTerms.withHerGroupsAsHerMedications(read, carried));
 	}
+
+	/** Who is to be given what to avoid, and why, in {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers}'s clinician
+	 *  form: "avoid giving her because of" (ADR Decision 796). */
+	private static final Pattern TO_AVOID_GIVING_HER_WITH = Pattern.compile("(?i)\\b(avoid (?:giving|prescribing|combining|using|"
+		+ "starting))(?: (?:she|her|he|him|they|them|the patient|this patient))? (?:with|alongside|because of)\\b");
 
 	/** The negation {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers} reads (ADR Decision 757). */
 	private static final Pattern NEGATION_OF_WHAT_NOT_TO_TAKE = Pattern.compile(

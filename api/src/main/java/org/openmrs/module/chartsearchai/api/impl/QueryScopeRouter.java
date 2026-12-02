@@ -1217,6 +1217,10 @@ public final class QueryScopeRouter {
 					+ " have any (?:drug )?interactions",
 			"(?:prior to|before) (?:starting|giving|adding|prescribing) (?:" + PATIENT + " )?(?:on )?" + D + " (?:should|do|must) (?:i|we)"
 					+ " (?:check|know|consider) anything",
+			// and what to know first, "What should I know before giving her rifampicin?" — the model answered all 18 demo
+			// replica patients, leading some "No —" (ADR Decision 795)
+			"what (?:should|do|must) (?:i|we) (?:need to )?(?:know|check|consider)(?: about)? (?:before|prior to) (?:giving|starting|"
+					+ "adding|prescribing) (?:" + PATIENT + " )?(?:on )?" + D,
 			// "If I start fluconazole, what interactions should I expect?" (ADR Decision 414)
 			"if (?:i|we) (?:start|give|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + D + " what (?:drug )?interactions (?:should|"
 					+ "would|might|could|do) (?:i|we) expect",
@@ -1777,7 +1781,13 @@ public final class QueryScopeRouter {
 			"(?:is there )?anything (?:she|he|they|the patient|this patient) (?:shouldn't|shouldnt|should not|must not|mustn't) "
 					+ "(?:take|use|have|be given) (?:with|alongside) " + group,
 			"(?:what|which) (?:(?:drugs|medications|medicines|meds) )?should (?:she|he|they|the patient|this patient) avoid "
-					+ "(?:taking|using) (?:with|alongside) " + group };
+					+ "(?:taking|using) (?:with|alongside) " + group,
+			// and what the clinician should avoid giving with it, "What should I avoid giving with her ARVs?", "Which drug should I
+			// avoid giving her because of her ARVs?" — the model told 17 of 18 demo replica patients the records do not address
+			// it (ADR Decision 796)
+			"(?:what|which) (?:(?:drugs?|medications?|medicines?|meds) )?should (?:i|we) avoid (?:giving|prescribing|combining|"
+					+ "using|starting)(?: (?:she|her|he|him|they|them|the patient|this patient))? (?:with|alongside|because of) "
+					+ group };
 	}
 
 	/** Whether {@code question} asks what she should not take with a group of hers, and nothing else: one of {@link
@@ -1793,12 +1803,13 @@ public final class QueryScopeRouter {
 	private static final List<Pattern> MEDICATION_GROUPS_SHAPES = shapes(TWO_OF_HER_MEDICATION_GROUPS_INTERACT,
 			HER_MEDICATION_GROUP_SAFE_TOGETHER, ONE_GROUP_OF_HERS_INTERACTS, WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[0],
 			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[1], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[2],
-			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[3]);
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[3], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[4]);
 
 	private static final List<Pattern> SCREEN_SHAPES = shapes(
 			TWO_OF_HER_MEDICATION_GROUPS_INTERACT, HER_MEDICATION_GROUP_SAFE_TOGETHER, ONE_GROUP_OF_HERS_INTERACTS,
 			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[0], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[1],
 			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[2], WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[3],
+			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS[4],
 			// "Any interactions with her TB treatment?", "Any interactions involving her ARVs?" — one group of hers, the screen
 			// of all of them as two groups are (ADR Decision 572)
 			"(?:(?:are|is) there )?any (?:drug )?interactions? (?:with|involving|in) " + HER_MEDICATION_GROUP,

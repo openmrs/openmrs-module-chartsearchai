@@ -34825,3 +34825,69 @@ together?"* for *"Which of his medications shouldn't be taken together?"*:
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.whichOfHerDrugsShouldNotBeGivenTogetherIsWhetherAnyAreContraindicatedTogether`.
+
+## Decision 795: What to know before giving a drug is whether to check anything before giving it
+
+**Status: Accepted** (December 2026).
+*"What should I know before giving her rifampicin?"* is *"Before giving her rifampicin, should I check anything?"*, the
+question
+[Decision 419](#decision-419-a-proposal-opened-by-a-statement-about-her-or-naming-a-route-a-single-dose-or-how-long-it-would-be-given-is-the-proposal-saying-what-was-not-weighed)
+admitted.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered every patient itself, and led several of its answers *"No —"*, which answers a yes-or-no question
+that nobody asked.
+
+### The decision
+
+The shapes of which of her medications a drug interacts with also take *"what should (do, must) I (we) (need to) know
+(check, consider) (about) before (prior to) giving (starting, adding, prescribing) (her) (on) X"*. Without it the
+pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Before giving her rifampicin, should I check
+anything?"* as the control for *"what should i know before giving her rifampicin?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatToKnowBeforeGivingADrugIsWhetherToCheckAnythingBeforeGivingIt`.
+
+## Decision 796: What to avoid giving with a group of hers is what she should not take with it
+
+**Status: Accepted** (December 2026).
+*"Which drug should I avoid giving her because of her ARVs?"* and *"What should I avoid giving with her ARVs?"* are
+*"What drugs should she not take with her ARVs?"*:
+[Decision 757](#decision-757-what-she-should-not-take-with-a-group-of-hers-is-what-the-group-interacts-with)'s
+question, asked as the clinician's to give rather than hers to take.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model told 17 of them that the records do not address it, beside interaction findings for their antiretrovirals.
+
+### The decision
+
+- Decision 757's grammar also takes *"what (which) (drug, drugs, medications, medicines, meds) should I (we) avoid
+  giving (prescribing, combining, using, starting) (her) with (alongside, because of) her group"*.
+- The router's grammar alone did not reach the module.
+  - `DrugReferenceInjector.asksOfTheSafetyOfAGroupOfHers` read the "her" given the drug as a thing of hers.
+  - The words-of-her-medications check read "because" as something asked of besides them.
+- So a question that matches that closed grammar is read as *"avoid giving with her group"* before either check. This
+  is the same move Decision 757 makes with its negation. A question outside the grammar is read as before.
+- Without either half, the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What drugs should she not take with her ARVs?"* as
+the control for *"which drug should i avoid giving her because of her ARVs?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatToAvoidGivingWithAGroupOfHersIsWhatSheShouldNotTakeWithIt`.

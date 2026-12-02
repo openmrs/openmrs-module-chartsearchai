@@ -79,12 +79,22 @@ shim() {
   printf '%s\n' "$2" > "$T/shim-$1/$3"; chmod +x "$T/shim-$1/$3"
 }
 
-echo "== an already seeded database is left alone"
+echo "== an already seeded database is left alone, and the status says so"
 operator_db demo_seed_t_seeded
-q "INSERT INTO global_property VALUES ('chartsearchai.demo.seededDataset','t-2026',UUID())"
-maybe_seed_demo_data >/dev/null 2>&1
+# The status an earlier boot left: every boot wrote it before reading the tag, and a boot that found the
+# dataset loaded left it standing (the demo, 2026-12-02).
+q "INSERT INTO global_property VALUES ('chartsearchai.demo.seededDataset','t-2026',UUID()),('chartsearchai.demo.seedStatus','connected; starting seed of t-2026',UUID())"
+# Each status write is recorded on its way to the real client, so one written and then replaced before the seed
+# returns is seen too: a boot that loses the database between the two keeps the first.
+shim statuses "#!/bin/sh
+case \"\$*\" in *\"VALUES ('chartsearchai.demo.seedStatus'\"*) printf '%s\n' \"\$*\" >> '$T/statuses';; esac
+exec '$REAL_MARIADB' \"\$@\"" mariadb
+: > "$T/statuses"
+( PATH="$T/shim-statuses:$PATH" maybe_seed_demo_data >/dev/null 2>&1 )
 check "its data stays" "$(has_table operator_marker)" 1
 check "its engine stays" "$(gp chartsearchai.llm.engine)" local
+check "the status says the dataset is already loaded" "$(gp chartsearchai.demo.seedStatus)" "dataset t-2026 already loaded; seed skipped"
+check "no status is written before that one" "$(grep -c . "$T/statuses")" 1
 
 echo "== an existing database is seeded and keeps the operator's properties"
 operator_db demo_seed_t_existing
@@ -121,6 +131,16 @@ exec '$REAL_MARIADB' \"\$@\"" mariadb
 ( PATH="$T/shim-lookup:$PATH" maybe_seed_demo_data >/dev/null 2>&1 )
 check "its data stays" "$(has_table operator_marker)" 1
 check "its patients stay" "$(q 'SELECT COUNT(*) FROM patient')" 1
+
+echo "== a read of the schema that fails stops the seed, and the status says why"
+operator_db demo_seed_t_schema
+shim schema "#!/bin/sh
+case \"\$*\" in *\"table_name='global_property'\"*) exit 1;; esac
+exec '$REAL_MARIADB' \"\$@\"" mariadb
+( PATH="$T/shim-schema:$PATH" maybe_seed_demo_data >/dev/null 2>&1 )
+check "its data stays" "$(has_table operator_marker)" 1
+check "its patients stay" "$(q 'SELECT COUNT(*) FROM patient')" 1
+check "the status says why" "$(gp chartsearchai.demo.seedStatus)" "SKIPPED: could not read the schema"
 
 echo "== a snapshot of the operator's properties that fails stops the seed"
 operator_db demo_seed_t_snapshot
@@ -160,6 +180,22 @@ check "the dataset is loaded" "$(q 'SELECT COUNT(*) FROM patient')" 3
 check "the tag is written" "$(gp chartsearchai.demo.seededDataset)" t-2026
 check "the operator's engine is restored, not the half-loaded dataset's" "$(gp chartsearchai.llm.engine)" local
 check "the backup is still the operator's data" "$(gunzip -c "$DEMO_SEED_STATE_DIR/pre-demo-seed-backup.sql.gz" | grep -c 'CREATE TABLE `operator_marker`')" 1
+
+echo "== a seed killed as it writes its last settings is finished by the next boot, not taken for loaded"
+operator_db demo_seed_t_lastset
+# Killed as it writes the bootstrap's autostart, one of the settings the seed asserts once the dataset is in.
+shim lastset "#!/bin/sh
+case \"\$*\" in *\"'querystore.bootstrap.autostart'\"*) kill -9 \$PPID; exit 1;; esac
+exec '$REAL_MARIADB' \"\$@\"" mariadb
+( PATH="$T/shim-lastset:$PATH" maybe_seed_demo_data >/dev/null 2>&1 ) &
+wait "$!" 2>/dev/null
+check "precondition: the seed stopped before retrieval was switched on" "$(gp chartsearchai.querystore.enabled)" ""
+check "the status says where it stopped" "$(gp chartsearchai.demo.seedStatus)" "repairing + restoring config"
+maybe_seed_demo_data >/dev/null 2>&1
+check "retrieval is switched on" "$(gp chartsearchai.querystore.enabled)" true
+check "the bootstrap autostarts" "$(gp querystore.bootstrap.autostart)" true
+check "the tag is written" "$(gp chartsearchai.demo.seededDataset)" t-2026
+check "the status says the seed finished" "$(gp chartsearchai.demo.seedStatus)" "done: 3 patients"
 
 echo "== a dump that is not gzip stops the seed before anything is backed up or dropped"
 operator_db demo_seed_t_notgzip
@@ -309,7 +345,7 @@ repair_demo_programs >/dev/null 2>&1
 check "its programs, workflows and states all stay" "$(q 'SELECT COUNT(*) FROM program')$(q 'SELECT COUNT(*) FROM program_workflow')$(q 'SELECT COUNT(*) FROM program_workflow_state')" 335
 check "its enrollments with no date keep none" "$(q 'SELECT COUNT(*) FROM patient_program WHERE date_enrolled IS NULL')" 2
 
-for db in seeded existing empty lookup snapshot backup killed notgzip gunzip trailing nodata sed import clear rostate restore elsewhere programs programs_other; do seed_sql -e "DROP DATABASE IF EXISTS demo_seed_t_$db"; done
+for db in seeded existing empty lookup schema snapshot backup killed lastset notgzip gunzip trailing nodata sed import clear rostate restore elsewhere programs programs_other; do seed_sql -e "DROP DATABASE IF EXISTS demo_seed_t_$db"; done
 echo "== a JobRunr schema whose v004 migration half ran is cleared for JobRunr to rebuild"
 # The demo's state after the 5,945-patient seed (ADR Decision 781): v000-v003 recorded, v004's table
 # created, and the old server's view, now pointing at a table that is gone, in v004's way.

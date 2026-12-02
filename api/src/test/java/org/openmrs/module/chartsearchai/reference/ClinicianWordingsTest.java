@@ -2923,6 +2923,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Her drug causing problems if a drug is added is her drug causing problems with it (ADR Decision 786). On the demo replica
+	 * the model answered all 18 patients, one "Phenytoin can be given", a clearance the module never gives.
+	 */
+	@Test
+	public void herDrugCausingProblemsIfADrugIsAddedIsHerDrugCausingProblemsWithIt() {
+		String[][] pairs = {
+			{ "could her isoniazid cause problems if i add phenytoin?", "Could her isoniazid cause problems with phenytoin?" },
+			{ "Will her isoniazid be a problem if I add phenytoin?", "Will her isoniazid be a problem with phenytoin?" },
+			{ "Might his nevirapine cause issues when we start rifampicin?", "Might his nevirapine cause issues with rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

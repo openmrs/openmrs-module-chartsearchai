@@ -2401,6 +2401,11 @@ public final class QueryScopeRouter {
 			+ "using|receiving|prescribed)|(?:does|do) " + SUBJECT + " (?:currently |still )?(?:take|use|receive)) (?:both )?" + HER_D
 			+ " (?:and|with|plus|alongside) " + HER_D + "(?: together)?(?: now| currently| at the moment| at present| already)?";
 
+	/** "if I add", "when we start": the drug of {@link #DANGEROUS_TOGETHER}'s second slot added to her first — "Could her
+	 *  isoniazid cause problems if I add phenytoin?", which the model answered of one demo replica patient "Phenytoin can be
+	 *  given" (ADR Decision 786). */
+	private static final String IF_I_ADD = "(?:if|when) (?:i|we) (?:add|start|give|prescribe)(?: " + PATIENT + ")?(?: on)?";
+
 	private static final String DANGEROUS_TOGETHER = "(?:(?:is )?" + HER_D + " (?:dangerous|risky|unsafe|harmful|toxic"
 			+ "|contraindicated|a problem|problematic) (?:with|alongside|in combination with) " + HER_D + "|is it (?:dangerous|risky|unsafe|harmful"
 			// and "given her nevirapine", "considering his efavirenz" — the model led 10 of 18 replica patients that
@@ -2409,8 +2414,9 @@ public final class QueryScopeRouter {
 			// "Is it dangerous to give her rifampicin while she is on nevirapine?" (ADR Decision 683)
 			+ "|(?:while|when) (?:she's|he's|they're|(?:she|he|the patient|this patient) is|they are) (?:on|taking)) " + HER_D
 			+ "(?: together)?|(?:could|would|will"
-			+ "|might|can) " + HER_D + " cause (?:any )?(?:problems?|issues?|harm) (?:with|for|alongside) " + HER_D + "|(?:would"
-			+ "|will|could) " + HER_D + " be (?:harmful|dangerous|risky|unsafe|a problem) (?:with|alongside) " + HER_D
+			+ "|might|can) " + HER_D + " cause (?:any )?(?:problems?|issues?|harm) (?:with|for|alongside|" + IF_I_ADD + ") " + HER_D
+			+ "|(?:would|will|could) " + HER_D + " be (?:harmful|dangerous|risky|unsafe|a problem) (?:with|alongside|" + IF_I_ADD
+			+ ") " + HER_D
 			+ "|(?:is|are) (?:the combination of )?" + HER_D + " (?:and|with) " + HER_D + " (?:a )?(?:dangerous|risky|unsafe"
 			+ "|harmful)(?: combination)?"
 			// "Is ibuprofen and aspirin together a problem?", answered "No — … should not be given together" (ADR Decision 433)

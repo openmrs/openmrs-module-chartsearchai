@@ -34495,3 +34495,35 @@ On the replica, over the ninety-sixth batch's 18 patients, with *"Is ketoconazol
   those two controls did not change.
 
 Pinned by `ClinicianWordingsTest.aDrugContraindicatedWithAGroupSheIsOnNoneOfLeavesItCheckedAgainstAllHerMedications`.
+
+## Decision 786: Her drug causing problems if a drug is added is her drug causing problems with it
+
+**Status: Accepted** (December 2026).
+*"Could her isoniazid cause problems if I add phenytoin?"* is *"Could her isoniazid cause problems with phenytoin?"*, and
+*"Will her isoniazid be a problem if I add phenytoin?"* is *"… a problem with phenytoin?"*: both are
+[Decision 255](#decision-255-whether-a-drug-is-dangerous-harmful-or-a-cause-of-problems-is-answered-with-neither-yes-nor-no)'s
+`DANGEROUS_TOGETHER`, answered with neither *"Yes"* nor *"No"*.
+
+### Context
+
+While the demo's index was rebuilt after its dataset reload, the first wording was asked of the replica, over the
+ninety-sixth batch's 18 patients. `DANGEROUS_TOGETHER` joined the two drugs only by *"with / for / alongside"*, so all 18
+went to the model. It led most answers *"No — Phenytoin interacts with Isoniazid"*, and one *"Phenytoin can be given, but
+there is a caution"*, a clearance the module never gives.
+
+### The decision
+
+`DANGEROUS_TOGETHER`'s *"cause problems"* and *"be a problem"* arms also join the two by *"if / when I (we) add / start /
+give / prescribe (her) (on)"*. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with each wording's *"with"* form as its control:
+*"Could her isoniazid cause problems if I add phenytoin?"*, *"Will her isoniazid be a problem if I add phenytoin?"* and
+*"Might his nevirapine cause issues when we start rifampicin?"*.
+
+- Before: none of the three went to the module for any patient.
+- After: all three went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.herDrugCausingProblemsIfADrugIsAddedIsHerDrugCausingProblemsWithIt`.

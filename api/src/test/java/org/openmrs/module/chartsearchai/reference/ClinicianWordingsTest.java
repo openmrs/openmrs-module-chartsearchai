@@ -2873,6 +2873,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Her drug swapped or replaced if a drug is started is her drug switched if it is started (ADR Decision 783). On the demo
+	 * replica the model answered all 18 patients, one "No — do not swap efavirenz for rifampicin" over a finding on
+	 * nevirapine.
+	 */
+	@Test
+	public void herDrugSwappedIfADrugIsStartedIsHerDrugSwitched() {
+		String[][] pairs = {
+			{ "should her efavirenz be swapped if i start rifampicin?", "Should her efavirenz be switched if I start rifampicin?" },
+			{ "Should I replace his nevirapine if I start rifampicin?", "Should I switch his nevirapine if I start rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

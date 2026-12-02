@@ -2582,7 +2582,7 @@ public final class QueryScopeRouter {
 
 	/** "Should I change her efavirenz if I start rifampicin?" — asked as whether the two interact, the module choosing no drug
 	 *  to change (ADR Decision 402); of two of hers too (ADR Decision 404). */
-	private static final String CHANGE_HERS_IF_STARTING = "(?:should|must|do) (?:i|we) (?:need to )?(?:change|stop|switch|adjust|"
+	private static final String CHANGE_HERS_IF_STARTING = "(?:should|must|do) (?:i|we) (?:need to )?(?:change|stop|switch|swap|replace|adjust|"
 			// and "the": "Should I reduce the nevirapine dose if I add fluconazole?", answered "Nevirapine can be given" (ADR
 			// Decision 459)
 			+ "modify|reduce|lower|decrease|increase|hold|pause) (?:the )?" + HER_D + "(?: dose)? (?:if (?:i|we) (?:start|give|add|prescribe) (?:"
@@ -2595,7 +2595,9 @@ public final class QueryScopeRouter {
 			+ "|(?:should|must) (?:i|we) (?:worry|be worried|be concerned) about " + HER_D + " (?:if|when) " + STARTS_A_DRUG
 			// "Does her isoniazid need to be stopped if I start rifampicin?" — her drug the passive subject (ADR Decision 688)
 			+ "|(?:(?:should|must) " + HER_D + "|(?:does|do|will) " + HER_D + " need to) be (?:stopped|discontinued|held|changed"
-			+ "|switched) if (?:i|we) (?:start|give|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D
+			// and "swapped / replaced / substituted", "Should her efavirenz be swapped if I start rifampicin?" — the model told
+			// one demo replica patient "No — do not swap efavirenz for rifampicin" (ADR Decision 783)
+			+ "|switched|swapped|replaced|substituted) if (?:i|we) (?:start|give|add|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D
 			// "Should I change her nevirapine because of rifampicin?", "Does she need a dose change of efavirenz with
 			// rifampicin?" (ADR Decision 427)
 			+ "|(?:should|must|do) (?:i|we) (?:need to )?(?:change|stop|switch|adjust|modify|reduce|lower|decrease|increase|hold"

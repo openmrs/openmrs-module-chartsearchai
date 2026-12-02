@@ -34388,3 +34388,34 @@ and *"Will fluconazole cause liver toxicity with his medications?"* as the contr
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.addingADrugCausingAProblemWithHerMedicationsIsTheDrugCausingIt`.
+
+## Decision 783: Her drug swapped or replaced if a drug is started is her drug switched if it is started
+
+**Status: Accepted** (December 2026).
+*"Should her efavirenz be swapped if I start rifampicin?"* is
+[Decision 688](#decision-688-whether-her-drug-needs-to-be-stopped-if-another-is-started-her-drug-the-passive-subject-is-whether-to-stop-it)'s
+*"Should her efavirenz be switched if I start rifampicin?"*, and *"Should I replace his nevirapine if I start
+rifampicin?"* is [Decision 402](#decision-402-six-more-wordings-a-clinician-types-are-answered-as-the-questions-they-ask)'s
+*"Should I switch his nevirapine if I start rifampicin?"*.
+
+### Context
+
+While the demo's index was rebuilt after its dataset reload, the first wording was asked of the replica, over the
+ninety-sixth batch's 18 patients. Decision 688's passive verbs stopped at *"switched"*, so all 18 went to the model, and
+its answers disagreed: some *"the records do not address"*, one *"Efavirenz can be given, with a caution"*, and one
+*"No — do not swap efavirenz for rifampicin"*, on a finding about nevirapine.
+
+### The decision
+
+`CHANGE_HERS_IF_STARTING` takes *"swap / replace"* in its active verbs and *"swapped / replaced / substituted"* in
+Decision 688's passive ones. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with the two switch wordings as the controls.
+
+- Before: neither wording went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.herDrugSwappedIfADrugIsStartedIsHerDrugSwitched`.

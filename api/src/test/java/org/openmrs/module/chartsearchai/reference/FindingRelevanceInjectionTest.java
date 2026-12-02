@@ -24,6 +24,7 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A question asking what one drug does to her, whose findings the model judges none to bear on, is still the chart the

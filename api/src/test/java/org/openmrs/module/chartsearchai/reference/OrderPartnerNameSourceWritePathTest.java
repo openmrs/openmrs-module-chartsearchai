@@ -146,7 +146,7 @@ public class OrderPartnerNameSourceWritePathTest {
 			"\\b(" + NAMING_ORDER + "|" + NAMES_A_DRUG + ")\\s*(?:[-+*/%&|^]|<<|>>>?)?=(?!=)");
 
 	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+			"src/main/java/org/openmrs/module/drugsafety/reference/DrugSafetyValidator.java";
 
 	@Test
 	public void bothNameSourceFieldsAreAssignedOnlyInsideRecordNameSource() throws IOException {
@@ -408,9 +408,10 @@ public class OrderPartnerNameSourceWritePathTest {
 	}
 
 	/**
-	 * {@code DrugSafetyValidator.java}, found by walking up from the working directory — surefire sets it
-	 * to the module directory, so the first candidate normally hits. Missing is a hard failure, never a
-	 * skip.
+	 * {@code DrugSafetyValidator.java}, found by walking up from the working directory to the drug-safety
+	 * module's {@code api/}, where the file lives since it left this module (ADR Decision 800) — surefire
+	 * sets the working directory to this module's directory, so the candidate hits one level up, at the
+	 * repository root. Missing is a hard failure, never a skip.
 	 */
 	private static Path sourceFile() {
 		Path current = Paths.get("").toAbsolutePath();
@@ -419,7 +420,7 @@ public class OrderPartnerNameSourceWritePathTest {
 			if (Files.exists(direct)) {
 				return direct;
 			}
-			Path api = current.resolve("api").resolve(RELATIVE_SOURCE);
+			Path api = current.resolve("drugsafety/api").resolve(RELATIVE_SOURCE);
 			if (Files.exists(api)) {
 				return api;
 			}

@@ -23,6 +23,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.ReferenceDataFiles;
 
 /**
  * Every production {@link DrugReferenceSource} declares its own validity channel.
@@ -78,7 +81,8 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  */
 public class DrugReferenceSourceValidityChannelTest {
 
-	private static final String SOURCE_DIR = "src/main/java/org/openmrs/module/chartsearchai/reference";
+	/** Under the drug-safety module's {@code api/}, where the sources live since they left this module (ADR Decision 800). */
+	private static final String SOURCE_DIR = "src/main/java/org/openmrs/module/drugsafety/reference";
 
 	/** The interface's own defaulted methods, which a production source must not be allowed to inherit. */
 	private static final List<String> CHANNEL_METHODS =
@@ -125,7 +129,7 @@ public class DrugReferenceSourceValidityChannelTest {
 	 *         that refuted the textual form.
 	 */
 	private static List<Class<?>> sourceImplementations() throws IOException, ClassNotFoundException {
-		Path dir = ModuleSourceRoot.apiRoot().resolve(SOURCE_DIR);
+		Path dir = ModuleSourceRoot.drugSafetyApiRoot().resolve(SOURCE_DIR);
 		assertTrue(Files.isDirectory(dir),
 				"the reference package's source directory has to be found, or this guard reads nothing "
 						+ "and passes: " + dir);

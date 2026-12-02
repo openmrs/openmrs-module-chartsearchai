@@ -19,6 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 
 /**
  * An interaction finding whose ONLY evidence is that two co-prescribed drugs share a classification

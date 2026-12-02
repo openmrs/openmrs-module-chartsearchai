@@ -21,6 +21,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A proposal naming ONE combination product — two substance names joined by a hyphen or a slash, "artemether-lumefantrine"

@@ -16,8 +16,8 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * The module's own statement that the chart records a drug only as an order no longer in force, for

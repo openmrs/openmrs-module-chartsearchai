@@ -26,6 +26,10 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A composed line about an order her chart holds several prescriptions of says how many (ADR Decision 555). On the public
@@ -38,7 +42,7 @@ public class PartnerOrderCountTest extends BaseModuleContextSensitiveTest {
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test
@@ -72,7 +76,7 @@ public class PartnerOrderCountTest extends BaseModuleContextSensitiveTest {
 	public void anOrderThatHasNotStartedIsNotCountedAsAnActiveOne() {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = new ArrayList<PatientClinicalContext.ActiveDrugOrder>();
 		orders.add(DrugReferenceTestSupport.activeOrder("order-Isoniazid-1", "Isoniazid", "Isoniazid"));
-		orders.add(PatientClinicalContext.ActiveDrugOrder.named("order-Isoniazid-2", "Isoniazid",
+		orders.add(DrugSafetyTestSeams.named("order-Isoniazid-2", "Isoniazid",
 			DrugReferenceTestSupport.set("Isoniazid"), Collections.<String> emptySet(), Collections.<String> emptySet(), null,
 			new Date(System.currentTimeMillis() + 7L * 24 * 3600 * 1000)));
 		String line = interactionLine(ask(orders, "Isoniazid", "Can i give him panadol?"), "Acetaminophen");

@@ -16,11 +16,15 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.BaseModuleActivator;
 import org.openmrs.module.DaemonToken;
 import org.openmrs.module.DaemonTokenAware;
+import org.openmrs.module.Module;
+import org.openmrs.module.ModuleException;
+import org.openmrs.module.ModuleFactory;
 import org.openmrs.module.chartsearchai.api.AuditLogPurgeTask;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider;
 import org.openmrs.module.chartsearchai.api.impl.PrewarmBootstrapService;
 import org.openmrs.module.chartsearchai.api.impl.PrewarmRefreshExecutor;
 import org.openmrs.module.chartsearchai.api.impl.WarmupExecutor;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 import org.openmrs.scheduler.SchedulerService;
 import org.openmrs.scheduler.TaskDefinition;
 
@@ -87,6 +91,33 @@ public class ChartSearchAiModuleActivator extends BaseModuleActivator implements
 				ChartSearchAiConstants.GP_PREWARM_AUTOSTART, ChartSearchAiConstants.DEFAULT_PREWARM_AUTOSTART);
 		if (autostart) {
 			prewarm.trigger(PrewarmBootstrapService.SCOPE_ALL, "start");
+		}
+	}
+
+	/**
+	 * Refuses to start beside a drug-safety module of any version but the one this module's {@code config.xml}
+	 * requires. The two are built and released together, and this module's answers are built against that one
+	 * screen. A {@code require_module} version is only a minimum, because core's {@code requiredModulesStarted}
+	 * compares with {@code >=}, so this check is what refuses a newer one (ADR Decision 800). Core calls this after
+	 * it has checked that the required modules are started, and stops this module with the message as its startup
+	 * error.
+	 *
+	 * @throws ModuleException when the drug-safety module's version is not exactly the one required, or the
+	 *             {@code config.xml} names none
+	 */
+	@Override
+	public void willStart() {
+		String drugSafetyPackage = DrugSafetyConstants.class.getPackage().getName();
+		Module self = ModuleFactory.getModuleByPackage(ChartSearchAiModuleActivator.class.getPackage().getName());
+		String required = self == null ? null : self.getRequiredModuleVersion(drugSafetyPackage);
+		Module drugSafety = ModuleFactory.getModuleByPackage(drugSafetyPackage);
+		String found = drugSafety == null ? null : drugSafety.getVersion();
+		if (required == null || !required.equals(found)) {
+			throw new ModuleException("Chart Search AI requires the drug-safety module at "
+					+ (required == null ? "the version its config.xml names, and it names none" : "version " + required
+							+ " exactly")
+					+ ", and found " + (found == null ? "none" : "version " + found)
+					+ ". Install the drugsafety omod built with this chartsearchai omod.");
 		}
 	}
 

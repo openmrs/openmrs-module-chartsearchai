@@ -26,6 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A screen of her orders states the pairs of them the data relates only below the severity floor, and its answer does
@@ -45,7 +50,7 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	/** The shipped dataset as production loads it, so its load status is the demo's: no drug-condition rule. */
@@ -151,7 +156,7 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aScreenSaysOnlyItsRatedPairsAreBelowTheFloor() {
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
+			DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
 
 		String answer = screen(INTERACTIONS, "Abacavir", "Amoxicillin", "Isoniazid");
 

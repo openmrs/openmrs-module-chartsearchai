@@ -24,6 +24,11 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * Issue #357 — a partner the patient is ACTUALLY ON, whose row the severity floor filtered, was
@@ -117,11 +122,10 @@ public class InjectedInteractionRelevanceOrderTest {
 		// a mechanism for a row the source rates and describes as nothing". Ordering the record is a
 		// statement about which of the KB's own sentences reach the prompt; it is not a promotion,
 		// and the chip path is untouched.
-		List<SafetyWarning> warnings = DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.ddinterService())
-				.validate("Metformin may be given.", METFORMIN_QUESTION,
-						DrugReferenceTestSupport.ctx(60, null,
-								DrugReferenceTestSupport.set("Fluconazole"), null, null, null));
+		List<SafetyWarning> warnings = DrugSafetyTestSeams.validate(
+				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService()), "Metformin may be given.",
+				METFORMIN_QUESTION, DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Fluconazole"), null, null, null));
 
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "metformin"),
 				"a sub-floor rule must raise no chip, exactly as before: " + warnings);

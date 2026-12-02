@@ -14,6 +14,9 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.SafetyWarningReadings;
 
 /**
  * One pair of her own orders, raised from each side, shown once — issue #513 item 4, ADR Decision 184.
@@ -82,10 +85,10 @@ public final class RestatedReversePairs {
 				|| b.namedPartners().size() != 1) {
 			return false;
 		}
-		Set<Object> subjectA = substances(a.subjectRows());
-		Set<Object> subjectB = substances(b.subjectRows());
-		Set<Object> partnerA = substances(a.rowsOfPartner(a.namedPartners().get(0)));
-		Set<Object> partnerB = substances(b.rowsOfPartner(b.namedPartners().get(0)));
+		Set<Object> subjectA = substances(SafetyWarningReadings.subjectRows(a));
+		Set<Object> subjectB = substances(SafetyWarningReadings.subjectRows(b));
+		Set<Object> partnerA = substances(SafetyWarningReadings.rowsOfPartner(a, a.namedPartners().get(0)));
+		Set<Object> partnerB = substances(SafetyWarningReadings.rowsOfPartner(b, b.namedPartners().get(0)));
 		if (subjectA.isEmpty() || subjectB.isEmpty() || partnerA.isEmpty() || partnerB.isEmpty()
 				|| Collections.disjoint(subjectA, partnerB) || Collections.disjoint(subjectB, partnerA)) {
 			return false;

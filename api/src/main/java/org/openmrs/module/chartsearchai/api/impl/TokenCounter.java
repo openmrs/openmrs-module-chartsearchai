@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 
 /**
  * An exact token count from the LLM engine actually serving this deployment. Counting is delegated

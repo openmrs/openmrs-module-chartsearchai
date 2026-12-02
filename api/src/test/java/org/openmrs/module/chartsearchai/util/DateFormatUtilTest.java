@@ -18,6 +18,7 @@ import java.util.Calendar;
 import java.util.Date;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.util.DateFormatUtil;
 
 public class DateFormatUtilTest {
 

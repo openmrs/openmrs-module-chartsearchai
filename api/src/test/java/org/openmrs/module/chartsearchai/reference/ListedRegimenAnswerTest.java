@@ -27,6 +27,11 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A question that lists the patient's medications before the drug it asks about is answered as that drug asked alone is
@@ -70,7 +75,7 @@ public class ListedRegimenAnswerTest extends BaseModuleContextSensitiveTest {
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test

@@ -20,6 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.StandingChartAlertsTest;
 
 /**
  * The active-order contraindication arm is scoped to what the RESPONSE IS ABOUT.

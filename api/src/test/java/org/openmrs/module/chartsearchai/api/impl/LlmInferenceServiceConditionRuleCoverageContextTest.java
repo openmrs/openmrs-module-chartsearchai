@@ -22,18 +22,18 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Issue <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/378">#378</a>'s
@@ -77,7 +77,7 @@ public class LlmInferenceServiceConditionRuleCoverageContextTest extends BaseMod
 
 	private static void setDrugReferenceEnabled(boolean enabled) {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, String.valueOf(enabled));
+				DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, String.valueOf(enabled));
 	}
 
 	/**

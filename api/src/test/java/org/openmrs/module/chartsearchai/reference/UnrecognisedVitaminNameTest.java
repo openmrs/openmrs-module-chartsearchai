@@ -24,6 +24,10 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * A name the data does not recognise, asked about, is said to be unrecognised, and his screen is no answer to it (ADR
@@ -38,7 +42,7 @@ public class UnrecognisedVitaminNameTest extends BaseModuleContextSensitiveTest 
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test
@@ -52,8 +56,7 @@ public class UnrecognisedVitaminNameTest extends BaseModuleContextSensitiveTest 
 			assertNull(chart.getModuleAnswer(), asked[0] + " — no screen answers it");
 			assertEquals("No interaction check was run: \"" + asked[1] + "\" is not a drug name the interaction data "
 					+ "recognises.", chart.getUncheckedWordStatement(), asked[0]);
-			List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.validate("", asked[0], context());
+			List<SafetyWarning> chips = DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups()), "", asked[0], context());
 			assertTrue(chips.isEmpty(), asked[0] + " — no chip of his screen: " + DrugReferenceTestSupport.details(chips));
 		}
 	}

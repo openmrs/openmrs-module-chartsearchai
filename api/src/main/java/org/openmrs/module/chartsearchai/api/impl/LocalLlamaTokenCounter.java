@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 import java.util.List;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

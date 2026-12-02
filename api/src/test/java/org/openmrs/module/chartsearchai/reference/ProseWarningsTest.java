@@ -18,6 +18,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.JsonDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * Prose {@code warnings} on a curated entry: free-text safety warnings (e.g. the

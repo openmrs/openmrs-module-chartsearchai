@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * Whether a drug is safe with her allergies, or whether she is allergic to it, is answered with what the check found

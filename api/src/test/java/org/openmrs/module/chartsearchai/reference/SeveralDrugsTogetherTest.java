@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * Three or more drugs asked about together are answered by the module: which she takes and which she does not, what

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A drug a clinician names by the name the knowledge base files only under its salt or its prodrugs is checked as those

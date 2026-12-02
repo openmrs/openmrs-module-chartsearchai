@@ -20,6 +20,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
 
 /**
  * Issue #297: across ONE prompt, one active order is named one way.

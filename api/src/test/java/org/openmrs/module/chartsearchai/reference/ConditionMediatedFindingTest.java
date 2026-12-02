@@ -22,9 +22,15 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * The knowledge base's DERIVED tier reaches the clinician (issues #391 Part B and #473): a drug in play
@@ -55,11 +61,11 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 
 	@BeforeEach
 	public void setUp() {
-		derivedFindings(ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		derivedFindings(DrugSafetyConstants.DERIVED_FINDINGS_MAJOR);
 	}
 
 	private static void derivedFindings(String value) {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
 			value);
 	}
 
@@ -76,7 +82,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 
 	private static List<SafetyWarning> conditionMediated(String question, PatientClinicalContext context) {
 		return DrugReferenceTestSupport.ofType(
-				DrugReferenceTestSupport.validator(shippedService()).validate("", question, context), TYPE);
+				DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(shippedService()), "", question, context), TYPE);
 	}
 
 	@Test
@@ -385,9 +391,9 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		// every drug rated Major in Heart Failure — lisinopril among them (ADR Decision 111). With its
 		// precision measured (ADR Decision 111, #480) and no decision taken against it, a stock install states
 		// none of them, and the interaction arm the same property does NOT gate still speaks.
-		derivedFindings(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS);
+		derivedFindings(DrugSafetyConstants.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS);
 
-		List<SafetyWarning> all = DrugReferenceTestSupport.validator(shippedService()).validate("",
+		List<SafetyWarning> all = DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(shippedService()), "",
 			"Can I give lisinopril?", onOrders("Metformin"));
 
 		assertTrue(DrugReferenceTestSupport.ofType(all, TYPE).isEmpty(), DrugReferenceTestSupport.details(all).toString());
@@ -397,7 +403,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		assertTrue(conditionMediated("Can I give metformin?", onOrders("Stavudine", "Lamivudine")).isEmpty(),
 			"and #473's own arrangement states nothing either");
 
-		derivedFindings(ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		derivedFindings(DrugSafetyConstants.DERIVED_FINDINGS_MAJOR);
 		boolean heartFailure = false;
 		for (SafetyWarning chip : conditionMediated("Can I give lisinopril?", onOrders("Metformin"))) {
 			heartFailure |= chip.getDetail().contains("Heart Failure");
@@ -515,7 +521,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 			DrugReferenceTestSupport.set(display), codes, null, null, Arrays.asList(DrugReferenceTestSupport
 					.activeOrder("order-combination", display, DrugReferenceTestSupport.set(display), codes))));
 
-		assertNamedAsTheInteractionChipsNameThem(DrugReferenceTestSupport.validator(shippedService()).validate("",
+		assertNamedAsTheInteractionChipsNameThem(DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(shippedService()), "",
 			"Can I give her lisinopril and amiodarone?", chart));
 	}
 
@@ -533,7 +539,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		PatientClinicalContext chart = shippedService().withReferenceNames(DrugReferenceTestSupport.ctx(60, null,
 			DrugReferenceTestSupport.set(orders), codes, null, null, active));
 
-		assertNamedAsTheInteractionChipsNameThem(DrugReferenceTestSupport.validator(shippedService()).validate("",
+		assertNamedAsTheInteractionChipsNameThem(DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(shippedService()), "",
 			"Can I give her hydrocortisone?", chart));
 	}
 }

@@ -24,7 +24,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
+import org.openmrs.module.drugsafety.util.DateFormatUtil;
 
 /**
  * Pure unit tests for {@link PatientChartSerializer}. Patient is passed as

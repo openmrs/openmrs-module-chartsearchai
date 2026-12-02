@@ -25,6 +25,10 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A composed answer carries no closing line saying what kinds of finding were not covered (ADR Decision 573, the owner's
@@ -46,7 +50,7 @@ public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveT
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test
@@ -111,7 +115,7 @@ public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveT
 	@Test
 	public void aPassThatDidNotWeighHerContraindicationsNeverSaysItDid() {
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+			DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		String answer = ask("Can I give her amoxicillin?", Collections.<String> emptySet());
 

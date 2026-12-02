@@ -26,6 +26,7 @@ import org.openmrs.module.chartsearchai.api.impl.CitedFindingPartnerCompletionTe
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Issue <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/555">#555</a> through the
@@ -50,8 +51,8 @@ public class ConditionMediatedFindingPartnerCompletionContextTest extends BaseMo
 	 */
 	@BeforeEach
 	public void setUp() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
-			ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+			DrugSafetyConstants.DERIVED_FINDINGS_MAJOR);
 		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
 			"false");
 	}

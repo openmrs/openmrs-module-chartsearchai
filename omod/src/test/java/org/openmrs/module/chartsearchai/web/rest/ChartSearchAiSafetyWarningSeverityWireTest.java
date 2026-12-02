@@ -31,8 +31,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningFixtures;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.SafetyWarningFixtures;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -532,8 +532,9 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 * never the converse — so a serializer is still free to publish something derived that no
 	 * accessor names. And it reads each accessor off THIS fixture's warnings, so a serializer that
 	 * agrees with them and diverges on some other warning is outside what it can see. And it reflects over whatever {@code SafetyWarning} the omod build resolved:
-	 * {@code omod/pom.xml} unpacks the RESOLVED api artifact over {@code omod/target/classes}, so
-	 * under {@code mvn -pl omod test} — the natural command for someone who has just edited
+	 * the drug-safety module's api artifact since the screen moved there (ADR Decision 800), a
+	 * dependency resolved as the api artifact {@code omod/pom.xml} unpacks over
+	 * {@code omod/target/classes} is, so under {@code mvn -pl omod test} — the natural command for someone who has just edited
 	 * {@code SafetyWarning} — it reads a stale {@code ~/.m2} copy and passes over the very accessor it
 	 * exists to catch, silently. Build from the ROOT, which is this repo's standing rule for that
 	 * reason. Mutate the selection and read the failures rather than trusting this paragraph.

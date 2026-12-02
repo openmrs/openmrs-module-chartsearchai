@@ -26,7 +26,8 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * Locks the WIRING that both {@link LlmInferenceService#search} and
@@ -79,9 +80,9 @@ public class LlmInferenceServiceCitationWiringTest {
 	 *  here would make it return empty anyway; recording keeps the assertion explicit rather
 	 *  than accidental). */
 	private static final class RecordingValidator
-			extends org.openmrs.module.chartsearchai.reference.DrugSafetyValidator {
+			extends org.openmrs.module.drugsafety.reference.DrugSafetyValidator {
 
-		java.util.List<RecordMapping> mappingsSeen;
+		java.util.List<? extends CitableRecord> mappingsSeen;
 
 		/** Which overload production reached. The status-carrying entry point also receives the
 		 *  mappings and pair-extent sink, so recording it keeps this seam aligned with the response
@@ -89,9 +90,9 @@ public class LlmInferenceServiceCitationWiringTest {
 		String arityUsed;
 
 		@Override
-		public java.util.List<org.openmrs.module.chartsearchai.reference.SafetyWarning> validate(
+		public java.util.List<org.openmrs.module.drugsafety.reference.SafetyWarning> validate(
 				String answer, String question, org.openmrs.Patient patient,
-				java.util.List<RecordMapping> mappings) {
+				java.util.List<? extends CitableRecord> mappings) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "four-argument";
 			return java.util.Collections.emptyList();
@@ -100,8 +101,8 @@ public class LlmInferenceServiceCitationWiringTest {
 		@Override
 		public SafetyCheckResult validateWithStatus(
 				String answer, String question, org.openmrs.Patient patient,
-				java.util.List<RecordMapping> mappings,
-				org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
+				java.util.List<? extends CitableRecord> mappings,
+				org.openmrs.module.drugsafety.reference.PairChipExtent.Sink pairExtentSink) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "status-carrying";
 			return new SafetyCheckResult(STATUS_LIMITED,
@@ -271,7 +272,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		assertTrue(recordingValidator.mappingsSeen != null && !recordingValidator.mappingsSeen.isEmpty(),
 				"the validator must receive the chart's record mappings for echo scoping");
 		boolean found = false;
-		for (RecordMapping mapping : recordingValidator.mappingsSeen) {
+		for (CitableRecord mapping : recordingValidator.mappingsSeen) {
 			if (mapping.getIndex() == index) {
 				found = true;
 			}

@@ -26,6 +26,8 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
 
 /**
  * End-to-end, context-sensitive coverage of the active-order reconciliation (issue #118): runs the
@@ -70,7 +72,7 @@ public class ActiveOrderReconciliationContextTest extends BaseModuleContextSensi
 	@BeforeEach
 	public void setUp() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		// Wired as production wires it, so a finding record would surface here too — a medication-list
 		// question names no drug, so the only records injected must be the active orders.
 		injector = DrugReferenceTestSupport

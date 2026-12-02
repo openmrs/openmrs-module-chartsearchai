@@ -28,12 +28,13 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * Issue <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/336">#336</a> — how
@@ -91,7 +92,7 @@ public class LlmInferenceServicePairChipExtentTest {
 			// The status-carrying overload production calls also publishes the extent (issue #336).
 			@Override
 			public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				sinks.add(pairExtentSink);
 				if (pairExtentSink != null) {
 					pairExtentSink.record(FOUND, REPORTED);

@@ -24,6 +24,9 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A question whether one group of her own medications interacts with another — "Does her TB treatment interact with her
@@ -112,7 +115,7 @@ public class MedicationGroupsScreenContextTest extends BaseModuleContextSensitiv
 	 */
 	@Test
 	public void herARVsAskedWhetherTheyInteractAreAnsweredOverWhatTheCheckRelatesAmongThem() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-azt", "Retrovir", "Zidovudine"),
 			DrugReferenceTestSupport.activeOrder("order-lpvr", "Lopinavir / ritonavir", "Lopinavir", "Ritonavir"),

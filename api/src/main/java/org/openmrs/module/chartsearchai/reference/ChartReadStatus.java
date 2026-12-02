@@ -9,6 +9,9 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+
 /**
  * A one-slot accumulator a caller supplies to hear whether the two STAMPED chart reads behind a
  * drug-reference pass happened — the contraindication records and the active orders (issue

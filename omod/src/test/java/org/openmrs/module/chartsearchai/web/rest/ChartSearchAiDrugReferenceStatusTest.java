@@ -30,10 +30,10 @@ import org.openmrs.api.AdministrationService;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.ServiceContext;
 import org.openmrs.api.context.UserContext;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Wire contract of {@code GET /chartsearchai/drugreferencestatus} — the endpoint issue #149 adds so
@@ -131,7 +131,7 @@ public class ChartSearchAiDrugReferenceStatusTest {
 	public void drugReferenceStatus_reportsTheLiveSwitchAndTheRetainedLoadSeparately() {
 		grantPrivileges(true);
 		Map<String, String> globalProperties = new HashMap<String, String>();
-		globalProperties.put(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		globalProperties.put(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		installAdministrationService(globalProperties);
 		ChartSearchAiRestController controller = controllerWith(new DrugReferenceService());
 
@@ -161,7 +161,7 @@ public class ChartSearchAiDrugReferenceStatusTest {
 				"and the origin names the GROUPS file, which is what config.xml tells an operator to "
 						+ "compare against their own path. Origin was: " + enabledGroups.get("origin"));
 
-		globalProperties.put(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+		globalProperties.put(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "false");
 		Map<?, ?> switchedOffBody = statusBody(controller);
 
 		assertEquals(Boolean.FALSE, switchedOffBody.get("enabled"), "the switch is read live");

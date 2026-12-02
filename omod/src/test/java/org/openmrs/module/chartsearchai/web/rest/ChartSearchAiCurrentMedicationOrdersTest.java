@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.User;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningFixtures;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.SafetyWarningFixtures;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -163,7 +163,7 @@ public class ChartSearchAiCurrentMedicationOrdersTest {
 
 		String xml = XmlPayloads.marshal(searchPayload(), "a chip naming an order with no uuid");
 
-		assertTrue(xml.contains("<org.openmrs.module.chartsearchai.reference.SafetyWarning_-CurrentMedicationOrder>"),
+		assertTrue(xml.contains("<org.openmrs.module.drugsafety.reference.SafetyWarning_-CurrentMedicationOrder>"),
 				"was: " + xml);
 		assertTrue(xml.contains("<orderDisplay>Nurofen 200mg</orderDisplay>"), "was: " + xml);
 		assertFalse(xml.contains("orderUuid"), "was: " + xml);

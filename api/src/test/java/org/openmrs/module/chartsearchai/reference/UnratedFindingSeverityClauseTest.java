@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * An injected finding that carries no severity rating says so, and one that carries a rating does not

@@ -23,6 +23,12 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * Issue #309 — a CONDITION rule matched by bare containment, stated as this patient's chart's own
@@ -245,7 +251,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 				// Production's own predicate, never a second spelling of it: isConditionRule's javadoc
 				// says the readers of a rule's TYPE are enumerated once, and a guard that re-expressed
 				// it stayed green when that vocabulary was mutated — measured.
-				if (DrugSafetyValidator.isConditionRule(c)) {
+				if (DrugSafetyTestSeams.isConditionRule(c)) {
 					tokens.add(c.getToken());
 				}
 			}
@@ -391,7 +397,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 	public void theChipCarriesTheSameProvenanceAnswerTheRecordDoes() throws IOException {
 		DrugReferenceService service = fixtureService();
 		SafetyWarning hedged = DrugReferenceTestSupport.onlyOfType(
-				DrugReferenceTestSupport.validator(service).validate("", "Can I give her naltrexone?",
+				DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "", "Can I give her naltrexone?",
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Status Post Cesarean Delivery"))),
 				SafetyWarning.TYPE_CONTRAINDICATION);
@@ -400,7 +406,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 						+ "and its finding carry: " + hedged.getDetail());
 
 		SafetyWarning stated = DrugReferenceTestSupport.onlyOfType(
-				DrugReferenceTestSupport.validator(service).validate("",
+				DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "",
 						"Can I give her naltrexone?",
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Chronic liver disease"))),

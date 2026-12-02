@@ -32,13 +32,14 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 
 /**
  * Orchestrates LLM inference by constructing prompts, delegating to the active
@@ -479,7 +480,7 @@ public class LlmProvider {
 	public LlmResponse search(String numberedRecords, List<Integer> focusIndices, String question,
 			String cacheScope, String cacheSeedRecords, boolean enumerateFindings,
 			LlmEngine.ReferenceRecords referenceRecords,
-			List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+			List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 		AnswerMessages messages = answerMessages(numberedRecords, focusIndices, question,
 				enumerateFindings, drugsAlreadyOrdered);
 		String systemPrompt = messages.system;
@@ -539,7 +540,7 @@ public class LlmProvider {
 			String question, Consumer<String> tokenConsumer, Consumer<String> reasoningConsumer,
 			String cacheScope, String cacheSeedRecords, boolean enumerateFindings,
 			LlmEngine.ReferenceRecords referenceRecords,
-			List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+			List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 		return searchStreamingInternal(numberedRecords, focusIndices, question, tokenConsumer,
 				reasoningConsumer, cacheScope, cacheSeedRecords, enumerateFindings, referenceRecords, drugsAlreadyOrdered,
 				CancellationSignal.NONE);
@@ -549,7 +550,7 @@ public class LlmProvider {
 	public LlmResponse searchStreaming(String numberedRecords, List<Integer> focusIndices,
 			String question, Consumer<String> tokenConsumer, Consumer<String> reasoningConsumer,
 			String cacheScope, String cacheSeedRecords, boolean enumerateFindings, LlmEngine.ReferenceRecords referenceRecords,
-			List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered, CancellationSignal cancellation) {
+			List<AlreadyOrderedDrug> drugsAlreadyOrdered, CancellationSignal cancellation) {
 		if (cancellation == null || cancellation == CancellationSignal.NONE) {
 			return searchStreaming(numberedRecords, focusIndices, question, tokenConsumer,
 					reasoningConsumer, cacheScope, cacheSeedRecords, enumerateFindings, referenceRecords, drugsAlreadyOrdered);
@@ -561,7 +562,7 @@ public class LlmProvider {
 	private LlmResponse searchStreamingInternal(String numberedRecords, List<Integer> focusIndices,
 			String question, Consumer<String> tokenConsumer, Consumer<String> reasoningConsumer,
 			String cacheScope, String cacheSeedRecords, boolean enumerateFindings, LlmEngine.ReferenceRecords referenceRecords,
-			List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered, CancellationSignal cancellation) {
+			List<AlreadyOrderedDrug> drugsAlreadyOrdered, CancellationSignal cancellation) {
 
 		AnswerMessages messages = answerMessages(numberedRecords, focusIndices, question,
 				enumerateFindings, drugsAlreadyOrdered);
@@ -640,7 +641,7 @@ public class LlmProvider {
 
 	/** The shared message assembly for inference and exact input budgeting. */
 	AnswerMessages answerMessages(String numberedRecords, List<Integer> focusIndices, String question,
-			boolean enumerateFindings, List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+			boolean enumerateFindings, List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 		return new AnswerMessages(getSystemPrompt(), buildUserMessage(numberedRecords, focusIndices,
 				question, findingProse(enumerateFindings), drugsAlreadyOrdered));
 	}
@@ -1440,7 +1441,7 @@ public class LlmProvider {
 	static String buildUserMessage(String numberedRecords, List<Integer> focusIndices,
 			String question, FindingProse findingProse) {
 		return buildUserMessage(numberedRecords, focusIndices, question, findingProse,
-				Collections.<PatientChartSerializer.AlreadyOrderedDrug> emptyList());
+				Collections.<AlreadyOrderedDrug> emptyList());
 	}
 
 	/**
@@ -1455,7 +1456,7 @@ public class LlmProvider {
 	 */
 	static String buildUserMessage(String numberedRecords, List<Integer> focusIndices,
 			String question, FindingProse findingProse,
-			List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+			List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 		StringBuilder sb = new StringBuilder();
 		sb.append("Patient records (most recent first):\n").append(normalizeRecords(numberedRecords));
 		if (focusIndices != null && !focusIndices.isEmpty()) {
@@ -1571,7 +1572,7 @@ public class LlmProvider {
 			// adding it would duplicate is the stamp's own (AlreadyOrderedDrug.getConsequence), written beside the
 			// finding's sentence, so a combination order is said to carry the drug here as there (review round 3).
 			if (drugsAlreadyOrdered != null) {
-				for (PatientChartSerializer.AlreadyOrderedDrug drug : drugsAlreadyOrdered) {
+				for (AlreadyOrderedDrug drug : drugsAlreadyOrdered) {
 					sb.append(' ').append(drug.getDrug()).append(" is already in the patient's active orders (")
 							.append(DrugSafetyValidator.joinPartners(drug.getOrders()))
 							.append("): open by saying so; ").append(drug.getConsequence())

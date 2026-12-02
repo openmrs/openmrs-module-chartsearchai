@@ -68,7 +68,7 @@ public class ProjectInstructionsGuardTest {
 	 * never open this package.
 	 */
 	private static final Path REFERENCE_INSTRUCTIONS = REPO_ROOT
-			.resolve("api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md");
+			.resolve("drugsafety/api/src/main/java/org/openmrs/module/drugsafety/reference/CLAUDE.md");
 
 	private static final Path LOCAL_LLM_INSTRUCTIONS = REPO_ROOT
 			.resolve("api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md");
@@ -245,7 +245,7 @@ public class ProjectInstructionsGuardTest {
 	 * ({@code CAUTION_LEAD_CASES}, {@code caution_led}); scoping this to the Java modules
 	 * alone reported five false violations when this guard was first prototyped.
 	 */
-	private static final List<String> SOURCE_ROOTS = List.of("api/src", "omod/src", "eval");
+	private static final List<String> SOURCE_ROOTS = List.of("api/src", "omod/src", "drugsafety/api/src", "eval");
 
 	/**
 	 * A backticked span may carry an ellipsis only where the ellipsis is part of a literal
@@ -610,7 +610,7 @@ public class ProjectInstructionsGuardTest {
 	 * The source every cited symbol must resolve in.
 	 *
 	 * <p>The instruction files are excluded, and that is not tidiness. Since the 2026-09-06 split
-	 * one of them lives UNDER {@code api/src}, so without this filter a symbol cited in it would
+	 * one of them lives UNDER a source root, so without this filter a symbol cited in it would
 	 * resolve against its own citation and {@link #everyCitedSymbolResolvesInTheSource} would
 	 * silently pass for every name in that file — the check answering itself. It is excluded by
 	 * identity rather than by extension, because the {@code eval/} corpus is deliberately included

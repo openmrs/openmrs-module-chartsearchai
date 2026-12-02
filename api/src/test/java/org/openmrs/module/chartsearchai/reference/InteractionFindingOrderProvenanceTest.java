@@ -21,6 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * An INTERACTION finding names the chart record of the active order it is about, so citing the finding

@@ -36,14 +36,15 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * Issue #337: the model reproduces a deterministic safety finding's mechanism and then writes its
@@ -1307,7 +1308,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 
 			@Override
 			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, Collections.<SafetyWarning>emptyList());
 			}
 		});

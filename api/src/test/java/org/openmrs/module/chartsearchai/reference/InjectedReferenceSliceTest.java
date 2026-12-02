@@ -156,7 +156,7 @@ public class InjectedReferenceSliceTest {
 	public void theDebugLineReportsTheSliceBesideTheEntryOnlyTotal() {
 		List<String> logged;
 		PatientChart chart;
-		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER, Level.DEBUG)) {
+		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGERS, Level.DEBUG)) {
 			chart = chartWithTheThreeCoOccurringInjectedKinds();
 			logged = capture.messagesAt(Level.DEBUG);
 		}

@@ -22,6 +22,10 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * The closing line a composed answer carries beside active orders the drug data does not identify (ADR Decision 161),
@@ -42,7 +46,7 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 
 	@BeforeEach
 	public void setUp() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService()
 				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
 	}
@@ -172,7 +176,7 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 						DrugReferenceTestSupport.set("Infant formula")),
 				new PatientClinicalContext.ActiveDrugOrder("order-polio", "Polio vaccination, oral",
 						DrugReferenceTestSupport.set("Polio vaccination, oral")),
-				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-coded", "J07BC01",
+				DrugSafetyTestSeams.namedByCodesOnly("order-coded", "J07BC01",
 						DrugReferenceTestSupport.set("J07BC01")));
 		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
 				DrugReferenceTestSupport.oneRecordChart(),

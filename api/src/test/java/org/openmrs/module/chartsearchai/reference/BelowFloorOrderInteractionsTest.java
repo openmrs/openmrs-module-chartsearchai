@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
 
 /**
  * The drug-in-play arm states the pairs it related between a drug the question put in play and one of

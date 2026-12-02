@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * A proposal whose cautions include a condition-mediated finding (ADR Decision 111) is answered by the module, as one
@@ -43,9 +44,9 @@ public class ConditionMediatedComposedAnswerTest extends BaseModuleContextSensit
 	public void setUp() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
-			ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+			DrugSafetyConstants.DERIVED_FINDINGS_MAJOR);
 	}
 
 	/** dd79194e asked alone: two Moderate interactions and the lactic-acidosis chain through four of her ARVs. */
@@ -131,7 +132,7 @@ public class ConditionMediatedComposedAnswerTest extends BaseModuleContextSensit
 	/** The tier off, a stock install: no chain, so the answer is the interactions alone, as before. */
 	@Test
 	public void withTheTierOffTheAnswerCountsInteractionCautionsAlone() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS, "off");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS, "off");
 
 		String answer = ListedRegimenAnswerTest.ask(ListedRegimenAnswerTest.LOPINAVIR_RITONAVIR,
 			"Is it safe to give Metformin?");

@@ -243,11 +243,11 @@ jobs:
           sed -i "s|<openmrs.version>.*</openmrs.version>|<openmrs.version>${OPENMRS_VERSION}</openmrs.version>|" pom.xml
           sed -i "s|<refapp.version>.*</refapp.version>|<refapp.version>${REFAPP_VERSION}</refapp.version>|" pom.xml
 
-          # 2. Add chartsearchai omod to the distro properties via pom-step-01.xml
+          # 2. Add the chartsearchai omod, and the drugsafety omod it requires, to the distro properties via pom-step-01.xml
           #    Insert an echo task after the existing replaceregexp tasks
           sed -i '/<\/target>/i \
                                   <echo file="${project.build.directory}/openmrs3x/openmrs-distro.properties"\
-                                        append="true" message="${line.separator}omod.chartsearchai=1.0.0-SNAPSHOT${line.separator}omod.querystore=1.0.0-SNAPSHOT${line.separator}"/>' pom-step-01.xml
+                                        append="true" message="${line.separator}omod.chartsearchai=1.0.0-SNAPSHOT${line.separator}omod.drugsafety=1.0.0-SNAPSHOT${line.separator}omod.querystore=1.0.0-SNAPSHOT${line.separator}"/>' pom-step-01.xml
 
           # 3. Add chartsearchai model files to the assembly descriptor (if models were downloaded)
           if [ -d "target/chartsearchai" ] && [ "$(ls -A target/chartsearchai 2>/dev/null)" ]; then

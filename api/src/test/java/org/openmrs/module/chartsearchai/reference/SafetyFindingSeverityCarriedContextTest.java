@@ -19,10 +19,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Issue #337, round three: the rating an injected {@code safety_finding} states travels beside the
@@ -200,7 +200,7 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 	@Test
 	public void withTheFloorLoweredAnUnknownRatedFindingCarriesNoRatingForAnAnswerToOwe() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+				DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 
 		List<RecordMapping> findings = findingsFor("Lisinopril");
 		assertEquals(1, findings.size(),

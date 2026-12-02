@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.DrugReference;
 
 /**
  * The knowledge base's curated names beside its brand names (issue #591, ADR Decision 183): {@code international_names}

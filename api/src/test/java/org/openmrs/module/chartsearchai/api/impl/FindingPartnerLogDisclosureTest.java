@@ -33,13 +33,14 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * What {@link FindingPartnerCoverageCheck} may write to the server log about a patient
@@ -77,23 +78,24 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Alread
  * returns the hand-built {@link #chart()}, and the injector and the validator, which return what
  * {@link #setUp} had the real ones produce for this arrangement before any capture opens — so the
  * injector's and the validator's own log lines are not written during these cases, which is what
- * {@link #PACKAGE}'s javadoc means by that half being pinned elsewhere.
+ * {@link #MODULE_ROOTS}'s javadoc means by that half being pinned elsewhere.
  */
 public class FindingPartnerLogDisclosureTest {
 
-	/** The module ROOT, so the claim is about every logger a pass writes from and not only this
+	/** The module ROOTS — this module's and the drug-safety module's, whose screen this pass runs (ADR
+	 *  Decision 800) — so the claim is about every logger a pass writes from and not only this
 	 *  check's — a name leaking from a neighbour is the same disclosure.
 	 *
 	 *  <p><b>What this scope reaches, measured rather than reasoned.</b> Every event these cases
 	 *  captured on 2026-09-16 came from three loggers, all inside {@code ...api.impl}:
 	 *  {@code LlmInferenceService}, {@code ReferenceProseFidelityCheck} and the check itself. The
 	 *  answer path's other half — the validator and the injector, which log from
-	 *  {@code ...chartsearchai.reference} — is stubbed out below (the injected chart is built in
-	 *  {@link #setUp}, before any capture opens), so naming the root reaches nothing there, and those
-	 *  two sites are pinned where they are written:
+	 *  {@code ...drugsafety.reference} and {@code ...chartsearchai.reference} — is stubbed out below (the
+	 *  injected chart is built in {@link #setUp}, before any capture opens), so naming the roots reaches
+	 *  nothing there, and those two sites are pinned where they are written:
 	 *  {@code ActiveOrderReconciliationTest.theReconciliationWarnIdentifiesTheOrderByUuidAndNeverByItsDrugName}
 	 *  and {@code PairChipCapContextTest.theScreeningWarnRatesTheWithheldPairsAtTheConfiguredCapAndNamesNoDrug}.
-	 *  The root is named anyway because the alternative scopes the negative to the package this
+	 *  The roots are named anyway because the alternative scopes the negative to the package this
 	 *  harness happens to log from today, and nothing brings a maintainer back to the constant when a
 	 *  later pass logs from somewhere else in the module.
 	 *
@@ -103,7 +105,7 @@ public class FindingPartnerLogDisclosureTest {
 	 *  {@code LoggerConfig} a sibling file's class-named capture left installed, which
 	 *  {@link LogCapture#close()} now removes ({@code LogCaptureRestorationTest}) — so that
 	 *  measurement went with the fix, and the paragraph recording it goes here. */
-	private static final String PACKAGE = LogCapture.MODULE_LOGGER;
+	private static final List<String> MODULE_ROOTS = LogCapture.MODULE_LOGGERS;
 
 	/** The check's own WARN, by a phrase no neighbour writes — for the cases whose negative needs
 	 *  this check to have RUN. */
@@ -164,7 +166,7 @@ public class FindingPartnerLogDisclosureTest {
 		// criterion is "nothing at INFO or above", and below it the module has no reason to write
 		// these names at all — the clinician's answer carries them. DEBUG left a log.trace of them
 		// invisible here (issue #443).
-		try (LogCapture capture = LogCapture.on(PACKAGE, Level.TRACE)) {
+		try (LogCapture capture = LogCapture.on(MODULE_ROOTS, Level.TRACE)) {
 			assertLiveBelowWarnForTheCheck(capture);
 			ChartAnswer answer = service.search(patient(), DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION);
 
@@ -193,7 +195,7 @@ public class FindingPartnerLogDisclosureTest {
 		// channel still says a shortfall happened, for which patient, and how big — and says it with
 		// the numbers findingPartners publishes, so the log and the wire cannot come to disagree.
 		service.setLlmProvider(answering(citingEveryFinding(NAMES_NO_ORDER)));
-		try (LogCapture capture = LogCapture.on(PACKAGE)) {
+		try (LogCapture capture = LogCapture.on(MODULE_ROOTS)) {
 			ChartAnswer answer = service.search(patient(), DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION);
 
 			FindingPartnerCoverage coverage = answer.getFindingPartnerCoverage();
@@ -222,7 +224,7 @@ public class FindingPartnerLogDisclosureTest {
 		String answerNamingAll = citingEveryFinding(
 				namesThemAll.append(" so it should not be started.").toString());
 		service.setLlmProvider(answering(answerNamingAll));
-		try (LogCapture capture = LogCapture.on(PACKAGE, Level.TRACE)) {
+		try (LogCapture capture = LogCapture.on(MODULE_ROOTS, Level.TRACE)) {
 			assertLiveBelowWarnForTheCheck(capture);
 			ChartAnswer answer = service.search(patient(), DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION);
 
@@ -288,7 +290,7 @@ public class FindingPartnerLogDisclosureTest {
 		// fix applied to one of the two would leave the disclosure in production traffic while every
 		// case above stayed green.
 		service.setLlmProvider(answering(citingEveryFinding(NAMES_NO_ORDER)));
-		try (LogCapture capture = LogCapture.on(PACKAGE, Level.TRACE)) {
+		try (LogCapture capture = LogCapture.on(MODULE_ROOTS, Level.TRACE)) {
 			assertLiveBelowWarnForTheCheck(capture);
 			ChartAnswer answer = service.searchStreaming(patient(),
 					DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION, token -> { });
@@ -374,7 +376,7 @@ public class FindingPartnerLogDisclosureTest {
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
 			public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<PatientChartSerializer.RecordMapping> mappings,
+					List<? extends CitableRecord> mappings,
 					PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, chips,
 						java.util.Collections.singletonList("patient_context_unavailable"));

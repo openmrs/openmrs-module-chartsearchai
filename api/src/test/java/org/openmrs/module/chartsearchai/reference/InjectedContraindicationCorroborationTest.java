@@ -20,6 +20,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * Issue #269 — WHAT CORROBORATES a self-named allergy rule's match, on the injected record.
@@ -363,7 +367,7 @@ public class InjectedContraindicationCorroborationTest {
 		assertEquals("[Amphotericin B (liposomal), Amphotericin B deoxycholate]",
 				DrugReferenceTestSupport.names(service.findImpliedSubstances("amphotericin b")).toString(),
 				"precondition: the recorded name must imply BOTH rows, by a tie");
-		assertEquals("[]", DrugReferenceTestSupport.names(service.findNamedSubstances("amphotericin b",
+		assertEquals("[]", DrugReferenceTestSupport.names(DrugSafetyTestSeams.findNamedSubstances(service, "amphotericin b",
 				service.findImpliedSubstances("amphotericin b"))).toString(),
 				"precondition: and must NAME neither, or the two readings do not differ here");
 
@@ -375,8 +379,7 @@ public class InjectedContraindicationCorroborationTest {
 		// one narrows what a sentence may SAY, and this gate has to take the wider implied set to agree
 		// with the chip being raised at all.
 		assertTrue(DrugReferenceTestSupport
-				.contraindicationDetails(DrugReferenceTestSupport.validator(service)
-						.validate("", "Is it safe to give her amphotericin B deoxycholate?", context))
+				.contraindicationDetails(DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "", "Is it safe to give her amphotericin B deoxycholate?", context))
 				.contains("Amphotericin B deoxycholate is contraindicated by a recorded allergy to "
 						+ "\"amphotericin b\"."),
 				"precondition: the allergen arm must raise its identity-rank chip for this very substance, "

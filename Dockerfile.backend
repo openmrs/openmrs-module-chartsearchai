@@ -64,8 +64,10 @@ COPY --from=openmrs-dist /usr/local/tomcat /usr/local/tomcat
 # `cp -r ${OMRS_DISTRO_CORE}/. webapps`, so overwriting openmrs_core/openmrs.war is sufficient.
 COPY --from=core-war /openmrs.war /openmrs/distribution/openmrs_core/openmrs.war
 
-# Add the chartsearchai module + the querystore module it is aware-of-bound to.
+# Add the chartsearchai module, the drug-safety module it requires (built in the same reactor, ADR Decision 800),
+# and the querystore module it is aware-of-bound to.
 COPY --from=chartsearchai-builder /build/omod/target/chartsearchai-*.omod /openmrs/distribution/openmrs_modules/
+COPY --from=chartsearchai-builder /build/drugsafety/omod/target/drugsafety-*.omod /openmrs/distribution/openmrs_modules/
 COPY --from=querystore-builder /build/omod/target/querystore-*.omod /openmrs/distribution/openmrs_modules/
 # Create the directories the mode-setting COPYs below land in, rather than letting them create
 # them: BuildKit stamps a --chmod mode onto the directories it makes for the destination as well as

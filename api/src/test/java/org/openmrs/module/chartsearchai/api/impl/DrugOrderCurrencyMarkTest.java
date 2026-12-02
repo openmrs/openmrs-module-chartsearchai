@@ -672,8 +672,8 @@ public class DrugOrderCurrencyMarkTest extends BaseModuleContextSensitiveTest {
 		// stops it proving that about a call the module does not make. The scan is the shape
 		// theFailedReadPathReturnsTheNotReadState uses, and the same limits apply — it sees this
 		// spelling and nothing else.
-		Path contextBuilder = ModuleSourceRoot.apiRoot().resolve(
-				"src/main/java/org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder.java");
+		Path contextBuilder = ModuleSourceRoot.drugSafetyApiRoot().resolve(
+				"src/main/java/org/openmrs/module/drugsafety/reference/PatientClinicalContextBuilder.java");
 		assertTrue(Files.exists(contextBuilder), "cannot find the context builder at " + contextBuilder);
 		String contextBuilderText = new String(Files.readAllBytes(contextBuilder), StandardCharsets.UTF_8);
 		assertTrue(contextBuilderText.contains("getActiveOrders(patient, null, null, null)"),

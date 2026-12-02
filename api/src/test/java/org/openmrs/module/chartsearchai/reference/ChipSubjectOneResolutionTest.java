@@ -87,8 +87,9 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  *
  * <p><b>What it does NOT cover, stated so the guard is not credited with more than it has.</b> It reads
  * ONE file, and what that costs differs between the two needles rather than being one residue.
- * {@code interactionSubject} is package-private and static, so a new chip arm written in another class
- * of {@code …chartsearchai.reference} could call it and the caller scan would not see it — unlike the
+ * {@code interactionSubject} is public and static — since the screen moved to its own module, the blessed
+ * cross-class caller below reaches it from chartsearchai (ADR Decision 800) — so a new chip arm written in any
+ * other class could call it and the caller scan would not see it — unlike the
  * write-path precedent, whose two fields are private members of a private nested class, so the compiler
  * covers every other file. That residue is deliberate: the five arms all live in
  * {@code DrugSafetyValidator}, a sixth outside it would be a larger design change than a slip, and the
@@ -166,7 +167,7 @@ public class ChipSubjectOneResolutionTest {
 			Pattern.compile("\\bstatic\\s+DrugReference\\s+" + RESOLVER + "\\s*\\(");
 
 	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+			"src/main/java/org/openmrs/module/drugsafety/reference/DrugSafetyValidator.java";
 
 	private static final String CONSTRUCTION = "new SubstanceSubjects(";
 
@@ -183,7 +184,7 @@ public class ChipSubjectOneResolutionTest {
 	 */
 	private static final String VALIDATE =
 			"validate(String answer, String question, PatientClinicalContext rawContext,\n"
-					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,\n"
+					+ "\t\t\tList<? extends CitableRecord> mappings, List<DrugReference> resolvedOrderEntries,\n"
 					+ "\t\t\tPairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,\n"
 					+ "\t\t\tListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {";
 
@@ -397,9 +398,9 @@ public class ChipSubjectOneResolutionTest {
 	 * asserts it exists, which is the caller shape that locator's javadoc says fails loudly.
 	 */
 	private static String strippedSource() throws IOException {
-		Path file = ModuleSourceRoot.apiRoot().resolve(RELATIVE_SOURCE);
+		Path file = ModuleSourceRoot.drugSafetyApiRoot().resolve(RELATIVE_SOURCE);
 		assertTrue(Files.exists(file),
-			"no " + RELATIVE_SOURCE + " under " + ModuleSourceRoot.apiRoot() + "; a guard that reads"
+			"no " + RELATIVE_SOURCE + " under " + ModuleSourceRoot.drugSafetyApiRoot() + "; a guard that reads"
 					+ " nothing satisfies every \"is not called here\" assertion by containing nothing");
 		char[] text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).toCharArray();
 		assertTrue(text.length > 10000,

@@ -54,6 +54,26 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
 import org.openmrs.module.querystore.model.QueryDocument;
 import org.openmrs.module.querystore.serialization.DrugOrderRecordSerializer;
 import org.openmrs.util.OpenmrsUtil;
+import org.openmrs.module.drugsafety.reference.AtcDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.CrossReactivityGroup;
+import org.openmrs.module.drugsafety.reference.CrossReactivityGroupsLoad;
+import org.openmrs.module.drugsafety.reference.CrossReactivityGroupsLoader;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceValidity;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.JsonDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSourceTest;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.SafetyWarningReadings;
+import org.openmrs.module.drugsafety.reference.ShippedDrugReferenceDefaultTest;
 
 /**
  * The one set of drug-reference test helpers, shared by the reference test classes (and, via
@@ -114,7 +134,7 @@ public final class DrugReferenceTestSupport {
 	 * (issue #163: the prompt-budget cost is a count and a character total, and neither is visible
 	 * from {@link #injectedReference}'s first-only view).
 	 */
-	static List<RecordMapping> injectedReferences(PatientChart chart) {
+	public static List<RecordMapping> injectedReferences(PatientChart chart) {
 		return chart.getMappings().stream()
 				.filter(m -> ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE.equals(m.getResourceType()))
 				.collect(Collectors.toList());
@@ -132,7 +152,7 @@ public final class DrugReferenceTestSupport {
 	 * sibling of it ({@code Iron} with {@code Iron (bisglycinate)}). Comparing whole texts has neither
 	 * problem and is the stricter assertion.
 	 */
-	static List<String> referenceTexts(PatientChart chart) {
+	public static List<String> referenceTexts(PatientChart chart) {
 		List<String> out = new ArrayList<String>();
 		for (RecordMapping mapping : injectedReferences(chart)) {
 			out.add(mapping.getText());
@@ -182,7 +202,7 @@ public final class DrugReferenceTestSupport {
 	 * @return the value to set {@code dataFilePath} (or the groups path) to: relative to the application
 	 *         data directory, which is the form the global property holds
 	 */
-	static String copyDatasetToAppData(String classpathResource, String asName, List<File> created)
+	public static String copyDatasetToAppData(String classpathResource, String asName, List<File> created)
 			throws IOException {
 		File dir = new File(OpenmrsUtil.getApplicationDataDirectory(), "chartsearchai");
 		dir.mkdirs();
@@ -215,7 +235,7 @@ public final class DrugReferenceTestSupport {
 	 * @return the value to set the path global property to: relative to the application data directory,
 	 *         which is the form the property holds
 	 */
-	static String writeDatasetToAppData(String asName, String content, List<File> created)
+	public static String writeDatasetToAppData(String asName, String content, List<File> created)
 			throws IOException {
 		File dir = new File(OpenmrsUtil.getApplicationDataDirectory(), "chartsearchai");
 		dir.mkdirs();
@@ -233,7 +253,7 @@ public final class DrugReferenceTestSupport {
 	 *         that already disagreed, so which diagnosis a maintainer got on a red build depended on
 	 *         which file happened to fail.
 	 */
-	static List<String> rulesOf(List<DrugReferenceValidity.Finding> findings) {
+	public static List<String> rulesOf(List<DrugReferenceValidity.Finding> findings) {
 		List<String> rules = new ArrayList<String>();
 		for (DrugReferenceValidity.Finding found : findings) {
 			rules.add(found.getRule());
@@ -253,7 +273,7 @@ public final class DrugReferenceTestSupport {
 	 *         a partial count that reads exactly like the total. A caller that means one of them must
 	 *         select on the REMEDY.
 	 */
-	static DrugReferenceValidity.Finding finding(List<DrugReferenceValidity.Finding> findings,
+	public static DrugReferenceValidity.Finding finding(List<DrugReferenceValidity.Finding> findings,
 			String rule) {
 		DrugReferenceValidity.Finding found = null;
 		for (DrugReferenceValidity.Finding candidate : findings) {
@@ -277,7 +297,7 @@ public final class DrugReferenceTestSupport {
 	 * than the parsed model — a row the parser is expected to drop is invisible in its output, so the
 	 * only way to show the fixture really carries it is to read the resource the parser reads.
 	 */
-	static String fixtureText(String classpathResource) throws IOException {
+	public static String fixtureText(String classpathResource) throws IOException {
 		try (InputStream in = DrugReferenceTestSupport.class.getClassLoader()
 				.getResourceAsStream(classpathResource)) {
 			assertNotNull(in, classpathResource + " should be on the test classpath");
@@ -368,8 +388,8 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static RecordMapping injectedCodesOnlyActiveOrderMapping(String orderUuid,
 			Set<String> atcCodes) {
-		return injectedActiveOrderMapping(PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(
-				orderUuid, PatientClinicalContextBuilder.codeOnlyDisplay(atcCodes), atcCodes));
+		return injectedActiveOrderMapping(DrugSafetyTestSeams.namedByCodesOnly(
+				orderUuid, DrugSafetyTestSeams.codeOnlyDisplay(atcCodes), atcCodes));
 	}
 
 	/**
@@ -499,13 +519,13 @@ public final class DrugReferenceTestSupport {
 	/** An active order the module could read no name for, known by {@code codes} as the builder makes it (issue #290). */
 	public static PatientClinicalContext.ActiveDrugOrder codesOnlyOrder(String uuid, String... codes) {
 		Set<String> set = new LinkedHashSet<String>(Arrays.asList(codes));
-		return PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(uuid, PatientClinicalContextBuilder.codeOnlyDisplay(set),
+		return DrugSafetyTestSeams.namedByCodesOnly(uuid, DrugSafetyTestSeams.codeOnlyDisplay(set),
 				set);
 	}
 
 	/** An active order named by {@code display} that has not started: scheduled to start on {@code start} (issue #553). */
 	public static PatientClinicalContext.ActiveDrugOrder notStartedOrder(String uuid, String display, Date start) {
-		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, new LinkedHashSet<String>(Arrays.asList(display)),
+		return DrugSafetyTestSeams.named(uuid, display, new LinkedHashSet<String>(Arrays.asList(display)),
 				null, null, null, start);
 	}
 
@@ -673,7 +693,7 @@ public final class DrugReferenceTestSupport {
 	public static List<SafetyWarning> chipsOverAnswerFromDataset(DrugReferenceService service, String answer,
 			String question, Set<String> activeDrugs, Set<String> activeAtcCodes,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		return validator(service).validate(answer, question,
+		return DrugSafetyTestSeams.validate(validator(service), answer, question,
 				ctx(60, null, activeDrugs, activeAtcCodes, null, null, orders));
 	}
 
@@ -764,7 +784,7 @@ public final class DrugReferenceTestSupport {
 	 * for the reason those two are: one matcher per injected type, so the filter cannot drift between
 	 * the test files that use it. Two files did grow their own copy of this one before it moved here.
 	 */
-	static List<RecordMapping> injectedClassNotes(PatientChart chart) {
+	public static List<RecordMapping> injectedClassNotes(PatientChart chart) {
 		return chart.getMappings().stream()
 				.filter(m -> ChartSearchAiConstants.RESOURCE_TYPE_DRUG_CLASS_NOTE
 						.equals(m.getResourceType()))
@@ -797,7 +817,7 @@ public final class DrugReferenceTestSupport {
 	 * because a second note would mean one question reported two classes, which is the thing
 	 * {@code DrugClassTerms.namedIn}'s longest-match rule exists to prevent.
 	 */
-	static RecordMapping classNoteIn(PatientChart chart) {
+	public static RecordMapping classNoteIn(PatientChart chart) {
 		List<RecordMapping> notes = injectedClassNotes(chart);
 		if (notes.size() != 1) {
 			throw new IllegalStateException("expected exactly one drug-class note, found " + notes.size()
@@ -815,7 +835,7 @@ public final class DrugReferenceTestSupport {
 	 * yet the only one: {@code UncorroboratedFindingProvenanceTest} writes the same loop out at ten
 	 * sites, untouched here, and retiring those is a change of its own.
 	 */
-	static List<String> findingTexts(PatientChart chart) {
+	public static List<String> findingTexts(PatientChart chart) {
 		List<String> texts = new ArrayList<String>();
 		for (RecordMapping mapping : injectedFindings(chart)) {
 			texts.add(mapping.getText());
@@ -842,7 +862,7 @@ public final class DrugReferenceTestSupport {
 	 * whole tail, which is the pre-existing behaviour and is why callers that care assert the call
 	 * separately ({@code InteractionFindingChartOrderBridgeTest.callOf}).
 	 */
-	static String bridgeOf(String finding) {
+	public static String bridgeOf(String finding) {
 		String lead = DrugReferenceInjector.FINDING_CHART_ORDER_LEAD;
 		int at = finding.indexOf(lead);
 		if (at < 0) {
@@ -864,20 +884,24 @@ public final class DrugReferenceTestSupport {
 	}
 
 	/** The real WHO ATC sample fixture (parsed by the real {@link AtcDrugReferenceSource#parse}). */
-	static final String ATC_SAMPLE = "atc/atc-sample.tsv";
+	public static final String ATC_SAMPLE = "atc/atc-sample.tsv";
 
 	/**
-	 * The logger name everything the drug-reference load logs sits under, for the tests that assert
-	 * the LEVEL an outcome is reported at (issue #149). Owned here for the same reason
-	 * {@link #ATC_SAMPLE} is, and with a sharper consequence: renaming the package leaves a stale
-	 * string literal that no refactor touches, the capture then receives nothing, and every
-	 * "no WARN was logged" assertion passes VACUOUSLY. The disclosure negatives of issue #439 do not
-	 * read it: {@code PairChipCapContextTest}'s screening case and
-	 * {@code ActiveOrderReconciliationTest}'s reconciliation case capture the module ROOT through
-	 * {@code LogCapture.MODULE_LOGGER} since issue #443, a name leaking from any logger on the pass
-	 * being the same disclosure.
+	 * The logger names everything the drug-reference load and its injection log under, for the tests
+	 * that assert the LEVEL an outcome is reported at (issue #149): the drug-safety module's reference
+	 * package, where the load moved, and this one, where the injector stayed (ADR Decision 800) —
+	 * together the one package this named before the move, so a capture over both reaches what that
+	 * one did. Owned here for the same reason {@link #ATC_SAMPLE} is, and with a sharper consequence:
+	 * renaming the package leaves a stale string literal that no refactor touches, the capture then
+	 * receives nothing, and every "no WARN was logged" assertion passes VACUOUSLY. The move did that to
+	 * the literal this replaced, which is why each name is now derived from a class in its package. The
+	 * disclosure negatives of issue #439 do not read it: {@code PairChipCapContextTest}'s screening
+	 * case and {@code ActiveOrderReconciliationTest}'s reconciliation case capture the module ROOTS
+	 * through {@code LogCapture.MODULE_LOGGERS} since issue #443, a name leaking from any logger on the
+	 * pass being the same disclosure.
 	 */
-	static final String REFERENCE_LOGGER = "org.openmrs.module.chartsearchai.reference";
+	public static final List<String> REFERENCE_LOGGERS = Collections.unmodifiableList(Arrays.asList(
+			DrugReferenceService.class.getPackage().getName(), DrugReferenceInjector.class.getPackage().getName()));
 
 	/**
 	 * DDInter fixture paths used by MORE THAN ONE test file, owned here for the same reason
@@ -894,35 +918,35 @@ public final class DrugReferenceTestSupport {
 	 * {@code DirectAllergyContraindicationTest.anUnclassifiedAllergenWithASiblingRouteVariantStillWarnsOnce}
 	 * before regenerating this slice.
 	 */
-	static final String DDI_ROUTE_VARIANTS = "chartsearchai-test/ddi-route-variants.json";
+	public static final String DDI_ROUTE_VARIANTS = "chartsearchai-test/ddi-route-variants.json";
 
 	/** {@code Ledipasvir} and {@code Leucovorin}, two of the DDInter entries carrying no ATC code at all,
 	 *  plus {@code Ciprofloxacin}/{@code Levofloxacin} as a real classified pair — issue #135's slice.
 	 *  Shared with {@code RecordedAllergenMemoScopeTest}, which needs only that it names no drug
 	 *  {@link #DDI_ROUTE_VARIANTS} names. */
-	static final String DDI_UNCLASSIFIED_ALLERGEN = "chartsearchai-test/ddi-unclassified-allergen.json";
+	public static final String DDI_UNCLASSIFIED_ALLERGEN = "chartsearchai-test/ddi-unclassified-allergen.json";
 
 	/** Several route variants of one drug sharing a RxCUI — the id/label collision slice. */
-	static final String DDI_RXCUI_COLLISION = "chartsearchai-test/ddi-rxcui-collision.json";
+	public static final String DDI_RXCUI_COLLISION = "chartsearchai-test/ddi-rxcui-collision.json";
 
 	/** Simvastatin against two statins and a biguanide — the two arrangements issue #346's ordering is
 	 *  read off: chips their ratings cannot separate, and chips whose ratings order them the wrong way
 	 *  round. Its RATINGS are invented, which the fixture's own {@code metadata.note} says and is the
 	 *  authority on. */
-	static final String DDI_FOLDED_CAUTION_ORDER = "chartsearchai-test/ddi-folded-caution-order.json";
+	public static final String DDI_FOLDED_CAUTION_ORDER = "chartsearchai-test/ddi-folded-caution-order.json";
 
 	/** The botulinum pair, the enalapril/enalaprilat pair and the typhoid pair — the slices where two rows
 	 *  are or are not one substance (issues #164/#176/#187). */
-	static final String DDI_SUBSTANCE_IDENTITY = "chartsearchai-test/ddi-substance-identity.json";
+	public static final String DDI_SUBSTANCE_IDENTITY = "chartsearchai-test/ddi-substance-identity.json";
 
 	/** The two PPIs filed under one substance name plus the four hydrocortisone rows — the
 	 *  contraindication arm's route-variant and must-not-collapse slice. */
-	static final String DDI_CONTRA_ROUTE_VARIANTS = "chartsearchai-test/ddi-contra-route-variants.json";
+	public static final String DDI_CONTRA_ROUTE_VARIANTS = "chartsearchai-test/ddi-contra-route-variants.json";
 
 	/** Combination-product names and their constituents — the co-trimoxazole and omeprazole/bicarbonate
 	 *  rows whose sulfa and PPI moieties a one-substance resolution never reaches, plus the
 	 *  abacavir/lamivudine pair that claims one name equally (issue #193). */
-	static final String DDI_COMBINATION_ALLERGEN = "chartsearchai-test/ddi-combination-allergen.json";
+	public static final String DDI_COMBINATION_ALLERGEN = "chartsearchai-test/ddi-combination-allergen.json";
 
 	/** CIEL 75876 {@code Esomeprazole magnesium} filed on BOTH Omeprazole and Esomeprazole, as the
 	 *  shipped bridge files it, plus the Clopidogrel row each of them has a Major rule with — a bridged
@@ -931,7 +955,7 @@ public final class DrugReferenceTestSupport {
 	 *  asserts what each of those two populations is over the shipped knowledge base; do not quote a
 	 *  figure here. The contrasting shape — a concept whose name names EVERY substance it resolves —
 	 *  is {@link #DDI_COMBINATION_ALLERGEN}'s CIEL 103166 {@code Abacavir / lamivudine}. */
-	static final String DDI_BRIDGED_CONCEPT_TWO_SUBSTANCES =
+	public static final String DDI_BRIDGED_CONCEPT_TWO_SUBSTANCES =
 			"chartsearchai-test/ddi-bridged-concept-two-substances.json";
 
 	/** {@link #DDI_BRIDGED_CONCEPT_TWO_SUBSTANCES}'s rows with ONE field changed — the two substances'
@@ -942,18 +966,18 @@ public final class DrugReferenceTestSupport {
 	 *  on purpose; the fixture's own {@code metadata.note} is the authority on which
 	 *  field it is, why the shape has to be authored, and what was measured over the shipped knowledge
 	 *  base before authoring it. */
-	static final String DDI_BRIDGED_CONCEPT_TIED_TOKEN =
+	public static final String DDI_BRIDGED_CONCEPT_TIED_TOKEN =
 			"chartsearchai-test/ddi-bridged-concept-tied-token.json";
 
 	/** Eleven verbatim rows whose ALIAS SETS carry the shapes issues #136/#147 turn on — the entry named
 	 *  {@code Acetylsalicylic acid} whose every rule token is {@code aspirin} — plus the nesting pairs
 	 *  issue #86 removed ({@code opium} inside {@code tiotropium}). See the fixture's own
 	 *  {@code metadata.note}, which is the authority on what it carries. */
-	static final String DDI_ALIAS_DRUG_NAMES = "chartsearchai-test/ddi-alias-drug-names.json";
+	public static final String DDI_ALIAS_DRUG_NAMES = "chartsearchai-test/ddi-alias-drug-names.json";
 
 	/** Presentations filed as their own substance beside the parent moiety they contain, with the
 	 *  sibling pairs that share a display stem and must NOT be merged with them (issue #195). */
-	static final String DDI_PRESENTATION_MOIETY = "chartsearchai-test/ddi-presentation-moiety.json";
+	public static final String DDI_PRESENTATION_MOIETY = "chartsearchai-test/ddi-presentation-moiety.json";
 
 	/**
 	 * Issue #242's pair: three drug rows without an {@code interactions} table, and the same three rows
@@ -966,12 +990,12 @@ public final class DrugReferenceTestSupport {
 	 * obligation to agree, and the sweep's one hole could drift onto a healthy fixture while the rule
 	 * case still passed. So the sweep derives both its directory and its exempt name from this constant.
 	 */
-	static final String DDI_NO_INTERACTIONS_TABLE = "chartsearchai-test/ddi-no-interactions-table.json";
+	public static final String DDI_NO_INTERACTIONS_TABLE = "chartsearchai-test/ddi-no-interactions-table.json";
 
 	/** The well-shaped twin of {@link #DDI_NO_INTERACTIONS_TABLE} — same three drug rows, plus an empty
 	 *  {@code interactions} table. Also the curated parser's "handed a document of another format"
 	 *  slice, which is why it is shared rather than local. */
-	static final String DDI_EMPTY_INTERACTIONS_TABLE =
+	public static final String DDI_EMPTY_INTERACTIONS_TABLE =
 			"chartsearchai-test/ddi-empty-interactions-table.json";
 
 	/**
@@ -984,7 +1008,7 @@ public final class DrugReferenceTestSupport {
 	 * asserting "these partners, in this order" needs. {@link #ddinterService} says why the shipped
 	 * default cannot serve that purpose.
 	 */
-	static final String DDI_EXCERPT = "chartsearchai-test/ddi-knowledge-base-sample.json";
+	public static final String DDI_EXCERPT = "chartsearchai-test/ddi-knowledge-base-sample.json";
 
 	/**
 	 * Issues #152/#164's corpus: six drug rows carrying three interaction rows that pair a substance with
@@ -994,7 +1018,7 @@ public final class DrugReferenceTestSupport {
 	 * its own pair: two literals naming one fixture are under no compiler obligation to agree, and here one
 	 * of the two dependants pins the dropped COUNT.
 	 */
-	static final String DDI_SELF_INTERACTION = "chartsearchai-test/ddi-self-interaction.json";
+	public static final String DDI_SELF_INTERACTION = "chartsearchai-test/ddi-self-interaction.json";
 
 	/**
 	 * Issue #196's corpus: DDInter-shaped rows where one entry publishes, among its own names, a name a
@@ -1002,19 +1026,19 @@ public final class DrugReferenceTestSupport {
 	 * why two files want this same slice (the rule's own case, and the one that shows the same rule reported
 	 * at two different LEVELS depending on whose dataset it is).
 	 */
-	static final String DDI_ALIAS_NAMES_ANOTHER_SUBSTANCE =
+	public static final String DDI_ALIAS_NAMES_ANOTHER_SUBSTANCE =
 			"chartsearchai-test/ddi-alias-names-another-substance.json";
 
 	/** A shipped-KB slice, brand_names omitted: ONE subject whose partners include two the data files under the
 	 *  SAME mechanism group and one it files under another — the slice ADR Decision 99's collapse and
 	 *  ADR Decision 102's log rule are both measured on; see the fixture's own note. */
-	static final String DDI_SHARED_MECHANISM_PARTNERS =
+	public static final String DDI_SHARED_MECHANISM_PARTNERS =
 			"chartsearchai-test/ddi-shared-mechanism-partners.json";
 
 	/** Three nitroimidazoles, curated ({@link JsonDrugReferenceSource}) rather than DDInter-shaped: the
 	 *  class arm's co-medication GROUPING slice, where one order's codes are covered only in part
 	 *  (issue #186) and the same order shapes are asked of the name rung (issue #228). */
-	static final String PARTIAL_ORDER_COVERAGE =
+	public static final String PARTIAL_ORDER_COVERAGE =
 			"chartsearchai-test/drug-reference-partial-order-coverage.json";
 
 	/**
@@ -1022,10 +1046,10 @@ public final class DrugReferenceTestSupport {
 	 * is what leaves the active-order screening arm as the only arm that can chip, so an assertion
 	 * about that arm cannot be satisfied by a question-driven one.
 	 *
-	 * <p>Owned here for the same reason {@link #REFERENCE_LOGGER} is, and for the consequence issue #153
+	 * <p>Owned here for the same reason {@link #REFERENCE_LOGGERS} is, and for the consequence issue #153
 	 * names: it was copy-pasted into ten test files (six when the issue was filed), and which arm it
 	 * reaches is decided by
-	 * {@link org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter#isInteractionScreening}, so an
+	 * {@link org.openmrs.module.drugsafety.reference.QueryScopeRouter#isInteractionScreening}, so an
 	 * edit to ONE copy could move that file onto a different arm while the rest kept passing.
 	 *
 	 * <p>How big that risk actually was, measured on {@code ae09928} rather than asserted. Nine of the
@@ -1051,7 +1075,7 @@ public final class DrugReferenceTestSupport {
 	 * classifier's breadth, not copies of this one, and collapsing them into this constant would delete
 	 * that coverage.
 	 */
-	static final String SCREENING_QUESTION = "Are there any drug interactions with her current medications?";
+	public static final String SCREENING_QUESTION = "Are there any drug interactions with her current medications?";
 
 	/**
 	 * The 16-drug polypharmacy question the QUESTION-PAIR arm's cap and extent cases are measured on
@@ -1062,7 +1086,7 @@ public final class DrugReferenceTestSupport {
 	 * that agreement a coincidence: edit one drug and one class measures a different patient while
 	 * its javadoc still claims they measure the same one.
 	 */
-	static final String POLYPHARMACY_QUESTION = "Reviewing polypharmacy: lisinopril, metformin,"
+	public static final String POLYPHARMACY_QUESTION = "Reviewing polypharmacy: lisinopril, metformin,"
 			+ " methotrexate, omeprazole, sertraline, simvastatin, spironolactone, tramadol, warfarin,"
 			+ " aspirin, ciprofloxacin, clarithromycin, digoxin, fluconazole, amiodarone and ibuprofen"
 			+ " — any interactions?";
@@ -1086,7 +1110,7 @@ public final class DrugReferenceTestSupport {
 	 * {@code PairChipExtentContextTest} (what the pass states about the cut) — three classes whose
 	 * figures only agree because they screen one patient.
 	 */
-	static PatientClinicalContext screenedSixOrderChart() {
+	public static PatientClinicalContext screenedSixOrderChart() {
 		return ctx(60, null,
 				new LinkedHashSet<String>(SCREENED_SIX_ORDER_NAMES),
 				set("C10AA01", "B01AA03", "J01MA02", "J01FA09", "J02AC01", "C01BD01"),
@@ -1096,7 +1120,7 @@ public final class DrugReferenceTestSupport {
 	/** The drug names {@link #screenedSixOrderChart}'s active orders carry, read from here by both the
 	 *  chart and the case asserting that the screening arm's cap WARN names NONE of them (issue #439)
 	 *  — a second copy would let the log claim be about drugs the screened patient is not on. */
-	static final List<String> SCREENED_SIX_ORDER_NAMES = Collections.unmodifiableList(Arrays.asList(
+	public static final List<String> SCREENED_SIX_ORDER_NAMES = Collections.unmodifiableList(Arrays.asList(
 			"Simvastatin", "Warfarin", "Ciprofloxacin", "Clarithromycin", "Fluconazole", "Amiodarone"));
 
 	/**
@@ -1177,12 +1201,12 @@ public final class DrugReferenceTestSupport {
 	private DrugReferenceTestSupport() {
 	}
 
-	static Set<String> set(String... values) {
+	public static Set<String> set(String... values) {
 		return new LinkedHashSet<String>(Arrays.asList(values));
 	}
 
 	/** Canonical context builder: any null set means empty; weight null means unknown. */
-	static PatientClinicalContext ctx(Integer age, Double weightKg, Set<String> drugs, Set<String> atc,
+	public static PatientClinicalContext ctx(Integer age, Double weightKg, Set<String> drugs, Set<String> atc,
 			Set<String> allergies, Set<String> conditions) {
 		return ctx(age, weightKg, drugs, atc, allergies, conditions, null);
 	}
@@ -1194,8 +1218,8 @@ public final class DrugReferenceTestSupport {
 	 * are empty for exactly that reason, which is why they are not arguments: a caller cannot both have
 	 * read the chart and not have read it.
 	 */
-	static PatientClinicalContext unreadableRecordsCtx(Integer age, Double weightKg) {
-		return new PatientClinicalContext(age, weightKg, Collections.<String> emptySet(),
+	public static PatientClinicalContext unreadableRecordsCtx(Integer age, Double weightKg) {
+		return DrugSafetyTestSeams.patientClinicalContext(age, weightKg, Collections.<String> emptySet(),
 				Collections.<String> emptySet(), Collections.<String> emptySet(),
 				Collections.<String> emptySet(), null, null, false, true);
 	}
@@ -1209,8 +1233,8 @@ public final class DrugReferenceTestSupport {
 	 * the context untouched when no order resolves a reference entry, so a chart with no orders cannot
 	 * exercise the copy at all, whatever its stamps say.
 	 */
-	static PatientClinicalContext unreadableRecordsCtxWithOrders(Set<String> drugs) {
-		return new PatientClinicalContext(60, null, drugs, Collections.<String> emptySet(),
+	public static PatientClinicalContext unreadableRecordsCtxWithOrders(Set<String> drugs) {
+		return DrugSafetyTestSeams.patientClinicalContext(60, null, drugs, Collections.<String> emptySet(),
 				Collections.<String> emptySet(), Collections.<String> emptySet(), null, null, false,
 				true);
 	}
@@ -1225,8 +1249,8 @@ public final class DrugReferenceTestSupport {
 	 * populated order list. An earlier javadoc here called that unreachable and told the next
 	 * maintainer not to pin the stamp's carry; it was reachable, and the carry was unpinned.
 	 */
-	static PatientClinicalContext partiallyReadOrdersCtx(Set<String> drugs) {
-		return new PatientClinicalContext(60, null, drugs, Collections.<String> emptySet(),
+	public static PatientClinicalContext partiallyReadOrdersCtx(Set<String> drugs) {
+		return DrugSafetyTestSeams.patientClinicalContext(60, null, drugs, Collections.<String> emptySet(),
 				Collections.<String> emptySet(), Collections.<String> emptySet(), null, null, true,
 				false);
 	}
@@ -1238,8 +1262,8 @@ public final class DrugReferenceTestSupport {
 	 * which is why they are not arguments; the allergy and condition tokens ARE, because that read
 	 * succeeded and this is the shape where the two flags disagree.
 	 */
-	static PatientClinicalContext unreadableOrdersCtx(Set<String> allergies, Set<String> conditions) {
-		return new PatientClinicalContext(60, null, Collections.<String> emptySet(),
+	public static PatientClinicalContext unreadableOrdersCtx(Set<String> allergies, Set<String> conditions) {
+		return DrugSafetyTestSeams.patientClinicalContext(60, null, Collections.<String> emptySet(),
 				Collections.<String> emptySet(),
 				allergies == null ? Collections.<String> emptySet() : allergies,
 				conditions == null ? Collections.<String> emptySet() : conditions, null, null, true,
@@ -1248,7 +1272,7 @@ public final class DrugReferenceTestSupport {
 
 	/** As {@link #ctx}, additionally carrying the identified active drug orders the
 	 *  chart/service reconciliation reads (null means none). */
-	static PatientClinicalContext ctx(Integer age, Double weightKg, Set<String> drugs, Set<String> atc,
+	public static PatientClinicalContext ctx(Integer age, Double weightKg, Set<String> drugs, Set<String> atc,
 			Set<String> allergies, Set<String> conditions,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
 		return new PatientClinicalContext(age, weightKg,
@@ -1263,7 +1287,7 @@ public final class DrugReferenceTestSupport {
 	 *  {@link PatientClinicalContextBuilder} builds for such an order: the Order uuid, the display name,
 	 *  and the names that identify it in record text (a coded drug's name, a clinician's free text, and/or a concept name). For a mapped concept
 	 *  the builder also attaches the order's own codes — use the four-argument overload below. */
-	static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display, String... names) {
+	public static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display, String... names) {
 		Set<String> all = new LinkedHashSet<String>();
 		all.add(display);
 		Collections.addAll(all, names);
@@ -1275,7 +1299,7 @@ public final class DrugReferenceTestSupport {
 	 *  order it came from (issue #132). Names are an explicit set rather than varargs so that a code
 	 *  set can follow them unambiguously, and so a test can give an order NO names at all — the shape
 	 *  of an order the dataset knows only by its code. */
-	static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display,
+	public static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display,
 			Set<String> names, Set<String> atcCodes) {
 		return new PatientClinicalContext.ActiveDrugOrder(uuid, display, names, atcCodes);
 	}
@@ -1288,7 +1312,7 @@ public final class DrugReferenceTestSupport {
 	 *  <p>A case here passes ONE spelling per source; the builder passes every name the concept
 	 *  publishes ({@code PatientClinicalContextBuilder.addConceptNames}), which is why the case that
 	 *  pins THAT is context-sensitive and lives in {@code ActiveOrderAdministrationTermsTest}. */
-	static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display,
+	public static PatientClinicalContext.ActiveDrugOrder activeOrder(String uuid, String display,
 			Set<String> names, Set<String> atcCodes, Set<String> administrationTerms) {
 		return new PatientClinicalContext.ActiveDrugOrder(uuid, display, names, atcCodes,
 				administrationTerms);
@@ -1308,7 +1332,7 @@ public final class DrugReferenceTestSupport {
 	 * sites), so this is a statement about what is being exercised, not about the answer: a case that
 	 * needs the MAPPED-concept leg must also pass those codes as {@code ctx}'s {@code atc} argument.
 	 */
-	static PatientClinicalContext.ActiveDrugOrder activeOrderFor(DrugReferenceService service,
+	public static PatientClinicalContext.ActiveDrugOrder activeOrderFor(DrugReferenceService service,
 			String name) {
 		DrugReference entry = service.lookupByToken(name);
 		assertNotNull(entry, name + " must resolve before it can be an active order");
@@ -1327,10 +1351,10 @@ public final class DrugReferenceTestSupport {
 	 * shipped green, and its constant fixed that within one file while leaving a second copy free to
 	 * appear. It did.
 	 */
-	static final String ROW_ATTRIBUTION_LEAD = "Published by this dataset for";
+	public static final String ROW_ATTRIBUTION_LEAD = "Published by this dataset for";
 
 	/** @see #ROW_ATTRIBUTION_LEAD */
-	static final String OTHER_ROW_DOSING_LEAD = "Also published for other rows of this substance: ";
+	public static final String OTHER_ROW_DOSING_LEAD = "Also published for other rows of this substance: ";
 
 	/**
 	 * A context whose ACTIVE ORDERS carry {@code displays}, resolved through the same production
@@ -1343,7 +1367,7 @@ public final class DrugReferenceTestSupport {
 	 * off these display names (issues #187, #194, #206), so every case about a record and a chip naming
 	 * one substance depends on this being built one way.
 	 */
-	static PatientClinicalContext contextNaming(DrugReferenceService service, Integer age,
+	public static PatientClinicalContext contextNaming(DrugReferenceService service, Integer age,
 			Double weightKg, String... displays) {
 		PatientClinicalContext raw = rawContextNaming(age, weightKg, displays);
 		return service.withReferenceNames(raw);
@@ -1358,7 +1382,7 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static List<SafetyWarning> chipsOverOrders(String fixture, String question, String... displays)
 			throws IOException {
-		return validator(ddiFixtureService(fixture)).validate("", question, contextOverOrders(displays));
+		return DrugSafetyTestSeams.validate(validator(ddiFixtureService(fixture)), "", question, contextOverOrders(displays));
 	}
 
 	/**
@@ -1400,7 +1424,7 @@ public final class DrugReferenceTestSupport {
 	 * does not build the same context. Measured: the api suite is green with the loop lower-casing and
 	 * without it.
 	 */
-	static PatientClinicalContext rawContextNaming(Integer age, Double weightKg, String... displays) {
+	public static PatientClinicalContext rawContextNaming(Integer age, Double weightKg, String... displays) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders =
 				new ArrayList<PatientClinicalContext.ActiveDrugOrder>();
 		Set<String> names = new LinkedHashSet<String>();
@@ -1430,7 +1454,7 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static DrugReferenceService curatedService() {
 		DrugReferenceService service = new DrugReferenceService();
-		service.setSource(new JsonDrugReferenceSource());
+		DrugSafetyTestSeams.setSource(service, new JsonDrugReferenceSource());
 		return service;
 	}
 
@@ -1464,7 +1488,7 @@ public final class DrugReferenceTestSupport {
 	 * {@link ShippedDrugReferenceDefaultTest} and {@link DdiDrugReferenceSourceTest} are what cover the
 	 * shipped default itself.
 	 */
-	static DrugReferenceService ddinterService() {
+	public static DrugReferenceService ddinterService() {
 		return serviceWith(ddinterEntries());
 	}
 
@@ -1475,7 +1499,7 @@ public final class DrugReferenceTestSupport {
 	 * test is using. Straddling two is how a premise comes to describe data the assertion never sees,
 	 * which is what happened when the bundled default stopped being this excerpt.
 	 */
-	static List<DrugReference> ddinterEntries() {
+	public static List<DrugReference> ddinterEntries() {
 		try {
 			return ddiFixtureEntries(DDI_EXCERPT);
 		}
@@ -1498,7 +1522,7 @@ public final class DrugReferenceTestSupport {
 	 * than one row; use a verbatim slice for anything that asserts specific chip or record TEXT, so the
 	 * case does not depend on a KB refresh leaving one family alone.
 	 */
-	static List<DrugReference> shippedEntries() {
+	public static List<DrugReference> shippedEntries() {
 		return new DdiDrugReferenceSource().load();
 	}
 
@@ -1519,7 +1543,7 @@ public final class DrugReferenceTestSupport {
 	 * new-service form of {@link #withEntriesAndGroups}, which is where the argument for keeping the
 	 * two steps together lives.
 	 */
-	static DrugReferenceService serviceWithGroups(List<DrugReference> entries) {
+	public static DrugReferenceService serviceWithGroups(List<DrugReference> entries) {
 		return withEntriesAndGroups(new DrugReferenceService(), entries);
 	}
 
@@ -1534,17 +1558,17 @@ public final class DrugReferenceTestSupport {
 	 * goes red. That argument is easier to keep true in one method than in the four call shapes that
 	 * would otherwise each carry it.
 	 */
-	static <T extends DrugReferenceService> T withEntriesAndGroups(T service,
+	public static <T extends DrugReferenceService> T withEntriesAndGroups(T service,
 			List<DrugReference> entries) {
-		service.setEntries(entries);
-		service.setCrossReactivityGroups(bundledGroups());
+		DrugSafetyTestSeams.setEntries(service, entries);
+		DrugSafetyTestSeams.setCrossReactivityGroups(service, bundledGroups());
 		return service;
 	}
 
 	/** A service pinned to the given entries (groups pinned empty by the {@code setEntries} seam). */
-	static DrugReferenceService serviceWith(List<DrugReference> entries) {
+	public static DrugReferenceService serviceWith(List<DrugReference> entries) {
 		DrugReferenceService svc = new DrugReferenceService();
-		svc.setEntries(entries);
+		DrugSafetyTestSeams.setEntries(svc, entries);
 		return svc;
 	}
 
@@ -1559,29 +1583,29 @@ public final class DrugReferenceTestSupport {
 	 * real bundled cross-reactivity groups; without them the dataset is hermetically
 	 * classification-only (what the ADR-24 boundary tests assert).
 	 */
-	static DrugReferenceService atcService(boolean withGroups) throws IOException {
+	public static DrugReferenceService atcService(boolean withGroups) throws IOException {
 		DrugReferenceService svc = new DrugReferenceService();
 		try (InputStream in = DrugReferenceTestSupport.class.getClassLoader().getResourceAsStream(ATC_SAMPLE)) {
 			assertNotNull(in, "ATC sample resource should be on the test classpath");
-			svc.setEntries(AtcDrugReferenceSource.parse(in));
+			DrugSafetyTestSeams.setEntries(svc, DrugSafetyTestSeams.parseAtc(in));
 		}
 		if (withGroups) {
-			svc.setCrossReactivityGroups(bundledGroups());
+			DrugSafetyTestSeams.setCrossReactivityGroups(svc, bundledGroups());
 		}
 		return svc;
 	}
 
 	/** The real bundled cross-reactivity groups via the production loader (classpath fallback). */
-	static List<CrossReactivityGroup> bundledGroups() {
+	public static List<CrossReactivityGroup> bundledGroups() {
 		return new CrossReactivityGroupsLoader().load();
 	}
 
 	/** Entries parsed from a test-classpath dataset by the real production parser. */
-	static List<DrugReference> fixtureEntries(String classpathResource) throws IOException {
+	public static List<DrugReference> fixtureEntries(String classpathResource) throws IOException {
 		try (InputStream in = DrugReferenceTestSupport.class.getClassLoader()
 				.getResourceAsStream(classpathResource)) {
 			assertNotNull(in, classpathResource + " should be on the test classpath");
-			return JsonDrugReferenceSource.parse(in);
+			return DrugSafetyTestSeams.parseJson(in);
 		}
 	}
 
@@ -1597,11 +1621,11 @@ public final class DrugReferenceTestSupport {
 	 * test classpath failed with Jackson's {@code IllegalArgumentException: argument "in" is null}
 	 * — a message that names neither the resource nor the test that wanted it.
 	 */
-	static List<DrugReference> ddiFixtureEntries(String classpathResource) throws IOException {
+	public static List<DrugReference> ddiFixtureEntries(String classpathResource) throws IOException {
 		try (InputStream in = DrugReferenceTestSupport.class.getClassLoader()
 				.getResourceAsStream(classpathResource)) {
 			assertNotNull(in, classpathResource + " should be on the test classpath");
-			return DdiDrugReferenceSource.parse(in);
+			return DrugSafetyTestSeams.parseDdi(in);
 		}
 	}
 
@@ -1625,7 +1649,7 @@ public final class DrugReferenceTestSupport {
 	 *         slice carries, and resolving it would make the premise depend on the very ranking the
 	 *         case is about.
 	 */
-	static DrugReference row(List<DrugReference> entries, String name) {
+	public static DrugReference row(List<DrugReference> entries, String name) {
 		for (DrugReference entry : entries) {
 			if (name.equals(entry.getName())) {
 				return entry;
@@ -1642,7 +1666,7 @@ public final class DrugReferenceTestSupport {
 	 *         mechanism once per drug, naming every order it relates that drug to (ADR Decision 190), and one per chip
 	 *         of any other kind. What a pairwise extent's {@code reported} counts, where the chips are one arm's.
 	 */
-	static int pairsStated(List<SafetyWarning> chips) {
+	public static int pairsStated(List<SafetyWarning> chips) {
 		int pairs = 0;
 		for (SafetyWarning chip : chips) {
 			pairs += SafetyWarning.TYPE_INTERACTION.equals(chip.getType()) ? Math.max(1, chip.namedPartners().size()) : 1;
@@ -1650,7 +1674,7 @@ public final class DrugReferenceTestSupport {
 		return pairs;
 	}
 
-	static List<String> details(List<SafetyWarning> warnings) {
+	public static List<String> details(List<SafetyWarning> warnings) {
 		List<String> out = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {
 			out.add(warning.getDetail());
@@ -1667,7 +1691,7 @@ public final class DrugReferenceTestSupport {
 	 *         are deliberately not migrated here — they are outside this change — so the drift they can
 	 *         still make is theirs, not this helper's.
 	 */
-	static List<String> contraindicationDetails(List<SafetyWarning> warnings) {
+	public static List<String> contraindicationDetails(List<SafetyWarning> warnings) {
 		List<String> out = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(warning.getType())) {
@@ -1689,7 +1713,7 @@ public final class DrugReferenceTestSupport {
 	 *         which is past the threshold that method deferred, so all three are migrated here rather
 	 *         than a fourth being added beside them.
 	 */
-	static List<SafetyWarning> contraindications(List<SafetyWarning> warnings) {
+	public static List<SafetyWarning> contraindications(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(warning.getType())) {
@@ -1711,12 +1735,12 @@ public final class DrugReferenceTestSupport {
 	 * @param allergies recorded allergy tokens, or null for none
 	 * @param conditions recorded condition tokens, or null for none
 	 */
-	static PatientClinicalContext prescribedIbuprofenChart(Set<String> allergies, Set<String> conditions) {
+	public static PatientClinicalContext prescribedIbuprofenChart(Set<String> allergies, Set<String> conditions) {
 		return ctx(60, null, set(IBUPROFEN_ORDER), null, allergies, conditions);
 	}
 
 	/** The order name as a chart carries it, and what {@code getActiveDrugNames} holds. */
-	static final String IBUPROFEN_ORDER = "Ibuprofen 400mg";
+	public static final String IBUPROFEN_ORDER = "Ibuprofen 400mg";
 
 	/**
 	 * The {@code Interactions:} section of a rendered record, lowercased — everything from the header
@@ -1807,7 +1831,7 @@ public final class DrugReferenceTestSupport {
 	 *         {@link #referenceMappingNaming} is the MAPPING-returning sibling, and throws where this
 	 *         one answers null.
 	 */
-	static String referenceTextNaming(PatientChart chart, String name) {
+	public static String referenceTextNaming(PatientChart chart, String name) {
 		for (String text : referenceTexts(chart)) {
 			if (namesDrug(Collections.singletonList(text), name)) {
 				return text;
@@ -1830,12 +1854,12 @@ public final class DrugReferenceTestSupport {
 	 *         verbatim between two of them, javadoc included, and a shared filter cannot drift into two
 	 *         answers about which chips a case is counting.
 	 */
-	static List<String> classChipDetails(List<SafetyWarning> warnings) {
+	public static List<String> classChipDetails(List<SafetyWarning> warnings) {
 		List<String> out = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {
 			if (SafetyWarning.TYPE_INTERACTION.equals(warning.getType())
-					&& !warning.statesOrdersSharingASubstance()
-					&& !warning.statesAProposedDrugIsAlreadyOrdered()) {
+					&& !SafetyWarningReadings.statesOrdersSharingASubstance(warning)
+					&& !SafetyWarningReadings.statesAProposedDrugIsAlreadyOrdered(warning)) {
 				out.add(warning.getDetail());
 			}
 		}
@@ -1847,10 +1871,10 @@ public final class DrugReferenceTestSupport {
 	 * recognised by the flag their factory sets, so a reword of the sentence cannot leave a case asserting
 	 * the absence of a string nobody emits.
 	 */
-	static List<SafetyWarning> ordersSharingASubstance(List<SafetyWarning> warnings) {
+	public static List<SafetyWarning> ordersSharingASubstance(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
-			if (warning.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(warning)) {
 				out.add(warning);
 			}
 		}
@@ -1863,7 +1887,7 @@ public final class DrugReferenceTestSupport {
 	 * rather than dropping it, because its detail lists the orders in chart order, which a case comparing
 	 * two chart orders must not compare.
 	 */
-	static List<SafetyWarning> besideOrdersSharingASubstance(List<SafetyWarning> warnings) {
+	public static List<SafetyWarning> besideOrdersSharingASubstance(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>(warnings);
 		out.removeAll(ordersSharingASubstance(warnings));
 		return out;
@@ -1875,10 +1899,10 @@ public final class DrugReferenceTestSupport {
 	 * another arm whose question proposes a drug one of her orders carries. Recognised by the flag its
 	 * factory sets and never by its sentence; {@code ProposedDrugAlreadyInHerOrdersTest} pins the finding.
 	 */
-	static List<SafetyWarning> besideTheProposedDrugAlreadyOrdered(List<SafetyWarning> warnings) {
+	public static List<SafetyWarning> besideTheProposedDrugAlreadyOrdered(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
-			if (!warning.statesAProposedDrugIsAlreadyOrdered()) {
+			if (!SafetyWarningReadings.statesAProposedDrugIsAlreadyOrdered(warning)) {
 				out.add(warning);
 			}
 		}
@@ -2092,7 +2116,7 @@ public final class DrugReferenceTestSupport {
 	 * and {@code ConceptValidator} then rejects the concept the moment anything saves it — which
 	 * {@link #mapConceptToAtc} does.
 	 */
-	static void nameTheConcept(int conceptId, String name) {
+	public static void nameTheConcept(int conceptId, String name) {
 		Context.getAdministrationService().executeSQL("update concept_name set name = '" + name
 				+ "' where concept_id = " + conceptId
 				+ " and concept_name_type = 'FULLY_SPECIFIED'", false);
@@ -2105,7 +2129,7 @@ public final class DrugReferenceTestSupport {
 	 *  {@code ActiveOrderReconciliationTest}, {@code ActiveOrderReconciliationContextTest} and
 	 *  {@code DrugSafetyDiacriticOrderNameTest} each still carry their own — so the drift hazard
 	 *  {@code injectedFindings} names is live here, and pointing those at this would close it. */
-	static List<RecordMapping> injectedActiveOrders(PatientChart chart) {
+	public static List<RecordMapping> injectedActiveOrders(PatientChart chart) {
 		List<RecordMapping> found = new ArrayList<RecordMapping>();
 		for (RecordMapping mapping : chart.getMappings()) {
 			if (ChartSearchAiConstants.RESOURCE_TYPE_ACTIVE_DRUG_ORDER.equals(mapping.getResourceType())) {
@@ -2117,7 +2141,7 @@ public final class DrugReferenceTestSupport {
 
 	/** @return the entries' own {@code name}s. {@link DrugReference} defines no {@code toString}, so a
 	 *          failure message built from the list itself prints identity hashes. */
-	static List<String> names(List<DrugReference> entries) {
+	public static List<String> names(List<DrugReference> entries) {
 		List<String> out = new ArrayList<String>();
 		for (DrugReference entry : entries) {
 			out.add(entry.getName());
@@ -2135,7 +2159,7 @@ public final class DrugReferenceTestSupport {
 	 * out twice, and a shared filter cannot drift into two answers about which chips a case is
 	 * counting.
 	 */
-	static List<String> chipLeads(List<SafetyWarning> warnings) {
+	public static List<String> chipLeads(List<SafetyWarning> warnings) {
 		List<String> leads = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {
 			String detail = warning.getDetail();
@@ -2157,7 +2181,7 @@ public final class DrugReferenceTestSupport {
 	 *         otherwise be fixed in one and surface in the other as an unexplained count mismatch
 	 *         rather than as a grammar error.
 	 */
-	static String questionNaming(List<String> drugs, int count) {
+	public static String questionNaming(List<String> drugs, int count) {
 		StringBuilder question = new StringBuilder("Can I give her ");
 		for (int i = 0; i < count; i++) {
 			if (i > 0) {
@@ -2240,7 +2264,7 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static DrugSafetyValidator validator(DrugReferenceService service) {
 		DrugSafetyValidator validator = new DrugSafetyValidator();
-		validator.setDrugReferenceService(service);
+		DrugSafetyTestSeams.setDrugReferenceService(validator, service);
 		return validator;
 	}
 
@@ -2258,15 +2282,15 @@ public final class DrugReferenceTestSupport {
 
 			@Override
 			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, chips);
 			}
 		};
-		validator.setDrugReferenceService(service);
+		DrugSafetyTestSeams.setDrugReferenceService(validator, service);
 		return validator;
 	}
 
-	static DrugReferenceInjector injector(DrugReferenceService service) {
+	public static DrugReferenceInjector injector(DrugReferenceService service) {
 		DrugReferenceInjector injector = new DrugReferenceInjector();
 		injector.setDrugReferenceService(service);
 		return injector;
@@ -2293,14 +2317,14 @@ public final class DrugReferenceTestSupport {
 	/** The three {@code WHOATC} codes the 3.7.1 demo dictionary maps an aspirin order's concept to, and
 	 *  the ones issue #292's live run carried. The curated seed carries none of them, which is what
 	 *  leaves the class arm's ladder with no name at all. */
-	static final Set<String> ASPIRIN_ORDER_CODES = set("A01AD05", "B01AC06", "N02BA01");
+	public static final Set<String> ASPIRIN_ORDER_CODES = set("A01AD05", "B01AC06", "N02BA01");
 
 	/** What {@code PatientClinicalContextBuilder.codeOnlyDisplay} builds for an order no name could be
 	 *  read for: the codes it carries, labelled as codes, sorted. */
-	static final String CODE_ONLY_DISPLAY = "[ATC A01AD05, B01AC06, N02BA01]";
+	public static final String CODE_ONLY_DISPLAY = "[ATC A01AD05, B01AC06, N02BA01]";
 
 	/** A partner keyed on one substance and then renamed after a DIFFERENT order — see the fixture. */
-	static final String RENAMED_PARTNER_FIXTURE =
+	public static final String RENAMED_PARTNER_FIXTURE =
 			"chartsearchai-test/drug-reference-fold-order-renamed-partner.json";
 
 	/**
@@ -2314,9 +2338,9 @@ public final class DrugReferenceTestSupport {
 	 * surfaces are ONE arrangement seen twice. A copy per file lets an edit to one leave both green while
 	 * they silently stop describing the same prescription.
 	 */
-	static PatientClinicalContext namelessAspirinOrder() {
+	public static PatientClinicalContext namelessAspirinOrder() {
 		return ctx(60, null, null, ASPIRIN_ORDER_CODES, null, null,
-			Arrays.asList(PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-nameless",
+			Arrays.asList(DrugSafetyTestSeams.namedByCodesOnly("order-nameless",
 				CODE_ONLY_DISPLAY, ASPIRIN_ORDER_CODES)));
 	}
 
@@ -2326,7 +2350,7 @@ public final class DrugReferenceTestSupport {
 	 * substance and then renamed after this order — the issue #186 rung, reached by the prescription the
 	 * rule is actually about. Shared for the reason {@link #namelessAspirinOrder} is.
 	 */
-	static PatientClinicalContext renamedByItsOwnNaproxenOrder() {
+	public static PatientClinicalContext renamedByItsOwnNaproxenOrder() {
 		Set<String> codes = set("M01AE02", "A02BC05");
 		return ctx(60, null, set("naproxen 500mg"), codes, null, null,
 			Arrays.asList(activeOrder("order-naproxen", "Naproxen 500mg", set("naproxen 500mg"), codes)));
@@ -2479,7 +2503,7 @@ public final class DrugReferenceTestSupport {
 				null, text);
 	}
 
-	static boolean has(List<SafetyWarning> warnings, String type, String drugContains) {
+	public static boolean has(List<SafetyWarning> warnings, String type, String drugContains) {
 		for (SafetyWarning w : warnings) {
 			if (w.getType().equals(type) && w.getDrug().toLowerCase().contains(drugContains.toLowerCase())) {
 				return true;
@@ -2488,7 +2512,7 @@ public final class DrugReferenceTestSupport {
 		return false;
 	}
 
-	static boolean detailContains(List<SafetyWarning> warnings, String type, String drug, String... needles) {
+	public static boolean detailContains(List<SafetyWarning> warnings, String type, String drug, String... needles) {
 		for (SafetyWarning w : warnings) {
 			if (!w.getType().equals(type) || !w.getDrug().equalsIgnoreCase(drug)) {
 				continue;
@@ -2529,7 +2553,7 @@ public final class DrugReferenceTestSupport {
 	 *         type — the defect class issues #162/#173/#206 keep removing — so the strictness is what the
 	 *         shared form buys them, and it does not propagate from a copy.
 	 */
-	static SafetyWarning onlyOfType(List<SafetyWarning> warnings, String type) {
+	public static SafetyWarning onlyOfType(List<SafetyWarning> warnings, String type) {
 		List<SafetyWarning> matched = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
 			if (type.equals(warning.getType())) {
@@ -2541,14 +2565,14 @@ public final class DrugReferenceTestSupport {
 		return matched.get(0);
 	}
 
-	static long overdoseCount(List<SafetyWarning> warnings, String drug) {
+	public static long overdoseCount(List<SafetyWarning> warnings, String drug) {
 		return warnings.stream()
 				.filter(w -> w.getType().equals(SafetyWarning.TYPE_OVERDOSE)
 						&& w.getDrug().equalsIgnoreCase(drug))
 				.count();
 	}
 
-	static String overdoseDetail(List<SafetyWarning> warnings, String drug) {
+	public static String overdoseDetail(List<SafetyWarning> warnings, String drug) {
 		return warnings.stream()
 				.filter(w -> w.getType().equals(SafetyWarning.TYPE_OVERDOSE)
 						&& w.getDrug().equalsIgnoreCase(drug))
@@ -2564,7 +2588,7 @@ public final class DrugReferenceTestSupport {
 	 * stand and are not migrated here, which is a scope choice rather than a judgement that they
 	 * should keep them. This is where the next one goes.
 	 */
-	static PatientClinicalContext.ActiveDrugOrder onlyActiveOrder(PatientClinicalContext context) {
+	public static PatientClinicalContext.ActiveDrugOrder onlyActiveOrder(PatientClinicalContext context) {
 		assertEquals(1, context.getActiveDrugOrders().size(),
 				"expected exactly one active drug order — where a case arranged an unreadable record, an"
 						+ " empty list is the read abandoned at it (issue #413), was: "

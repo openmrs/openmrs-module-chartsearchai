@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.QueryScopeRouter;
 
 /**
  * The question the medication check runs as where the model reads a question as asking about her drugs (ADR Decision

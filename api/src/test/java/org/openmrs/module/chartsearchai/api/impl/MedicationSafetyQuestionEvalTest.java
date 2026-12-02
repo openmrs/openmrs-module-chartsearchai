@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.QueryScopeRouter;
 
 /**
  * Scores {@link LlmProvider#readMedicationSafetyQuestion} — its prompt, response format and parsing, all production's —

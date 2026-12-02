@@ -296,7 +296,7 @@ the external-file mechanism (no rebuild):
 1. Copy a KB file with the extra drug to `<application-data-directory>/drug-reference-custom.json`.
    A ready-made one is committed alongside this doc at [`docs/drug-reference-custom.json`](drug-reference-custom.json)
    (the bundled four **plus** Naproxen) — just copy it into the app-data dir. Equivalently, copy the
-   bundled `api/src/main/resources/chartsearchai/drug-reference.json` and append this fifth entry
+   bundled `drugsafety/api/src/main/resources/chartsearchai/drug-reference.json` and append this fifth entry
    (Naproxen shares ibuprofen's `M01AE` subgroup; it carries **no** contraindications/interactions
    of its own, so on the committed seed the cross-reactivity warning is the only chip a naproxen query
    raises *about naproxen*. Where the Aspirin order is `N02BA`-mapped — as the long-lived `:8081`

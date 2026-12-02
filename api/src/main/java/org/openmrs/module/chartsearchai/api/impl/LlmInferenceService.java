@@ -34,10 +34,10 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ConflictingOrderStatement;
 import org.openmrs.module.chartsearchai.reference.ModuleAnswerStatement;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -45,6 +45,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.QueryScopeRouter;
 
 /**
  * Answers natural language questions about a patient's chart using direct
@@ -1279,7 +1281,7 @@ public class LlmInferenceService implements ChartSearchService {
 				// counted only where a rebuild needs it.
 				slice = composed <= budget || !built.isQueryScoped() || assembly == MAX_SLICE_ASSEMBLIES ? 0
 						: tokenCounter.countPrompt(chartTextOrPlaceholder(built), Collections.<Integer>emptyList(),
-								question, false, Collections.<PatientChartSerializer.AlreadyOrderedDrug>emptyList());
+								question, false, Collections.<AlreadyOrderedDrug>emptyList());
 			}
 			catch (RuntimeException e) {
 				// A count the engine could not answer is no count, as an unavailable counter is
@@ -1742,8 +1744,8 @@ public class LlmInferenceService implements ChartSearchService {
 	 * asks a question of its own about the findings the answer left out, and the clause is about the
 	 * clinician's question.
 	 */
-	private static List<PatientChartSerializer.AlreadyOrderedDrug> noDrugsAlreadyOrdered() {
-		return Collections.<PatientChartSerializer.AlreadyOrderedDrug> emptyList();
+	private static List<AlreadyOrderedDrug> noDrugsAlreadyOrdered() {
+		return Collections.<AlreadyOrderedDrug> emptyList();
 	}
 
 	/**

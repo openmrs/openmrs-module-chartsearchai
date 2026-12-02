@@ -27,6 +27,8 @@ import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.OpenmrsConstants;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
 
 /**
  * Issue #353: {@link PatientClinicalContextBuilder} records WHICH concept an active drug order was

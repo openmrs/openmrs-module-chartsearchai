@@ -26,12 +26,13 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * Locks the progressive-reasoning seam on {@link LlmInferenceService#searchStreaming}
@@ -92,7 +93,7 @@ public class LlmInferenceServiceProgressiveReasoningTest {
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
 			public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, Collections.emptyList(),
 						java.util.Collections.singletonList("patient_context_unavailable"));
 			}

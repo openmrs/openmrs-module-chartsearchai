@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
 
 /**
  * The MODULE half of the measurement issue #347's fix rests on: {@code PatientClinicalContextBuilder}

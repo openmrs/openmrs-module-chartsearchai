@@ -38,11 +38,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * A listed test fixture that calls itself a verbatim slice of the shipped knowledge base still is one.
@@ -268,7 +268,7 @@ public class SlicedReferenceRowProvenanceTest {
 				"a class must count as turning the tier on where a test class it extends does, whose @BeforeEach it inherits");
 		assertFalse(turnsTheDerivedTierOn("class Probe extends ReferenceRecordRowAttributionTest {}", reach, byClass),
 				"a class must not count as turning the tier on merely by extending a test class that does not");
-		assertTrue(reach.named("import org.openmrs.module.chartsearchai.reference.ReferenceRecordRowAttributionTest.Nested;\n"
+		assertTrue(reach.named("import org.openmrs.module.drugsafety.reference.ReferenceRecordRowAttributionTest.Nested;\n"
 				+ "class Probe implements Nested {}").contains("ddi-route-variants.json"),
 				"a class must inherit what a nested supertype's outer class loads where an import lets the clause name it bare");
 		assertTrue(turnsTheDerivedTierOn("import org.openmrs.module.chartsearchai.reference.ConditionMediatedFindingTest.Base;\n"
@@ -297,7 +297,7 @@ public class SlicedReferenceRowProvenanceTest {
 		assertTrue(derivedOn.contains("ConditionMediatedFindingTest"),
 				"the scan must find the class that turns the tier on, or it passed over nothing: " + derivedOn);
 		assertEquals(Collections.emptyMap(), refused,
-				"each of these test classes turns " + ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS
+				"each of these test classes turns " + DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS
 						+ " on and loads a fixture that is not a listed slice carrying " + DERIVED + " — list the "
 						+ "slice with the shipped rows falling inside it, or load the shipped dataset");
 	}
@@ -380,8 +380,8 @@ public class SlicedReferenceRowProvenanceTest {
 		}
 		for (String text : texts) {
 			if (text.contains("GP_DRUG_SAFETY_DERIVED_FINDINGS")
-					|| text.contains(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)
-					|| reach.namesAConstantValued(text, ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)) {
+					|| text.contains(DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)
+					|| reach.namesAConstantValued(text, DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)) {
 				return true;
 			}
 		}
@@ -801,6 +801,6 @@ public class SlicedReferenceRowProvenanceTest {
 	 */
 	private static final class DerivedKeyAlias {
 
-		static final String KEY = ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS;
+		static final String KEY = DrugSafetyConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS;
 	}
 }

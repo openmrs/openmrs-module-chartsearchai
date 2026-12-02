@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- Built and released with chartsearchai, whose version it carries: chartsearchai requires this exact
+	     version and refuses to start beside any other (ADR Decision 800). -->
+	<parent>
+		<groupId>org.openmrs.module</groupId>
+		<artifactId>chartsearchai</artifactId>
+		<version>1.0.0-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>drugsafety</artifactId>
+	<packaging>pom</packaging>
+	<name>Drug Safety Module</name>
+	<description>Screens a patient's drug orders, allergies and conditions against a drug-interaction knowledge base for OpenMRS</description>
+
+	<modules>
+		<module>api</module>
+		<module>omod</module>
+	</modules>
+</project>

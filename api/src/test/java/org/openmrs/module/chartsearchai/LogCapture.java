@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.config.Property;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Captures what production code actually logs, so a test can assert the LEVEL an outcome is
@@ -39,7 +41,8 @@ import org.apache.logging.log4j.core.config.Property;
  *
  * <p>Attaches a collecting appender to the named logger and, because log4j2 appenders are inherited
  * by descendant loggers, sees everything logged under that name — pass a package name to capture a
- * whole package. The level is raised to {@code INFO} for the duration (via {@link Configurator}, so
+ * whole package, or several names to capture a pass that logs from more than one tree
+ * ({@link #on(List)}). The level is raised to {@code INFO} for the duration (via {@link Configurator}, so
  * the change lands on the shared logger CONFIG and therefore reaches descendant loggers —
  * {@code Logger.setLevel} would only affect the one instance) and undone on {@link #close()}, which
  * has to undo an INSTALLED config and not only a level — see there.
@@ -65,40 +68,48 @@ import org.apache.logging.log4j.core.config.Property;
 public final class LogCapture implements AutoCloseable {
 
 	/**
-	 * The module's ROOT logger name, for a disclosure negative whose claim is about every logger a pass
-	 * writes from: a patient's medication name leaking from a neighbour's logger is the same
-	 * disclosure as one leaking from the logger under test (ADR Decision 102). Derived from a class in
-	 * that package rather than spelled, for the reason
-	 * {@code DrugReferenceTestSupport.REFERENCE_LOGGER} gives: a stale literal leaves a capture
-	 * receiving nothing, and every negative over it passes vacuously (issue #443).
+	 * The ROOT logger names of the modules a pass of this module's writes from, for a disclosure negative
+	 * whose claim is about every logger a pass writes from: a patient's medication name leaking from a
+	 * neighbour's logger is the same disclosure as one leaking from the logger under test (ADR Decision
+	 * 102). Two since the drug-safety screen moved to its own module: it runs inside this module's pass
+	 * and logs under that module's names (ADR Decision 800). Each is derived from a class in its package
+	 * rather than spelled, for the reason {@code DrugReferenceTestSupport.REFERENCE_LOGGERS} gives: a
+	 * stale literal leaves a capture receiving nothing, and every negative over it passes vacuously
+	 * (issue #443).
 	 */
-	public static final String MODULE_LOGGER = ChartSearchAiConstants.class.getPackage().getName();
+	public static final List<String> MODULE_LOGGERS = Collections.unmodifiableList(Arrays.asList(
+			ChartSearchAiConstants.class.getPackage().getName(), DrugSafetyConstants.class.getPackage().getName()));
 
 	private final List<LogEvent> events = Collections.synchronizedList(new ArrayList<LogEvent>());
 
-	private final String loggerName;
-
-	private final Logger logger;
-
 	private final Appender appender;
 
-	private final Level restoreLevel;
+	/** One per name captured, each undone on its own terms by {@link #close()}. */
+	private final List<Target> targets = new ArrayList<Target>();
 
-	/** Whether {@code loggerName} already had a {@link LoggerConfig} of its own before this capture
-	 *  raised it — which is what decides whether {@link #close()} restores a level or removes the
-	 *  config this capture caused log4j to install. See {@link #close()}. */
-	private final boolean ownConfigExisted;
-
-	private LogCapture(String loggerName, Level level) {
-		this.loggerName = loggerName;
-		Logger target = (Logger) LogManager.getLogger(loggerName);
-		this.restoreLevel = target.getLevel();
-		this.ownConfigExisted = hasOwnConfig(target.getContext().getConfiguration(), loggerName);
-		Configurator.setLevel(loggerName, level);
-		this.logger = (Logger) LogManager.getLogger(loggerName);
+	private LogCapture(List<String> loggerNames, Level level) {
+		if (loggerNames.isEmpty()) {
+			throw new IllegalArgumentException("A capture over no logger name receives nothing");
+		}
+		for (int i = 0; i < loggerNames.size(); i++) {
+			for (int j = 0; j < loggerNames.size(); j++) {
+				if (i != j && isFrom(loggerNames.get(i), loggerNames.get(j))) {
+					throw new IllegalArgumentException(loggerNames.get(i) + " is beneath " + loggerNames.get(j)
+							+ ", so an event beneath both would be captured twice");
+				}
+			}
+		}
 		this.appender = new CollectingAppender(events);
 		this.appender.start();
-		this.logger.addAppender(appender);
+		try {
+			for (String loggerName : loggerNames) {
+				targets.add(new Target(loggerName, level, appender));
+			}
+		}
+		catch (RuntimeException e) {
+			close();
+			throw e;
+		}
 	}
 
 	/**
@@ -106,7 +117,32 @@ public final class LogCapture implements AutoCloseable {
 	 *            captured
 	 */
 	public static LogCapture on(String loggerName) {
-		return new LogCapture(loggerName, Level.INFO);
+		return new LogCapture(Collections.singletonList(loggerName), Level.INFO);
+	}
+
+	/**
+	 * {@link #on(String)} over several names at once, for a pass that logs from more than one tree: the
+	 * drug-safety screen runs inside this module's pass but logs under its own module's names (ADR
+	 * Decision 800). Each name is raised, captured and restored as {@link #on(String)} does it for one.
+	 *
+	 * @param loggerNames at least one logger or package name, none beneath another, since an event
+	 *            beneath two of them would be captured twice
+	 * @throws IllegalArgumentException where {@code loggerNames} is empty or one sits beneath another,
+	 *             before any level is raised
+	 */
+	public static LogCapture on(List<String> loggerNames) {
+		return new LogCapture(loggerNames, Level.INFO);
+	}
+
+	/**
+	 * {@link #on(List)} at a level of the caller's choosing, as {@link #on(String, Level)} is
+	 * {@link #on(String)}'s.
+	 *
+	 * @param loggerNames as {@link #on(List)}
+	 * @param level as {@link #on(String, Level)}
+	 */
+	public static LogCapture on(List<String> loggerNames, Level level) {
+		return new LogCapture(loggerNames, level);
 	}
 
 	/**
@@ -128,7 +164,7 @@ public final class LogCapture implements AutoCloseable {
 	 * @param level the level to raise the logger CONFIG to for the duration; restored on {@link #close()}
 	 */
 	public static LogCapture on(String loggerName, Level level) {
-		return new LogCapture(loggerName, level);
+		return new LogCapture(Collections.singletonList(loggerName), level);
 	}
 
 	/**
@@ -410,16 +446,48 @@ public final class LogCapture implements AutoCloseable {
 	 */
 	@Override
 	public void close() {
-		logger.removeAppender(appender);
-		if (ownConfigExisted) {
-			Configurator.setLevel(loggerName, restoreLevel);
-		}
-		else {
-			LoggerContext context = logger.getContext();
-			context.getConfiguration().removeLogger(loggerName);
-			context.updateLoggers();
+		for (Target target : targets) {
+			target.close(appender);
 		}
 		appender.stop();
+	}
+
+	/** One captured name: the logger the appender is attached to, and what {@link LogCapture#close()}
+	 *  needs to undo raising it. */
+	private static final class Target {
+
+		private final String loggerName;
+
+		private final Logger logger;
+
+		private final Level restoreLevel;
+
+		/** Whether {@code loggerName} already had a {@link LoggerConfig} of its own before this capture
+		 *  raised it — which is what decides whether {@link LogCapture#close()} restores a level or
+		 *  removes the config this capture caused log4j to install. See there. */
+		private final boolean ownConfigExisted;
+
+		private Target(String loggerName, Level level, Appender appender) {
+			this.loggerName = loggerName;
+			Logger target = (Logger) LogManager.getLogger(loggerName);
+			this.restoreLevel = target.getLevel();
+			this.ownConfigExisted = hasOwnConfig(target.getContext().getConfiguration(), loggerName);
+			Configurator.setLevel(loggerName, level);
+			this.logger = (Logger) LogManager.getLogger(loggerName);
+			this.logger.addAppender(appender);
+		}
+
+		private void close(Appender appender) {
+			logger.removeAppender(appender);
+			if (ownConfigExisted) {
+				Configurator.setLevel(loggerName, restoreLevel);
+			}
+			else {
+				LoggerContext context = logger.getContext();
+				context.getConfiguration().removeLogger(loggerName);
+				context.updateLoggers();
+			}
+		}
 	}
 
 	private static final class CollectingAppender extends AbstractAppender {

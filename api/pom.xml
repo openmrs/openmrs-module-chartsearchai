@@ -25,6 +25,10 @@
 		</dependency>
 		<dependency>
 			<groupId>org.openmrs.module</groupId>
+			<artifactId>drugsafety-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.openmrs.module</groupId>
 			<artifactId>querystore-api</artifactId>
 			<scope>provided</scope>
 		</dependency>

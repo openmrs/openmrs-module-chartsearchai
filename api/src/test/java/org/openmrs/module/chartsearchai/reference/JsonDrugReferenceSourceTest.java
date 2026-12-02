@@ -17,6 +17,9 @@ import java.util.List;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.LogCapture;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceValidity;
+import org.openmrs.module.drugsafety.reference.JsonDrugReferenceSource;
 
 /**
  * Exercises the real {@link JsonDrugReferenceSource#load()} path. With no OpenMRS
@@ -51,7 +54,7 @@ public class JsonDrugReferenceSourceTest {
 	@Test
 	public void aDocumentOfAnotherFormatIsLoudRatherThanReadingAsZeroQuietly() throws Exception {
 		List<DrugReference> parsed;
-		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
+		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGERS)) {
 			parsed = DrugReferenceTestSupport.fixtureEntries(
 					DrugReferenceTestSupport.DDI_EMPTY_INTERACTIONS_TABLE);
 			assertTrue(

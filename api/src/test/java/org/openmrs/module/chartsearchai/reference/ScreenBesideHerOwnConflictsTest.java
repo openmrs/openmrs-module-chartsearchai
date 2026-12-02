@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A screen that related no pair, beside her own records conflicting with her orders, is answered by the module (ADR
@@ -143,7 +145,7 @@ public class ScreenBesideHerOwnConflictsTest extends BaseModuleContextSensitiveT
 	/** With the interaction checks off no screen ran, so the module states none. */
 	@Test
 	public void aScreenWithTheInteractionChecksOffKeepsTheModelCall() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
 			"false");
 		assertNull(screen("Are his medications safe to take together?", "dexamethasone",
 			DrugReferenceTestSupport.activeOrder("order-dex", "Dexamethasone", "Dexamethasone"),

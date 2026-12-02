@@ -12,6 +12,8 @@ package org.openmrs.module.chartsearchai;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Locates a module root for the structural guards — the tests that read production
@@ -109,5 +111,36 @@ public final class ModuleSourceRoot {
 					"Could not locate the omod module (expected src/main/java beneath " + omod + ")");
 		}
 		return omod;
+	}
+
+	/**
+	 * The drug-safety module's {@code api} root, {@code drugsafety/api}: where the drug-safety screen's source and
+	 * class files live since they moved out of this module (ADR Decision 800). It throws rather than falling back, for
+	 * the reason {@link #omodRoot} gives.
+	 */
+	public static Path drugSafetyApiRoot() {
+		Path api = repoRoot().resolve("drugsafety/api");
+		if (!Files.isDirectory(api.resolve("src/main/java"))) {
+			throw new IllegalStateException(
+					"Could not locate the drug-safety module (expected src/main/java beneath " + api + ")");
+		}
+		return api;
+	}
+
+	/**
+	 * @return the production source roots of this module's {@code api} and of the drug-safety module's: the scope of a
+	 *         guard whose rule was written over {@code api/src/main/java} while the drug-safety screen lived there. A
+	 *         guard walking this module's tree alone would pass with the code it guards no longer in it (ADR Decision
+	 *         800).
+	 */
+	public static List<Path> apiAndDrugSafetyMainSources() {
+		return Arrays.asList(repoRoot().resolve("api/src/main/java"), drugSafetyApiRoot().resolve("src/main/java"));
+	}
+
+	/**
+	 * @return the class-file roots of the same two trees, for a guard that walks bytecode rather than source
+	 */
+	public static List<Path> apiAndDrugSafetyClasses() {
+		return Arrays.asList(repoRoot().resolve("api/target/classes"), drugSafetyApiRoot().resolve("target/classes"));
 	}
 }

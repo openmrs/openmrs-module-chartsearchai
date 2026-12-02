@@ -30,6 +30,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * {@link BundledClinicalAnswerProvider} adapts the bundled ChartSearchAI pipeline (the
@@ -443,7 +444,7 @@ public class BundledClinicalAnswerProviderTest {
 			@Override
 			protected String gp(String property, String defaultValue) {
 				if (ChartSearchAiConstants.GP_GROUNDING_ENABLED.equals(property)
-						|| ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED.equals(property)) {
+						|| DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED.equals(property)) {
 					return "true";
 				}
 				return defaultValue;

@@ -23,6 +23,7 @@
 	</scm>
 
 	<modules>
+		<module>drugsafety</module>
 		<module>api</module>
 		<module>omod</module>
 	</modules>
@@ -37,6 +38,14 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- The drug-safety module this one requires, at exactly this version (ADR Decision 800). Provided by OpenMRS
+			     at runtime from its own .omod: bundling it into chartsearchai's would load its classes twice. -->
+			<dependency>
+				<groupId>org.openmrs.module</groupId>
+				<artifactId>drugsafety-api</artifactId>
+				<version>${project.version}</version>
+				<scope>provided</scope>
+			</dependency>
 			<!-- One version for api (provided) and omod (test), which Maven does not pass on between them. -->
 			<dependency>
 				<groupId>org.openmrs.module</groupId>

@@ -34,6 +34,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Adapts the bundled ChartSearchAI pipeline (the {@link ChartSearchService} caching router and
@@ -111,8 +112,8 @@ public class BundledClinicalAnswerProvider implements ClinicalAnswerProvider {
 		if (groundingEnabled()) {
 			capabilities.add(ProviderCapability.GROUNDING);
 		}
-		if (Boolean.parseBoolean(gp(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED,
-				String.valueOf(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_ENABLED)))) {
+		if (Boolean.parseBoolean(gp(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED,
+				String.valueOf(DrugSafetyConstants.DEFAULT_DRUG_REFERENCE_ENABLED)))) {
 			capabilities.add(ProviderCapability.DRUG_SAFETY);
 		}
 		String unavailableReason = engineUnavailableReason();

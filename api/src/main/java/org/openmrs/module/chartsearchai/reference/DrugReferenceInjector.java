@@ -38,15 +38,58 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
-import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
+import org.openmrs.module.drugsafety.reference.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
+import org.openmrs.module.drugsafety.util.DateFormatUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CrossReactivityGroup;
+import org.openmrs.module.drugsafety.reference.DrugClassTerms;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.ListedDrugsWithNoActiveOrder;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
+import org.openmrs.module.drugsafety.reference.QuestionReading;
+import org.openmrs.module.drugsafety.reference.QuestionReading.AskedDrug;
+import org.openmrs.module.drugsafety.reference.QuestionReading.ListedProposal;
+import org.openmrs.module.drugsafety.reference.QuestionReading.OneOfHerOrdersAsked;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.UnrecognisedDrugName;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.WORD_JOINED_BY_AN_AMPERSAND;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.askedDrugs;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksAboutItBesideHerMedications;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksAboutOneOfHerOrdersByName;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksAboutTwoOfHerOrdersByName;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksOfTheSafetyOfAGroupOfHers;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksWhetherItInteracts;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.asksWhetherSheIsOnIt;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.byDisplay;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.combinationAskedAbout;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.companionsOfHerOwn;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.herOrdersNamedIn;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.listedBeforeTheProposal;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.listedProposal;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.namedAsHers;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.namedCharacters;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.namesAGroupOfHersNotAskedOf;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.namesAWordBesideHerGroups;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.pairsOf;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.proposesAProductPartlyHers;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.questionProposes;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.screensAGroupOfHers;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.wordsBesideItsNames;
+import static org.openmrs.module.drugsafety.reference.QuestionReading.wordsMarking;
+import org.openmrs.module.drugsafety.reference.SafetyWarningReadings;
 
 /**
  * Part 1 of the drug-reference feature: injects matching {@link DrugReference}
@@ -1073,9 +1116,9 @@ public class DrugReferenceInjector {
 					ChartSearchAiUtils.resourceKey(finding.getType(), finding.getDrug()), null, rendered,
 					null, 0, null, null, ratingThisRecordStates(finding, rendered),
 					withholds(strengthClause(finding)), Boolean.valueOf(carriesNoRating(finding)),
-					rowIds(finding.subjectRows()),
+					rowIds(SafetyWarningReadings.subjectRows(finding)),
 					finding.namedPartners(), SafetyWarning.orderNamesOf(finding), partnerRowIds(finding),
-					finding.partnerScheduledStarts(),
+					SafetyWarningReadings.partnerScheduledStarts(finding),
 					chartRecordNumbers(finding, findingRecords, provenanceOrderRecords)));
 			text.append("[").append(index).append("] ").append(rendered).append("\n");
 			index++;
@@ -1625,10 +1668,10 @@ public class DrugReferenceInjector {
 				: DrugClassTerms.groupNamedBy(namedClass, drugReferenceService.getCrossReactivityGroups());
 		String askedAtcGroup = namedClass == null ? null : DrugClassTerms.atcGroupOf(namedClass);
 		Predicate<Set<String>> askedClass = askedGroup != null ? askedGroup::containsAnyCodeForDuplicateTherapy
-				: askedAtcGroup != null ? codes -> DrugClassMembersStatement.filedUnder(codes, askedAtcGroup) : null;
+				: askedAtcGroup != null ? codes -> DrugClassTerms.filedUnder(codes, askedAtcGroup) : null;
 		String carried = askedGroup != null ? " in the drug group this module carries as " + askedGroup.getName()
-				: askedAtcGroup != null ? " in the " + DrugClassMembersStatement.groupPhrase(askedAtcGroup)
-						+ (DrugClassMembersStatement.namesSeveralGroups(askedAtcGroup) ? "" : " (" + namedClass + ")")
+				: askedAtcGroup != null ? " in the " + DrugClassTerms.groupPhrase(askedAtcGroup)
+						+ (DrugClassTerms.namesSeveralGroups(askedAtcGroup) ? "" : " (" + namedClass + ")")
 				: null;
 		// Whether, or which of, her antiretrovirals or TB drugs she is on, where the question names no class: her orders in that
 		// group by their ATC codes, as Decision 630 reads her groups (ADR Decision 666). The model called co-trimoxazole both.
@@ -2844,7 +2887,7 @@ public class DrugReferenceInjector {
 		Set<Integer> numbers = SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 				? orderRecordsOf(finding, herOrderRecords)
 				: new TreeSet<Integer>();
-		for (String recordUuid : finding.chartRecords()) {
+		for (String recordUuid : SafetyWarningReadings.chartRecords(finding)) {
 			Integer number = records.numberOfRecord(recordUuid);
 			if (number != null) {
 				numbers.add(number);
@@ -2999,7 +3042,7 @@ public class DrugReferenceInjector {
 	 * there is returned unchanged.
 	 */
 	static String withOrderCounts(String text, SafetyWarning finding) {
-		if (text == null || finding.partnerOrderCounts().isEmpty()) {
+		if (text == null || SafetyWarningReadings.partnerOrderCounts(finding).isEmpty()) {
 			return text;
 		}
 		int at = text.indexOf(DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE);
@@ -3011,7 +3054,7 @@ public class DrugReferenceInjector {
 			return text;
 		}
 		return text.substring(0, start)
-				+ DrugSafetyValidator.joinPartners(countedPartners(finding.namedPartners(), finding.partnerOrderCounts()))
+				+ DrugSafetyValidator.joinPartners(countedPartners(finding.namedPartners(), SafetyWarningReadings.partnerOrderCounts(finding)))
 				+ text.substring(end);
 	}
 
@@ -3923,7 +3966,7 @@ public class DrugReferenceInjector {
 					match = Integer.valueOf(finding.getIndex());
 				}
 			}
-			out.add(matches == 1 ? chip.withFindingCitation(match) : chip);
+			out.add(matches == 1 ? SafetyWarningReadings.withFindingCitation(chip, match) : chip);
 		}
 		return out;
 	}
@@ -4035,92 +4078,9 @@ public class DrugReferenceInjector {
 							|| QueryScopeRouter.asksAboutADrugNamedAsHers(words) ? INTERACTS : GIVE;
 		}
 	}
-
-	/** Whether {@code question} asks whether its one drug interacts with her medications (ADR Decision 181), or changes an
-	 *  effect of a group of them, answered from the same findings (ADR Decision 281). */
-	static boolean asksWhetherItInteracts(String question, List<DrugReference> questionDrugs) {
-		if (questionDrugs.isEmpty()) {
-			return false;
-		}
-		List<String> words = wordsBesideItsNames(question, questionDrugs);
-		return QueryScopeRouter.asksWhetherADrugInteractsWithHerMedications(words)
-				|| QueryScopeRouter.asksWhetherADrugChangesHerMedications(words)
-				|| QueryScopeRouter.asksWhichOfHerMedicationsInteractWith(words);
-	}
-
 	/** How the lead of an answer about her own drug names the other substances of the combination order she takes it in
 	 *  (ADR Decision 292). */
 	static final String TAKEN_WITH_OPENING = ", taken with ";
-
-	/** Whether {@code question} asks about its one drug as the medication she takes — whether she is on it, whether it
-	 *  interacts with her medications, or about it beside them (ADR Decisions 202, 292) — and not whether to give it, which
-	 *  is a question about adding it. Of the words alone: her orders decide whether it is hers. */
-	static boolean asksAboutOneDrugAsHerOwn(String question, List<DrugReference> questionDrugs) {
-		return asksWhetherItInteracts(question, questionDrugs) || asksWhetherSheIsOnIt(question, questionDrugs)
-				|| asksAboutItBesideHerMedications(question, questionDrugs);
-	}
-
-	/**
-	 * The other substances EVERY one of her started orders that carry the one substance {@code questionDrugs} resolve to
-	 * carries with it, one entry each from {@code orderEntries}, where the question asks about it as her own medication
-	 * ({@link #asksAboutOneDrugAsHerOwn}); empty otherwise. "Her lopinavir" is her lopinavir/ritonavir order, whose ritonavir
-	 * carries most of what that order interacts with, and she takes no lopinavir without it (ADR Decision 292); a drug she
-	 * also takes alone is that drug. One answer for both readers: the drug-in-play arm puts them in play, and {@link
-	 * #aboutHerOwnMedication} states their findings.
-	 */
-	static List<DrugReference> companionsOfHerOwn(DrugReferenceService service, String question,
-			List<DrugReference> questionDrugs, List<DrugReference> orderEntries, PatientClinicalContext context) {
-		if (service == null || context == null || orderEntries == null || questionDrugs.isEmpty()) {
-			return Collections.emptyList();
-		}
-		Set<Object> asked = new HashSet<Object>();
-		for (DrugReference entry : questionDrugs) {
-			asked.add(entry.substanceGroupKey());
-		}
-		// and whether it is safe with them, of a drug she takes — "Is ritonavir safe with his ARVs?" drew none of his
-		// lopinavir's findings, so its answer over his ARVs could not be stated (ADR Decision 652). Her orders below decide
-		// whether it is hers; a drug she does not take has none.
-		if (asked.size() != 1 || !asksAboutOneDrugAsHerOwn(question, questionDrugs)
-				&& !QueryScopeRouter.asksWhetherADrugIsSafeWithHerMedications(wordsBesideItsNames(
-					DrugClassTerms.withHerGroupsAsHerMedications(question, service.getCrossReactivityGroups()), questionDrugs))) {
-			return Collections.emptyList();
-		}
-		Set<PatientClinicalContext.ActiveDrugOrder> orders = new HashSet<PatientClinicalContext.ActiveDrugOrder>();
-		for (DrugReference row : questionDrugs) {
-			for (PatientClinicalContext.ActiveDrugOrder order : DrugSafetyValidator.ordersOfSubstance(service, row, orderEntries,
-					context)) {
-				if (order.hasStarted()) {
-					orders.add(order);
-				}
-			}
-		}
-		Map<Object, DrugReference> companions = new LinkedHashMap<Object, DrugReference>();
-		if (orders.isEmpty()) {
-			return Collections.emptyList();
-		}
-		for (DrugReference entry : orderEntries) {
-			Object substance = entry.substanceGroupKey();
-			if (!asked.contains(substance) && !companions.containsKey(substance)
-					&& DrugSafetyValidator.ordersOfSubstance(service, entry, orderEntries, context).containsAll(orders)) {
-				companions.put(substance, entry);
-			}
-		}
-		return new ArrayList<DrugReference>(companions.values());
-	}
-
-	/** Whether {@code question} asks whether she is on its one drug now (ADR Decision 202). */
-	static boolean asksWhetherSheIsOnIt(String question, List<DrugReference> questionDrugs) {
-		return !questionDrugs.isEmpty()
-				&& QueryScopeRouter.asksWhetherSheIsOnADrug(wordsBesideItsNames(question, questionDrugs));
-	}
-
-	/** Whether {@code question} asks about its one drug beside her other medications — whether it is safe with them, which
-	 *  of them it interacts with (ADR Decision 202). */
-	static boolean asksAboutItBesideHerMedications(String question, List<DrugReference> questionDrugs) {
-		return !questionDrugs.isEmpty()
-				&& QueryScopeRouter.asksAboutADrugBesideHerMedications(wordsBesideItsNames(question, questionDrugs));
-	}
-
 	/** Whether {@code question} asks about its drug beside a group of her medications it names — "Can she take ibuprofen
 	 *  with her cold medicine?" — which, of her own drug, is answered as her own drug is (ADR Decisions 381, 383). */
 	static boolean asksAboutItBesideAGroupOfHerMedications(String question, List<DrugReference> questionDrugs) {
@@ -4219,7 +4179,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean namesOnlyItsOwnOrders(SafetyWarning finding, Set<String> itsOwnOrders) {
 		if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.namedPartners().isEmpty()
-				|| itsOwnOrders.isEmpty() || finding.getSeverity() != null || !finding.partnerRows().isEmpty()) {
+				|| itsOwnOrders.isEmpty() || finding.getSeverity() != null || !SafetyWarningReadings.partnerRows(finding).isEmpty()) {
 			return false;
 		}
 		for (String partner : finding.namedPartners()) {
@@ -4302,7 +4262,7 @@ public class DrugReferenceInjector {
 	 */
 	private static Set<Integer> orderRecordsOf(SafetyWarning finding, Map<String, Integer> herOrderRecords) {
 		Set<Integer> numbers = new TreeSet<Integer>();
-		for (String name : finding.matchedOrderDisplays()) {
+		for (String name : SafetyWarningReadings.matchedOrderDisplays(finding)) {
 			numbers.addAll(everyRecordOf(herOrderRecords, name == null ? null : name.trim()));
 		}
 		return numbers;
@@ -4322,7 +4282,7 @@ public class DrugReferenceInjector {
 	 * source says so ({@code BelowFloorPair.mechanismOnFile()}); a rated row below a raised floor is named with its
 	 * rating. Never a clearance: it does not say the drug can be given, nor that nothing else relates it.
 	 *
-	 * <p>Fail-closed: one drug, proposed ({@link #questionProposes}) and not hers; the extent stated and carrying
+	 * <p>Fail-closed: one drug, proposed ({@link QuestionReading#questionProposes}) and not hers; the extent stated and carrying
 	 * at least one pair; every pair rated, on orders that have all started, each with a record
 	 * {@link #orderRecordNumbers} can cite; and the drug's own reference record in the chart. Anything short of
 	 * that keeps the model call.
@@ -4442,8 +4402,8 @@ public class DrugReferenceInjector {
 	 * ({@link #STRENGTH_WITHHOLD} or {@link #STRENGTH_CAUTION}) and every subject row is of a substance the question
 	 * proposes. That last is what keeps out a question-pair finding relating the drug to one the question merely
 	 * LISTS, which her chart need not hold: such a finding states both of its drugs' rows. Every other interaction a
-	 * proposal raises is the drug-in-play arm's against her own orders. The drugs proposed are every drug the question names where {@link #questionProposes} admits it, else
-	 * those it does not list before its proposal ({@link #listedBeforeTheProposal}), else, where it asks whether its
+	 * proposal raises is the drug-in-play arm's against her own orders. The drugs proposed are every drug the question names where {@link QuestionReading#questionProposes} admits it, else
+	 * those it does not list before its proposal ({@link QuestionReading#listedBeforeTheProposal}), else, where it asks whether its
 	 * drugs may be given together ({@code QueryScopeRouter.asksWhetherToGiveDrugsTogether}, ADR Decision 169), every drug
 	 * it names — and then a finding is one only where it names an order of hers ({@link SafetyWarning#namedPartners()}),
 	 * since the finding relating the drugs it names to each other has every subject row proposed and is about none.
@@ -4485,11 +4445,11 @@ public class DrugReferenceInjector {
 			String clause = strengthClause(finding);
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 					|| !(STRENGTH_WITHHOLD.equals(clause) || STRENGTH_CAUTION.equals(clause))
-					|| finding.subjectRows().isEmpty() || (together && finding.namedPartners().isEmpty())) {
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty() || (together && finding.namedPartners().isEmpty())) {
 				continue;
 			}
 			boolean aboutTheProposal = true;
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				aboutTheProposal &= proposed.contains(row.substanceGroupKey());
 			}
 			if (aboutTheProposal) {
@@ -4852,7 +4812,7 @@ public class DrugReferenceInjector {
 	 * not about the drug proposed, and their chips are not published (ADR Decision 148).
 	 *
 	 * <p>Fail-closed, beyond the two compositions' own gates: the question lists drugs before its proposal
-	 * ({@link #listedBeforeTheProposal}) and proposes one substance besides them; the question's own pairs stated
+	 * ({@link QuestionReading#listedBeforeTheProposal}) and proposes one substance besides them; the question's own pairs stated
 	 * and every one reported ({@code found == reported}), since a pair the cap withheld may be the drug proposed's
 	 * and would raise no finding; and the drug-in-play arm's statement about the drug proposed has {@code found == 0}.
 	 *
@@ -4881,7 +4841,7 @@ public class DrugReferenceInjector {
 		List<SafetyWarning> herOwnSharing = new ArrayList<SafetyWarning>();
 		List<Integer> herOwnSharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
-			if (findings.get(i).statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				herOwnSharing.add(findings.get(i));
 				herOwnSharingNumbers.add(findingNumbers.get(i));
 			} else if (!findings.get(i).isAboutADrugOtherThanTheOneProposed()) {
@@ -4988,7 +4948,7 @@ public class DrugReferenceInjector {
 		for (Integer i : aboutTheProposal) {
 			SafetyWarning finding = findings.get(i);
 			String clause = moduleClause(finding);
-			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && !finding.subjectRows().isEmpty()
+			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && !SafetyWarningReadings.subjectRows(finding).isEmpty()
 					&& strengthRank(clause) >= 0) {
 				noVerdict = true;
 				againstListed.put(i, new ArrayList<Object>());
@@ -4996,13 +4956,13 @@ public class DrugReferenceInjector {
 			}
 			// A chain is a caution, stated as the drug asked alone states it (ADR Decision 559).
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !isAChain(finding)
-					|| finding.subjectRows().isEmpty()
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty()
 					|| !(STRENGTH_CAUTION.equals(clause)
 							|| STRENGTH_WITHHOLD.equals(clause) && licensesTheModulesNo(finding))) {
 				return null;
 			}
 			List<Object> partners = new ArrayList<Object>();
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				Object key = row.substanceGroupKey();
 				if (listedRows.containsKey(key) && !herSubstances.contains(key) && !partners.contains(key)) {
 					partners.add(key);
@@ -5083,7 +5043,7 @@ public class DrugReferenceInjector {
 	 * Efavirenz, Trimethoprim and sulfamethoxazole is it safe to give Rifampicin?"</em>, asked of a patient on two rifampicin
 	 * combinations, put four substances in play, so {@link #aboutHerOwnMedication}, which answers one, declined; {@link
 	 * #composeListFindings}, which answers a drug she is not on, declined too; and the model answered "can be given" beside a
-	 * Major, never saying she takes it. The list is split off the question by {@link #listedBeforeTheProposal}'s own scan,
+	 * Major, never saying she takes it. The list is split off the question by {@link QuestionReading#listedBeforeTheProposal}'s own scan,
 	 * and the proposal is the question's own words from where that scan found it — never where folding changed the
 	 * question's length, since its position is read in the folded text.
 	 */
@@ -5163,7 +5123,7 @@ public class DrugReferenceInjector {
 			if (about.contains(Integer.valueOf(i)) || cited.contains(numbers.get(i))) {
 				continue;
 			}
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 				continue;
@@ -5175,7 +5135,7 @@ public class DrugReferenceInjector {
 			// named in the question"), or the listed drug against her order of the drug asked ("Nevirapine interacts with
 			// active order Rifampin"), whose partner's rows say which substance of that order it is.
 			Set<Object> sides = new HashSet<Object>();
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				sides.add(row.substanceGroupKey());
 			}
 			// The question-pair arm puts both drugs on the finding's subject rows and names no partner: both sides are
@@ -5187,7 +5147,7 @@ public class DrugReferenceInjector {
 				return null;
 			}
 			for (String partner : finding.namedPartners()) {
-				List<DrugReference> rows = finding.rowsOfPartner(partner);
+				List<DrugReference> rows = SafetyWarningReadings.rowsOfPartner(finding, partner);
 				if (rows.isEmpty() && aboutAListedDrug) {
 					return null;
 				}
@@ -5282,14 +5242,14 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean isTheListsOwn(SafetyWarning finding, Set<Object> asked, Set<Object> theListsOwn) {
 		// A finding with no subject rows cannot be placed: the composer's own gate decides it.
-		if (theListsOwn == null || finding.statesOrdersSharingASubstance() || finding.subjectRows().isEmpty()) {
+		if (theListsOwn == null || SafetyWarningReadings.statesOrdersSharingASubstance(finding) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 			return false;
 		}
 		Set<Object> sides = new HashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			sides.add(row.substanceGroupKey());
 		}
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				sides.add(row.substanceGroupKey());
 			}
@@ -5448,7 +5408,7 @@ public class DrugReferenceInjector {
 	 * The drug-reference record of the one drug {@code questionDrugs} resolve, or {@code null} — the gate the two
 	 * compositions of a proposal that raised no finding share ({@link #composeFromBelowFloor}, {@link
 	 * #composeFromNoPair}): the drugs are ONE substance, not one of hers ({@code herSubstances}), and the question
-	 * proposes it ({@code proposes}: {@link #questionProposes}, or the proposal after a list that {@link
+	 * proposes it ({@code proposes}: {@link QuestionReading#questionProposes}, or the proposal after a list that {@link
 	 * #composeAfterAList} hands its drug alone); and that drug's own reference record is in the chart, which the
 	 * answer cites.
 	 */
@@ -5567,7 +5527,7 @@ public class DrugReferenceInjector {
 			for (SafetyWarning finding : findings) {
 				// A PAIR the screen related — see this method's javadoc (issue #477).
 				if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-						&& !finding.statesOrdersSharingASubstance()) {
+						&& !SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 					return true;
 				}
 			}
@@ -5652,10 +5612,10 @@ public class DrugReferenceInjector {
 			boolean interaction = SafetyWarning.TYPE_INTERACTION.equals(finding.getType());
 			boolean contra = SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType());
 			if (!interaction && !contra || licensesTheModulesNo(finding) || finding.isAboutACurrentMedication()
-					|| finding.subjectRows().isEmpty()) {
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5676,10 +5636,10 @@ public class DrugReferenceInjector {
 		for (SafetyWarning finding : findings) {
 			String clause = moduleClause(finding);
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || licensesTheModulesNo(finding)
-					|| !STRENGTH_WITHHOLD.equals(clause) && !STRENGTH_CAUTION.equals(clause) || finding.subjectRows().isEmpty()) {
+					|| !STRENGTH_WITHHOLD.equals(clause) && !STRENGTH_CAUTION.equals(clause) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5710,10 +5670,10 @@ public class DrugReferenceInjector {
 		}
 		for (SafetyWarning finding : findings) {
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !isAChain(finding)
-					|| !STRENGTH_CAUTION.equals(moduleClause(finding)) || finding.subjectRows().isEmpty()) {
+					|| !STRENGTH_CAUTION.equals(moduleClause(finding)) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5728,13 +5688,13 @@ public class DrugReferenceInjector {
 	 * {@link PatientChart#getDrugsAlreadyOrdered()} states (issue #548). Each is the finding's own
 	 * {@link SafetyWarning#alreadyOrdered()}, written where its sentence is.
 	 */
-	private static List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered(
+	private static List<AlreadyOrderedDrug> drugsAlreadyOrdered(
 			List<SafetyWarning> findings) {
-		List<PatientChartSerializer.AlreadyOrderedDrug> drugs =
-				new ArrayList<PatientChartSerializer.AlreadyOrderedDrug>();
+		List<AlreadyOrderedDrug> drugs =
+				new ArrayList<AlreadyOrderedDrug>();
 		for (SafetyWarning finding : findings) {
-			if (finding.statesAProposedDrugIsAlreadyOrdered()) {
-				drugs.add(finding.alreadyOrdered());
+			if (SafetyWarningReadings.statesAProposedDrugIsAlreadyOrdered(finding)) {
+				drugs.add(SafetyWarningReadings.alreadyOrdered(finding));
 			}
 		}
 		return drugs;
@@ -5751,45 +5711,10 @@ public class DrugReferenceInjector {
 		return SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 				&& DrugSafetyValidator.ratedAReasonToWithhold(finding.getSeverity());
 	}
-
 	/**
-	 * Whether {@code question} asks whether to GIVE the drug it names — {@code
-	 * QueryScopeRouter.asksWhetherToGiveADrug} over the question's words with its own names marked. One
-	 * spelling for its callers, which must not disagree: {@link #answersFromFindings} admits a
-	 * proposal by it (issue #469), and {@code DrugSafetyValidator}'s ended-order holder keeps a proposed
-	 * drug a proposal by it (issue #472), so a question the module answers from its findings is one
-	 * whose drug is never re-referred — and that validator's {@code proposedByTheQuestion} keeps a drug
-	 * she holds only as orders that have not started a proposal by it (issue #553), and
-	 * {@code DrugSafetyValidator.validate} reads it to say that a drug proposed is already in her orders
-	 * (issue #548, ADR Decision 129).
-	 */
-	static boolean questionProposes(String question, List<DrugReference> questionDrugs) {
-		return !questionDrugs.isEmpty()
-				&& QueryScopeRouter.asksWhetherToGiveADrug(wordsBesideItsNames(question, questionDrugs));
-	}
-
-	/**
-	 * Whether {@code question} asks whether a combination it names as one product, some but not all of whose substances are
-	 * {@code herSubstances}, is safe with her medications, not naming it as hers (ADR Decision 421): of a product she is not wholly on that asks
-	 * what a proposal asks, as of a drug she is not on (ADR Decision 299); of her own it asks about her medication (ADR
-	 * Decision 202).
-	 */
-	static boolean proposesAProductPartlyHers(String question, List<DrugReference> questionDrugs, Set<?> herSubstances,
-			PatientClinicalContext context) {
-		if (combinationAskedAbout(question, questionDrugs, context) == null
-				|| !QueryScopeRouter.asksWhetherADrugIsSafeWithHerMedications(wordsBesideItsNames(question, questionDrugs))) {
-			return false;
-		}
-		AskedDrug product = askedDrugs(question, questionDrugs, context, false).get(0);
-		// Not one named as hers, which asks of an order of it (ADR Decision 377).
-		return !namedAsHers(question, product) && !Collections.disjoint(product.substances, herSubstances)
-				&& !herSubstances.containsAll(product.substances);
-	}
-
-	/**
-	 * {@link #questionProposes}, or a question whether a drug none of {@code herSubstances} is is safe with her medications
+	 * {@link QuestionReading#questionProposes}, or a question whether a drug none of {@code herSubstances} is is safe with her medications
 	 * (ADR Decision 299): of a drug she is not on, that asks what a proposal asks. Of her own drug it asks about her
-	 * medication (ADR Decision 202), so it is no proposal there, and {@link #questionProposes}'s other readers never see it.
+	 * medication (ADR Decision 202), so it is no proposal there, and {@link QuestionReading#questionProposes}'s other readers never see it.
 	 */
 	static boolean proposesADrugNotHers(String question, List<DrugReference> questionDrugs, Set<Object> herSubstances) {
 		if (questionProposes(question, questionDrugs)) {
@@ -5806,296 +5731,18 @@ public class DrugReferenceInjector {
 		}
 		return true;
 	}
-
-	/**
-	 * The question's words with every place it NAMES one of {@code entries} marked
-	 * {@code QueryScopeRouter.DRUG_NAME} — the spans
-	 * {@link DrugReference#namedOccurrences} reports, the one accessor for WHERE a prose match sits, so
-	 * the words marked are exactly the name the question wrote and never another alias's words
-	 * ("Aleve Arthritis Pain" is one of diclofenac's names, and removing its words from any diclofenac
-	 * question once admitted "… for her arthritis pain").
-	 */
-	static List<String> wordsBesideItsNames(String question, List<DrugReference> entries) {
-		String folded = DrugReference.foldedLower(question);
-		return markedWordsFrom(folded, namedCharacters(folded, entries), 0);
-	}
-
-	/** Where {@code folded}, a question, names {@code entry}: by its own names ({@link DrugReference#namedOccurrences}),
-	 *  and by a word only a question names it by ({@link QuestionSubstanceTerms}, ADR Decision 268) — so "alcohol" is
-	 *  marked where the question resolved Ethanol from it. */
-	static List<DrugReference.NamedOccurrence> occurrencesInTheQuestion(DrugReference entry, String folded) {
-		List<DrugReference.NamedOccurrence> own = entry.namedOccurrences(folded, 0);
-		List<int[]> spans = QuestionSubstanceTerms.spansNaming(folded, entry.getName());
-		if (spans.isEmpty()) {
-			return own;
-		}
-		List<DrugReference.NamedOccurrence> all = new ArrayList<DrugReference.NamedOccurrence>(own);
-		for (int[] span : spans) {
-			all.add(new DrugReference.NamedOccurrence(span[0], span[0], span[1]));
-		}
-		return all;
-	}
-
-	/**
-	 * Which characters of {@code folded}, from {@code from} on, are a written NAME of a drug: those {@code named}, and the
-	 * gap joining two names into one product's name. One mark per run, so overlapping names ("aspirin" inside
-	 * "acetylsalicylic acid (aspirin)") are one name, and two separate mentions are two. Two names joined by nothing but a
-	 * hyphen or a slash are one product written as one name — "artemether-lumefantrine", "lopinavir / ritonavir" — and one
-	 * mark (ADR Decision 217); joined by a word ("artemether and lumefantrine") they stay two.
-	 */
-	private static boolean[] joinedNames(String folded, boolean[] named, int from) {
-		boolean[] joined = named.clone();
-		// A word joined by "&" to a written name, leftward, is part of that product's name (ADR Decision 373).
-		for (int k = from; k < folded.length(); k++) {
-			if (!named[k] || k > from && named[k - 1]) {
-				continue;
-			}
-			int start = k;
-			Matcher m = WORD_JOINED_BY_AN_AMPERSAND.matcher(folded.substring(from, start));
-			while (m.find() && !named[from + m.start(1)]) {
-				int wordStart = from + m.start(1);
-				for (int g = wordStart; g < start; g++) {
-					joined[g] = true;
-				}
-				start = wordStart;
-				m = WORD_JOINED_BY_AN_AMPERSAND.matcher(folded.substring(from, start));
-			}
-		}
-		for (int k = from + 1; k < folded.length(); k++) {
-			if (named[k] || !named[k - 1]) {
-				continue;
-			}
-			int end = k;
-			while (end < folded.length() && !named[end] && JOINING_A_PRODUCTS_NAMES.indexOf(folded.charAt(end)) >= 0) {
-				end++;
-			}
-			String gap = folded.substring(k, end).trim();
-			if (end < folded.length() && named[end] && gap.length() == 1 && gap.charAt(0) != ' ') {
-				for (int g = k; g < end; g++) {
-					joined[g] = true;
-				}
-			}
-		}
-		return joined;
-	}
-
-	/**
-	 * One drug a question asks about, as its words name it (ADR Decision 272): every substance first named inside one of
-	 * the runs {@link #wordsBesideItsNames} marks — one, or each ingredient a combination's own name or two joined names
-	 * put in play ("co-trimoxazole": sulfamethoxazole and trimethoprim) — with the row a single substance is named by, the
-	 * findings' ({@link DrugSafetyValidator#interactionSubject}, ADR Decision 267), and the label an answer names it by: that
-	 * row's, or for several substances the question's own name for them.
-	 */
-	static final class AskedDrug {
-
-		final Set<Object> substances;
-
-		final List<DrugReference> rows;
-
-		final DrugReference row;
-
-		final String label;
-
-		/** Where the question names it, in the folded question: a mark's span, or -1 where it names it nowhere. */
-		final int start;
-
-		/** The question's own words for it, or {@code null} where it names it nowhere. */
-		final String written;
-
-		AskedDrug(Set<Object> substances, List<DrugReference> rows, DrugReference row, String label, int start,
-				String written) {
-			this.substances = substances;
-			this.rows = rows;
-			this.row = row;
-			this.label = label;
-			this.start = start;
-			this.written = written;
-		}
-
-		boolean isHers(Set<Object> herSubstances) {
-			return herSubstances.containsAll(substances);
-		}
-	}
-
-	/**
-	 * The drugs {@code question} asks about, in the order it names them, one per run of its marked words (ADR Decision
-	 * 272) — the unit the question shapes read a drug in, so a combination's name ("co-trimoxazole", "Bactrim") or two
-	 * names joined into one product ("lopinavir/ritonavir") is ONE drug asked about, as the shapes read it. Then, unless
-	 * {@code namedOnly}, each substance the question names nowhere, last. Without a {@code context}, each single substance
-	 * by its first row.
-	 */
-	static List<AskedDrug> askedDrugs(String question, List<DrugReference> questionDrugs, PatientClinicalContext context,
-			boolean namedOnly) {
-		String folded = DrugReference.foldedLower(question);
-		boolean[] joined = joinedNames(folded, namedCharacters(folded, questionDrugs), 0);
-		final Map<Object, Integer> first = new HashMap<Object, Integer>();
-		Map<Object, List<DrugReference>> rows = new LinkedHashMap<Object, List<DrugReference>>();
-		for (DrugReference entry : questionDrugs) {
-			Object substance = entry.substanceGroupKey();
-			rows.computeIfAbsent(substance, k -> new ArrayList<DrugReference>()).add(entry);
-			for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
-				Integer seen = first.get(substance);
-				if (seen == null || occurrence.getStart() < seen) {
-					first.put(substance, occurrence.getStart());
-				}
-			}
-		}
-		List<Object> ordered = new ArrayList<Object>(rows.keySet());
-		Collections.sort(ordered, Comparator.comparingInt(s -> first.containsKey(s) ? first.get(s) : Integer.MAX_VALUE));
-		Map<Integer, List<Object>> byRun = new TreeMap<Integer, List<Object>>();
-		List<Object> nowhere = new ArrayList<Object>();
-		for (Object substance : ordered) {
-			Integer at = first.get(substance);
-			if (at == null || at >= joined.length || !joined[at]) {
-				nowhere.add(substance);
-				continue;
-			}
-			int start = at;
-			while (start > 0 && joined[start - 1]) {
-				start--;
-			}
-			byRun.computeIfAbsent(start, k -> new ArrayList<Object>()).add(substance);
-		}
-		List<AskedDrug> asked = new ArrayList<AskedDrug>();
-		for (Map.Entry<Integer, List<Object>> run : byRun.entrySet()) {
-			int start = run.getKey();
-			int end = start;
-			while (end < joined.length && joined[end]) {
-				end++;
-			}
-			String written = (question.length() == folded.length() ? question : folded).substring(start, end).trim();
-			asked.add(askedDrug(run.getValue(), rows, context, written, start));
-		}
-		if (!namedOnly) {
-			for (Object substance : nowhere) {
-				asked.add(askedDrug(Collections.singletonList(substance), rows, context, null, -1));
-			}
-		}
-		return asked;
-	}
-
-	private static AskedDrug askedDrug(List<Object> substances, Map<Object, List<DrugReference>> rows,
-			PatientClinicalContext context, String written, int start) {
-		List<DrugReference> all = new ArrayList<DrugReference>();
-		for (Object substance : substances) {
-			all.addAll(rows.get(substance));
-		}
-		List<DrugReference> ofTheFirst = rows.get(substances.get(0));
-		DrugReference row = context == null ? ofTheFirst.get(0) : DrugSafetyValidator.interactionSubject(ofTheFirst, context);
-		String label = substances.size() == 1 || written == null || written.isEmpty() ? row.displayLabel()
-				: Character.toUpperCase(written.charAt(0)) + written.substring(1);
-		return new AskedDrug(new LinkedHashSet<Object>(substances), all, row, label, start,
-				written == null || written.isEmpty() ? null : written);
-	}
-
-	/** Whether the word before {@code drug}'s name in {@code question} names it as the patient's own — "her lopinavir" —
-	 *  and not as the patient a verb of giving gives it to: "give her lopinavir" (as ADR Decision 250 reads it). */
-	private static boolean namedAsHers(String question, AskedDrug drug) {
-		if (drug.start <= 0) {
-			return false;
-		}
-		String folded = DrugReference.foldedLower(question);
-		// "keep her on nevirapine" names nevirapine as what she takes, as "continue her nevirapine" does (ADR Decision 752)
-		if (KEPT_ON.matcher(folded.substring(0, drug.start)).find()) {
-			return true;
-		}
-		String before = wordBefore(folded, drug.start);
-		if (!POSSESSIVE_WORDS.contains(before)) {
-			return false;
-		}
-		// Only spaces between them: "for her, ibuprofen or paracetamol" names no drug as hers (ADR Decision 655).
-		int end = drug.start;
-		while (end > 0 && Character.isWhitespace(folded.charAt(end - 1))) {
-			end--;
-		}
-		if (!folded.substring(0, end).endsWith(before)) {
-			return false;
-		}
-		return !"her".equals(before) || !GIVING_TO_HER.contains(wordBefore(folded, folded.lastIndexOf(before, drug.start)));
-	}
-
-	/** "keep her on" right before a drug's name: the drug named as what she takes (ADR Decision 752). */
-	private static final Pattern KEPT_ON = Pattern.compile("\\bkeep (?:her|him|them|the patient|this patient) on $");
-
 	/** Whether {@code question} names {@code drug} as hers and she takes none of it: what the clinician believes she takes,
 	 *  never a drug proposed (ADR Decision 655). */
 	private static boolean believedHers(String question, AskedDrug drug, Set<Object> herSubstances) {
 		return namedAsHers(question, drug) && Collections.disjoint(drug.substances, herSubstances);
 	}
-
-	/** The word ending before {@code at} in {@code folded}, past the separators between them; "" at its start. */
-	private static String wordBefore(String folded, int at) {
-		int end = Math.max(0, at);
-		while (end > 0 && !Character.isLetterOrDigit(folded.charAt(end - 1))) {
-			end--;
-		}
-		int start = end;
-		while (start > 0 && (Character.isLetterOrDigit(folded.charAt(start - 1)) || folded.charAt(start - 1) == '\'')) {
-			start--;
-		}
-		return folded.substring(start, end);
-	}
-
-	/** The words naming what follows as the patient's own. */
-	private static final Set<String> POSSESSIVE_WORDS = new HashSet<String>(Arrays.asList("her", "his", "their",
-		"patient's"));
-
-	/** The verbs whose "her" is the patient given to, never a possessive — in every form a question writes them: "Any
-	 *  problem giving her ibuprofen?" (ADR Decision 315). */
-	private static final Set<String> GIVING_TO_HER = new HashSet<String>(Arrays.asList("give", "gives", "giving", "gave",
-		"start", "starts", "starting", "prescribe", "prescribes", "prescribing", "administer", "administering", "add",
-		"adding", "offer", "offering", "put", "putting", "get", "getting"));
-
-	/** Which characters of {@code folded} one of {@code entries} names — the spans
-	 *  {@link DrugReference#namedOccurrences} reports. */
-	private static boolean[] namedCharacters(String folded, List<DrugReference> entries) {
-		boolean[] named = new boolean[folded.length()];
-		for (DrugReference entry : entries) {
-			for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
-				int start = occurrence.getStart();
-				// A one-letter chemical prefix joined by a hyphen is part of the name — "N-acetylcysteine" (ADR Decision
-				// 317): left a word of its own, it fitted no question shape.
-				if (start >= 2 && folded.charAt(start - 1) == '-' && Character.isLetter(folded.charAt(start - 2))
-						&& (start == 2 || !Character.isLetterOrDigit(folded.charAt(start - 3)))) {
-					start -= 2;
-				}
-				for (int k = start; k < occurrence.getEnd(); k++) {
-					named[k] = true;
-				}
-			}
-		}
-		return named;
-	}
-
-	/** The words of {@code folded} from {@code from} on, each run of {@code named} characters marked
-	 *  {@code QueryScopeRouter.DRUG_NAME}. */
-	private static List<String> markedWordsFrom(String folded, boolean[] named, int from) {
-		boolean[] joined = joinedNames(folded, named, from);
-		StringBuilder marked = new StringBuilder();
-		for (int k = from; k < folded.length(); k++) {
-			if (!joined[k]) {
-				marked.append(folded.charAt(k));
-			} else if (k == from || !joined[k - 1]) {
-				marked.append(' ').append(QueryScopeRouter.DRUG_NAME).append(' ');
-			}
-		}
-		return QueryScopeRouter.words(marked.toString());
-	}
-
-	/** What may stand between two names of one product's written name: a hyphen, a dash or a slash, spaced or not. */
-	private static final String JOINING_A_PRODUCTS_NAMES = " -/\u2013&";
-
-	/** A word joined by "&" to a product's written name, which the data does not recognise — "eucalyptus" of "eucalyptus &
-	 *  diphenhydramine & phenylephrine": part of that name, never a drug of its own (ADR Decision 373). */
-	private static final Pattern WORD_JOINED_BY_AN_AMPERSAND = Pattern.compile("(\\p{L}{3,})\\s*&\\s*$");
-
 	/** What the answer says of such a word (ADR Decision 373): it was not checked. */
 	static String notCheckedInTheProduct(String word) {
 		return "Not checked: \"" + word + "\", in the product the question names, is not a drug name the interaction data "
 				+ "recognises.";
 	}
 
-	/** The words {@link #joinedNames} took into a product's name that no drug answers (ADR Decision 373), in the
+	/** The words {@code QuestionReading.joinedNames} took into a product's name that no drug answers (ADR Decision 373), in the
 	 *  question's order. */
 	static List<String> unrecognisedWordsInAProduct(String question, List<DrugReference> entries) {
 		List<String> words = new ArrayList<String>();
@@ -6128,97 +5775,12 @@ public class DrugReferenceInjector {
 
 	/**
 	 * Whether {@code question} names its drugs as ONE written name — a single drug, or one combination product whose
-	 * substances are joined by a hyphen or a slash (ADR Decision 217) — as {@link #wordsBesideItsNames} marks it.
+	 * substances are joined by a hyphen or a slash (ADR Decision 217) — as {@link QuestionReading#wordsBesideItsNames} marks it.
 	 */
 	static boolean namesOneProduct(String question, List<DrugReference> questionDrugs) {
 		return !questionDrugs.isEmpty()
 				&& Collections.frequency(wordsBesideItsNames(question, questionDrugs), QueryScopeRouter.DRUG_NAME) == 1;
 	}
-
-	/** Where a word of a question may start: a letter or a digit, as {@code QueryScopeRouter.words} reads one. */
-	private static final Pattern QUESTION_WORD = Pattern.compile("[\\p{L}\\p{N}]+");
-
-	/**
-	 * The drugs {@code question} lists before the one drug it proposes — issue
-	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/515">#515</a>. <em>"The patient
-	 * is currently on Lamivudine, Nevirapine, Stavudine, is it safe to give Amlodipine?"</em> lists the first
-	 * three: from the earliest word at which what follows, its drug names marked as
-	 * {@link #wordsBesideItsNames} marks them, is a proposal {@code QueryScopeRouter.asksWhetherToGiveADrug}
-	 * admits, every entry of {@code questionDrugs} named only before that word and of no substance that
-	 * clause names, in the order the question first names them.
-	 *
-	 * <p>Fail-CLOSED, as that grammar is: a question with no such trailing clause, or one that is that clause
-	 * alone, lists nothing. It asks nothing of the words before the clause — "is currently on", "takes" — so
-	 * every drug named there counts, the definition issue #515's decision gives.
-	 */
-	static List<DrugReference> listedBeforeTheProposal(String question, List<DrugReference> questionDrugs) {
-		ListedProposal found = listedProposal(question, questionDrugs);
-		return found == null ? Collections.<DrugReference> emptyList() : found.listed;
-	}
-
-	/** {@link #listedBeforeTheProposal}'s reading, with where the proposal it found starts. */
-	private static final class ListedProposal {
-
-		/** Where the proposal starts, in the question {@link DrugReference#foldedLower} folded. */
-		final int from;
-
-		final List<DrugReference> listed;
-
-		ListedProposal(int from, List<DrugReference> listed) {
-			this.from = from;
-			this.listed = listed;
-		}
-	}
-
-	/** {@link #listedBeforeTheProposal}'s one scan, or {@code null} where it lists nothing for want of a proposal. */
-	private static ListedProposal listedProposal(String question, List<DrugReference> questionDrugs) {
-		if (question == null || questionDrugs.size() < 2) {
-			return null;
-		}
-		String folded = DrugReference.foldedLower(question);
-		boolean[] named = namedCharacters(folded, questionDrugs);
-		Matcher word = QUESTION_WORD.matcher(folded);
-		while (word.find()) {
-			int from = word.start();
-			// Never a question asking whether NOT to give the drug: the list answer opens "No if the patient is on …",
-			// which would answer it backwards (ADR Decision 181).
-			if (from == 0 || named[from]
-					// The shapes alone: a closing FRAGMENT is no whole question, which is all the residual reading reads (ADR
-					// Decision 409) — "safe with nevirapine" read as one listed the fluconazole before it.
-					|| !QueryScopeRouter.fitsAProposalShape(markedWordsFrom(folded, named, from))
-					|| QueryScopeRouter.asksWhetherNotToGiveADrug(markedWordsFrom(folded, named, from))) {
-				continue;
-			}
-			Set<Object> proposed = new HashSet<Object>();
-			final Map<DrugReference, Integer> firstNamed = new LinkedHashMap<DrugReference, Integer>();
-			for (DrugReference entry : questionDrugs) {
-				for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
-					if (occurrence.getStart() >= from) {
-						proposed.add(entry.substanceGroupKey());
-					} else if (!firstNamed.containsKey(entry)
-							|| occurrence.getStart() < firstNamed.get(entry).intValue()) {
-						firstNamed.put(entry, Integer.valueOf(occurrence.getStart()));
-					}
-				}
-			}
-			List<DrugReference> listed = new ArrayList<DrugReference>();
-			for (DrugReference entry : firstNamed.keySet()) {
-				if (!proposed.contains(entry.substanceGroupKey())) {
-					listed.add(entry);
-				}
-			}
-			Collections.sort(listed, new Comparator<DrugReference>() {
-
-				@Override
-				public int compare(DrugReference a, DrugReference b) {
-					return firstNamed.get(a).compareTo(firstNamed.get(b));
-				}
-			});
-			return new ListedProposal(from, listed);
-		}
-		return null;
-	}
-
 	/**
 	 * Whether {@code findings} holds nothing but the finding that two of her orders share a substance
 	 * — empty included (issue #477, {@code SafetyWarning.statesOrdersSharingASubstance}), which
@@ -6226,7 +5788,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean nothingButOrdersSharingASubstance(List<SafetyWarning> findings) {
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				return false;
 			}
 		}
@@ -6245,8 +5807,8 @@ public class DrugReferenceInjector {
 
 	/** Whether the interaction checks are on, so a screen ran. */
 	private static boolean warnsOnInteractions() {
-		return ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_INTERACTIONS);
+		return ChartSearchAiUtils.getBooleanGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
+				DrugSafetyConstants.DEFAULT_DRUG_SAFETY_WARN_ON_INTERACTIONS);
 	}
 
 	/**
@@ -6255,7 +5817,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean nothingButOrdersSharingASubstanceOrHerOwnConflicts(List<SafetyWarning> findings) {
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance() && !(SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !(SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
 					&& finding.isAboutACurrentMedication())) {
 				return false;
 			}
@@ -6364,7 +5926,7 @@ public class DrugReferenceInjector {
 		}
 		Collections.sort(order, Comparator.<Integer> comparingInt(i -> findings.get(i).isAboutACurrentMedication()
 				&& (!SafetyWarning.TYPE_INTERACTION.equals(findings.get(i).getType())
-						|| proposal && findings.get(i).statesOrdersSharingASubstance()) ? 1 : 0)
+						|| proposal && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) ? 1 : 0)
 				.thenComparingInt(i -> strengthRank(clauses[i]))
 				.thenComparingInt(i -> STRENGTH_WITHHOLD.equals(clauses[i]) && licensesTheModulesNo(findings.get(i))
 						? 0 : 1));
@@ -6408,7 +5970,7 @@ public class DrugReferenceInjector {
 			lines.add(grid != null ? gridLine(findings, numbers, grid, herOrderRecords)
 					: findingLine(findings.get(i), numbers.get(i), orderRecordNumbers, herOrderRecords, true,
 							substances.get(findings.get(i))));
-			if (grid == null && findings.get(i).statesOrdersSharingASubstance()) {
+			if (grid == null && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				herOwnSharing.add(lines.get(lines.size() - 1));
 			}
 		}
@@ -6525,7 +6087,7 @@ public class DrugReferenceInjector {
 				// A chain rates no pair, so it is counted by chain and by its own name, as a proposal's lead counts it (ADR
 				// Decision 559): counted per order it names, it read as that many interaction cautions.
 				chains++;
-			} else if (finding.statesOrdersSharingASubstance() || finding.isAboutItsOwnOrders()) {
+			} else if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutItsOwnOrders()) {
 				// Her drug in her own orders is a possible duplicate therapy however it was raised, never an unrated
 				// interaction (ADR Decision 592).
 				duplicates++;
@@ -6674,17 +6236,6 @@ public class DrugReferenceInjector {
 		}
 		return summary.append('.').toString();
 	}
-
-	/** How many of her orders {@code finding} relates the drug to — each order a chip names, or the one pair a chip
-	 *  naming none states; what {@link #screenSummary}, {@link #cautionSummary}, the warnings line and the screen's
-	 *  chip cap ({@code DrugSafetyValidator}) all count. A chip collapsing two substances of ONE combination order names
-	 *  both and is one caution about one order: {@link SafetyWarning#namedOrderCount()} says so (ADR Decision 676). */
-	static int pairsOf(SafetyWarning finding) {
-		int named = finding.namedPartners().size();
-		int orders = finding.namedOrderCount();
-		return Math.max(1, orders > 0 ? Math.min(orders, named) : named);
-	}
-
 	/**
 	 * A proposal's bottom line, where its answer opens with one and says more under it (ADR Decision 517): its "No", or the
 	 * sentence of its cautions ({@link #cautionSummary}); else {@code null}. One rule for the drug asked alone and after a
@@ -7025,7 +6576,7 @@ public class DrugReferenceInjector {
 	/** Whether any of {@code cited} is an interaction, so a count of them says what is rated a reason to withhold. */
 	private static boolean countsInteractions(List<SafetyWarning> cited) {
 		for (SafetyWarning finding : cited) {
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				return true;
 			}
 		}
@@ -7045,7 +6596,7 @@ public class DrugReferenceInjector {
 		for (SafetyWarning finding : cited) {
 			drugs.add(finding.getDrug());
 			interactions |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					&& !finding.statesOrdersSharingASubstance();
+					&& !SafetyWarningReadings.statesOrdersSharingASubstance(finding);
 		}
 		String body = screenSummary(cited, 0, interactions ? null : "");
 		if (drugs.size() != 1) {
@@ -7084,7 +6635,7 @@ public class DrugReferenceInjector {
 		for (int n = 0; n < lines.size(); n++) {
 			List<Integer> stated = lineFindings.get(n);
 			boolean caution = true;
-			boolean sharesASubstance = stated.size() == 1 && findings.get(stated.get(0)).statesOrdersSharingASubstance();
+			boolean sharesASubstance = stated.size() == 1 && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(stated.get(0)));
 			for (Integer i : stated) {
 				caution &= STRENGTH_CAUTION.equals(clauses[i]) || STRENGTH_CAUTION_CURRENT_MEDICATION.equals(clauses[i]);
 			}
@@ -7534,7 +7085,7 @@ public class DrugReferenceInjector {
 		// A recorded allergy to the drug itself has no severity to rate, and beside rated lines the sentence read as the
 		// least of them (ADR Decision 192). The record the model reads keeps it.
 		String line = findingBody(finding, withOrderCounts(proposal ? briefDetail(finding) : finding.getDetail(), finding),
-				orderRecordNumbers, true, onceForThis || severitySaidOnce || finding.isARecordedAllergyToItsOwnDrug())
+				orderRecordNumbers, true, onceForThis || severitySaidOnce || SafetyWarningReadings.isARecordedAllergyToItsOwnDrug(finding))
 				+ (currentMedicationContraindication && !onceForThis ? COMPOSED_CURRENT_MEDICATION_REFERENT : "")
 				+ (interactingSubstance == null ? "" : INTERACTING_SUBSTANCE_OPENING + interactingSubstance + ".")
 				+ alsoInOtherOrders(finding)
@@ -7550,11 +7101,11 @@ public class DrugReferenceInjector {
 	 * finding naming several partners states nothing: which of them the orders stand behind would be a guess.
 	 */
 	private static String alsoInOtherOrders(SafetyWarning finding) {
-		if (finding.partnerOrdersUnderOtherNames().isEmpty() || finding.namedPartners().size() != 1) {
+		if (SafetyWarningReadings.partnerOrdersUnderOtherNames(finding).isEmpty() || finding.namedPartners().size() != 1) {
 			return "";
 		}
 		List<String> named = new ArrayList<String>();
-		for (Map.Entry<String, Integer> other : finding.partnerOrdersUnderOtherNames().entrySet()) {
+		for (Map.Entry<String, Integer> other : SafetyWarningReadings.partnerOrdersUnderOtherNames(finding).entrySet()) {
 			named.add(other.getKey() + (other.getValue().intValue() > 1 ? " (" + other.getValue() + " orders)" : ""));
 		}
 		return SAME_INTERACTION_OPENING + DrugSafetyValidator.ACTIVE_ORDER_NOUN + (named.size() > 1 ? "s " : " ")
@@ -7679,7 +7230,7 @@ public class DrugReferenceInjector {
 	private static Set<String> formsOfFindings(List<SafetyWarning> findings) {
 		Set<String> forms = new LinkedHashSet<String>();
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance() && finding.getDrug() != null) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && finding.getDrug() != null) {
 				forms.add(finding.getDrug());
 			}
 		}
@@ -7714,8 +7265,8 @@ public class DrugReferenceInjector {
 	 * The positions in {@code findings} of what a safety question about a drug she already takes is answered with (ADR
 	 * Decision 193), or none where the module does not answer it: the question resolves ONE substance, it is one her
 	 * orders carry ({@code herSubstances}), it asks whether to give it, whether it interacts or — ADR Decision 202 —
-	 * whether she is on it or about it beside her other medications ({@link #asksWhetherSheIsOnIt}, {@link
-	 * #asksAboutItBesideHerMedications}), and the check raised an interaction about it relating it to another of her
+	 * whether she is on it or about it beside her other medications ({@link QuestionReading#asksWhetherSheIsOnIt}, {@link
+	 * QuestionReading#asksAboutItBesideHerMedications}), and the check raised an interaction about it relating it to another of her
 	 * orders — or, since ADR Decision 208, a contraindication about it. Those findings are every one whose subject is that
 	 * substance and that is not about another of her medications; each must state a clause {@link #strengthRank} reads.
 	 * Without an interaction or a contraindication about it the model answers — the module states findings, never a
@@ -7756,11 +7307,11 @@ public class DrugReferenceInjector {
 		boolean contraindication = false;
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.isAboutAnotherOfHerMedications() || finding.subjectRows().isEmpty()) {
+			if (finding.isAboutAnotherOfHerMedications() || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				continue;
 			}
 			boolean ofIt = true;
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				ofIt &= ofItsOrder.contains(row.substanceGroupKey());
 			}
 			if (!ofIt) {
@@ -7772,8 +7323,8 @@ public class DrugReferenceInjector {
 			// A pair: not the finding that her orders already carry it (issue #548), which is typed an interaction too, nor
 			// the one that it is in two or more of her orders (issue #477), which relates it to no OTHER order (ADR
 			// Decision 206).
-			interaction |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
-					&& finding.alreadyOrdered() == null && !namesOnlyItsOwnOrders(finding, itsOwnOrders);
+			interaction |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
+					&& SafetyWarningReadings.alreadyOrdered(finding) == null && !namesOnlyItsOwnOrders(finding, itsOwnOrders);
 			// Or a contraindication about it — a recorded allergy to the drug she takes, or to its class — which the
 			// module states as it states one beside interactions (ADR Decision 208).
 			contraindication |= SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType());
@@ -7806,7 +7357,7 @@ public class DrugReferenceInjector {
 		for (Integer i : about) {
 			SafetyWarning finding = findings.get(i);
 			drug = drug == null ? finding.getDrug() : drug;
-			if (finding.alreadyOrdered() != null) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null) {
 				// The orders it names, each cited by the record orderRecordNumbers resolved for its display.
 				List<String> named = new ArrayList<String>();
 				for (String display : finding.namedPartners()) {
@@ -7816,7 +7367,7 @@ public class DrugReferenceInjector {
 				orders = named.isEmpty() ? "" : " (" + DrugSafetyValidator.joinPartners(named) + ")";
 				continue;
 			}
-			if (finding.statesOrdersSharingASubstance() || namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				sharing++;
 			} else if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType())) {
 				interactions += pairsOf(finding);
@@ -7839,7 +7390,7 @@ public class DrugReferenceInjector {
 		int unrated = 0;
 		for (Integer i : stated) {
 			SafetyWarning finding = findings.get(i);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& !namesOnlyItsOwnOrders(finding, itsOwnOrders) && statesNoSeverity(finding)) {
 				unrated += pairsOf(finding);
 			}
@@ -7886,7 +7437,7 @@ public class DrugReferenceInjector {
 		// grouped with them, left the substances of her combination unnamed (ADR Decision 556).
 		List<SafetyWarning> pairFindings = new ArrayList<SafetyWarning>();
 		for (SafetyWarning finding : statedFindings) {
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				pairFindings.add(finding);
 			}
 		}
@@ -7951,10 +7502,10 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.alreadyOrdered() != null || isTheListsOwn(finding, asked, theListsOwn)) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null || isTheListsOwn(finding, asked, theListsOwn)) {
 				continue;
 			}
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				return null;
 			}
 			sharing.add(finding);
@@ -8048,10 +7599,10 @@ public class DrugReferenceInjector {
 		List<Integer> lines = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.alreadyOrdered() != null || isTheListsOwn(finding, asked, theListsOwn)) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null || isTheListsOwn(finding, asked, theListsOwn)) {
 				continue;
 			}
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				return null;
 			}
 			lines.add(i);
@@ -8166,7 +7717,7 @@ public class DrugReferenceInjector {
 		for (int s = 0; s < 2; s++) {
 			for (int i = 0; i < findings.size(); i++) {
 				SafetyWarning finding = findings.get(i);
-				if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()
+				if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 						|| !isAbout(finding, sides.get(s))) {
 					continue;
 				}
@@ -8251,7 +7802,7 @@ public class DrugReferenceInjector {
 	/** The substances {@code finding}'s partners were resolved to — {@link SafetyWarning#partnerRows()}. */
 	private static Set<Object> partnerSubstances(SafetyWarning finding) {
 		Set<Object> partners = new LinkedHashSet<Object>();
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				partners.add(row.substanceGroupKey());
 			}
@@ -8283,7 +7834,7 @@ public class DrugReferenceInjector {
 	}
 
 	private static boolean hasPartnerOf(SafetyWarning finding, Set<Object> substances) {
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				if (substances.contains(row.substanceGroupKey())) {
 					return true;
@@ -8485,7 +8036,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 			} else if (isAbout(finding, to.substances)) {
@@ -8664,7 +8215,7 @@ public class DrugReferenceInjector {
 				continue;
 			}
 			boolean ofOneNotHers = false;
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& about.size() == 1) {
 				for (AskedDrug drug : asked) {
 					ofOneNotHers |= !drug.isHers(herSubstances) && drug.substances.containsAll(about);
@@ -8759,7 +8310,7 @@ public class DrugReferenceInjector {
 		if (!finding.restsOnSharedClassificationAlone() || !isAbout(finding, subject)) {
 			return false;
 		}
-		for (DrugReference row : finding.classPartnerRows()) {
+		for (DrugReference row : SafetyWarningReadings.classPartnerRows(finding)) {
 			if (partner.contains(row.substanceGroupKey())) {
 				return true;
 			}
@@ -8800,7 +8351,7 @@ public class DrugReferenceInjector {
 		List<Integer> hers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -8953,7 +8504,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 				continue;
@@ -8964,7 +8515,7 @@ public class DrugReferenceInjector {
 			}
 			boolean ofTheFirst = !Collections.disjoint(about, rowOf.get(0).substances);
 			boolean ofTheSecond = !Collections.disjoint(about, rowOf.get(1).substances);
-			if (finding.alreadyOrdered() != null && about.size() == 1 && (ofTheFirst || ofTheSecond)
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null && about.size() == 1 && (ofTheFirst || ofTheSecond)
 					&& hersOfThem.contains(rowOf.get(ofTheFirst ? 0 : 1))) {
 				// That her orders carry the drug is what her line says.
 				continue;
@@ -9155,7 +8706,7 @@ public class DrugReferenceInjector {
 		}
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance() || finding.isAboutAnotherOfHerMedications()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutAnotherOfHerMedications()) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -9280,7 +8831,7 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		for (String partner : finding.namedPartners()) {
-			List<DrugReference> rows = finding.rowsOfPartner(partner);
+			List<DrugReference> rows = SafetyWarningReadings.rowsOfPartner(finding, partner);
 			if (rows.isEmpty()) {
 				return false;
 			}
@@ -9297,7 +8848,7 @@ public class DrugReferenceInjector {
 	 *  took. */
 	private static boolean namesAPartnerOf(SafetyWarning finding, Set<Object> substances) {
 		for (String partner : finding.namedPartners()) {
-			for (DrugReference row : finding.rowsOfPartner(partner)) {
+			for (DrugReference row : SafetyWarningReadings.rowsOfPartner(finding, partner)) {
 				if (substances.contains(row.substanceGroupKey())) {
 					return true;
 				}
@@ -9309,10 +8860,10 @@ public class DrugReferenceInjector {
 	/** Whether every subject row of {@code finding} is of one of {@code substances} — the finding is about that drug, which
 	 *  a combination asked about by one name is several substances of (ADR Decision 272). */
 	private static boolean isAbout(SafetyWarning finding, Set<Object> substances) {
-		if (finding.subjectRows().isEmpty()) {
+		if (SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 			return false;
 		}
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			if (!substances.contains(row.substanceGroupKey())) {
 				return false;
 			}
@@ -9341,7 +8892,7 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		Set<Object> about = subjectSubstances(finding);
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				about.add(row.substanceGroupKey());
 			}
@@ -9351,7 +8902,7 @@ public class DrugReferenceInjector {
 
 	private static Set<Object> subjectSubstances(SafetyWarning finding) {
 		Set<Object> about = new HashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			about.add(row.substanceGroupKey());
 		}
 		return about;
@@ -9482,67 +9033,8 @@ public class DrugReferenceInjector {
 				lead, SCREEN_SCOPE, proposed.substances.size() > 1 ? proposed.label : null);
 		return composed == null ? null : notHers + hers + ".\n" + composed;
 	}
-
 	/**
-	 * Her active orders a question names by their OWN names — a display or concept name the reference data does not carry,
-	 * such as a local brand — in the question's order, each with the name it was named by (ADR Decision 265). A name the
-	 * data carries is the existing resolution's, so it is never one of these. A name is matched as written up to its first
-	 * word with a digit, so "Cotrimoxazole 960mg" is named by "cotrimoxazole".
-	 */
-	static Map<PatientClinicalContext.ActiveDrugOrder, String> herOrdersNamedIn(String question,
-			PatientClinicalContext context, DrugReferenceService service) {
-		final Map<PatientClinicalContext.ActiveDrugOrder, Integer> at = new HashMap<PatientClinicalContext.ActiveDrugOrder, Integer>();
-		Map<PatientClinicalContext.ActiveDrugOrder, String> named = new HashMap<PatientClinicalContext.ActiveDrugOrder, String>();
-		if (question == null || context == null || service == null) {
-			return named;
-		}
-		String folded = DrugReference.foldedLower(question);
-		for (PatientClinicalContext.ActiveDrugOrder order : context.getActiveDrugOrders()) {
-			if (!order.hasStarted()) {
-				continue;
-			}
-			Set<String> names = new LinkedHashSet<String>(order.getNames());
-			// And every other name its concept publishes: "Can I give him Rifafour?" of an order the dictionary also names
-			// so (ADR Decision 623).
-			names.addAll(order.getConceptNames());
-			if (order.hasKnownName() && order.getDisplay() != null) {
-				names.add(order.getDisplay());
-				// And the display's first word alone, a brand's name before a form or strength — "Clarithromycine" of
-				// "Clarithromycine Co 500mg", as the question writes it (ADR Decision 335).
-				String first = order.getDisplay().trim().split("\\s+")[0];
-				if (first.length() >= 4 && first.matches("\\p{L}+")) {
-					names.add(first);
-				}
-			}
-			for (String name : names) {
-				String stem = nameBeforeItsStrength(name);
-				if (stem.length() < 3) {
-					continue;
-				}
-				// Where the question names it before whether the data carries it: the second asks the whole dataset, and a
-				// question naming none of her orders — the commonest — then asks it nothing (issue #256's laziness).
-				int index = DrugReference.wordIndex(folded, DrugReference.foldedLower(stem), 0);
-				if (index < 0 || !service.findImpliedByQuery(stem).isEmpty()) {
-					continue;
-				}
-				if (!at.containsKey(order) || index < at.get(order)) {
-					at.put(order, index);
-					named.put(order, stem);
-				}
-			}
-		}
-		List<PatientClinicalContext.ActiveDrugOrder> ordered = new ArrayList<PatientClinicalContext.ActiveDrugOrder>(named.keySet());
-		Collections.sort(ordered, Comparator.comparingInt(at::get));
-		Map<PatientClinicalContext.ActiveDrugOrder, String> inOrder =
-				new LinkedHashMap<PatientClinicalContext.ActiveDrugOrder, String>();
-		for (PatientClinicalContext.ActiveDrugOrder order : ordered) {
-			inOrder.put(order, named.get(order));
-		}
-		return inOrder;
-	}
-
-	/**
-	 * Each of her orders {@code question} names by its own name ({@link #herOrdersNamedIn}) as one drug asked about — its
+	 * Each of her orders {@code question} names by its own name ({@link QuestionReading#herOrdersNamedIn}) as one drug asked about — its
 	 * substances those of the order entries that carry it, its label the question's name for it — where the question also
 	 * names a drug the data carries; none otherwise (ADR Decision 583). So a drug proposed beside "his klarizom" is answered
 	 * as it is beside "his clarithromycin", and not by the model.
@@ -9595,42 +9087,11 @@ public class DrugReferenceInjector {
 		Collections.sort(all, Comparator.comparingInt(drug -> drug.start < 0 ? Integer.MAX_VALUE : drug.start));
 		return all;
 	}
-
-	/** {@link #wordsBesideItsNames(String, List)}, with the name of each of {@code ownNamed} marked a drug's name too. */
-	static List<String> wordsBesideItsNames(String question, List<DrugReference> entries, List<AskedDrug> ownNamed) {
-		String folded = DrugReference.foldedLower(question);
-		boolean[] named = namedCharacters(folded, entries);
-		for (AskedDrug drug : ownNamed) {
-			if (drug.start >= 0 && drug.written != null) {
-				for (int k = drug.start; k < drug.start + DrugReference.foldedLower(drug.written).length() && k < named.length;
-						k++) {
-					named[k] = true;
-				}
-			}
-		}
-		return markedWordsFrom(folded, named, 0);
-	}
-
-	/** {@code name} up to its first word carrying a digit — "Cotrimoxazole 960mg" is "Cotrimoxazole" — trimmed. */
-	private static String nameBeforeItsStrength(String name) {
-		if (name == null) {
-			return "";
-		}
-		StringBuilder stem = new StringBuilder();
-		for (String word : name.trim().split("\\s+")) {
-			if (word.matches(".*\\d.*")) {
-				break;
-			}
-			stem.append(stem.length() == 0 ? "" : " ").append(word);
-		}
-		return stem.toString().trim();
-	}
-
 	/** The substances {@code finding} is ABOUT: its subject rows', or — the screen states none — those of the order entries
 	 *  its label is (ADR Decision 265). */
 	private static Set<Object> subjectSubstances(SafetyWarning finding, List<DrugReference> orderEntries) {
 		Set<Object> subject = new LinkedHashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			subject.add(row.substanceGroupKey());
 		}
 		if (subject.isEmpty() && finding.getDrug() != null) {
@@ -9641,187 +9102,6 @@ public class DrugReferenceInjector {
 			}
 		}
 		return subject;
-	}
-
-	/**
-	 * Whether {@code question} names two of her orders by their own names ({@link #herOrdersNamedIn}) in a two-drug shape —
-	 * whether they may be given together, interact, or what one does beside the other — and nothing else (ADR Decision 265).
-	 */
-	static boolean asksAboutTwoOfHerOrdersByName(String question, PatientClinicalContext context,
-			DrugReferenceService service) {
-		Map<PatientClinicalContext.ActiveDrugOrder, String> named = herOrdersNamedIn(question, context, service);
-		// Two drugs, however many times each was ordered (ADR Decision 625).
-		if (byDisplay(named.keySet()).size() != 2) {
-			return false;
-		}
-		List<String> words = wordsMarking(question, named.values());
-		return QueryScopeRouter.asksAboutTwoDrugsTogether(words) || QueryScopeRouter.asksWhetherTwoDrugsInteract(words)
-				|| QueryScopeRouter.asksWhetherOneDrugChangesTheOther(words);
-	}
-
-	/** How a question asks about ONE of her orders named by its own name (ADR Decision 273). */
-	enum OneOfHerOrdersAsked {
-		/** Whether to give it — "Can I give him Zolvimix?" — which adding it again would duplicate. */
-		PROPOSED,
-		/** Whether it interacts with her medications — "Does Zolvimix interact with his medications?". */
-		INTERACTS,
-		/** Whether it is safe, or what interacts with it — "Is his Klarizom safe?" (ADR Decisions 374, 378). */
-		ABOUT_IT,
-		/** Whether to stop it — "Can I stop his Klarizom?" (ADR Decision 335). */
-		STOPPED
-	}
-
-	/**
-	 * Whether {@code question} names exactly one of her orders by its own name ({@link #herOrdersNamedIn}), and asks whether
-	 * to give it or whether it interacts with her medications, and nothing else (ADR Decision 273); {@code null} otherwise.
-	 */
-	static OneOfHerOrdersAsked asksAboutOneOfHerOrdersByName(String question, PatientClinicalContext context,
-			DrugReferenceService service) {
-		Map<PatientClinicalContext.ActiveDrugOrder, String> named = herOrdersNamedIn(question, context, service);
-		// One order, or several of one drug — the demo re-orders a drug at each visit (ADR Decision 623).
-		if (!oneDrugIn(named.keySet())) {
-			return null;
-		}
-		List<String> words = wordsMarking(question, named.values());
-		// Whether it is safe, or what interacts with it, answered as her medication and what the check relates it to (ADR
-		// Decisions 374, 378).
-		return QueryScopeRouter.asksWhetherToGiveADrug(words) ? OneOfHerOrdersAsked.PROPOSED
-				: QueryScopeRouter.asksWhetherADrugInteractsWithHerMedications(words) ? OneOfHerOrdersAsked.INTERACTS
-				: QueryScopeRouter.asksWhichOfHerMedicationsInteractWith(words)
-						|| QueryScopeRouter.asksWhetherADrugIsSafeWithHerMedications(words) ? OneOfHerOrdersAsked.ABOUT_IT
-				: QueryScopeRouter.asksWhetherToStopHerDrug(words) ? OneOfHerOrdersAsked.STOPPED : null;
-	}
-
-	/**
-	 * Whether {@code question} asks of the interactions or safety of a group of her own medications it names — resolved,
-	 * "his ARVs", "his statins", or not, "his BP meds" — and of nothing else beside it (ADR Decisions 630, 631). By its own
-	 * words: "ARVs" is no word of medication the router reads a screen by, so "Do any of his ARVs interact with each other?"
-	 * is none of its screens. Never one asking of her allergies or conditions as well, nor whether her medications duplicate
-	 * one another, which their own answers give, nor of something else of hers beside them.
-	 */
-	static boolean asksOfTheSafetyOfAGroupOfHers(String question, List<CrossReactivityGroup> carried) {
-		// What to avoid giving her with or because of a group of hers, by the router's closed grammar, is what to avoid giving
-		// with it: "her" given the drug is no thing of hers, nor "because" a word asking of something besides them (ADR
-		// Decision 796).
-		if (question != null && QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(question)) {
-			question = TO_AVOID_GIVING_HER_WITH.matcher(question).replaceAll("$1 with");
-		}
-		List<String> groups = DrugClassTerms.herMedicationGroupsNamed(question, carried);
-		boolean unresolved = DrugClassTerms.unresolvedGroupOfHers(question, carried) != null;
-		if (groups.isEmpty() && !unresolved) {
-			return false;
-		}
-		// Nor a question of their record — when they were started or changed, why they were stopped, who prescribed them —
-		// which asks nothing of their interactions, whatever word of a change it carries: "Why were his ARVs and TB drugs
-		// stopped?" was answered with what the check relates between them (ADR Decision 637).
-		if (OF_THEIR_RECORD.matcher(question).lookingAt() && !OF_INTERACTIONS.matcher(question).find()
-				&& !OF_THEIR_SAFETY.matcher(question).find()) {
-			return false;
-		}
-		boolean several = groups.size() + (unresolved ? 1 : 0) > 1;
-		// One group of hers all right with another, or with her other medications: "Are his TB drugs ok with his ARVs?",
-		// "Are his BP meds safe with his other drugs?" (ADR Decision 637)
-		boolean allRightWithHers = several && ALL_RIGHT_WITH_ANOTHER_OF_HERS.matcher(question).find()
-				|| ALL_RIGHT_WITH_HER_OTHER_MEDICATIONS.matcher(question).find();
-		boolean ofTheirSafety = QueryScopeRouter.isInteractionScreening(question)
-				|| QueryScopeRouter.asksOnlyToScreenHerMedications(question) || QueryScopeRouter.asksOnlyAboutInteractions(question)
-				|| QueryScopeRouter.asksWhatAContraindicationAnswers(question)
-				// and one group of hers asked to be all right with another or with her other medications, which no safety word
-				// of the router's reads (ADR Decision 637)
-				|| allRightWithHers;
-		boolean ofNothingElse = !QueryScopeRouter.asksAboutAllergies(question)
-				&& !QueryScopeRouter.asksAboutConditions(question) && !QueryScopeRouter.asksAboutDuplicateTherapy(question)
-				// nor something else asked beside them: "Does her diet interact with her ARVs?" (ADR Decision 492)
-				&& !QueryScopeRouter.asksOfSomethingElseWithHerMedications(question);
-		// Decision 630's groups alone are read as Decision 630 reads them, so nothing it answered over them changes: what
-		// follows a possessive of its own, and nothing joined to them.
-		if (!unresolved && DrugClassTerms.onlyGroupsOfDecision630(groups)) {
-			// and no other class named beside them, proposed — "Is it safe to give a statin with his TB drugs?" — which is no
-			// question of the groups alone (ADR Decision 637)
-			// and every other word one a question of her medications alone is made of: "Any interactions if he eats grapefruit
-			// with his ARVs?", "… between his ARVs and herbal medicines?" were given the screen of his ARVs (ADR Decision 656)
-			return ofTheirSafety && ofNothingElse && !DrugClassTerms.namesSomethingElseOfHers(question, carried, false)
-					&& DrugClassTerms.namedIn(DrugClassTerms.withHerGroupsAsHerMedications(question, carried), carried) == null
-					&& namesNothingBesideHerGroups(question, carried);
-		}
-		ofNothingElse &= !DrugClassTerms.namesSomethingElseOfHers(question, carried);
-		// Read with her groups as her medications, so what else it names is seen by the rules reading a question about them
-		// (ADR Decision 631): "Can I add an NSAID to his blood thinners?" proposes an NSAID, "Does grapefruit juice interact
-		// with his statins?" asks of grapefruit juice, "Is klarizom safe with his statins?" of a word in a drug's place.
-		String asHers = DrugClassTerms.withHerGroupsAsHerMedications(question, carried);
-		if (DrugClassTerms.namedIn(asHers, carried) != null || UnrecognisedDrugName.namesAWordInADrugsPlace(asHers)
-				|| QueryScopeRouter.asksOfSomethingElseWithHerMedications(asHers)) {
-			return false;
-		}
-		// Nor what is asked of beside them, named before them — "Do klarizom and his ARVs interact?", "Does grapefruit clash
-		// with his statins?" — whose subject is not hers.
-		Matcher subject = THE_SUBJECT.matcher(asHers);
-		while (subject.find()) {
-			if (!MAY_STAND_BEFORE_THEM.matcher(subject.group(1)).matches()) {
-				return false;
-			}
-		}
-		Matcher joinedTo = JOINED_TO_THEM.matcher(asHers);
-		while (joinedTo.find()) {
-			if (!MAY_JOIN_THEM.matcher(joinedTo.group(1)).matches()) {
-				return false;
-			}
-		}
-		// Nor what they are asked of with, where that is anything but her medications, each other or anything: "Do his statins
-		// interact with food?", "… with any food?", "… with each other and with grapefruit?" ask of food.
-		Matcher with = WITH_WHAT.matcher(asHers);
-		while (with.find()) {
-			if (!WHAT_THEY_MAY_INTERACT_WITH.matcher(asHers.substring(with.end())).lookingAt()) {
-				return false;
-			}
-		}
-		ofTheirSafety |= QueryScopeRouter.isInteractionScreening(asHers);
-		// Of their interactions, by its words — never "Why were his statins stopped?", "Is his statin dose safe?" or "When
-		// were his ARVs and TB drugs changed?", which a safety word alone admits.
-		boolean ofTheirInteractions = OF_INTERACTIONS.matcher(question).find()
-				|| several && ONE_WITH_ANOTHER_OF_HERS.matcher(question).find() || allRightWithHers;
-		return ofTheirSafety && ofTheirInteractions && ofNothingElse && namesNothingBesideHerGroups(question, carried);
-	}
-
-	/** Whether {@code question}, each group of hers it names read as her medications — a group the module cannot resolve
-	 *  as well, "his previous ARVs" — names nothing else (ADR Decision 656). */
-	private static boolean namesNothingBesideHerGroups(String question, List<CrossReactivityGroup> carried) {
-		String unresolved = DrugClassTerms.unresolvedGroupOfHers(question, carried);
-		// Nor a group of drugs joined to Decision 630's groups by "and" alone, which unresolvedGroupOfHers leaves unsaid: "her
-		// ARVs and contraceptives" asked of contraceptives too, and was answered with what the check relates among her ARVs
-		// (ADR Decision 705). Beside another class it is said to be unresolved, as before.
-		if (unresolved == null && DrugClassTerms.groupOfDrugsJoinedToHers(question, carried) != null) {
-			return false;
-		}
-		String read = unresolved == null ? question : question.replaceAll("(?i)" + Pattern.quote(unresolved), "medications");
-		// What she should not take with them, by the router's closed grammar: its negation asks nothing besides them (ADR
-		// Decision 757). Never a negation elsewhere, which no word list here may read past.
-		if (QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(read)) {
-			read = NEGATION_OF_WHAT_NOT_TO_TAKE.matcher(read).replaceAll(" ");
-		}
-		return QueryScopeRouter.namesNothingBesideHerMedications(DrugClassTerms.withHerGroupsAsHerMedications(read, carried));
-	}
-
-	/** Who is to be given what to avoid, and why, in {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers}'s clinician
-	 *  form: "avoid giving her because of" (ADR Decision 796). */
-	private static final Pattern TO_AVOID_GIVING_HER_WITH = Pattern.compile("(?i)\\b(avoid (?:giving|prescribing|combining|using|"
-		+ "starting))(?: (?:she|her|he|him|they|them|the patient|this patient))? (?:with|alongside|because of)\\b");
-
-	/** The negation {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers} reads (ADR Decision 757). */
-	private static final Pattern NEGATION_OF_WHAT_NOT_TO_TAKE = Pattern.compile(
-		"(?i)\\b(?:not|shouldn['\u2019]?t|mustn['\u2019]?t|must)\\b");
-
-	/**
-	 * Whether {@code question} names a group of her medications — "his BP meds", "his TB drugs" — and is no question the
-	 * module answers over that group (ADR Decision 637): it then asks of something the screen of all her medications does not
-	 * answer — a class proposed beside them, food, their record — and that screen is not run for it, by the router's safety
-	 * words or the model's reading. On the demo replica "Is it safe to give him an NSAID with his BP meds?" and "When were his
-	 * BP meds last changed?" were each given his whole screen.
-	 */
-	static boolean namesAGroupOfHersNotAskedOf(String question, List<CrossReactivityGroup> carried) {
-		return question != null && (!DrugClassTerms.herMedicationGroupsNamed(question, carried).isEmpty()
-				|| DrugClassTerms.unresolvedGroupOfHers(question, carried) != null)
-				&& !asksOfTheSafetyOfAGroupOfHers(question, carried);
 	}
 
 	/** Whether the data resolves {@code words} to drugs, every one of them among {@code drugs}: "alcohol" to ethanol, which
@@ -9883,100 +9163,6 @@ public class DrugReferenceInjector {
 				&& !(DrugClassTerms.unresolvedGroupOfHers(question, carried) == null
 						&& DrugClassTerms.onlyGroupsOfDecision630(DrugClassTerms.herMedicationGroupsNamed(question, carried)));
 	}
-
-	/**
-	 * Whether the screen of her medications runs for {@code question} as a question of a group of hers alone: admitted by
-	 * {@link #asksOfTheSafetyOfAGroupOfHers}, and, with her groups read as her medications, naming no other drug class and
-	 * no word in a drug's place the data does not recognise — "Do klarizom and his ARVs interact?" runs none (ADR Decisions
-	 * 183, 631).
-	 */
-	static boolean screensAGroupOfHers(String question, DrugReferenceService service) {
-		List<CrossReactivityGroup> carried = service.getCrossReactivityGroups();
-		if (!asksOfTheSafetyOfAGroupOfHers(question, carried)) {
-			return false;
-		}
-		String asHers = DrugClassTerms.withHerGroupsAsHerMedications(question, carried);
-		return DrugClassTerms.namedIn(asHers, carried) == null && !namesAWordBesideHerGroups(question, service);
-	}
-
-	/** Whether a word {@code question} stands where a drug's name would, which the data does not recognise, is a word of
-	 *  its own beside her groups — "klarizom" of "Do klarizom and his ARVs interact?" — rather than one of her groups'
-	 *  words, "ARVs" of "Do his TB drugs and ARVs interact?" (ADR Decision 631). */
-	static boolean namesAWordBesideHerGroups(String question, DrugReferenceService service) {
-		UnrecognisedDrugName unrecognised = UnrecognisedDrugName.in(question, service.getAll());
-		if (unrecognised == null || unrecognised.word() == null) {
-			return false;
-		}
-		String asHers = DrugClassTerms.withHerGroupsAsHerMedications(question, service.getCrossReactivityGroups());
-		return asHers.toLowerCase(java.util.Locale.ROOT).contains(unrecognised.word().toLowerCase(java.util.Locale.ROOT));
-	}
-
-	/** A second thing joined to her medications as asked of with them — group 1, the word right before the joining word —
-	 *  "Do klarizom and his medications interact?", "Do grapefruit/his medications interact?", "Is grapefruit alongside his
-	 *  medications a risk?"; two groups of hers read "his medications and his medications" (ADR Decision 631). */
-	private static final Pattern JOINED_TO_THEM = Pattern.compile("(?i)([\\p{L}'-]+)(?: ?[&/+,] ?| ,? ?(?:and|plus|alongside|"
-			+ "beside|together with|taken with|affects?) )(?:(?:any|all|some|each) of )?(?:his|her|their|the patient's|"
-			+ "this patient's) medications\\b");
-
-	/** The word joined to her medications that leaves the question about them alone: the rewrite's own "medications", and
-	 *  the words that point at them — never "drugs", which names drugs not hers (ADR Decision 631). */
-	private static final Pattern MAY_JOIN_THEM = Pattern.compile("(?i)(?:medications|his|her|their|each|any|all|both|either|"
-			+ "them|take|taking|taken|give|giving|given|use|using|used|continue|continuing|combine|combining|combined)");
-
-	/** What a question asks interacts with her medications — group 1, the word right before the verb — "Does grapefruit
-	 *  clash with his medications?"; never the one asking, "Can you check …" (ADR Decision 631). */
-	private static final Pattern THE_SUBJECT = Pattern.compile("(?i)\\b([\\p{L}'-]+) (?:clash|interact|interfere)\\w* with "
-			+ "(?:(?:any|all|some|each) of )?(?:his|her|their|the patient's|this patient's) medications\\b");
-
-	/** The word before "interact with her medications" that leaves the question about them alone (ADR Decision 631). */
-	private static final Pattern MAY_STAND_BEFORE_THEM = Pattern.compile("(?i)(?:his|her|their|this|each|one|any|all|drug|"
-			+ "both|either|these|those|they|he|she|there|it|medications|interactions?|significant|important|serious|major|known|"
-			+ "potential|possible|clinically|relevant|notable|harmful|dangerous)");
-
-	/** Each "with" a question carries, whose object {@link #WHAT_THEY_MAY_INTERACT_WITH} reads (ADR Decision 631). */
-	private static final Pattern WITH_WHAT = Pattern.compile("(?i)\\bwith ");
-
-	/** What her medications may be asked of with and stay the question's only subject: her own medications, each other,
-	 *  anything at all — never "any food", "anything he eats" or "the drugs I am about to prescribe" (ADR Decision 631). */
-	private static final Pattern WHAT_THEY_MAY_INTERACT_WITH = Pattern.compile("(?i)(?:(?:(?:any|all|some|each|either|both|"
-			+ "none|one) of )?(?:his|her|their|the patient's|this patient's) |each other\\b|one another\\b|"
-			+ "(?:anything|something|everything)(?: else)?(?! [\\p{L}])|(?:them|it)\\b|(?:any |all |the )?other (?:medications|meds|"
-			+ "medicines|drugs|orders)(?! [\\p{L}])|(?:one )?another(?! [\\p{L}]))");
-
-	/** The words asking of interactions: "interact", "clash", "together", "combine", "DDIs" (ADR Decision 631). */
-	private static final Pattern OF_INTERACTIONS = Pattern.compile("\\b(?:interact\\w*|clash\\w*|ddis?|together|combin\\w*|"
-			+ "mix\\w*|compatib\\w*|contraindicat\\w*|concurrent\\w*|at the same time|each other|one another|between)\\b",
-		Pattern.CASE_INSENSITIVE);
-
-	/** Asked to be all right, as safe, ok or fine — and to be taken, given or continued so: "safe to give", "fine to take his
-	 *  TB drugs", "given safely" (ADR Decision 637). */
-	private static final String ALL_RIGHT = "(?:(?:safe|ok|okay|fine|alright|all right|compatible)(?: to (?:take|give|use|"
-			+ "continue|combine|restart|start)(?: [^?]*?)?)?|safely)";
-
-	/** The openers of a question of her medications' record: when, why, who, how long — none asking of their safety, "When
-	 *  is it safe to restart his ARVs with his TB drugs?" (ADR Decision 637). */
-	private static final Pattern OF_THEIR_RECORD = Pattern.compile("(?i)\\s*(?:when|why|who|since when|how long)\\b");
-
-	/** One group of hers asked to be all right with another — "Are his TB drugs ok with his ARVs?", "Is it fine to take his
-	 *  TB drugs with his ARVs?" (ADR Decision 637). */
-	private static final Pattern ALL_RIGHT_WITH_ANOTHER_OF_HERS = Pattern.compile("(?i)\\b" + ALL_RIGHT
-			+ " (?:with|alongside|beside) (?:his|her|their)\\b");
-
-	/** One group of hers asked to be all right with her other medications — "Are his BP meds safe with his other drugs?"
-	 *  (ADR Decision 637). */
-	private static final Pattern ALL_RIGHT_WITH_HER_OTHER_MEDICATIONS = Pattern.compile("(?i)\\b" + ALL_RIGHT
-			+ " (?:with|alongside|beside) (?:(?:any|all) of )?(?:his|her|their) (?:other|remaining|current other) "
-			+ "(?:medications|meds|medicines|drugs|pills|tablets|treatments?)\\b");
-
-	/** A word of safety in a question of her medications' record: "When is it safe to …" (ADR Decision 637). */
-	private static final Pattern OF_THEIR_SAFETY = Pattern.compile("(?i)\\b(?:safe|safely|safety|unsafe|risk\\w*|danger\\w*|"
-			+ "ok|okay|fine|alright|compatible|harm\\w*|problem\\w*)\\b");
-
-	/** One group of hers taken or safe with another, "Can he take his TB drugs with his ARVs?" — asking of their
-	 *  interactions where two groups are named (ADR Decision 631). */
-	private static final Pattern ONE_WITH_ANOTHER_OF_HERS = Pattern.compile("\\b(?:with|alongside|beside) (?:his|her|their)\\b",
-		Pattern.CASE_INSENSITIVE);
-
 	/** Each of {@code groups}' names as the answer speaks them, as several of her orders. */
 	private static List<String> spokenNames(List<String> groups) {
 		List<String> spoken = new ArrayList<String>();
@@ -10015,7 +9201,7 @@ public class DrugReferenceInjector {
 			return chip;
 		}
 		// Stated in the answer as the chip it replaces was, so a client does not repeat it beneath the answer.
-		return chip.isStatedInTheAnswer() ? ((SafetyWarning) stated).asStatedInTheAnswer() : (SafetyWarning) stated;
+		return chip.isStatedInTheAnswer() ? SafetyWarningReadings.asStatedInTheAnswer((SafetyWarning) stated) : (SafetyWarning) stated;
 	}
 
 	/** Whether any interaction finding names one of {@code substances}, as its subject or a partner (ADR Decision 648). */
@@ -10027,7 +9213,7 @@ public class DrugReferenceInjector {
 			if (!Collections.disjoint(subjectSubstances(finding, orderEntries), substances)) {
 				return true;
 			}
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					if (substances.contains(row.substanceGroupKey())) {
 						return true;
@@ -10044,7 +9230,7 @@ public class DrugReferenceInjector {
 			List<Set<Object>> substances, boolean between, boolean among) {
 		Set<Object> subject = subjectSubstances(finding, orderEntries);
 		Set<Object> partners = new LinkedHashSet<Object>();
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				partners.add(row.substanceGroupKey());
 			}
@@ -10052,10 +9238,10 @@ public class DrugReferenceInjector {
 		// and the order a class-only finding names — "… in the same ATC class (J05AF) as active order Stavudine" — whose rows
 		// it carries for this question (ADR Decisions 584, 648): without them "Does lamivudine interact with his ARVs?" was
 		// told the check relates lamivudine to none of them
-		for (DrugReference row : finding.classPartnerRows()) {
+		for (DrugReference row : SafetyWarningReadings.classPartnerRows(finding)) {
 			partners.add(row.substanceGroupKey());
 		}
-		boolean sharing = finding.statesOrdersSharingASubstance();
+		boolean sharing = SafetyWarningReadings.statesOrdersSharingASubstance(finding);
 		Set<Object> first = substances.get(0);
 		if (between) {
 			Set<Object> second = substances.get(1);
@@ -10322,14 +9508,14 @@ public class DrugReferenceInjector {
 		// beside a group it is not one of (ADR Decision 698)
 		Set<Object> itsOwnDuplicates = othersOfTheGroups != null || besideGroupsItIsNotOf ? scope.get(0) : null;
 		Predicate<SafetyWarning> relates = finding -> relatesToTheGroups(finding, orderEntries, scope, between, among)
-				|| itsOwnDuplicates != null && (finding.statesOrdersSharingASubstance() || finding.isAboutItsOwnOrders())
+				|| itsOwnDuplicates != null && (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutItsOwnOrders())
 						&& !Collections.disjoint(subjectSubstances(finding, orderEntries), itsOwnDuplicates);
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType())) {
 				continue;
 			}
-			SafetyWarning scoped = finding.restrictedTo(relates);
+			SafetyWarning scoped = SafetyWarningReadings.restrictedTo(finding, relates);
 			if (scoped != null) {
 				relating.add(i);
 				shown.set(i, scoped);
@@ -10422,25 +9608,6 @@ public class DrugReferenceInjector {
 		lines.add(BELOW_FLOOR_SCOPE);
 		return absentFirst + String.join("\n", lines);
 	}
-
-	/** Whether {@code orders} are one order, or several of one drug: one display among them (ADR Decision 623). */
-	private static boolean oneDrugIn(Collection<PatientClinicalContext.ActiveDrugOrder> orders) {
-		return !orders.isEmpty() && byDisplay(orders).size() == 1;
-	}
-
-	/** {@code orders} grouped by display, in their order: one drug per group, however many times it was ordered (ADR
-	 *  Decisions 623, 625). */
-	private static Map<String, List<PatientClinicalContext.ActiveDrugOrder>> byDisplay(
-			Collection<PatientClinicalContext.ActiveDrugOrder> orders) {
-		Map<String, List<PatientClinicalContext.ActiveDrugOrder>> grouped =
-				new LinkedHashMap<String, List<PatientClinicalContext.ActiveDrugOrder>>();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			grouped.computeIfAbsent(order.getDisplay() == null ? "" : order.getDisplay().trim(),
-				d -> new ArrayList<PatientClinicalContext.ActiveDrugOrder>()).add(order);
-		}
-		return grouped;
-	}
-
 	/**
 	 * Her active orders the data files under the ATC group {@code group} — by the order's own codes, or by a reference row
 	 * her orders resolve it to — each as the statement names it: its display, an order known only by its codes as recorded
@@ -10448,7 +9615,7 @@ public class DrugReferenceInjector {
 	 * cannot be said: her orders were not read, or one of them the drug data does not identify (ADR Decision 275).
 	 */
 	private List<String> ordersFiledUnder(String group, List<DrugReference> orderEntries, PatientClinicalContext context) {
-		return ordersFiledUnder(codes -> DrugClassMembersStatement.filedUnder(codes, group), orderEntries, context);
+		return ordersFiledUnder(codes -> DrugClassTerms.filedUnder(codes, group), orderEntries, context);
 	}
 
 	/** As above, for the class {@code inClass} answers of a set of normalized codes — an ATC group's prefix, or a drug group
@@ -10552,22 +9719,6 @@ public class DrugReferenceInjector {
 		}
 		return named;
 	}
-
-	/**
-	 * The label of the one drug {@code question} asks about where it is a combination named by one name — "co-trimoxazole",
-	 * "Bactrim" — so the lead names what was asked about while each line names the ingredient its finding is about (ADR
-	 * Decision 282); else {@code null}.
-	 */
-	private static String combinationAskedAbout(String question, List<DrugReference> questionDrugs,
-			PatientClinicalContext context) {
-		if (questionDrugs == null || questionDrugs.isEmpty()) {
-			return null;
-		}
-		List<AskedDrug> asked = askedDrugs(question, questionDrugs, context, false);
-		return asked.size() == 1 && asked.get(0).substances.size() > 1 && asked.get(0).written != null ? asked.get(0).label
-				: null;
-	}
-
 	/** {@code name} folded, with every character but its letters and digits taken out. */
 	private static String lettersAndDigitsOf(String name) {
 		String folded = name == null ? "" : DrugReference.foldedLower(name);
@@ -10579,23 +9730,6 @@ public class DrugReferenceInjector {
 		}
 		return out.toString();
 	}
-
-	/** The words of {@code question} with each of {@code stems} marked a drug's name, where it stands. */
-	private static List<String> wordsMarking(String question, Collection<String> stems) {
-		String folded = DrugReference.foldedLower(question);
-		boolean[] marked = new boolean[folded.length()];
-		for (String stem : stems) {
-			String word = DrugReference.foldedLower(stem);
-			for (int index = DrugReference.wordIndex(folded, word, 0); index >= 0;
-					index = DrugReference.wordIndex(folded, word, index + 1)) {
-				for (int k = index; k < index + word.length() && k < marked.length; k++) {
-					marked[k] = true;
-				}
-			}
-		}
-		return markedWordsFrom(folded, marked, 0);
-	}
-
 	/**
 	 * The module's answer to a question naming ONE of her orders by its own name (ADR Decision 273), or {@code null} where
 	 * the model answers: <em>"Zolvimix is one of this patient's active medications (Zolvimix [7]), so adding it would
@@ -10630,12 +9764,12 @@ public class DrugReferenceInjector {
 			// The screen states no subject rows: its subject is the order entry its label is (ADR Decision 265).
 			Set<Object> subject = subjectSubstances(finding, orderEntries);
 			Set<Object> partners = new LinkedHashSet<Object>();
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					partners.add(row.substanceGroupKey());
 				}
 			}
-			boolean relates = finding.statesOrdersSharingASubstance() ? !Collections.disjoint(subject, ofIt)
+			boolean relates = SafetyWarningReadings.statesOrdersSharingASubstance(finding) ? !Collections.disjoint(subject, ofIt)
 					: !Collections.disjoint(subject, ofIt) || !Collections.disjoint(partners, ofIt);
 			if (relates) {
 				relating.add(i);
@@ -10748,13 +9882,13 @@ public class DrugReferenceInjector {
 			// order entry its label is, and its partners are its partner rows.
 			Set<Object> subject = subjectSubstances(finding, orderEntries);
 			Set<Object> partners = new LinkedHashSet<Object>();
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					partners.add(row.substanceGroupKey());
 				}
 			}
 			boolean relates = false;
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				for (Object substance : subject) {
 					relates |= substances.get(0).contains(substance) && substances.get(1).contains(substance);
 				}
@@ -10809,7 +9943,7 @@ public class DrugReferenceInjector {
 			SafetyWarning finding = findings.get(i);
 			// Or the question-pair arm's finding, whose subject rows are of both drugs, where neither is hers (ADR Decision 331).
 			Set<Object> about = subjectSubstances(finding);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& (isAbout(finding, sides.get(0)) && hasPartnerOf(finding, sides.get(1))
 							|| isAbout(finding, sides.get(1)) && hasPartnerOf(finding, sides.get(0))
 							|| !Collections.disjoint(about, sides.get(0)) && !Collections.disjoint(about, sides.get(1)))) {
@@ -10829,7 +9963,7 @@ public class DrugReferenceInjector {
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
 			if (relating.contains(i) || !SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					|| finding.statesOrdersSharingASubstance()) {
+					|| SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -10886,7 +10020,7 @@ public class DrugReferenceInjector {
 			PatientClinicalContext context, int screened, int unidentified) {
 		List<String> lines = new ArrayList<String>(groupLines);
 		for (int i = 0; i < findings.size(); i++) {
-			if (findings.get(i).statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				lines.add(findingLine(findings.get(i), numbers.get(i), orderRecordNumbers, herOrderRecords, false));
 			}
 		}
@@ -10930,7 +10064,7 @@ public class DrugReferenceInjector {
 		boolean anyShared = false;
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			anyShared = true;
@@ -10996,7 +10130,7 @@ public class DrugReferenceInjector {
 			names.add(group.find() ? group.group(1) + " (" + group.group(2) + ")" : null);
 		}
 		for (SafetyWarning finding : findings) {
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				names.add(finding.getDrug());
 			}
 		}
@@ -11046,10 +10180,10 @@ public class DrugReferenceInjector {
 				continue;
 			}
 			String line = findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, false, null, true);
-			if (finding.isARecordedAllergyToItsSubstance()) {
+			if (SafetyWarningReadings.isARecordedAllergyToItsSubstance(finding)) {
 				named.add(line);
 				namedDrugs.add(finding.getDrug());
-			} else if (finding.isACrossReactivityFinding()) {
+			} else if (SafetyWarningReadings.isACrossReactivityFinding(finding)) {
 				crossReactive.add(line);
 			} else {
 				return null;
@@ -11276,7 +10410,7 @@ public class DrugReferenceInjector {
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && isAbout(finding, drug.substances)
-					&& (finding.isARecordedAllergyToItsSubstance() || finding.isACrossReactivityFinding())) {
+					&& (SafetyWarningReadings.isARecordedAllergyToItsSubstance(finding) || SafetyWarningReadings.isACrossReactivityFinding(finding))) {
 				lines.add(findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, true));
 			}
 		}
@@ -11319,16 +10453,16 @@ public class DrugReferenceInjector {
 		List<String> others = new ArrayList<String>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance() || !isAbout(finding, substances)) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || !isAbout(finding, substances)) {
 				continue;
 			}
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 					&& !SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())) {
 				return null;
 			}
-			String line = finding.alreadyOrdered() != null ? finding.getDetail() + ". [" + numbers.get(i) + "]"
+			String line = SafetyWarningReadings.alreadyOrdered(finding) != null ? finding.getDetail() + ". [" + numbers.get(i) + "]"
 					: findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, true);
-			(finding.alreadyOrdered() != null ? already : others).add(line);
+			(SafetyWarningReadings.alreadyOrdered(finding) != null ? already : others).add(line);
 		}
 		if (already.isEmpty()) {
 			return null;
@@ -11381,7 +10515,7 @@ public class DrugReferenceInjector {
 			SafetyWarning finding = findings.get(i);
 			// The question-pair arm's subject rows are of both drugs; the drug-in-play arm's of one, its partner the other.
 			Set<Object> about = subjectSubstances(finding);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& (!Collections.disjoint(about, asked.get(0).substances)
 							&& !Collections.disjoint(about, asked.get(1).substances)
 							|| isAbout(finding, asked.get(0).substances) && namesAPartnerOf(finding, asked.get(1).substances)
@@ -11441,7 +10575,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 			} else if (isAbout(finding, drug.substances) || hasPartnerOf(finding, drug.substances)) {
@@ -11545,9 +10679,9 @@ public class DrugReferenceInjector {
 			drugReferenceService, context, orderEntries == null ? Collections.<DrugReference> emptyList() : orderEntries);
 		boolean scoped = false;
 		if (atc != null) {
-			Predicate<Set<String>> inAtc = codes -> DrugClassMembersStatement.filedUnder(codes, atc);
+			Predicate<Set<String>> inAtc = codes -> DrugClassTerms.filedUnder(codes, atc);
 			List<String> orders = ordersFiledUnder(atc, orderEntries, context);
-			where = "in that class (" + DrugClassMembersStatement.groupPhrase(atc) + ")";
+			where = "in that class (" + DrugClassTerms.groupPhrase(atc) + ")";
 			if (orders == null) {
 				scoped = noneItIdentifiesIsIn(inAtc, unidentified, orderEntries, context);
 				if (!scoped) {
@@ -11700,7 +10834,7 @@ public class DrugReferenceInjector {
 	/** A recorded allergy whose name names the drug the question proposes — not one of her own orders (ADR Decision
 	 *  192). */
 	private static boolean isAnAllergyToTheDrugProposed(SafetyWarning finding) {
-		return SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && finding.isARecordedAllergyToItsOwnDrug()
+		return SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && SafetyWarningReadings.isARecordedAllergyToItsOwnDrug(finding)
 				&& !finding.isAboutACurrentMedication();
 	}
 
@@ -11708,7 +10842,7 @@ public class DrugReferenceInjector {
 	 *  {@link #COMPOSED_CURRENT_MEDICATION_REFERENT}. */
 	private static boolean isCurrentMedicationContraindication(SafetyWarning finding) {
 		return finding.isAboutACurrentMedication() && SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
-				&& finding.orderScheduledStart() == null;
+				&& SafetyWarningReadings.orderScheduledStart(finding) == null;
 	}
 
 	/**
@@ -11745,10 +10879,10 @@ public class DrugReferenceInjector {
 		for (Integer i : order) {
 			SafetyWarning finding = findings.get(i);
 			String note = RestatedReversePairs.note(finding);
-			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()
+			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					|| finding.getSeverity() == null || note.isEmpty() || finding.namedPartners().isEmpty()
-					|| substances.containsKey(finding) || finding.orderScheduledStart() != null
-					|| !finding.partnerScheduledStarts().isEmpty()) {
+					|| substances.containsKey(finding) || SafetyWarningReadings.orderScheduledStart(finding) != null
+					|| !SafetyWarningReadings.partnerScheduledStarts(finding).isEmpty()) {
 				continue;
 			}
 			String key = finding.getSeverity() + "\u0000" + note;
@@ -11838,7 +10972,7 @@ public class DrugReferenceInjector {
 			Integer agreed = null;
 			for (Integer i : grid) {
 				Integer count = findings.get(i).namedPartners().contains(name)
-						? findings.get(i).partnerOrderCounts().get(name) : null;
+						? SafetyWarningReadings.partnerOrderCounts(findings.get(i)).get(name) : null;
 				if (count == null || agreed != null && !agreed.equals(count)) {
 					agreed = null;
 					break;
@@ -11886,7 +11020,7 @@ public class DrugReferenceInjector {
 	private static Map<SafetyWarning, String> interactingSubstancesOfSharedOrders(List<SafetyWarning> findings) {
 		Map<List<String>, List<SafetyWarning>> byDrugAndOrder = new LinkedHashMap<List<String>, List<SafetyWarning>>();
 		for (SafetyWarning finding : findings) {
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& finding.namedPartners().size() == 1) {
 				List<String> key = Arrays.asList(finding.getDrug(), finding.namedPartners().get(0));
 				List<SafetyWarning> group = byDrugAndOrder.get(key);
@@ -11905,7 +11039,7 @@ public class DrugReferenceInjector {
 			Map<SafetyWarning, String> named = new IdentityHashMap<SafetyWarning, String>();
 			Set<Object> keys = new HashSet<Object>();
 			for (SafetyWarning finding : group) {
-				List<DrugReference> rows = finding.rowsOfPartner(finding.namedPartners().get(0));
+				List<DrugReference> rows = SafetyWarningReadings.rowsOfPartner(finding, finding.namedPartners().get(0));
 				Set<Object> ofRows = new HashSet<Object>();
 				for (DrugReference row : rows) {
 					ofRows.add(row.substanceGroupKey());
@@ -11925,14 +11059,14 @@ public class DrugReferenceInjector {
 		// 288): beside the lopinavir's own line, a ritonavir's read as a second rating of the same pair.
 		for (SafetyWarning finding : findings) {
 			if (substances.containsKey(finding) || !SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					|| finding.statesOrdersSharingASubstance() || finding.namedPartners().size() != 1) {
+					|| SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.namedPartners().size() != 1) {
 				continue;
 			}
 			String partner = finding.namedPartners().get(0);
 			if (partner == null) {
 				continue;
 			}
-			List<DrugReference> rows = finding.rowsOfPartner(partner);
+			List<DrugReference> rows = SafetyWarningReadings.rowsOfPartner(finding, partner);
 			Set<Object> ofRows = new HashSet<Object>();
 			for (DrugReference row : rows) {
 				ofRows.add(row.substanceGroupKey());
@@ -11961,7 +11095,7 @@ public class DrugReferenceInjector {
 			// And only where the display names another substance the module resolved the chip's orders to — one of its
 			// matched names (SafetyWarning.matchedOrderNames) — so an order of one substance, named by its salt and its
 			// strength, is not: "Levothyroxine sodium 75 mcg" is levothyroxine's alone.
-			for (String matched : finding.matchedOrderNames()) {
+			for (String matched : SafetyWarningReadings.matchedOrderNames(finding)) {
 				String another = matched == null ? "" : matched.split(" \\(", 2)[0].trim();
 				if (!another.isEmpty() && !itsNames.contains(DrugReference.foldedLower(another))
 						&& !DrugReference.foldedLower(matched.trim()).equals(DrugReference.foldedLower(partner.trim()))
@@ -11982,7 +11116,7 @@ public class DrugReferenceInjector {
 	private static List<SafetyWarning> notHerOwnOrdersSharingASubstance(List<SafetyWarning> findings) {
 		List<SafetyWarning> bearing = new ArrayList<SafetyWarning>(findings.size());
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				bearing.add(finding);
 			}
 		}
@@ -12043,10 +11177,10 @@ public class DrugReferenceInjector {
 	 */
 	public static boolean isAboutGivingTheDrugAHistoryQuestionNames(SafetyWarning chip, List<String> historyQuestionDrugRows) {
 		if (historyQuestionDrugRows.isEmpty() || !SafetyWarning.TYPE_INTERACTION.equals(chip.getType())
-				|| chip.isAboutACurrentMedication() || chip.subjectRows().isEmpty()) {
+				|| chip.isAboutACurrentMedication() || SafetyWarningReadings.subjectRows(chip).isEmpty()) {
 			return false;
 		}
-		for (DrugReference row : chip.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(chip)) {
 			if (!historyQuestionDrugRows.contains(row.getId())) {
 				return false;
 			}
@@ -12068,7 +11202,7 @@ public class DrugReferenceInjector {
 	private static List<List<String>> partnerRowIds(SafetyWarning finding) {
 		List<List<String>> ids = new ArrayList<List<String>>(finding.namedPartners().size());
 		for (String partner : finding.namedPartners()) {
-			ids.add(rowIds(finding.rowsOfPartner(partner)));
+			ids.add(rowIds(SafetyWarningReadings.rowsOfPartner(finding, partner)));
 		}
 		return ids;
 	}
@@ -12169,8 +11303,8 @@ public class DrugReferenceInjector {
 		StringBuilder brief = new StringBuilder(sentences.get(0));
 		int last = sentences.size() - 1;
 		boolean folded = SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-				&& finding.carriesUnratedRelationship();
-		boolean scheduled = finding.orderScheduledStart() != null;
+				&& SafetyWarningReadings.carriesUnratedRelationship(finding);
+		boolean scheduled = SafetyWarningReadings.orderScheduledStart(finding) != null;
 		// A chain's last sentence says it is no rating of the pair: without it the drug-disease rating its first sentence
 		// states reads as one (ADR Decisions 111, 559).
 		boolean chain = isAChain(finding);
@@ -13113,7 +12247,7 @@ public class DrugReferenceInjector {
 			PatientClinicalContext context, DrugReference.Interaction rule) {
 		if (findings != null && context != null && !context.getActiveDrugOrders().isEmpty()) {
 			for (SafetyWarning finding : findings) {
-				String reconciled = finding.reconciledPartnerNoteName(rule);
+				String reconciled = SafetyWarningReadings.reconciledPartnerNoteName(finding, rule);
 				if (reconciled != null) {
 					return reconciled;
 				}

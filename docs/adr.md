@@ -35005,3 +35005,121 @@ On the replica, over the ninety-sixth batch's 18 patients:
   her clarithromycin with her ARVs?"*, and neither changed.
 
 Pinned by `ClinicianWordingsTest.theSideEffectsOfCombiningADrugWithHerMedicinesAreTheRisksOfCombiningIt`.
+
+## Decision 800: The drug-interaction screen is a module of its own, which chartsearchai requires
+
+**Status: Accepted** (December 2026).
+The screen moves out of chartsearchai into `drugsafety`, an OpenMRS module built from this repository as a Maven
+submodule (`drugsafety/api`, `drugsafety/omod`). chartsearchai requires it at chartsearchai's own version. The move
+changes no answer, chip, status or wire value chartsearchai produces, except as listed under *Consequences*.
+
+### Context
+
+Other OpenMRS 3 surfaces need to know whether two drugs interact, the order basket first, which today checks only for
+the same drug ordered twice. The screen asks no model, yet each of them would have had to install chartsearchai, with its
+LLM, to reach it. OMRS-387 parks the feature on the product roadmap, and
+[Decision 79](#decision-79-the-standing-chart-finding-is-served-by-a-surface-a-client-asks-for-not-by-every-answer)
+leaves checking at order entry to a module that is not this repository's.
+
+### The decision
+
+- **What moved.** The knowledge base and its load (`DrugReferenceService`, the three sources, `DrugReferenceLoad`,
+  `DrugReferenceValidity`, the cross-reactivity groups), drug matching (`DrugReference`, `QuestionSubstanceTerms`,
+  `DrugClassTerms`), the chart reader (`PatientClinicalContextBuilder`, `PatientClinicalContext`), the whole screening
+  pass (`DrugSafetyValidator`, `SafetyWarning`, `PairChipExtent`), the question readings that pass calls (`QueryScopeRouter`,
+  and `QuestionReading`, carved out of the injector), and the three bundled datasets.
+- **What stayed.** `DrugReferenceInjector`, which renders the findings into the prompt as citable records and composes
+  the answers the module states; `ConflictingOrderStatement` and `ModuleAnswerStatement`; the fidelity checks in
+  `api/impl`; and `/chartalerts` and `/drugreferencestatus`, which now call the module.
+- **Three seams, each the smallest the screen needs.**
+  - `CitableRecord` is what the screen reads of a record an answer cites: its index, text, order currency and stop
+    date, and whether it is reference material or a drug-order record. `PatientChartSerializer.RecordMapping`
+    implements it. The two flags replace the resource type, so the screen names no chartsearchai type.
+  - `AnswerSettings` carries the three chartsearchai settings the screen reads: `validateAnswers`,
+    `answerFromFindings` and `maxPairChips`. chartsearchai registers `DrugSafetyAnswerSettings`. Where none is
+    registered, the screen uses `AnswerSettings.DEFAULTS`, which `AnswerSettingsDefaultsTest` holds to chartsearchai's
+    own defaults.
+  - `SafetyWarningReadings` reads the `SafetyWarning` accessors chartsearchai needs. They stay package-private on
+    `SafetyWarning` because #340's wire guard requires every public no-argument accessor of it to name a wire key.
+- **Visibility.** A member is public only where chartsearchai's main code reaches it. Nothing is widened for a test.
+- **Settings keep their names.** The drug-safety module declares the settings its screen reads, chartsearchai the
+  rest, and every one keeps its `chartsearchai.` name, so an install's values carry over. Renaming them broke an
+  upgrade three different ways in the plan's review rounds.
+- **The datasets keep their classpath path**, `/chartsearchai/`, which `/drugreferencestatus` publishes as `origin`.
+- **chartsearchai refuses any other version.** A `require_module` version is a minimum, since core's
+  `requiredModulesStarted` compares with `>=`, so chartsearchai's activator refuses to start beside a drug-safety
+  module of another version than the one its `config.xml` requires.
+- **The service is neither transactional nor privilege-annotated.** The injector catches every runtime error, so a
+  privilege denial would drop every finding silently. The chart reader's core calls carry their own privileges.
+
+### Tests
+
+The tests stay in chartsearchai's test trees. The drug-safety module has none of its own yet, and giving it its own is
+the follow-up.
+
+- A test whose subject is the screen is declared in the screen's package, `org.openmrs.module.drugsafety.reference`,
+  inside chartsearchai's api test tree, and reaches the screen's package-private seams itself. A package split across
+  two artifacts is legal on the flat classpath surefire gives the tests, as `SafetyWarningFixtures` already relied on
+  ([Decision 92](#decision-92-the-contraindication-chip-states-whether-the-chart-match-behind-it-is-corroborated)). A
+  test whose subject is the injector stays in chartsearchai's package. Each reaches the other side's seams through one
+  bridge, `DrugSafetyTestSeams` or `DrugReferenceInjectorTestSeams`.
+- Log captures keep their reach. `LogCapture.on` takes several names, and `LogCapture.MODULE_LOGGERS` and
+  `DrugReferenceTestSupport.REFERENCE_LOGGERS` name both trees, each derived from a class.
+- A guard that walks sources or class files walks both trees where its subject can sit in either, with a canary for
+  each tree: `ArchitectureGuardTest.noSecondClassNamesTheOrderReadCause`, `AboveFloorRuleJoinAgreementTest`,
+  `StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass` and `ActiveOrderInteractionPhraseTest`. The
+  others walk chartsearchai's tree alone because their subject cannot occur in the drug-safety module. The
+  source-cache rules of `ArchitectureGuardTest` name chartsearchai's helpers, the response-buffering rule is about an
+  HTTP client and the module has none, and the finding-population rule selects `RecordMapping`s, which the module
+  cannot name.
+- `GlobalPropertyDefaultsTest` reads both modules' `config.xml`, and fails on a setting declared in both.
+
+### Consequences
+
+- **Logger names.** The screen logs under `org.openmrs.module.drugsafety`. A log configuration naming
+  `org.openmrs.module.chartsearchai.reference` no longer reaches it.
+- **XML element names.** An XML client of the answer receives `SafetyWarning.ChartOrderBridge` and
+  `SafetyWarning.CurrentMedicationOrder` entries under elements named after the class, which now begin
+  `org.openmrs.module.drugsafety.reference`. JSON is unchanged, and the README already tells an XML client to key off
+  position and the child element names.
+- **Two omods.** Every install needs both. `Dockerfile.backend`, the standalone build, the README and ONBOARDING say so.
+- **One instruction file binds two directories.** The drug-safety rules sit beside the screen and bind chartsearchai's
+  `reference` package too. The root file names both.
+- **chartsearchai reads the master switch itself.** `BundledClinicalAnswerProvider` reads
+  `chartsearchai.drugReference.enabled` by the drug-safety module's constant, as it read it before the move.
+
+### Rejected shapes
+
+- **Move only the knowledge base, drug matching and the chart reader.** The screening arms share one per-pass lookup and
+  a fixed emission order, which `ChipSubjectOneResolutionTest` pins, and the load calls validator code.
+- **Move the pass, with chartsearchai computing its inputs first.** The pass builds some inputs midway, such as the
+  substances of her orders, from rows it resolved earlier in the same pass. Computing them first means resolving twice,
+  which [Decision 58](#decision-58-the-pre-answer-pass-resolves-the-patients-active-orders-once-and-the-post-answer-pass-is-a-different-question)
+  forbids.
+- **Move the pass and keep all text reading in chartsearchai.** One matcher serves both prose and order names, and a
+  reviewer's compile probe of that cut left 458 errors.
+- **A separate repository.** 123 of the 185 commits from 2026-09-01 to 2026-12-02 that touched code which would move
+  also touched code that stays, counted by a classifier over `git log` and checked by hand on three commits. Some of
+  the drug-safety rules must change in the same commit as code on both sides.
+- **A shared jar bundled into each consumer.** Each copy pays the knowledge base's ~30 MB of heap and 0.6 s cold parse
+  ([Decision 36](#decision-36-the-shipped-default-is-the-whole-ddinter-knowledge-base)), two copies of `SafetyWarning`
+  are two types, and there is no REST endpoint for OpenMRS 3 to call.
+- **A port to TypeScript in OpenMRS 3.** A second engine, against #151's single-resolution rule, and the whole
+  knowledge base in the browser.
+- **A core validator, or webservices.rest's proposed `/order/validate`.** A validator can only reject a save, and these
+  findings are non-blocking by
+  [Decision 23](#decision-23-drug-reference-injection--post-answer-drug-safety-validation). Core cannot ship
+  non-commercial data either.
+- **querystore**, which owns retrieval (#51), and **an external CDS Hooks service**, which OpenMRS 3 has no client for.
+- **Keep it in chartsearchai and call chartsearchai's REST API from OpenMRS 3.** It fails the goal, a screen without
+  chartsearchai.
+- **Publish only the knowledge base.** Every consumer would redo the load's identity and validity checks.
+- **Do nothing.** OMRS-387 stays parked, and the order basket keeps only its same-drug check.
+
+### What would prove it wrong
+
+A finding, answer field, status or wire value that chartsearchai produced before the move and produces differently after
+it, other than the XML element names under *Consequences*. Twelve rounds of independent review looked for one in the
+plan, and each one they found was moved back to the old behaviour before the plan was accepted. No test's assertion was
+loosened. The tests' expectations moved with the code's package, two source guards' needles followed the screen's
+`CitableRecord` parameter, and the guards' reach, the log captures and the settings test changed as described above.

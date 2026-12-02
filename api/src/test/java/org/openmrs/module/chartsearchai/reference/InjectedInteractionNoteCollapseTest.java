@@ -21,6 +21,11 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * Issue #174 site 2 — {@code DrugReferenceInjector.orderedInteractionNotes} emitted one note per
@@ -305,9 +310,9 @@ public class InjectedInteractionNoteCollapseTest {
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(ATC_SPLIT_FIXTURE);
 		PatientClinicalContext context = onAcenocoumarolByAtc();
 
-		List<SafetyWarning> warnings = DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.serviceWith(entries))
-				.validate("", "is it safe to give voriconazole?", context);
+		List<SafetyWarning> warnings = DrugSafetyTestSeams.validate(
+				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.serviceWith(entries)), "",
+				"is it safe to give voriconazole?", context);
 		assertEquals(1, warnings.size(),
 				"precondition: exactly one chip, for the partner the patient IS on, was: " + warnings);
 		assertTrue(warnings.get(0).getDetail().contains("active order Warfarin — Moderate."),
@@ -353,7 +358,7 @@ public class InjectedInteractionNoteCollapseTest {
 		String question = "is it safe to give ibuprofen?";
 
 		DrugReference warfarin = DrugReferenceTestSupport.row(entries, "Warfarin");
-		assertTrue(warfarin.isNamed("warfarin") && warfarin.isNamed("coumadin"),
+		assertTrue(DrugSafetyTestSeams.isNamed(warfarin, "warfarin") && DrugSafetyTestSeams.isNamed(warfarin, "coumadin"),
 				"precondition: ONE entry must carry both names, or there is nothing to fold");
 		List<String> tokens = new ArrayList<String>();
 		for (DrugReference.Interaction rule : DrugReferenceTestSupport.row(entries, "Ibuprofen")
@@ -363,9 +368,8 @@ public class InjectedInteractionNoteCollapseTest {
 		assertEquals(Arrays.asList("coumadin", "warfarin"), tokens,
 				"precondition: and two rules must reach it, one under each name");
 
-		List<SafetyWarning> warnings = DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.serviceWith(entries))
-				.validate("", question, context);
+		List<SafetyWarning> warnings = DrugSafetyTestSeams.validate(
+				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.serviceWith(entries)), "", question, context);
 		assertEquals(1, warnings.size(),
 				"precondition: the chip side is already ONE chip for this pair, was: " + warnings);
 

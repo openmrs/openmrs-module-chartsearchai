@@ -9,16 +9,25 @@
  */
 package org.openmrs.module.chartsearchai;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.Level;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.Module;
+import org.openmrs.module.ModuleException;
+import org.openmrs.module.ModuleFactory;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 import org.openmrs.scheduler.SchedulerService;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -113,5 +122,78 @@ public class ChartSearchAiModuleActivatorTest extends BaseModuleContextSensitive
 		// Idempotent: on a fresh install (task absent) the call is a no-op, not an error.
 		activator.removeLegacyBackfillTask();
 		assertNull(scheduler.getTaskByName(LEGACY_BACKFILL_TASK_NAME));
+	}
+
+	/**
+	 * The drug-safety module is built and released with this one, and a {@code require_module} version is only a
+	 * minimum: core starts this module beside any drug-safety module at or above it. So a newer one, whose screen this
+	 * module's answers were never built against, has to be refused here (ADR Decision 800).
+	 */
+	@Test
+	public void refusesToStartBesideADrugSafetyModuleOfAnotherVersionThanItRequires() {
+		register(chartSearchRequiringDrugSafety("1.0.0"), drugSafety("1.0.1"));
+
+		ModuleException refused = assertThrows(ModuleException.class, () -> new ChartSearchAiModuleActivator().willStart(),
+				"a drug-safety module newer than the one this module requires passes core's check, so the activator is "
+						+ "the only thing that can refuse it");
+		assertTrue(refused.getMessage().contains("1.0.0") && refused.getMessage().contains("1.0.1"),
+				"the refusal has to name both versions, so an operator can see which module to replace: "
+						+ refused.getMessage());
+	}
+
+	@Test
+	public void startsBesideTheDrugSafetyModuleItRequires() {
+		register(chartSearchRequiringDrugSafety("1.0.0"), drugSafety("1.0.0"));
+
+		assertDoesNotThrow(() -> new ChartSearchAiModuleActivator().willStart());
+	}
+
+	/**
+	 * A {@code config.xml} naming no drug-safety version is a broken build, beside which core would start this module
+	 * whatever drug-safety module it found, so the check refuses it rather than reading it as no requirement.
+	 */
+	@Test
+	public void refusesToStartWhenItsOwnConfigNamesNoDrugSafetyVersion() {
+		Module unpinned = chartSearchRequiringDrugSafety("1.0.0");
+		unpinned.setRequiredModulesMap(Collections.<String, String> emptyMap());
+		register(unpinned, drugSafety("1.0.0"));
+
+		assertThrows(ModuleException.class, () -> new ChartSearchAiModuleActivator().willStart(),
+				"a config.xml that names no drug-safety version must not start this module beside any drug-safety module");
+	}
+
+	@AfterEach
+	public void forgetTheRegisteredModules() {
+		for (Map<String, Module> modules : java.util.Arrays.asList(ModuleFactory.getLoadedModulesMap(),
+				ModuleFactory.getStartedModulesMap())) {
+			modules.remove(CHART_SEARCH_MODULE_ID);
+			modules.remove(DRUG_SAFETY_MODULE_ID);
+		}
+	}
+
+	private static final String CHART_SEARCH_MODULE_ID = "chartsearchai";
+
+	private static final String DRUG_SAFETY_MODULE_ID = "drugsafety";
+
+	/** This module as core holds it once its {@code config.xml} is parsed: requiring the drug-safety module by package. */
+	private static Module chartSearchRequiringDrugSafety(String requiredVersion) {
+		Module module = new Module("Chart Search AI", CHART_SEARCH_MODULE_ID,
+				ChartSearchAiModuleActivator.class.getPackage().getName(), "OpenMRS", "", "1.0.0", null);
+		module.setRequiredModulesMap(
+				Collections.singletonMap(DrugSafetyConstants.class.getPackage().getName(), requiredVersion));
+		return module;
+	}
+
+	private static Module drugSafety(String version) {
+		return new Module("Drug Safety", DRUG_SAFETY_MODULE_ID, DrugSafetyConstants.class.getPackage().getName(),
+				"OpenMRS", "", version, null);
+	}
+
+	/** Both modules loaded and started, as core holds them when it calls this module's {@code willStart}. */
+	private static void register(Module... modules) {
+		for (Module module : modules) {
+			ModuleFactory.getLoadedModulesMap().put(module.getModuleId(), module);
+			ModuleFactory.getStartedModulesMap().put(module.getModuleId(), module);
+		}
 	}
 }

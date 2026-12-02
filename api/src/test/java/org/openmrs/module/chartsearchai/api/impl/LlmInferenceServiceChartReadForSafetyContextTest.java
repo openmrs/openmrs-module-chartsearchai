@@ -23,16 +23,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * A chart the module could not read says so ON THE ANSWER (issue
@@ -66,7 +66,7 @@ public class LlmInferenceServiceChartReadForSafetyContextTest extends BaseModule
 		// DEFAULT_DRUG_REFERENCE_ENABLED is false, so without this the pass returns before building a
 		// context and every case below would be measuring the switch rather than the read.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		patient = Context.getPatientService().getPatient(7);
 		assertNotNull(patient, "precondition: the standard test patient must exist");
 	}
@@ -154,7 +154,7 @@ public class LlmInferenceServiceChartReadForSafetyContextTest extends BaseModule
 	@Test
 	public void search_statesNoMeasurementWhereTheFeatureIsOff() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "false");
 
 		assertNull(serviceUnderTest().search(patient, QUESTION).getChartReadForSafety(),
 				"nothing looked, so nothing is known — and null must not collapse into either verdict");

@@ -24,7 +24,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A line naming her combination order says which of its substances it is about, in every answer listing a drug's findings
@@ -259,7 +261,7 @@ public class CombinationOrderLineContextTest extends BaseModuleContextSensitiveT
 		Set<String> names = new LinkedHashSet<String>();
 		names.add(display);
 		names.addAll(Arrays.asList(conceptNames));
-		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, names,
+		return DrugSafetyTestSeams.named(uuid, display, names,
 			atc == null ? Collections.<String> emptySet() : DrugReferenceTestSupport.set(atc), Collections.<String> emptySet(),
 			conceptUuid);
 	}

@@ -11,6 +11,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
 
 /**
  * Issue #308: an injected {@code safety_finding} says how its rule was matched, where nothing
@@ -197,7 +199,7 @@ public class UncorroboratedFindingProvenanceTest {
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(MID_WORD_TOKEN));
 		List<String> chips = DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", "Is it safe to give her opium?",
+				DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "", "Is it safe to give her opium?",
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Tiotropium"), null)));
 

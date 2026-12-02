@@ -28,10 +28,11 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * A question the router's closed grammar finds no drug-safety reading in is read by the model, and a YES runs the
@@ -52,7 +53,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 
 	@BeforeEach
 	public void setUp() throws Exception {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
 			"true");
 		executeDataSet(WARFARIN_ORDER);
@@ -744,7 +745,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 				"Any interactions if we add an antifungal to her ARVs?",
 				// a misspelt drug beside the group, which the model read as one of her medications' safety
 				"Any interactions between her rifampcin and her ARVs?" }) {
-			ChartAnswer answer = serviceWith(new RecordingProvider("YES"), new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient, question);
+			ChartAnswer answer = serviceWith(new RecordingProvider("YES"), new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient, question);
 
 			// her aspirin and warfarin are in none of the groups it names
 			assertFalse(answer.getAnswer().contains("(aspirin) interacts with active order Warfarin"), question
@@ -765,7 +766,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 		RecordingProvider provider = new RecordingProvider("YES");
 		provider.engine.rewrites.put("Do her TB drugs interact with anything in her diet?",
 			"Does she have any drug interactions?");
-		ChartAnswer answer = serviceWith(provider, new org.openmrs.module.chartsearchai.reference.DrugReferenceService())
+		ChartAnswer answer = serviceWith(provider, new org.openmrs.module.drugsafety.reference.DrugReferenceService())
 				.search(patient, "Do her TB drugs interact with anything in her diet?");
 
 		assertFalse(answer.isAnsweredByTheModule(), "was: " + answer.getAnswer());
@@ -783,7 +784,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 				"Do her ARVs and klarizom interact?" }) {
 			RecordingProvider provider = new RecordingProvider("YES");
 			provider.engine.rewrites.put(question, "Are there any interactions with her ARVs?");
-			ChartAnswer answer = serviceWith(provider, new org.openmrs.module.chartsearchai.reference.DrugReferenceService())
+			ChartAnswer answer = serviceWith(provider, new org.openmrs.module.drugsafety.reference.DrugReferenceService())
 					.search(patient, question);
 
 			assertFalse(answer.isAnsweredByTheModule(), question + " was: " + answer.getAnswer());
@@ -799,10 +800,10 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 	public void aGroupSheTakesAskedOfWithoutHerCarriesTheChipsItsAnswerStates() throws Exception {
 		executeDataSet("GroupAnswerEfavirenzRhzeCotrimoxazoleOrdersTestData.xml");
 		ChartAnswer bare = serviceWith(new RecordingProvider("YES"),
-			new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient,
+			new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient,
 				"Do her ARVs interact with TB drugs?");
 		ChartAnswer hers = serviceWith(new RecordingProvider("YES"),
-			new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient,
+			new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient,
 				"Do her ARVs interact with her TB drugs?");
 
 		assertTrue(hers.isAnsweredByTheModule() && !hers.getSafetyWarnings().isEmpty(), "was: " + hers.getAnswer());
@@ -826,7 +827,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 		for (String question : new String[] { "Are her ARVs ok with her other medications?",
 				"Are her ARVs safe with her other drugs?" }) {
 			ChartAnswer answer = serviceWith(new RecordingProvider("YES"),
-				new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient, question);
+				new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient, question);
 
 			assertTrue(answer.isAnsweredByTheModule(), question + " was: " + answer.getAnswer());
 			assertTrue(answer.getAnswer().split("\\n")[0].startsWith("This patient's antiretrovirals (")
@@ -837,7 +838,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 		}
 		// and a group the module cannot resolve is said to be unresolved, as Decision 631 says of it
 		ChartAnswer unresolved = serviceWith(new RecordingProvider("YES"),
-			new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient,
+			new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient,
 				"Are her BP meds safe with her other drugs?");
 		assertTrue(unresolved.getAnswer().startsWith("This check cannot tell which of this patient's active medications are "
 				+ "the \"BP meds\""),
@@ -853,7 +854,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 		for (String question : new String[] { "When were her TB drugs last changed?", "Why were her ARVs and TB drugs stopped?",
 				"Who prescribed her ARVs?", "When was her TB treatment started?" }) {
 			RecordingProvider provider = new RecordingProvider("YES");
-			ChartAnswer answer = serviceWith(provider, new org.openmrs.module.chartsearchai.reference.DrugReferenceService())
+			ChartAnswer answer = serviceWith(provider, new org.openmrs.module.drugsafety.reference.DrugReferenceService())
 					.search(patient, question);
 
 			assertFalse(answer.isAnsweredByTheModule(), question + " was: " + answer.getAnswer());
@@ -871,7 +872,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 				"Is it fine to take her TB drugs with her ARVs?", "Are her TB drugs safe to give with her ARVs?",
 				"Can her TB drugs be given safely with her ARVs?", "Is her TB treatment fine to continue with her ARVs?",
 				"When is it safe to restart her ARVs with her TB drugs?" }) {
-			ChartAnswer answer = serviceWith(new RecordingProvider("YES"), new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient, question);
+			ChartAnswer answer = serviceWith(new RecordingProvider("YES"), new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient, question);
 
 			assertTrue(answer.isAnsweredByTheModule(), question + " was: " + answer.getAnswer());
 			assertTrue(answer.getAnswer().split("\n")[0].startsWith("This patient's antiretrovirals (")
@@ -903,7 +904,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 		executeDataSet("GroupAnswerEfavirenzRhzeCotrimoxazoleOrdersTestData.xml");
 		String question = "Is fluconazole safe with her ARVs and her simvastatin?";
 		ChartAnswer answer = serviceWith(new RecordingProvider("YES"),
-			new org.openmrs.module.chartsearchai.reference.DrugReferenceService()).search(patient, question);
+			new org.openmrs.module.drugsafety.reference.DrugReferenceService()).search(patient, question);
 		assertFalse(answer.isAnsweredByTheModule(), answer.getAnswer());
 		boolean fluconazole = false;
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
@@ -939,7 +940,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 			ObjectNode row = json.createObjectNode();
 			row.put("q", question);
 			try {
-				ChartAnswer answer = serviceWith(provider, new org.openmrs.module.chartsearchai.reference.DrugReferenceService())
+				ChartAnswer answer = serviceWith(provider, new org.openmrs.module.drugsafety.reference.DrugReferenceService())
 						.search(patient, question);
 				row.put("module", answer.isAnsweredByTheModule());
 				row.put("answer", answer.getAnswer() == null ? null : answer.getAnswer().replaceAll("\\[\\d+\\]", "[n]"));
@@ -959,7 +960,7 @@ public class LlmInferenceServiceModelReadQuestionContextTest extends BaseModuleC
 	}
 
 	private static TestableService serviceWith(RecordingProvider provider,
-			org.openmrs.module.chartsearchai.reference.DrugReferenceService reference) {
+			org.openmrs.module.drugsafety.reference.DrugReferenceService reference) {
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy());
 		service.setLlmProvider(provider);

@@ -21,6 +21,12 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * "Is the patient allergic to something they are already taking?" — the contraindication question
@@ -174,7 +180,7 @@ public class ActiveOrderContraindicationTest {
 		PatientClinicalContext context = ctx(DrugReferenceTestSupport.set("brufen"), null);
 		for (DrugReference.Contraindication rule : service.lookupByToken("ibuprofen")
 				.getContraindications()) {
-			assertFalse(context.hasAllergyToken(rule.getToken()),
+			assertFalse(DrugSafetyTestSeams.hasAllergyToken(context, rule.getToken()),
 					"precondition: no curated rule may match this allergen, or the chip below is not the "
 							+ "identity arm's — " + rule.getToken());
 		}
@@ -412,7 +418,7 @@ public class ActiveOrderContraindicationTest {
 		// on a new surface. Keying the new arm on the patient's own orders cannot: lisinopril is not
 		// one of them.
 		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
+		DrugSafetyTestSeams.setCrossReactivityGroups(service, DrugReferenceTestSupport.bundledGroups());
 		PatientChart chart = DrugReferenceTestSupport.injector(service).injectRecords(
 				DrugReferenceTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),

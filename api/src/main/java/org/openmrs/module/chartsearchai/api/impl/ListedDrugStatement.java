@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
 
 /**
  * The module's own statement that the patient's chart holds no active order for drugs a question listed

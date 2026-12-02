@@ -19,7 +19,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 
 /**
  * TWO INDEPENDENT PROPERTIES of the user message, and the nested instruction file points here for
@@ -33,7 +33,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Alread
  *
  * <p>And the #397 one-line-per-finding clause — its exact bytes, the position after the question
  * and the SPACE that separates it from one, each measured and none of them derivable from the
- * other property. {@code api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md}'s
+ * other property. {@code drugsafety/api/src/main/java/org/openmrs/module/drugsafety/reference/CLAUDE.md}'s
  * arrow lands here for <em>"its words are pinned as a literal"</em>, so this class is where that
  * pin has to be findable.
  *

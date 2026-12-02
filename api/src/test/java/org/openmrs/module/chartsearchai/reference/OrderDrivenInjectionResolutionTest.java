@@ -19,6 +19,13 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContextBuilder;
 
 /**
  * Order-driven reference injection resolves the patient's active orders the SAME way the chip layer
@@ -113,7 +120,7 @@ public class OrderDrivenInjectionResolutionTest {
 
 		assertTrue(context.getActiveDrugAtcCodes().isEmpty(),
 				"the premise: this order contributes no ATC code at all");
-		assertTrue(service.findByActiveOrders(context).isEmpty(),
+		assertTrue(DrugSafetyTestSeams.findByActiveOrders(service, context).isEmpty(),
 				"so the ATC-only primitive resolves nothing for it");
 		List<DrugReference> union = service.findForActiveOrders(context);
 		assertEquals(1, union.size(), "while the union the chip layer screens resolves it, was: "

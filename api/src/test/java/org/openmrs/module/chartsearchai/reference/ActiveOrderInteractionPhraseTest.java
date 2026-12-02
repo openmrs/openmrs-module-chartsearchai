@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
 
 /**
  * {@link DrugSafetyValidator#ACTIVE_ORDER_INTERACTION_PHRASE} has two readers since issue #377 — the
@@ -58,34 +59,43 @@ public class ActiveOrderInteractionPhraseTest {
 	public void theRenderedPhraseIsSpelledOutInExactlyOnePlaceInProduction() throws IOException {
 		String literal = "\"" + DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE + "\"";
 		List<String> sites = new ArrayList<String>();
+		List<String> walked = new ArrayList<String>();
 		int scanned = 0;
-		Path main = ModuleSourceRoot.repoRoot().resolve("api/src/main/java");
-		try (Stream<Path> files = Files.walk(main)) {
-			for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))
-					::iterator) {
-				scanned++;
-				int line = 0;
-				for (String text : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-					line++;
-					String trimmed = text.trim();
-					if (trimmed.startsWith("*") || trimmed.startsWith("//")
-							|| trimmed.startsWith("/*")) {
-						continue;
-					}
-					if (text.contains(literal)) {
-						sites.add(main.relativize(file) + ":" + line);
+		List<Path> roots = ModuleSourceRoot.apiAndDrugSafetyMainSources();
+		for (Path main : roots) {
+			try (Stream<Path> files = Files.walk(main)) {
+				for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))
+						::iterator) {
+					scanned++;
+					walked.add(main.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
+					int line = 0;
+					for (String text : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+						line++;
+						String trimmed = text.trim();
+						if (trimmed.startsWith("*") || trimmed.startsWith("//")
+								|| trimmed.startsWith("/*")) {
+							continue;
+						}
+						if (text.contains(literal)) {
+							sites.add(main.relativize(file) + ":" + line);
+						}
 					}
 				}
 			}
 		}
 		assertTrue(scanned > 1,
 				"the scan must reach production sources, or this passes vacuously; scanned "
-						+ scanned + " file(s) under " + main);
+						+ scanned + " file(s) under " + roots);
+		// The declaration found below vouches for the drug-safety tree; this module's, where the check that reads the
+		// constant is, needs a canary of its own (ADR Decision 800).
+		assertTrue(walked.contains("org/openmrs/module/chartsearchai/api/impl/ActiveOrderCitationFidelityCheck.java"),
+				"the scan of " + roots + " did not reach ActiveOrderCitationFidelityCheck.java, so this module's tree "
+						+ "is the wrong one and a second spelling there would pass");
 		assertEquals(1, sites.size(),
 				"the phrase must be spelled out once — the constant's own declaration — and read from "
 						+ "there everywhere else, or the renderer and ActiveOrderCitationFidelityCheck "
 						+ "can come apart with the whole suite green. Found: " + sites);
-		assertTrue(sites.get(0).startsWith("org/openmrs/module/chartsearchai/reference/"
+		assertTrue(sites.get(0).startsWith("org/openmrs/module/drugsafety/reference/"
 				+ "DrugSafetyValidator.java"),
 				"and the one spelling must be the constant's own declaration. Found: " + sites);
 	}
@@ -112,8 +122,8 @@ public class ActiveOrderInteractionPhraseTest {
 
 	@Test
 	public void theChipDetailIsBuiltByReadingTheConstant() throws IOException {
-		Path validator = ModuleSourceRoot.repoRoot().resolve("api/src/main/java/org/openmrs/module/"
-				+ "chartsearchai/reference/DrugSafetyValidator.java");
+		Path validator = ModuleSourceRoot.drugSafetyApiRoot().resolve("src/main/java/org/openmrs/module/"
+				+ "drugsafety/reference/DrugSafetyValidator.java");
 		List<String> reads = new ArrayList<String>();
 		int line = 0;
 		for (String text : Files.readAllLines(validator, StandardCharsets.UTF_8)) {

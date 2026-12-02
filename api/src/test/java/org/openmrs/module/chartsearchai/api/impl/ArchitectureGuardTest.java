@@ -73,9 +73,9 @@ public class ArchitectureGuardTest {
 	 *  — which names it only as a local variable and invokes it nowhere — and the one legitimate
 	 *  reader, the operator MESSAGE that has to say which read failed. */
 	private static final List<String> MAY_NAME_THE_ORDER_READ_CAUSE = java.util.Arrays.asList(
-			"org/openmrs/module/chartsearchai/reference/PatientClinicalContext.class",
-			"org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder.class",
-			"org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.class");
+			"org/openmrs/module/drugsafety/reference/PatientClinicalContext.class",
+			"org/openmrs/module/drugsafety/reference/PatientClinicalContextBuilder.class",
+			"org/openmrs/module/drugsafety/reference/DrugSafetyValidator.class");
 
 	/** The class file every {@code RecordMapping} constructor case walks. */
 	private static final String RECORD_MAPPING_CLASS_FILE =
@@ -120,7 +120,7 @@ public class ArchitectureGuardTest {
 
 	/** The descriptor fragment that tells the widest constructor from every shorter one. */
 	private static final String COVERAGE_TYPE =
-			"Lorg/openmrs/module/chartsearchai/reference/DrugReferenceLoad$Coverage;";
+			"Lorg/openmrs/module/drugsafety/reference/DrugReferenceLoad$Coverage;";
 
 	/** The safety-finding type as a token: the constant's simple name, or the literal value it holds.
 	 *  The constant arm is bounded at BOTH ends, so a longer identifier that merely CONTAINS that
@@ -2600,7 +2600,7 @@ public class ArchitectureGuardTest {
 				sb.append("  - ").append(v).append("\n");
 			}
 			sb.append("\nSee the 'API surface rules' of CLAUDE.md, and of "
-					+ "api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md for the "
+					+ "drugsafety/api/src/main/java/org/openmrs/module/drugsafety/reference/CLAUDE.md for the "
 					+ "drug-safety ones, for the correct methods to use.");
 			fail(sb.toString());
 		}
@@ -2635,26 +2635,38 @@ public class ArchitectureGuardTest {
 	 * Test classes are outside the walk, which reads {@code target/classes} only. All are named
 	 * rather than guarded; an instruction walk is out of this class's scope for the reason its
 	 * neighbours record.
+	 *
+	 * <p>It reads both modules' {@code target/classes}: the cause and its three permitted names are in
+	 * the drug-safety module since ADR Decision 800, and the measured second reader, the injector, is
+	 * in this one. The canary on the validator vouches for the drug-safety tree only, because nothing
+	 * in this module may name the cause, so this module's tree is vouched for by the injector's class
+	 * file instead.
 	 */
 	@Test
 	public void noSecondClassNamesTheOrderReadCause() throws IOException {
-		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
-		assertTrue(Files.isDirectory(classes),
-				"no " + classes + "; a guard that discovers nothing forbids nothing");
+		List<Path> roots = ModuleSourceRoot.apiAndDrugSafetyClasses();
+		assertTrue(Files.isRegularFile(roots.get(0).resolve(INJECTOR_CLASS_FILE)),
+				"no " + INJECTOR_CLASS_FILE + " under " + roots.get(0) + ", so the walk of this module's "
+						+ "classes is reading the wrong tree and would miss the second reader this case "
+						+ "was measured against");
 
 		List<String> naming = new ArrayList<>();
-		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
-					.collect(java.util.stream.Collectors.toList())) {
-				if (constantPoolStrings(file).contains(ORDER_READ_CAUSE)) {
-					// The relative PATH, as both sibling walks in this class collect it: a bare simple
-					// name would excuse a class of that name in any package.
-					naming.add(classes.relativize(file).toString());
+		for (Path classes : roots) {
+			assertTrue(Files.isDirectory(classes),
+					"no " + classes + "; a guard that discovers nothing forbids nothing");
+			try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+				for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+						.collect(java.util.stream.Collectors.toList())) {
+					if (constantPoolStrings(file).contains(ORDER_READ_CAUSE)) {
+						// The relative PATH, as both sibling walks in this class collect it: a bare simple
+						// name would excuse a class of that name in any package.
+						naming.add(classes.relativize(file).toString());
+					}
 				}
 			}
 		}
 		assertTrue(naming.contains(
-				"org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.class"),
+				"org/openmrs/module/drugsafety/reference/DrugSafetyValidator.class"),
 				"the standing surface's operator message is the one legitimate reader of "
 						+ ORDER_READ_CAUSE + " and no class file names it, so this guard is comparing "
 						+ "nothing against nothing. Found: " + naming);

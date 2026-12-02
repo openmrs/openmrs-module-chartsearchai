@@ -246,6 +246,15 @@ jobs:
         # no querystore artifact fetched — so a green run here really is a run against HEAD.
         run: mvn --batch-mode -DskipTests install -f querystore/pom.xml
 
+      - name: Install the drug-safety api that chartsearchai's api requires
+        # The check below resolves `api` alone (`-pl api`), and `api` requires drugsafety-api, a module
+        # of this same reactor (ADR Decision 800) that nothing has built at that point. Without this
+        # step the check fails to resolve it (measured with Maven 3.9.10: "Could not resolve
+        # dependencies for project org.openmrs.module:chartsearchai-api"). It is built from this
+        # checkout, never taken from a published snapshot, for the reason the check gives about
+        # chartsearchai-api. `-am` installs the two parent poms with it.
+        run: mvn --batch-mode -DskipTests install -f chartsearchai/pom.xml -pl drugsafety/api -am
+
       - name: Fail loudly if the two repos no longer agree on the querystore version
         # Without this the job's own failure mode is a FALSE GREEN — the exact shape it exists to
         # remove, re-created inside it. The root pom names querystore-api at a literal version;

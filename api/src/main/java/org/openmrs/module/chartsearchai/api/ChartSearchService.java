@@ -18,11 +18,12 @@ import java.util.function.Consumer;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.api.provider.CancellationSignal;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Answers natural language questions about a patient's chart using an LLM.
@@ -1403,7 +1404,7 @@ public interface ChartSearchService {
 		 * whereas a prompt that carried nothing did carry nothing. What it will not tell you is which
 		 * of several quite different situations produced it — the question matched no reference entry;
 		 * {@code chartsearchai.drugReference.enabled} is off, which is the SHIPPED DEFAULT
-		 * ({@link ChartSearchAiConstants#DEFAULT_DRUG_REFERENCE_ENABLED}), so a stock install reads
+		 * ({@link DrugSafetyConstants#DEFAULT_DRUG_REFERENCE_ENABLED}), so a stock install reads
 		 * 0/0 on every row; some combination of {@code drugReference.injectFromQuery},
 		 * {@code drugReference.injectFromOrders} and {@code drugSafety.validateAnswers} is off — note
 		 * the third is a {@code drugSafety} property rather than a {@code drugReference} one, and that

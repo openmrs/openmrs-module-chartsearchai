@@ -12,6 +12,8 @@ package org.openmrs.module.chartsearchai.reference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.SafetyWarningReadings;
 
 /**
  * Which chips an answer the MODULE composed from its own findings already states (ADR Decisions 108
@@ -44,9 +46,9 @@ public final class ModuleAnswerStatement {
 			// The finding that a drug she takes is already in her orders (issue #548) is what an answer about her own
 			// medication opens by saying — "Ibuprofen is one of this patient's active medications (Advil 400mg)" — in
 			// words of its own, its chip's "adding it would duplicate that order" being a proposal's (ADR Decision 194).
-			boolean leadStatesIt = chip.alreadyOrdered() != null && chip.getDrug() != null
+			boolean leadStatesIt = SafetyWarningReadings.alreadyOrdered(chip) != null && chip.getDrug() != null
 					&& composed.startsWith(chip.getDrug() + DrugReferenceInjector.OWN_MEDICATION_LEAD);
-			marked.add(!detail.isEmpty() && composed.contains(detail) || leadStatesIt ? chip.asStatedInTheAnswer() : chip);
+			marked.add(!detail.isEmpty() && composed.contains(detail) || leadStatesIt ? SafetyWarningReadings.asStatedInTheAnswer(chip) : chip);
 		}
 		return Collections.unmodifiableList(marked);
 	}

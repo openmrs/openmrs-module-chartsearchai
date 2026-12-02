@@ -17,10 +17,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
 
 /**
  * An {@code Unknown}-rated interaction is a caution, and the only way to see it is to lower the floor
@@ -89,7 +90,7 @@ public class UnknownSeverityFindingStrengthContextTest extends BaseModuleContext
 	@Test
 	public void withTheFloorLoweredTheUnknownRatedFindingIsACautionAndNotAReasonToWithhold() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+				DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 
 		List<RecordMapping> findings = findings();
 		assertEquals(1, findings.size(),

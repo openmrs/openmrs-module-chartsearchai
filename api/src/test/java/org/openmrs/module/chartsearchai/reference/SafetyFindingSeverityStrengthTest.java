@@ -20,6 +20,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * An injected {@code safety_finding} states what the finding LICENSES, and that follows the severity
@@ -217,8 +222,7 @@ public class SafetyFindingSeverityStrengthTest {
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null);
 		String question = "what dose of amoxicillin?";
 
-		List<SafetyWarning> withAnswer = DrugReferenceTestSupport.validator(service)
-				.validate("Give amoxicillin 2000 mg twice daily.", question, context);
+		List<SafetyWarning> withAnswer = DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "Give amoxicillin 2000 mg twice daily.", question, context);
 		assertEquals(1, withAnswer.size(),
 				"precondition: WITH an answer stating the dose this arrangement must raise exactly "
 						+ "one warning, or the property below passes on nothing: " + withAnswer);
@@ -315,7 +319,7 @@ public class SafetyFindingSeverityStrengthTest {
 	 */
 	@Test
 	public void theModulesOwnWithholdingAnswerAsksTheOneRatingBoundaryAndNoSecond() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
+		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/drugsafety/reference/"
 				+ "DrugSafetyValidator.java");
 		String body = scan.text(scan.body("static boolean ratedAReasonToWithhold(String severity)"))
 				.replaceAll("\\s+", " ");

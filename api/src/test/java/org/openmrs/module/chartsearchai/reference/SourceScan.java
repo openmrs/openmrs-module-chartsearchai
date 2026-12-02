@@ -44,18 +44,25 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * and is not truncated for the same reason as the declaration lookups: a guard that reads nothing
  * satisfies every "is not called here" assertion by containing nothing.
  */
-final class SourceScan {
+public final class SourceScan {
+
+	/** Where the drug-safety module's sources start, relative to its {@code api/}. */
+	private static final String DRUG_SAFETY_SOURCES = "src/main/java/org/openmrs/module/drugsafety/";
 
 	private final String relativePath;
 
 	private final String source;
 
-	/** @param relativePath the file under {@code api/}, e.g.
-	 *                     {@code src/main/java/.../DrugSafetyValidator.java} */
-	SourceScan(String relativePath) throws IOException {
+	/** @param relativePath the file under its module's {@code api/}, e.g.
+	 *                     {@code src/main/java/.../DrugSafetyValidator.java}: a file of the drug-safety
+	 *                     module's package is read under {@code drugsafety/api/}, every other one under
+	 *                     this module's (ADR Decision 800) */
+	public SourceScan(String relativePath) throws IOException {
 		this.relativePath = relativePath;
-		Path file = ModuleSourceRoot.apiRoot().resolve(relativePath);
-		assertTrue(Files.exists(file), "no " + relativePath + " under " + ModuleSourceRoot.apiRoot()
+		Path root = relativePath.startsWith(DRUG_SAFETY_SOURCES) ? ModuleSourceRoot.drugSafetyApiRoot()
+				: ModuleSourceRoot.apiRoot();
+		Path file = root.resolve(relativePath);
+		assertTrue(Files.exists(file), "no " + relativePath + " under " + root
 				+ "; a guard that reads nothing satisfies every \"is not called here\" assertion by "
 				+ "containing nothing");
 		char[] text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).toCharArray();
@@ -81,12 +88,12 @@ final class SourceScan {
 	 *         opens — the region a guard wants when it forbids a NAME, since a method's declaration
 	 *         mentions its own name and sits outside the braces.
 	 */
-	Region declarationAndBody(String declaration) {
+	public Region declarationAndBody(String declaration) {
 		return new Region(uniqueOffset(declaration), body(declaration).end());
 	}
 
 	/** @return the brace-delimited body FOLLOWING the one occurrence of {@code declaration}. */
-	Region body(String declaration) {
+	public Region body(String declaration) {
 		int from = uniqueOffset(declaration);
 		int open = source.indexOf('{', from);
 		assertTrue(open >= 0, "no opening brace after \"" + declaration + "\" in " + relativePath);
@@ -115,7 +122,7 @@ final class SourceScan {
 	}
 
 	/** @return every offset of the literal {@code needle}. */
-	List<Integer> literalOffsets(String needle) {
+	public List<Integer> literalOffsets(String needle) {
 		List<Integer> found = new ArrayList<Integer>();
 		int at = source.indexOf(needle);
 		while (at >= 0) {
@@ -126,7 +133,7 @@ final class SourceScan {
 	}
 
 	/** @return every match of {@code pattern}. */
-	List<Integer> matches(Pattern pattern) {
+	public List<Integer> matches(Pattern pattern) {
 		List<Integer> found = new ArrayList<Integer>();
 		Matcher matcher = pattern.matcher(source);
 		while (matcher.find()) {
@@ -136,13 +143,13 @@ final class SourceScan {
 	}
 
 	/** @return the trimmed line {@code at} sits on. */
-	String statementAt(int at) {
+	public String statementAt(int at) {
 		int from = source.lastIndexOf('\n', at) + 1;
 		int to = source.indexOf('\n', at);
 		return source.substring(from, to < 0 ? source.length() : to).trim();
 	}
 
-	int lineOf(int at) {
+	public int lineOf(int at) {
 		int line = 1;
 		for (int i = 0; i < at; i++) {
 			if (source.charAt(i) == '\n') {
@@ -152,7 +159,7 @@ final class SourceScan {
 		return line;
 	}
 
-	List<Integer> linesOf(List<Integer> offsets) {
+	public List<Integer> linesOf(List<Integer> offsets) {
 		List<Integer> lines = new ArrayList<Integer>();
 		for (int at : offsets) {
 			lines.add(lineOf(at));
@@ -224,7 +231,7 @@ final class SourceScan {
 	 *         {@code ChipSubjectOneResolutionTest} still inline their own and are outside that change,
 	 *         so the drift they can make is theirs.
 	 */
-	boolean names(Region region, String needle) {
+	public boolean names(Region region, String needle) {
 		for (Integer at : literalOffsets(needle)) {
 			if (region.contains(at)) {
 				return true;
@@ -234,7 +241,7 @@ final class SourceScan {
 	}
 
 	/** A brace-delimited span of the source. */
-	static final class Region {
+	public static final class Region {
 
 		private final int start;
 
@@ -245,7 +252,7 @@ final class SourceScan {
 			this.end = end;
 		}
 
-		int start() {
+		public int start() {
 			return start;
 		}
 
@@ -253,7 +260,7 @@ final class SourceScan {
 			return end;
 		}
 
-		boolean contains(int at) {
+		public boolean contains(int at) {
 			return at >= start && at <= end;
 		}
 	}

@@ -27,13 +27,14 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * A drug the question names by a name the answer's label for it is not built from is said to be that drug (ADR Decision
@@ -124,7 +125,7 @@ public class LlmInferenceServiceNameAsAskedContextTest extends BaseModuleContext
 		service.setDrugSafetyValidator(new DrugSafetyValidator() {
 
 			@Override
-			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient, List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient, List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, Collections.<SafetyWarning>emptyList());
 			}
 		});

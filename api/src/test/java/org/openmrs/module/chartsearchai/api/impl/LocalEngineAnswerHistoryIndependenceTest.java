@@ -35,15 +35,17 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.module.querystore.api.QueryStoreService;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.OpenmrsUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * An answer must not depend on what the local engine did before it was asked — a chart-open warmup,
@@ -119,7 +121,7 @@ public class LocalEngineAnswerHistoryIndependenceTest extends BaseModuleContextS
 		setGlobalProperty(ChartSearchAiConstants.GP_LLM_MODEL_FILE_PATH, "chartsearchai/" + modelLink.getFileName());
 		setGlobalProperty(ChartSearchAiConstants.GP_LLM_SERVER_PORT, String.valueOf(freePort()));
 		setGlobalProperty(ChartSearchAiConstants.GP_LLM_KV_CACHE_DIR, kvCacheDir.toString());
-		setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		runOnTheCpuAlone();
 
 		CountingQueryStoreStub queryStore = new CountingQueryStoreStub();
@@ -137,7 +139,7 @@ public class LocalEngineAnswerHistoryIndependenceTest extends BaseModuleContextS
 
 			@Override
 			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, Collections.<SafetyWarning>emptyList());
 			}
 		});

@@ -20,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * The row-attribution clause AND the other-rows dosing section (issues #237, #259) are <b>NOT</b> gated
@@ -90,7 +93,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 		// Both switches on (the shipped default, written explicitly so the case does not rest on it):
 		// the record carries the clause AND the patient reading.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 		String reporting = ceftriaxoneRecord();
 		assertNotNull(reporting, "precondition: the record must be injected");
 		assertTrue(reporting.contains("Recorded for this patient: documented cephalosporin allergy"),
@@ -102,7 +105,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 				"precondition: and the other-rows dosing section, was: " + reporting);
 
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		String silent = ceftriaxoneRecord();
 
 		assertNotNull(silent, "the record is still injected — it is gated on drugReference.enabled");

@@ -17,6 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
 
 /**
  * {@code DrugSafetyValidator.conditionRuleCoverage()} is NOT gated on the {@code drugSafety}
@@ -58,8 +62,8 @@ public class ConditionRuleCoverageGateContextTest extends BaseModuleContextSensi
 	 */
 	@Test
 	public void theVerdictIsStatedEvenWhereTheContraindicationArmsAreSwitchedOff() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		set(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		// ONE service, and the premise asserted off THAT one: `dataset` is a per-instance field, so a
@@ -99,8 +103,8 @@ public class ConditionRuleCoverageGateContextTest extends BaseModuleContextSensi
 	 */
 	@Test
 	public void nobodyLookedIsStatedEvenWithTheArmsOffAsWell() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+		set(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(new DrugReferenceService());

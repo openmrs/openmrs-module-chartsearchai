@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * The active-order reconciliation (issue #118) reads the module's own authoritative answer about

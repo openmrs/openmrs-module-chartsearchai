@@ -24,13 +24,15 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 /**
  * A marker the model attached to one item of a list while the record it cites is what ANOTHER item of the answer
@@ -182,7 +184,7 @@ public class MisplacedCitationMarkerTest extends BaseModuleContextSensitiveTest 
 
 			@Override
 			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends CitableRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, Collections.<SafetyWarning>emptyList());
 			}
 		});
@@ -233,7 +235,7 @@ public class MisplacedCitationMarkerTest extends BaseModuleContextSensitiveTest 
 		public LlmResponse search(String numberedRecords, List<Integer> focusIndices, String question,
 				String cacheScope, String cacheSeedRecords, boolean enumerateFindings,
 				LlmEngine.ReferenceRecords referenceRecords,
-				List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+				List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 			return new LlmResponse(answer, Collections.<Integer> emptyList());
 		}
 
@@ -241,7 +243,7 @@ public class MisplacedCitationMarkerTest extends BaseModuleContextSensitiveTest 
 		public LlmResponse searchStreaming(String numberedRecords, List<Integer> focusIndices, String question,
 				Consumer<String> tokenConsumer, Consumer<String> reasoningConsumer, String cacheScope,
 				String cacheSeedRecords, boolean enumerateFindings, LlmEngine.ReferenceRecords referenceRecords,
-				List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+				List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 			return new LlmResponse(answer, Collections.<Integer> emptyList());
 		}
 	}

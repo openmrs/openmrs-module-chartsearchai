@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
 
 /**
  * One injected {@code drug_reference} record per substance, not one per reference row (issue #163).
@@ -72,8 +75,7 @@ public class ReferenceRecordSubstanceCollapseTest {
 	public void theFixtureReallyResolvesFourRowsForOneQuestionWord() throws IOException {
 		// The premise, through the production resolver: without it a one-record assertion below could pass
 		// because the question resolved one row all along.
-		List<DrugReference> rows = DrugReferenceTestSupport.ddiFixtureService(FIXTURE)
-				.findByQuery("Is it safe to give dexamethasone?");
+		List<DrugReference> rows = DrugSafetyTestSeams.findByQuery(DrugReferenceTestSupport.ddiFixtureService(FIXTURE), "Is it safe to give dexamethasone?");
 
 		assertEquals(4, rows.size(), "one question word must resolve all four dexamethasone rows, was: "
 				+ DrugReferenceTestSupport.names(rows));
@@ -173,7 +175,7 @@ public class ReferenceRecordSubstanceCollapseTest {
 
 		PatientChart chart;
 		List<String> logged;
-		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER, Level.DEBUG)) {
+		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGERS, Level.DEBUG)) {
 			chart = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(60, null,
 							DrugReferenceTestSupport.set("Diclofenac 50mg"), null, null, null),

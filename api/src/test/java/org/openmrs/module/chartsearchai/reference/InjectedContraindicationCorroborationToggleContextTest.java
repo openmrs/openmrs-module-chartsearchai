@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 
 /**
  * The third section of the contraindication reading (issue #269) stands down with the
@@ -87,7 +89,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	@Test
 	public void theUncorroboratedSectionStandsDownWhenContraindicationWarningsAreOff()
 			throws IOException {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		assertSectionRendered(false);
 	}
@@ -97,7 +99,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
 		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertSectionRendered(true);
 	}

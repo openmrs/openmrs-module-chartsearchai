@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * Issue #513 item 4 (ADR Decision 184): a question naming two drugs she already takes screens each against her orders,

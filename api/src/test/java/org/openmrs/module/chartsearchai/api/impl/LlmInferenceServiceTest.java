@@ -33,7 +33,8 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.CitableRecord;
 
 public class LlmInferenceServiceTest {
 
@@ -533,15 +534,15 @@ public class LlmInferenceServiceTest {
 				return chart;
 			}
 		});
-		service.setDrugSafetyValidator(new org.openmrs.module.chartsearchai.reference.DrugSafetyValidator() {
+		service.setDrugSafetyValidator(new org.openmrs.module.drugsafety.reference.DrugSafetyValidator() {
 
 			// Intercept the status-carrying entry point with mappings and pair extent intact.
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
 			public SafetyCheckResult validateWithStatus(
 					String answer, String question, org.openmrs.Patient patient,
-					java.util.List<RecordMapping> mappings,
-					org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
+					java.util.List<? extends CitableRecord> mappings,
+					org.openmrs.module.drugsafety.reference.PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, java.util.Collections.emptyList(),
 						java.util.Collections.singletonList("patient_context_unavailable"));
 			}

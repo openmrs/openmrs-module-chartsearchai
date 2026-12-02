@@ -29,6 +29,10 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * A question whether two drugs may be given together, one of which she already takes, is about the other drug and that
@@ -53,7 +57,7 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 	@Test
 	public void herOwnDrugsFindingsAgainstHerOtherMedicationsAreDrawnApart() throws IOException {
 		boolean sawIbuprofen = false;
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service()).validate("", QUESTION, context())) {
+		for (SafetyWarning chip : DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service()), "", QUESTION, context())) {
 			if (!SafetyWarning.TYPE_INTERACTION.equals(chip.getType())) {
 				continue;
 			}

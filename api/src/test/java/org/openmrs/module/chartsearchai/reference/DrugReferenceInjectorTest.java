@@ -29,6 +29,11 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 
 /**
  * Exercises the real {@link DrugReferenceInjector} over the real bundled dataset
@@ -456,9 +461,8 @@ public class DrugReferenceInjectorTest {
 		// side would leave the agreement itself unpinned — a re-inlined second GP read would keep
 		// every other test green while letting the two drift, producing a chip with no supporting
 		// prose or prose with no chip.
-		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
-				DrugReferenceTestSupport.ddinterService()).validate(
-						"Lisinopril may be given.", "is it safe to give lisinopril?",
+		List<SafetyWarning> warnings = DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(
+				DrugReferenceTestSupport.ddinterService()), "Lisinopril may be given.", "is it safe to give lisinopril?",
 						DrugReferenceTestSupport.ctx(50, null, set("warfarin"), null, null, null));
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "lisinopril"),
 				"the same sub-floor rule must not raise a chip either — the render path and the chip "
@@ -1224,7 +1228,7 @@ public class DrugReferenceInjectorTest {
 		atc.setAtcCodes(Collections.singletonList("M01AE01"));
 		atc.setDrugClass("Propionic acid derivatives");
 		DrugReferenceService svc = new DrugReferenceService();
-		svc.setEntries(Collections.singletonList(atc));
+		DrugSafetyTestSeams.setEntries(svc, Collections.singletonList(atc));
 		DrugReferenceInjector inj = new DrugReferenceInjector();
 		inj.setDrugReferenceService(svc);
 
@@ -1298,8 +1302,8 @@ public class DrugReferenceInjectorTest {
 	public void onlyTheActiveOrderRecordCarriesTheOrderNamingStamp() {
 		Set<String> codes = DrugReferenceTestSupport.set("N02BA01");
 		PatientChart result = DrugReferenceTestSupport.injectedActiveOrderChart(
-				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-codes",
-						PatientClinicalContextBuilder.codeOnlyDisplay(codes), codes),
+				DrugSafetyTestSeams.namedByCodesOnly("order-codes",
+						DrugSafetyTestSeams.codeOnlyDisplay(codes), codes),
 				"can I give her ibuprofen?");
 
 		List<RecordMapping> stamped = new ArrayList<RecordMapping>();

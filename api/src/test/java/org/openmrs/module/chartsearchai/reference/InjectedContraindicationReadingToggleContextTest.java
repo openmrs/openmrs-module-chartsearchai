@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.ContraindicationToggleContextTest;
 
 /**
  * The injected record's patient-specific reading of a contraindication list (issue #208 item 2) is the
@@ -96,7 +98,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 
 	@Test
 	public void theReadingStandsDownWhenContraindicationWarningsAreOff() {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		assertReadingRendered(false);
 	}
@@ -106,7 +108,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
 		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertReadingRendered(true);
 	}
@@ -131,7 +133,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 
 	@Test
 	public void aSharedNoteIsListedOnceWhenContraindicationWarningsAreOff() throws Exception {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		InjectedContraindicationClauseTest.assertSharedNoteListedOnceWithNoReading(sharedNoteCodeineRecord());
 	}
@@ -141,7 +143,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 		// The discriminator for the two cases above: the same record states a reading once the switches
 		// are on, so their "no reading" premise is the switch's doing and not the arrangement's.
 		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		String record = sharedNoteCodeineRecord();
 		assertEquals("opioid reaction",

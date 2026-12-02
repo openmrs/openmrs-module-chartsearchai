@@ -35,18 +35,19 @@ import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReference;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
 
 /**
  * Issue <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/469">#469</a>: where
@@ -141,7 +142,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@BeforeEach
 	public void setUp() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetyConstants.GP_DRUG_REFERENCE_ENABLED, "true");
 		patient = Context.getPatientService().getPatient(7);
 	}
 
@@ -334,7 +335,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		assertNoModelProseWasJudged(answer);
 		assertTrue(answer.isAnsweredByTheModule(), "and the answer says no model wrote it");
 		assertFalse(answer.getSafetyWarnings().isEmpty(), "the chips are produced as before");
-		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
+		for (org.openmrs.module.drugsafety.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
 			assertTrue(answer.getAnswer().contains("[" + chip.getFindingCitation() + "]"),
 					"every chip beside a composed answer is a finding it cites. Missing: " + chip.getDetail());
 		}
@@ -809,7 +810,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@Test
 	public void aPairBelowARaisedFloorIsStatedWithItsOwnRating() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
+				DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
 		String question = "Can I give her omeprazole?";
 		assertTrue(findingsInThePromptFor(question).isEmpty(), "precondition: the Minor row raises no finding");
 
@@ -1100,7 +1101,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	public void aProposalForAPatientWithNoOrdersAsksTheModelWhereContraindicationsAreNotChecked() {
 		Patient withNoOrders = Context.getPatientService().getPatient(6);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		RecordingProvider provider = new RecordingProvider();
 
 		ChartAnswer answer = serviceWith(provider, shipped()).search(withNoOrders, "Is warfarin safe for her?");
@@ -1570,7 +1571,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@Test
 	public void aProposalOfNoPairWithTheContraindicationArmsOffStillAsksTheModel() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				DrugSafetyConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		assertTheModelAnswersWhatTheCheckRelatedToNothing(patient, "Can I give her mebendazole?", shipped());
 	}
 
@@ -2882,7 +2883,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		// duplicate that order" — is published as stated, and drawn as read rather than beside the answer (ADR Decision
 		// 194).
 		boolean sawIt = false;
-		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
+		for (org.openmrs.module.drugsafety.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
 			if (chip.getDetail().contains("is already in active order")) {
 				sawIt = true;
 				assertTrue(chip.isStatedInTheAnswer(), "the lead states it: " + chip.getDetail());
@@ -2933,8 +2934,8 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 				"the interaction's brief line — its first sentence, then its markers: " + lines[1]);
 		assertTrue(lines[2].startsWith("The patient has a recorded allergy to Acetylsalicylic acid (aspirin). This finding is "
 				+ "about a medication this patient is already taking. ["), "then the allergy: " + lines[2]);
-		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
-			boolean interaction = org.openmrs.module.chartsearchai.reference.SafetyWarning.TYPE_INTERACTION.equals(
+		for (org.openmrs.module.drugsafety.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
+			boolean interaction = org.openmrs.module.drugsafety.reference.SafetyWarning.TYPE_INTERACTION.equals(
 					chip.getType());
 			assertEquals(!interaction, chip.isStatedInTheAnswer(), "the interaction's mechanism stays on its chip, "
 					+ "so only the allergy, stated whole, is stated: " + chip.getDetail());

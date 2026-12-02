@@ -24,6 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
+import org.openmrs.module.drugsafety.DrugSafetyConstants;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
 
 /**
  * A question whether a drug she already takes is safe is answered by the module: that the drug is one of her active
@@ -211,7 +214,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		java.util.Date start = java.util.Date.from(java.time.LocalDate.of(2026, 10, 28)
 				.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant());
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
-			PatientClinicalContext.ActiveDrugOrder.named("order-ibuprofen", "Ibuprofen 400mg",
+			DrugSafetyTestSeams.named("order-ibuprofen", "Ibuprofen 400mg",
 				new LinkedHashSet<String>(Arrays.asList("Ibuprofen 400mg")), java.util.Collections.<String> emptySet(),
 				java.util.Collections.<String> emptySet(), null, start),
 			DrugReferenceTestSupport.activeOrder("order-celecoxib", "Celecoxib 200mg"),
@@ -264,7 +267,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		// Nevirapine is a caution about a medication this patient is already taking"; under another wording "Nevirapine
 		// can be given" (ADR Decision 204). With the floor at Major, her ibuprofen's Moderate pair is below it.
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+			DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-ibuprofen", "Ibuprofen 400mg"),
 			DrugReferenceTestSupport.activeOrder("order-prednisone", "Prednisone 5mg"));
@@ -288,7 +291,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		// 204's answer, as it had stopped a proposal's before Decision 159 (ADR Decision 212). Here her prednisone is in two
 		// of her orders.
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+			DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 		// The demo's shape is the asked drug re-ordered too: the drug-in-play arm's own finding that IT is in several of
 		// her orders reached this gate as well, and stopped it just the same.
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
@@ -320,7 +323,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		// order — read "it lists Zidovudine against 2 of this patient's other orders", one of them that very order (ADR
 		// Decision 212).
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+			DrugSafetyConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(DrugReferenceTestSupport.activeOrder(
 			"order-combination", "Ibuprofen and celecoxib", "Ibuprofen", "Celecoxib"));
 

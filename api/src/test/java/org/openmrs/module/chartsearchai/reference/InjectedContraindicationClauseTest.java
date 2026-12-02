@@ -23,6 +23,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+import org.openmrs.module.drugsafety.reference.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.DrugReference;
+import org.openmrs.module.drugsafety.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.reference.DrugSafetyTestSeams;
+import org.openmrs.module.drugsafety.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.reference.JsonDrugReferenceSource;
+import org.openmrs.module.drugsafety.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.reference.SelfNamedAllergyRuleFoldTest;
 
 /**
  * Issue #190 item 1 — {@code DrugReferenceInjector.render}'s {@code Contraindicated with:} clause
@@ -87,7 +96,7 @@ public class InjectedContraindicationClauseTest {
 	private static DrugReferenceService service() throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(DUPLICATE_RULE_FIXTURE));
-		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
+		DrugSafetyTestSeams.setCrossReactivityGroups(service, DrugReferenceTestSupport.bundledGroups());
 		return service;
 	}
 
@@ -145,8 +154,7 @@ public class InjectedContraindicationClauseTest {
 		assertEquals(2, ibuprofen.getContraindications().size(),
 				"precondition: the fixture must really carry the one rule twice");
 
-		List<SafetyWarning> chips = ruleChips(DrugReferenceTestSupport.validator(service)
-				.validate("", QUESTION, context));
+		List<SafetyWarning> chips = ruleChips(DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "", QUESTION, context));
 		assertEquals(1, chips.size(),
 				"precondition: the chip side collapses the re-spelling to one chip, was: " + chips);
 
@@ -216,14 +224,14 @@ public class InjectedContraindicationClauseTest {
 		assertEquals(2, nurofen.getContraindications().size(),
 				"precondition: the fixture must carry two rules, each naming the entry");
 		for (DrugReference.Contraindication rule : nurofen.getContraindications()) {
-			assertTrue(DrugSafetyValidator.selfNamedAllergyRule(nurofen, rule),
+			assertTrue(DrugSafetyTestSeams.selfNamedAllergyRule(nurofen, rule),
 					"precondition: each rule must NAME the entry — " + rule.getToken());
-			assertTrue(context.hasAllergyToken(rule.getToken()),
+			assertTrue(DrugSafetyTestSeams.hasAllergyToken(context, rule.getToken()),
 					"precondition: and both must match the one recorded allergy — " + rule.getToken());
 		}
 
 		List<SafetyWarning> chips = ruleChips(
-				DrugReferenceTestSupport.validator(service).validate("", question, context));
+				DrugSafetyTestSeams.validate(DrugReferenceTestSupport.validator(service), "", question, context));
 		PatientChart chart = DrugReferenceTestSupport.injector(service)
 				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
 		List<String> clauses = contraindicationClauses(

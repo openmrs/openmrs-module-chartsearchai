@@ -34527,3 +34527,33 @@ On the replica, over the ninety-sixth batch's 18 patients, with each wording's *
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.herDrugCausingProblemsIfADrugIsAddedIsHerDrugCausingProblemsWithIt`.
+
+## Decision 787: A risk of an effect if a drug is given with her medications is the drug causing it with them
+
+**Status: Accepted** (December 2026).
+*"Is there a risk of liver toxicity if I give her fluconazole with her TB drugs?"* is *"Could fluconazole cause liver
+toxicity with her TB drugs?"*, and *"Is there a risk of QT prolongation if I give her azithromycin with her other meds?"*
+is *"… if I give her azithromycin?"*: [Decision 414](#decision-414-technical-conditional-and-sequential-wordings-are-answered-as-the-questions-they-ask)'s
+conditional shape, with her medications or a group of them named after the drug.
+
+### Context
+
+While the demo's index was rebuilt, the first wording was asked of the replica, over the ninety-sixth batch's 18
+patients. Decision 414's shape ended at the drug, so a trailing *"with her TB drugs"* sent all 18 to the model. It led
+most answers *"The records do not address the risk"*, and one *"No. Fluconazole interacts with active order
+Nevirapine"*, a *"No"* the module never leads a risk question with.
+
+### The decision
+
+Decision 414's *"is there a risk of … if I give (her) X"* shape also takes *"with / alongside (any of) her (other)
+medications"*, the group words `MEDICATIONS` already names. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, each wording with its control as above:
+
+- Before: neither wording went to the module for any patient.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.aRiskOfAnEffectIfADrugIsGivenWithHerMedicationsIsTheDrugCausingItWithThem`.

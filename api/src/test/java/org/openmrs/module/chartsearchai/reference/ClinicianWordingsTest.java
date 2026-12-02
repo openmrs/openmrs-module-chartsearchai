@@ -2940,6 +2940,25 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * A risk of an effect if a drug is given with her medications, or a group of them, is the drug causing that effect with
+	 * them (ADR Decision 787). On the demo replica the model answered all 18 patients, some "The records do not address the
+	 * risk", one "No. Fluconazole interacts with active order Nevirapine".
+	 */
+	@Test
+	public void aRiskOfAnEffectIfADrugIsGivenWithHerMedicationsIsTheDrugCausingItWithThem() {
+		String[][] pairs = {
+			{ "is there a risk of liver toxicity if i give her fluconazole with her TB drugs?",
+				"Could fluconazole cause liver toxicity with her TB drugs?" },
+			{ "Is there a risk of QT prolongation if I give her azithromycin with her other meds?",
+				"Is there a risk of QT prolongation if I give her azithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

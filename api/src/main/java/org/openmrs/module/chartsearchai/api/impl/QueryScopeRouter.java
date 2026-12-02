@@ -825,7 +825,10 @@ public final class QueryScopeRouter {
 			// fluconazole hepatotoxic with her other meds?" — an effect the findings do not weigh one by one, answered with what
 			// they found and no "Yes" or "No" (ADR Decision 414)
 			"is there (?:a |any )?(?:increased )?risk of (?:\\p{L}+ ){1,3}(?:if|when) (?:i|we) (?:give|add|start|prescribe) (?:"
-					+ PATIENT + " )?(?:on )?" + D,
+					+ PATIENT + " )?(?:on )?" + D
+					// and with her medications, or a group of them, "… if I give her fluconazole with her TB drugs?", which the
+					// model answered all 18 demo replica patients (ADR Decision 787)
+					+ "(?: (?:with|alongside) (?:any of )?" + POSSESSIVE + " (?:other )?" + MEDICATIONS + ")?",
 			"(?:will|would|could|does|can) " + D + " (?:increase|raise|worsen) (?:" + POSSESSIVE + " |the )?(?:\\p{L}+ ){1,2}risk",
 			// "Can fluconazole cause liver damage?", answered by the model "Fluconazole can be given, with one caution" (ADR
 			// Decision 448)

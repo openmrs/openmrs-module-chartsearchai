@@ -2890,6 +2890,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether her drug affects the dose of a drug is whether it affects that drug's levels (ADR Decision 784). On the demo replica the
+	 * model answered all 18 patients, one "No, the dose of rifampicin should be adjusted".
+	 */
+	@Test
+	public void herDrugAffectingTheDoseOfADrugIsHerDrugAffectingItsLevels() {
+		String[][] pairs = {
+			{ "will her nevirapine affect the dose of rifampicin i give?", "Will her nevirapine affect rifampicin levels?" },
+			{ "will her nevirapine affect the rifampicin dose?", "Will her nevirapine affect rifampicin levels?" },
+			{ "Does rifampicin affect the dosing of her efavirenz?", "Does rifampicin affect her efavirenz levels?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether adding a drug could make her drug toxic is whether one drug changes the other (ADR Decision 687). On the demo
 	 * the model answered all 18 patients "Fluconazole can be given, with one caution", a clearance the module never gives,
 	 * and told two patients on no nevirapine "Nevirapine can be given".

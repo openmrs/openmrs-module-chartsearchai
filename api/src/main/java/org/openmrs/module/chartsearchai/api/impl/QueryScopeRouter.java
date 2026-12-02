@@ -2729,8 +2729,10 @@ public final class QueryScopeRouter {
 
 	private static final List<Pattern> ONE_DRUG_CHANGES_THE_OTHER_SHAPES = shapes(DOES_ONE_CHANGE_THE_OTHER,
 			// "Will rifampicin affect her efavirenz levels?" (ADR Decision 391)
-			"(?:does|do|will|would|can|could|might) " + HER_D + " affect (?:the )?(?:" + POSSESSIVE + " )?" + D + "(?: " + MEASURE
-					+ ")?",
+			// and "the dose of": "Will her nevirapine affect the dose of rifampicin I give?", which the model told one demo replica
+			// patient "No, the dose of rifampicin should be adjusted" (ADR Decision 784)
+			"(?:does|do|will|would|can|could|might) " + HER_D + " affect (?:the (?:dose|doses|dosing|dosage) of )?(?:the )?(?:"
+					+ POSSESSIVE + " )?" + D + "(?: (?:" + MEASURE + "|doses?|dosing|dosage))?(?: (?:i|we) (?:give|prescribe|use|start))?",
 			DOES_ONE_INTERFERE_WITH_THE_OTHER,
 			// "Will rifampicin make her nevirapine less effective?" (ADR Decision 431); and "Could adding fluconazole make her
 			// nevirapine toxic?", which the model answered "Fluconazole can be given" (ADR Decision 687)

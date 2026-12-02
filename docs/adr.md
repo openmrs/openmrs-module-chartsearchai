@@ -34419,3 +34419,38 @@ On the replica, over the ninety-sixth batch's 18 patients, with the two switch w
   numbers stripped. The controls did not change.
 
 Pinned by `ClinicianWordingsTest.herDrugSwappedIfADrugIsStartedIsHerDrugSwitched`.
+
+## Decision 784: Whether her drug affects the dose of a drug is whether it affects that drug's levels
+
+**Status: Accepted** (December 2026).
+*"Will her nevirapine affect the dose of rifampicin I give?"*, *"Will her nevirapine affect the rifampicin dose?"* and
+*"Does rifampicin affect the dosing of her efavirenz?"* are
+[Decision 391](#decision-391-eight-wordings-a-clinician-types-are-answered-as-the-questions-they-ask)'s *"Will rifampicin
+affect her efavirenz levels?"*: an effect of one drug on the other, answered with no *"Yes"* or *"No"*, as
+[Decision 249](#decision-249-whether-one-drug-changes-an-effect-of-the-other-is-answered-with-the-finding-and-neither-yes-nor-no) answers it.
+
+### Context
+
+While the demo's index was rebuilt after its dataset reload, the first wording was asked of the replica, over the
+ninety-sixth batch's 18 patients. All 18 went to the model, which led some answers *"No — do not give rifampicin"* and
+one *"No, the dose of rifampicin should be adjusted"*.
+
+Decision 391's shape is the one this change widens, not the shape that answers *"Will her nevirapine affect
+rifampicin?"*. That bare wording asks whether the two interact and is answered *"Yes"*. A question about a dose asks
+about an effect, as one about levels does.
+
+### The decision
+
+Decision 391's shape takes *"the dose / doses / dosing / dosage of"* before the drug, the same words after it, and
+*"I give / prescribe / use / start"* at the end. Without it the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Will her nevirapine affect rifampicin levels?"* and
+*"Does rifampicin affect her efavirenz levels?"* as the controls.
+
+- Before: none of the three wordings went to the module for any patient.
+- After: all three went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The controls did not change.
+
+Pinned by `ClinicianWordingsTest.herDrugAffectingTheDoseOfADrugIsHerDrugAffectingItsLevels`.

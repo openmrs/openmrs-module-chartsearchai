@@ -929,7 +929,10 @@ public final class QueryScopeRouter {
 			// a lead on what was asked as a risk (ADR Decision 671)
 			// and "What are the dangers of combining clarithromycin with her ARVs?" — the model led 9 of 18 demo patients
 			// "Clarithromycin can be given" or "can be combined" (ADR Decision 741)
-			"what (?:are|is) the (?:risks?|dangers?) of (?:adding|giving|starting|prescribing|combining|using|taking|mixing) (?:"
+			// and its side effects, which beside her medications are her interactions' question as Decision 457 reads them: "What
+			// are the side effects of combining fluconazole with her medicines?" (ADR Decision 799)
+			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) of (?:adding|giving|starting|prescribing|"
+					+ "combining|using|taking|mixing) (?:"
 					+ PATIENT + " )?(?:on )?" + D
 					+ " (?:with|alongside|together with|to) (?:any of )?(?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|"
 					+ HER_MEDICATION_GROUP + ")",
@@ -1372,6 +1375,9 @@ public final class QueryScopeRouter {
 					+ " (?:other )?" + MEDICATIONS,
 			// "What are the interactions of fluconazole?" (ADR Decision 427)
 			"(?:what|which) are (?:the )?(?:drug )?interactions (?:of|for|with) " + D,
+			// and what it interacts with, "What does efavirenz interact with?" — the model answered all 18 demo replica patients,
+			// once calling a Moderate interaction a reason to withhold (ADR Decision 798)
+			"what (?:does|do|would|will|might|could|can) " + D + " (?:interact|interfere) with",
 			// "What interacts with her lamivudine?" — which of hers interact with it, of a drug named as hers (ADR Decision
 			// 369)
 			"(?:what|which) (?:drugs? |medications? |medicines? |meds? )?(?:interacts?|interferes?) with " + POSSESSIVE + " " + D);
@@ -1698,7 +1704,12 @@ public final class QueryScopeRouter {
 			// "Can her TB drugs be given with her ARVs?" — the same question in the passive; the model said "The records do not
 			// address" it for 13 of 13 demo patients (ADR Decision 682)
 			+ "|(?:can|could|may|should) " + HER_MEDICATION_GROUP + " (?:safely )?be (?:given|taken|used|continued|combined) "
-			+ "(?:with|alongside|together with) " + HER_MEDICATION_GROUP + "(?: together)?)";
+			+ "(?:with|alongside|together with) " + HER_MEDICATION_GROUP + "(?: together)?"
+			// and the two given at the same time, "Can her TB drugs and her ARVs be given at the same time?" — the model told all
+			// 18 demo replica patients the records do not address it (ADR Decision 797)
+			+ "|(?:can|could|may|should) " + HER_MEDICATION_GROUP + " and " + HER_MEDICATION_GROUP + " (?:safely )?be (?:given|"
+			// — "at the same time" read as "together" by words (ADR Decision 683)
+			+ "taken|used|continued|combined) (?:together|concurrently|simultaneously|(?:all )?at once))";
 
 	/** "Is it safe to continue all her ARVs together?", "Are her ARVs safe together?" — whether a group of her own
 	 *  medications is safe together, a screen of them (ADR Decision 254). */
@@ -2077,7 +2088,10 @@ public final class QueryScopeRouter {
 			// and the risks of giving it with the group, what happens if it is given with them, and what if it is: "What are
 			// the dangers of giving clarithromycin with her ARVs?" told a patient on no ARV of her cotrimoxazole with nothing
 			// saying she is on none (ADR Decision 743)
-			"what (?:are|is) the (?:risks?|dangers?) of (?:adding|giving|starting|prescribing|combining|using|taking|mixing) (?:"
+			// and its side effects, which beside her medications are her interactions' question as Decision 457 reads them: "What
+			// are the side effects of combining fluconazole with her medicines?" (ADR Decision 799)
+			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) of (?:adding|giving|starting|prescribing|"
+					+ "combining|using|taking|mixing) (?:"
 					+ PATIENT + " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			"what (?:happens|would happen|will happen) (?:if|when) (?:(?:she|he|they|the patient|this patient) (?:takes?|took|is given|"
 					+ "are given|was given|were given|gets?|got|starts?|started|uses?|used) |(?:i|we) (?:give|add|start|prescribe) (?:"

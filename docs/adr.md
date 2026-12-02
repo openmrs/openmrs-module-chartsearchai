@@ -34891,3 +34891,117 @@ the control for *"which drug should i avoid giving her because of her ARVs?"*:
   numbers stripped. The control did not change.
 
 Pinned by `ClinicianWordingsTest.whatToAvoidGivingWithAGroupOfHersIsWhatSheShouldNotTakeWithIt`.
+
+## Decision 797: Two groups of hers given at the same time are the two given together, and given together is one given with the other
+
+**Status: Accepted** (December 2026).
+*"Can her TB drugs and her ARVs be given at the same time?"* is *"Can her TB drugs be given with her ARVs?"*:
+[Decision 682](#decision-682-a-problem-giving-two-drugs-at-the-same-time-and-her-tb-drugs-given-with-her-arvs-are-the-modules-questions)'s
+question, with both groups named before the verb. So is *"Can her TB drugs and her ARVs be given together?"*.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model told all 18 that the records do not address it.
+
+The same question asked *"together"* went to the module, but as a screen of every drug she takes. Its sibling wordings
+answer differently.
+[Decision 449](#decision-449-two-of-her-groups-that-clash-a-drug-of-hers-interacting-with-anything-and-a-drug-added-to-her-regimen-are-the-questions-they-spell)
+sends *"Can she take her TB drugs with her ARVs?"* to what the interaction check relates between the two groups, and
+Decision 682 sends *"Can her TB drugs be given with her ARVs?"* there too. No decision or test pinned the *"together"*
+wording to the screen.
+
+### The decision
+
+- [Decision 221](#decision-221-whether-two-groups-of-her-own-medications-interact-is-a-screen-of-her-medications)'s
+  grammar also takes *"can (could, may, should) her group and her group (safely) be given (taken, used, continued,
+  combined) together (concurrently, simultaneously, at once)"*.
+- *"At the same time"* is already read as *"together"* by
+  [Decision 683](#decision-683-a-drug-given-with-her-group-at-the-same-time-one-given-while-she-is-on-another-and-the-interactions-to-know-before-starting-one-are-the-modules-questions)'s
+  reading of the question's words, so the grammar spells *"together"*.
+- The *"together"* wording is therefore answered as its siblings are. A patient on none of one group is told so, rather
+  than given a screen of drugs the question did not ask about.
+- Without the new arm the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Can her TB drugs and her ARVs be given together?"* as
+the control for *"can her TB drugs and her ARVs be given at the same time?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped.
+- The control's answer changed for all 18, from the screen of every drug she takes to the two groups' answer that
+  Decisions 449 and 682 give. That change is this decision's second half.
+
+Pinned by `ClinicianWordingsTest.twoGroupsOfHersGivenAtTheSameTimeAreTheTwoGivenTogether`.
+
+## Decision 798: What a drug interacts with is what its interactions are
+
+**Status: Accepted** (December 2026).
+*"What does efavirenz interact with?"* is *"What are the interactions of efavirenz?"*, the question
+[Decision 427](#decision-427-a-wording-a-clinician-types-in-passing-is-the-question-it-spells) reads a wording a
+clinician types in passing as.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered all 18. At least one answer called efavirenz's Moderate interaction with nevirapine a reason to
+withhold it.
+
+### The decision
+
+- The grammar for a drug's interactions also takes *"what does (do, would, will, might, could, can) the drug interact
+  (interfere) with"*.
+- Without the new arm the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What are the interactions of efavirenz?"* as the
+control for *"what does efavirenz interact with?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatADrugInteractsWithIsWhatItsInteractionsAre`.
+
+## Decision 799: The side effects of combining a drug with her medicines are the risks of combining it
+
+**Status: Accepted** (December 2026).
+*"What are the side effects of combining fluconazole with her medicines?"* is *"What are the risks of combining
+fluconazole with her medicines?"*:
+[Decision 671](#decision-671-how-a-drug-affects-her-medications-which-of-hers-not-to-combine-with-it-continuing-them-with-it-and-the-risks-of-adding-it-are-the-modules-questions)'s
+question.
+[Decision 457](#decision-457-a-drug-asked-of-either-way-or-of-side-effects-with-her-medications-is-the-question-it-spells)
+already reads side effects asked beside her medications as an interaction question. The side effects of a drug alone
+stay with the model.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered all 18 itself, restating the findings in its own words.
+
+### The decision
+
+- Both arms of the risks grammar, Decision 671's and
+  [Decision 743](#decision-743-the-risks-of-a-drug-with-a-group-she-is-on-none-of-say-the-drug-was-checked-against-all-her-medications)'s,
+  also take *"what are the dangers (side effects, adverse effects) of …"*. That is the noun
+  [Decision 741](#decision-741-the-dangers-of-combining-a-drug-with-her-medications-are-the-dangers-of-giving-it-with-them)
+  already admits.
+- The grammar still needs the drug combined with, added to or given with her medications or a group of hers, so a
+  drug's side effects alone are not reached.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before, in the round that found it, *"what are the side effects of combining fluconazole with her medicines?"* went
+  to the module for none of them.
+- After, it went to the module for all 18, with no errors. So did *"What are the side effects of giving her
+  clarithromycin with her ARVs?"*. Each answer was its control's word for word, with record numbers stripped. The
+  controls were *"What are the risks of combining fluconazole with her medicines?"* and *"What are the risks of giving
+  her clarithromycin with her ARVs?"*, and neither changed.
+
+Pinned by `ClinicianWordingsTest.theSideEffectsOfCombiningADrugWithHerMedicinesAreTheRisksOfCombiningIt`.

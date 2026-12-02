@@ -2843,6 +2843,59 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Two groups of hers given at the same time are the two given together (ADR Decision 797). On the demo replica
+	 * the model told all 18 patients asked "Can her TB drugs and her ARVs be given at the same time?" that the records
+	 * do not address it.
+	 */
+	@Test
+	public void twoGroupsOfHersGivenAtTheSameTimeAreTheTwoGivenTogether() {
+		String[][] pairs = { { "can her TB drugs and her ARVs be given at the same time?", "Can her TB drugs and her ARVs be given together?" },
+			{ "Can his ARVs and his TB treatment be taken at the same time?", "Can his ARVs and his TB treatment be taken together?" },
+			{ "could her ARVs and her TB drugs be given simultaneously?", "Could her ARVs and her TB drugs be given together?" },
+			// and the two given together is the one given with the other (ADR Decision 682), not a screen of every drug she takes
+			{ "Can her TB drugs and her ARVs be given together?", "Can her TB drugs be given with her ARVs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * What a drug interacts with is what its interactions are (ADR Decision 798). On the demo replica the model answered
+	 * all 18 patients asked "What does efavirenz interact with?", once calling a Moderate interaction a reason to
+	 * withhold it.
+	 */
+	@Test
+	public void whatADrugInteractsWithIsWhatItsInteractionsAre() {
+		String[][] pairs = { { "what does efavirenz interact with?", "What are the interactions of efavirenz?" },
+			{ "What does rifampicin interact with?", "What are the interactions of rifampicin?" },
+			{ "what would fluconazole interfere with?", "What are the interactions of fluconazole?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * The side effects of combining a drug with her medicines are the risks of combining it with them (ADR Decision
+	 * 799), as Decision 457 reads side effects beside her medications. On the demo replica the model answered all 18
+	 * patients asked "What are the side effects of combining fluconazole with her medicines?" itself.
+	 */
+	@Test
+	public void theSideEffectsOfCombiningADrugWithHerMedicinesAreTheRisksOfCombiningIt() {
+		String[][] pairs = { { "what are the side effects of combining fluconazole with her medicines?", "What are the risks of combining fluconazole with her medicines?" },
+			{ "What are the side effects of giving her clarithromycin with her ARVs?", "What are the risks of giving her clarithromycin with her ARVs?" },
+			{ "what are the adverse effects of adding erythromycin to his medications?", "What are the risks of adding erythromycin to his medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

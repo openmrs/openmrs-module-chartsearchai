@@ -3958,6 +3958,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 820: whether it is ok to give a drug given her drug is whether it is ok to give it while she is on hers.
+	 * On the demo replica "is it ok to give her erythromycin given her efavirenz?" went to the model for all 18 patients,
+	 * which told patients on no efavirenz "No — erythromycin should not be given" over efavirenz.
+	 */
+	@Test
+	public void whetherItIsOkToGiveADrugGivenHerDrugIsWhetherItIsOkWhileSheIsOnIt() {
+		String[][] pairs = { { "is it ok to give her warfarin given her nevirapine?", "Is it ok to give warfarin while she's on nevirapine?" },
+			{ "Is it safe to start warfarin considering his nevirapine?", "Is it safe to start warfarin while he's on nevirapine?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

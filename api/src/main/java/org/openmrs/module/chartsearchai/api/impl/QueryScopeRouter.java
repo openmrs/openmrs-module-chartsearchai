@@ -1530,8 +1530,11 @@ public final class QueryScopeRouter {
 	private static final List<Pattern> TOGETHER_SHAPES = shapes(
 			// "Is it OK to start rifampicin while she's on efavirenz?", "Can I give clarithromycin while she's on efavirenz?"
 			// (ADR Decision 440)
+			// and "given her efavirenz", "considering his nevirapine", which the model told demo replica patients on no
+			// efavirenz "No — erythromycin should not be given" (ADR Decision 820)
 			"is it (?:ok|okay|safe|fine|appropriate) to (?:start|give|add|use|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D
-					+ " (?:while|when) (?:she's|he's|they're|(?:she|he|the patient|this patient) is|they are) (?:on|taking) " + HER_D,
+					+ " (?:(?:while|when) (?:she's|he's|they're|(?:she|he|the patient|this patient) is|they are) (?:on|taking)|given"
+					+ "|considering|because of) " + HER_D,
 			// and "Can I prescribe rifampicin if she's on nevirapine?" (ADR Decision 444)
 			"(?:can|could|may) (?:i|we) (?:give|start|add|prescribe|use) (?:" + PATIENT + " )?(?:on )?" + HER_D + " (?:while|when|if) "
 					+ "(?:she's|he's|they're|(?:she|he|the patient|this patient) is|they are) (?:on|taking) " + HER_D,

@@ -35664,3 +35664,44 @@ On the replica, over the ninety-sixth batch's 18 patients:
   stripped. The control, *"Is her co-trimoxazole safe with her ARVs?"*, did not change.
 
 Pinned by `ClinicianWordingsTest.whetherSheCanTakeHerDrugAndAGroupOfHersTogetherIsWhetherItIsSafeWithThem`.
+
+## Decision 820: Whether it is ok to give a drug given her drug is whether it is ok while she is on it
+
+**Status: Accepted** (December 2026).
+*"Is it ok to give her erythromycin given her efavirenz?"* is
+[Decision 440](#decision-440-a-drug-started-while-she-is-on-another-one-potentiating-another-and-a-pair-mixed-are-the-questions-they-spell)'s
+*"Is it ok to give erythromycin while she is on efavirenz?"*, as
+[Decision 744](#decision-744-a-problem-to-give-a-drug-given-her-drug-is-a-problem-to-give-it-with-hers) made *"given her
+X"* a drug of hers for *"Is it a problem to give …"*.
+
+### Context
+
+Replica round `rep99d` asked *"is it ok to give her erythromycin given her efavirenz?"* over the ninety-sixth batch's 18
+patients. None of them went to the module. The model led all 18 answers *"No — erythromycin should not be given"* over
+efavirenz, and 14 of those patients are on no efavirenz.
+
+### The decision
+
+- Decision 440's shape takes *"given"*, *"considering"* or *"because of"* her drug beside *"while she is on"* it.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Is it safe to start clarithromycin considering her
+nevirapine?"* as a second wording:
+
+- Before: neither wording went to the module for any patient. The model led all 18 erythromycin answers *"No"* and told
+  all 18 clarithromycin answers it *"can be given"*.
+- After: both went to the module for all 18, with no errors. The 14 patients on no efavirenz, and the 6 on no
+  nevirapine, are told that neither drug is theirs.
+- The controls, *"Is it ok to give erythromycin while she is on efavirenz?"* and *"Is it safe to start clarithromycin
+  while she is on nevirapine?"*, did not change.
+- 4 and 12 of the 18 answers are their controls' word for word. The rest are their controls without the section that
+  states the second drug's own findings against her medications.
+
+### Residue
+
+*"While she is on X"* adds that section, and with it, for a patient on nevirapine, a *"No — … reason to withhold
+Nevirapine"* line about her own drug. *"Given her X"* does not.
+
+Pinned by `ClinicianWordingsTest.whetherItIsOkToGiveADrugGivenHerDrugIsWhetherItIsOkWhileSheIsOnIt`.

@@ -3062,6 +3062,39 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether her drug is going to be affected by another is whether it will be affected (ADR Decision 811). On the demo
+	 * replica the model answered every patient asked "Is her efavirenz going to be affected by rifampicin?", one "No —".
+	 */
+	@Test
+	public void whetherHerDrugIsGoingToBeAffectedIsWhetherItWillBeAffected() {
+		String[][] pairs = { { "is her efavirenz going to be affected by rifampicin?", "Will her efavirenz be affected by rifampicin?" },
+			{ "Is rifampicin going to affect her nevirapine?", "Will rifampicin affect her nevirapine?" },
+			{ "is fluconazole going to interact with her medications?", "Will fluconazole interact with her medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * The risks if she takes a drug with her medications, or if it is given with them, are the risks of giving it with them
+	 * (ADR Decision 812). On the demo replica the model answered every patient asked "What are the risks if she takes
+	 * ketoconazole with her ARVs?", one "No — ketoconazole should not be taken".
+	 */
+	@Test
+	public void theRisksIfSheTakesADrugWithHerMedicationsAreTheRisksOfGivingItWithThem() {
+		String[][] pairs = { { "what are the risks if she takes ketoconazole with her ARVs?", "What are the risks of giving ketoconazole with her ARVs?" },
+			{ "What are the risks if I give clarithromycin with his medications?", "What are the risks of giving clarithromycin with his medications?" },
+			{ "what are the dangers if he takes fluconazole with his TB drugs?", "What are the dangers of giving fluconazole with his TB drugs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

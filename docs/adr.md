@@ -35375,3 +35375,76 @@ On the replica, over the ninety-sixth batch's 18 patients:
   Warfarin interacts with this patient's active medications"*, as Decision 429 reads it.
 
 Pinned by `ClinicianWordingsTest.aRiskInCombiningADrugWithAGroupOfHersIsARiskInGivingItWithThem`.
+
+## Decision 811: Whether a drug is going to do something is whether it will
+
+**Status: Accepted** (December 2026).
+*"Is her efavirenz going to be affected by rifampicin?"* is *"Will her efavirenz be affected by rifampicin?"*, and *"Is
+rifampicin going to affect her nevirapine?"* is *"Will rifampicin affect her nevirapine?"*.
+
+### Context
+
+Replica round `rep98v` asked *"is her efavirenz going to be affected by rifampicin?"* over the ninety-sixth batch's 18
+patients. None of them went to the module. The model led 2 of the 18 answers with *"No"*, although each one went on to
+state the caution.
+
+### The decision
+
+- The question's words read *"is (are) X going to"* as *"will X"*. X is a drug, a drug of hers, a group of hers, she,
+  he, they or it.
+- The rewrite sits with the other rewrites of the question's words, which both the router and the injector read.
+- The shapes that spelled *"is X going to"* themselves now also take *"will X"*, so their wordings stay theirs:
+  [Decision 427](#decision-427-a-wording-a-clinician-types-in-passing-is-the-question-it-spells),
+  [Decision 432](#decision-432-when-she-started-a-drug-is-her-record-a-fragment-a-plan-a-pair-at-once-and-a-group-of-hers-are-the-questions-they-spell)
+  and
+  [Decision 684](#decision-684-whether-she-needs-any-dose-changes-if-a-drug-is-added-and-whether-her-drug-will-interact-with-anything-new-are-the-modules-questions).
+  Without that, the rewrite turned the questions of 427 and 684 into wordings no shape reads, and their tests went red.
+  [Decision 729](#decision-729-what-she-takes-is-what-she-is-taking)'s shape already took *"will X be"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors.
+- Its control, *"Will her efavirenz be affected by rifampicin?"*, went to the module for all 18 before and after, and
+  none of its answers changed.
+
+Pinned by `ClinicianWordingsTest.whetherHerDrugIsGoingToBeAffectedIsWhetherItWillBeAffected`.
+
+## Decision 812: The risks if she takes a drug with her medications are the risks of giving it with them
+
+**Status: Accepted** (December 2026).
+*"What are the risks if she takes ketoconazole with her ARVs?"* and *"What are the risks if I give clarithromycin with
+his medications?"* ask what
+[Decision 671](#decision-671-how-a-drug-affects-her-medications-which-of-hers-not-to-combine-with-it-continuing-them-with-it-and-the-risks-of-adding-it-are-the-modules-questions),
+[Decision 741](#decision-741-the-dangers-of-combining-a-drug-with-her-medications-are-the-dangers-of-giving-it-with-them),
+[Decision 743](#decision-743-the-risks-of-a-drug-with-a-group-she-is-on-none-of-say-the-drug-was-checked-against-all-her-medications)
+and
+[Decision 799](#decision-799-the-side-effects-of-combining-a-drug-with-her-medicines-are-the-risks-of-combining-it)
+read as *"the risks of giving it"*.
+
+### Context
+
+Replica round `rep98v` asked *"what are the risks if she takes ketoconazole with her ARVs?"* over the ninety-sixth
+batch's 18 patients. None of them went to the module. The model led 6 of the 18 answers with *"No — ketoconazole should
+not be taken"*, a yes or no answer to a question asking what the risks are.
+
+### The decision
+
+- The two *"risks of"* shapes share one spelling of how the drug is put to her. It takes *"of giving (adding, starting,
+  prescribing, combining, using, taking, mixing) X"*, *"if (when) I (we) give (add, start, prescribe) X"*, and *"if
+  (when) she (he, they, the patient) takes (starts, is given, uses) X"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors.
+- Its control, *"What are the risks of giving ketoconazole with her ARVs?"*, went to the module for all 18 before and
+  after, and none of its answers changed.
+
+Pinned by `ClinicianWordingsTest.theRisksIfSheTakesADrugWithHerMedicationsAreTheRisksOfGivingItWithThem`.

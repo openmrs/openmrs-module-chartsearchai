@@ -371,6 +371,11 @@ public final class QueryScopeRouter {
 				.replaceAll("(?<![\\p{L}\\p{N}])(is there (?:a |any )?(?:risk|danger|harm)) (?:(?:in|with) )?combining(?![\\p{L}\\p{N}])",
 						"$1 in giving")
 				.replaceAll("(?<![\\p{L}\\p{N}])if (she|he|they|the patient|this patient) took(?![\\p{L}\\p{N}])", "if $1 takes")
+				// "Is her efavirenz going to be affected by rifampicin?" is "Will her efavirenz be affected …?" (ADR Decision 811),
+				// which the model answered for every replica patient. Its subject a drug, a drug of hers, or she.
+				.replaceAll("(?<![\\p{L}\\p{N}])(?:is|are)\\s+((?:(?:her|his|their|the patient's|this patient's)\\s+)?"
+						+ Pattern.quote(DRUG_NAME) + "|(?:her|his|their|the patient's|this patient's)\\s+[\\p{L}-]+(?:\\s+[\\p{L}-]+)?|she|he|"
+						+ "they|it)\\s+going\\s+to(?![\\p{L}\\p{N}])", "will $1")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:d|dys?)(?![\\p{L}])", " for $1 days ")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:wk|wks)(?![\\p{L}])", " for $1 weeks ")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(?=\\d+\\s*(?:days?|weeks?|months?)(?![\\p{L}]))", " for ")
@@ -616,6 +621,12 @@ public final class QueryScopeRouter {
 	private static final String STARTS_A_DRUG = "(?:(?:she|he|they|the patient|this patient) (?:(?:starts?|begins?|gets?|goes) on|"
 			+ "starts?|takes?|begins?|gets?|is given|is started on) |(?:i|we) (?:start|give|add|prescribe) (?:" + PATIENT + " )?(?:on )?)(?:(?:\\p{L}+ )?(?:treatment|"
 			+ "therapy) (?:with|on) )?" + D;
+
+	/** How a question names a drug whose risks it asks: "of giving her X", "if I give X", "if she takes X" (ADR Decisions 671,
+	 *  812). */
+	private static final String RISKS_OF_IT = "(?:of (?:adding|giving|starting|prescribing|combining|using|taking|mixing) (?:"
+			+ PATIENT + " )?(?:on )?|(?:if|when) (?:(?:i|we) (?:give|add|start|prescribe) (?:" + PATIENT + " )?(?:on )?|(?:she|he|"
+			+ "they|the patient|this patient) (?:takes?|starts?|is given|uses?) ))" + D;
 
 	/** The tail a screen question may close with: what the clinician should know, or worry, about. */
 	private static final String KNOW_ABOUT = "(?: i (?:should|need to) (?:know|worry) about)?";
@@ -939,9 +950,9 @@ public final class QueryScopeRouter {
 			// "Clarithromycin can be given" or "can be combined" (ADR Decision 741)
 			// and its side effects, which beside her medications are her interactions' question as Decision 457 reads them: "What
 			// are the side effects of combining fluconazole with her medicines?" (ADR Decision 799)
-			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) of (?:adding|giving|starting|prescribing|"
-					+ "combining|using|taking|mixing) (?:"
-					+ PATIENT + " )?(?:on )?" + D
+			// and if she takes it with them, or it is given with them: "What are the risks if she takes ketoconazole with her
+			// ARVs?", which the model answered for every replica patient (ADR Decision 812)
+			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) " + RISKS_OF_IT
 					+ " (?:with|alongside|together with|to) (?:any of )?(?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|"
 					+ HER_MEDICATION_GROUP + ")",
 			// "Any problems if I start her on ibuprofen?", "Are there any issues if I give her ibuprofen?" (ADR Decision 299)
@@ -1113,7 +1124,8 @@ public final class QueryScopeRouter {
 			INTERACTIONS_TO_WATCH_FOR_WITH + POSSESSIVE + " " + D,
 			// "Is her efavirenz going to interact with anything new I prescribe?" — the model answered "No — Efavirenz should
 			// not be prescribed" for her own drug (ADR Decision 684)
-			"is (?:" + POSSESSIVE + " )?" + D + " going to interact with anything (?:new|else)(?: (?:i|we) (?:prescribe|give|add|start)"
+			"(?:is (?:" + POSSESSIVE + " )?" + D + " going to|will (?:" + POSSESSIVE + " )?" + D + ")"
+					+ " interact with anything (?:new|else)(?: (?:i|we) (?:prescribe|give|add|start)"
 					+ "(?: " + PATIENT + ")?)?",
 			// "Are there any drugs I should avoid giving with her nevirapine?" — what her drug interacts with; the model told a
 			// demo patient "Yes — there are drugs to avoid giving with Nevirapine: lamivudine and stavudine", her own ARVs, off
@@ -1165,8 +1177,8 @@ public final class QueryScopeRouter {
 					+ "|is on|are taking|are on)|she's (?:on|taking)|he's (?:on|taking)|they're (?:on|taking))(?: already| currently)?",
 			// "Is fluconazole going to interact with anything she's on?", "Tell me about fluconazole and her medications" (ADR
 			// Decision 427)
-			"is " + D + " going to interact with anything (?:(?:she|he|they|the patient|this patient) (?:is|are) |she's |he's "
-					+ "|they're )(?:on|taking)",
+			"(?:is " + D + " going to|will " + D + ") interact with anything (?:(?:she|he|they|the patient|this patient) "
+					+ "(?:is|are) |she's |he's |they're )(?:on|taking)",
 			"(?:please )?tell me about " + D + " (?:and|with) " + POSSESSIVE + " (?:other )?" + MEDICATIONS,
 			"(?:does|do) (?:she|he|they|the patient|this patient) have any (?:drug )?interactions? with " + D,
 			// "Any interactions with his lisinopril?", "Are there any drug interactions with rifampicin?" — the model told a
@@ -2151,9 +2163,9 @@ public final class QueryScopeRouter {
 			// saying she is on none (ADR Decision 743)
 			// and its side effects, which beside her medications are her interactions' question as Decision 457 reads them: "What
 			// are the side effects of combining fluconazole with her medicines?" (ADR Decision 799)
-			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) of (?:adding|giving|starting|prescribing|"
-					+ "combining|using|taking|mixing) (?:"
-					+ PATIENT + " )?(?:on )?" + D + " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
+			// and if she takes it with the group (ADR Decision 812)
+			"what (?:are|is) the (?:risks?|dangers?|side effects?|adverse effects?) " + RISKS_OF_IT
+					+ " (?:with|alongside|together with|to) (?:any of )?" + HER_MEDICATION_GROUP,
 			"what (?:happens|would happen|will happen) (?:if|when) (?:(?:she|he|they|the patient|this patient) (?:takes?|took|is given|"
 					+ "are given|was given|were given|gets?|got|starts?|started|uses?|used) |(?:i|we) (?:give|add|start|prescribe) (?:"
 					+ PATIENT + " )?(?:on )?)" + D
@@ -2538,7 +2550,8 @@ public final class QueryScopeRouter {
 			+ "|is the " + HER_D + " (?:and |plus |with )?" + HER_D + " (?:combination|combo) (?:dangerous|risky|unsafe|harmful)"
 			// "Is fluconazole going to be a problem with her nevirapine?", "Fluconazole with rifampicin - is that a problem?" (ADR
 			// Decision 432)
-			+ "|is " + HER_D + " going to be (?:a problem|an issue|dangerous|risky|harmful|unsafe) (?:with|alongside|for) " + HER_D
+			+ "|(?:is " + HER_D + " going to|will " + HER_D + ") be (?:a problem|an issue|dangerous|risky|harmful|"
+			+ "unsafe) (?:with|alongside|for) " + HER_D
 			+ "|" + HER_D + " (?:and|with|plus) " + HER_D + " (?:is|would be|will be) (?:that|this|it) (?:a problem|an issue|"
 			+ "dangerous|risky|harmful|unsafe)"
 			// "Is it contraindicated to give rifampicin with nevirapine?", "Are rifampicin and nevirapine contraindicated

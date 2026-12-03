@@ -365,6 +365,11 @@ public final class QueryScopeRouter {
 				.replaceAll("(?<![\\p{L}\\p{N}])if (i|we) started(?![\\p{L}\\p{N}])", "if $1 start")
 				.replaceAll("(?<![\\p{L}\\p{N}])if (i|we) prescribed(?![\\p{L}\\p{N}])", "if $1 prescribe")
 				.replaceAll("(?<![\\p{L}\\p{N}])if (i|we) combined(?![\\p{L}\\p{N}])", "if $1 combine")
+				// A risk in combining a drug is a risk in giving it (ADR Decision 810): "Is there any risk combining rifampicin with
+				// her ARVs?" went to the model for every replica patient, most led "No". Never a problem in combining it, which
+				// Decision 429 reads as whether it interacts.
+				.replaceAll("(?<![\\p{L}\\p{N}])(is there (?:a |any )?(?:risk|danger|harm)) (?:(?:in|with) )?combining(?![\\p{L}\\p{N}])",
+						"$1 in giving")
 				.replaceAll("(?<![\\p{L}\\p{N}])if (she|he|they|the patient|this patient) took(?![\\p{L}\\p{N}])", "if $1 takes")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:d|dys?)(?![\\p{L}])", " for $1 days ")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:wk|wks)(?![\\p{L}])", " for $1 weeks ")

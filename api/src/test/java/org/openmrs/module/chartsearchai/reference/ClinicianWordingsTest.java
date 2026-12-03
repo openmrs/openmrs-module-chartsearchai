@@ -3044,6 +3044,24 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * A risk in combining a drug with a group of hers is a risk in giving it with that group (ADR Decision 810). On the demo
+	 * replica the model answered every patient asked "Is there any risk combining rifampicin with her ARVs?", leading most
+	 * "No".
+	 */
+	@Test
+	public void aRiskInCombiningADrugWithAGroupOfHersIsARiskInGivingItWithThem() {
+		String[][] pairs = { { "is there any risk combining rifampicin with her ARVs?", "Is there any risk in giving rifampicin with her ARVs?" },
+			{ "Is there a danger in combining fluconazole with his TB drugs?", "Is there a danger in giving fluconazole with his TB drugs?" },
+			{ "Is there any harm combining clarithromycin with her antiretrovirals?", "Is there any harm in giving clarithromycin with her antiretrovirals?" },
+			{ "Is there any risk combining warfarin with her medications?", "Is there any risk in giving warfarin with her medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

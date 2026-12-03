@@ -1568,8 +1568,11 @@ public class DrugReferenceInjector {
 						product);
 			}
 			if (moduleAnswer == null) {
-				moduleAnswer = composeFromNoActiveOrders(proposes || relates, questionDrugs, mappings, matched, context,
-						reading.states(), product);
+				// And a drug asked about beside a group of hers, which a patient with no orders has none of: "What monitoring
+				// is needed if I add rifampicin to her ARVs?" is asked beside her medications (ADR Decision 809).
+				moduleAnswer = composeFromNoActiveOrders(proposes || relates
+						|| asksOfADrugBesideAGroupOfHers(question, questionDrugs, orderEntries), questionDrugs, mappings, matched,
+						context, reading.states(), product);
 			}
 			if (moduleAnswer == null) {
 				moduleAnswer = composeFromNoIdentifiedOrders(proposes, questionDrugs, screenedSubstances, mappings, matched,
@@ -1838,11 +1841,7 @@ public class DrugReferenceInjector {
 				&& !context.getActiveDrugOrders().isEmpty()
 				&& ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
 					ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_ANSWER_FROM_FINDINGS)
-				&& DrugClassTerms.namesOnlyGroupsOfHers(question, drugReferenceService.getCrossReactivityGroups(),
-					// by one of its names, or by a word the data resolves it from: "alcohol", ethanol (ADR Decision 647)
-					words -> namesADrugOf(words, questionDrugs) || resolvesToOnly(words, questionDrugs, orderEntries))
-				&& asksOfADrugBesideHerMedications(DrugClassTerms.withHerGroupsAsHerMedications(question,
-					drugReferenceService.getCrossReactivityGroups()), questionDrugs)) {
+				&& asksOfADrugBesideAGroupOfHers(question, questionDrugs, orderEntries)) {
 			List<AskedDrug> asked = askedDrugs(question, questionDrugs, context, false);
 			Set<String> stated = new HashSet<String>();
 			// Never a product she takes part of, not named as hers: that she already takes part of it is stated of it, "Is
@@ -9864,6 +9863,17 @@ public class DrugReferenceInjector {
 			}
 		}
 		return false;
+	}
+
+	/** Whether {@code question} names only groups of hers beside its drug, by one of its names or by a word the data resolves
+	 *  it from ("alcohol", ethanol; ADR Decision 647), and, with those groups read as her medications, asks of the drug
+	 *  beside them (ADR Decisions 632, 809). */
+	private boolean asksOfADrugBesideAGroupOfHers(String question, List<DrugReference> questionDrugs,
+			List<DrugReference> orderEntries) {
+		List<CrossReactivityGroup> carried = drugReferenceService.getCrossReactivityGroups();
+		return DrugClassTerms.namesOnlyGroupsOfHers(question, carried,
+			words -> namesADrugOf(words, questionDrugs) || resolvesToOnly(words, questionDrugs, orderEntries))
+				&& asksOfADrugBesideHerMedications(DrugClassTerms.withHerGroupsAsHerMedications(question, carried), questionDrugs);
 	}
 
 	/** Whether {@code asHers}, a question with her groups read as her medications, asks whether its one drug interacts with

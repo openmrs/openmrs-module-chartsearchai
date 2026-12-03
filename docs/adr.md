@@ -35299,3 +35299,79 @@ as the control for *"are there any precautions with giving her rifampicin?"*:
   numbers stripped. The control did not change.
 
 Pinned by `ClinicianWordingsTest.anyPrecautionsWithGivingADrugAreAnyProblemGivingIt`.
+
+## Decision 809: A drug asked about beside a group of hers, of a patient with no orders, is asked beside her medications
+
+**Status: Accepted** (December 2026).
+*"What monitoring is needed if I add rifampicin to her ARVs?"*, asked of a patient with no active medication orders, is
+*"What monitoring is needed if I add rifampicin to her medications?"*. It gets
+[Decision 158](#decision-158-a-proposal-for-a-patient-with-no-active-medication-orders-is-answered-with-what-the-check-had-to-compare)'s
+answer: *"This patient has no active medication orders, so the interaction check had none to relate Rifampicin
+(rifampin) to."*
+
+### Context
+
+The hundred-and-first live batch asked the question of 18 demo patients. The 15 with active orders got the module's
+answer. The 3 with none got the model's, and one of those listed rifampicin's interactions with ivosidenib, ixazomib,
+ketoconazole and other drugs she is not on.
+
+[Decision 632](#decision-632-one-drug-asked-about-beside-a-group-of-her-medications-the-module-resolves-is-answered-over-that-group)
+reads a drug asked about beside a group of hers as asked beside her medications, but only for a patient with active
+orders. For a patient with none, the no-orders answer saw neither a proposal nor an interaction question in *"… to her
+ARVs"*, so it gave no answer. *"… to her regimen"* and *"Can I give her rifampicin with her ARVs?"* already got it.
+
+### The decision
+
+- Decision 632's reading, its drug beside groups of hers and nothing else, read as asked beside her medications, is one
+  method.
+- The no-orders answer also takes a question that reading admits.
+- Without the change the pinning test is red.
+
+### Measured
+
+- Before, on the live demo in the hundred-and-first batch: the 3 patients with no active orders got the model's answer.
+- After, on the replica, over 6 patients with no orders: *"what monitoring is needed if i add rifampicin to her ARVs?"*
+  and *"What should I watch for if I add rifampicin to her TB drugs?"* went to the module for all 6, with no errors. Each
+  got the no-orders answer, as did their controls with *"to her medications"*.
+- Over the hundred-and-first batch's 18 patients, all of whom have active orders on the replica, none of the four
+  answers changed.
+
+Pinned by `NoActiveOrdersProposalAnswerTest.aDrugAskedBesideAGroupOfHersIsAskedBesideHerMedicationsOfWhichSheHasNone`.
+
+## Decision 810: A risk in combining a drug is a risk in giving it
+
+**Status: Accepted** (December 2026).
+*"Is there any risk combining rifampicin with her ARVs?"* is *"Is there any risk in giving rifampicin with her ARVs?"*:
+the proposal of
+[Decision 348](#decision-348-a-risk-in-giving-a-drug-asked-with-no-preposition-is-the-same-question), and beside a
+group she is on none of,
+[Decision 788](#decision-788-a-risk-in-giving-a-drug-with-a-group-she-is-on-none-of-says-the-drug-was-checked-against-all-her-medications)'s.
+
+### Context
+
+Replica round `rep98u` asked the question over the ninety-sixth batch's 18 patients. None of them went to the module.
+The model led 15 of the 18 answers with *"No"*, a yes or no answer to a question asking whether there is a risk.
+
+### The decision
+
+- The question's words read *"is there a (any) risk (danger, harm) (in, with) combining"* as *"… in giving"*, beside
+  the rewrites that read *"if I combined"* as *"if I combine"*.
+- *"A problem combining"* is not rewritten. Decision 429 pins *"Is there any problem combining warfarin with her
+  medications?"* as whether it interacts.
+- A shape for the proposal beside her medications was tried first. It also read Decision 429's question as a proposal,
+  which reddened that decision's test, so it was not kept.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: *"is there any risk combining rifampicin with her ARVs?"* and *"Is there a danger in combining fluconazole
+  with his TB drugs?"* went to the module for no patient. The model led 15 and 6 of the 18 answers with *"No"*.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word with record
+  numbers stripped. The controls were *"Is there any risk in giving rifampicin with her ARVs?"* and *"Is there a danger
+  in giving fluconazole with his TB drugs?"*, and neither changed.
+- *"Is there any problem combining warfarin with her medications?"* went to the module for all 18 and led *"Yes —
+  Warfarin interacts with this patient's active medications"*, as Decision 429 reads it.
+
+Pinned by `ClinicianWordingsTest.aRiskInCombiningADrugWithAGroupOfHersIsARiskInGivingItWithThem`.

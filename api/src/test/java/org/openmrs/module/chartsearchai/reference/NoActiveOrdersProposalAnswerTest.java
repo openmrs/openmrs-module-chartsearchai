@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -72,5 +73,32 @@ public class NoActiveOrdersProposalAnswerTest extends BaseModuleContextSensitive
 		assertFalse(answer != null && answer.startsWith(OPENING),
 				"she is on nystatin, recorded without per-order structure, so the check had something to relate "
 						+ "warfarin to: " + answer);
+	}
+
+	/**
+	 * A drug asked about beside a group of hers, of a patient with no active orders, is asked beside her medications, of
+	 * which she has none: "What monitoring is needed if I add rifampicin to her ARVs?" was the model's for every demo
+	 * patient with no orders, one told rifampicin's interactions with drugs she is not on (ADR Decision 809).
+	 */
+	@Test
+	public void aDrugAskedBesideAGroupOfHersIsAskedBesideHerMedicationsOfWhichSheHasNone() {
+		String[][] pairs = {
+				{ "what monitoring is needed if i add rifampicin to her ARVs?",
+						"What monitoring is needed if I add rifampicin to her medications?" },
+				{ "What should I watch for if I add rifampicin to her TB drugs?",
+						"What should I watch for if I add rifampicin to her medications?" },
+				{ "What should I monitor if I add fluconazole to his antiretrovirals?",
+						"What should I monitor if I add fluconazole to his medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = noOrdersAnswer(pair[1]);
+			assertTrue(canonical != null && canonical.startsWith("This patient has no active medication orders"),
+					"the premise: " + pair[1] + " => " + canonical);
+			assertEquals(canonical, noOrdersAnswer(pair[0]), pair[0]);
+		}
+	}
+
+	private String noOrdersAnswer(String question) {
+		return DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				DrugReferenceTestSupport.ctx(60, null, null, null, null, null), question).getModuleAnswer();
 	}
 }

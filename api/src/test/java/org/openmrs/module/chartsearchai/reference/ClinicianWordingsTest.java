@@ -3472,6 +3472,24 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * What to avoid with her drug, or with a group of hers, is what to avoid giving with it (ADR Decision 813). On the
+	 * demo replica "what should i avoid with her efavirenz?" went to the model for all 18 patients, which led 13 of them
+	 * "No, Efavirenz should be withheld", her own drug, in answer to a question asking what to avoid.
+	 */
+	@Test
+	public void whatToAvoidWithHerDrugIsWhatToAvoidGivingWithIt() {
+		String[][] pairs = { { "what should i avoid with her nevirapine?", "What should I avoid giving with her nevirapine?" },
+			{ "What should we avoid with his nevirapine?", "What should we avoid giving with his nevirapine?" },
+			{ "what should i avoid with her ARVs?", "What should I avoid giving with her ARVs?" },
+			{ "Which drugs should we avoid with his TB drugs?", "Which drugs should we avoid giving with his TB drugs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether she needs any dose changes if a drug is added is whether any dose needs adjusting, and whether her drug is going
 	 * to interact with anything new is what her drug interacts with (ADR Decision 684). On the demo both went to the model
 	 * for all 18 patients, which answered the first "No — Rifampicin should not be added" and the second "No — Efavirenz

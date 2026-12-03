@@ -1136,7 +1136,9 @@ public final class QueryScopeRouter {
 					+ "|not be given )with " + POSSESSIVE + " " + D,
 			"(?:are|is) there (?:any )?(?:drugs|medications|medicines|meds) to avoid (?:giving |combining |using )?with "
 					+ POSSESSIVE + " " + D,
-			"what should (?:i|we) avoid (?:giving|combining|prescribing) with " + POSSESSIVE + " " + D,
+			// and with no verb, "What should I avoid with her efavirenz?", which the model led all 18 demo replica patients "No,
+			// Efavirenz should be withheld" (ADR Decision 813)
+			"what should (?:i|we) avoid (?:(?:giving|combining|prescribing) )?with " + POSSESSIVE + " " + D,
 			// and what cannot be given with it, "What can I not give her with her nevirapine?", which the model answered all 18
 			// demo replica patients with reference rows for drugs she is not on (ADR Decision 792)
 			"what (?:can (?:i|we) not|can't (?:i|we)|cant (?:i|we)|cannot (?:i|we)) (?:give|prescribe|use|combine|add)(?: "
@@ -1851,8 +1853,9 @@ public final class QueryScopeRouter {
 			// and what the clinician should avoid giving with it, "What should I avoid giving with her ARVs?", "Which drug should I
 			// avoid giving her because of her ARVs?" — the model told 17 of 18 demo replica patients the records do not address
 			// it (ADR Decision 796)
-			"(?:what|which) (?:(?:drugs?|medications?|medicines?|meds) )?should (?:i|we) avoid (?:giving|prescribing|combining|"
-					+ "using|starting)(?: (?:she|her|he|him|they|them|the patient|this patient))? (?:with|alongside|because of) "
+			// and with no verb, "What should I avoid with her ARVs?" (ADR Decision 813)
+			"(?:what|which) (?:(?:drugs?|medications?|medicines?|meds) )?should (?:i|we) avoid (?:(?:giving|prescribing|combining|"
+					+ "using|starting)(?: (?:she|her|he|him|they|them|the patient|this patient))? )?(?:with|alongside|because of) "
 					+ group };
 	}
 

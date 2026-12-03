@@ -35448,3 +35448,37 @@ On the replica, over the ninety-sixth batch's 18 patients:
   after, and none of its answers changed.
 
 Pinned by `ClinicianWordingsTest.theRisksIfSheTakesADrugWithHerMedicationsAreTheRisksOfGivingItWithThem`.
+
+## Decision 813: What to avoid with her drug is what to avoid giving with it
+
+**Status: Accepted** (December 2026).
+*"What should I avoid with her efavirenz?"* is
+[Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with)'s *"What
+should I avoid giving with her efavirenz?"*. *"What should I avoid with her ARVs?"* is
+[Decision 796](#decision-796-what-to-avoid-giving-with-a-group-of-hers-is-what-she-should-not-take-with-it)'s *"What
+should I avoid giving with her ARVs?"*.
+
+### Context
+
+Replica round `rep98y` asked *"what should i avoid with her efavirenz?"* over the ninety-sixth batch's 18 patients. None
+of them went to the module. The model led 13 of the 18 answers *"No, Efavirenz should be withheld"*, her own drug, a yes
+or no answer to a question asking what to avoid.
+
+### The decision
+
+- In both decisions' shapes the verb after *"avoid"* (giving, combining, prescribing, and for the group also using and
+  starting) is optional.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: *"what should i avoid with her efavirenz?"* and *"what should i avoid with her ARVs?"* went to the module for
+  no patient. The model led 13 and 8 of the 18 answers with *"No"*. 10 of the 18 answers to the second said the records
+  do not address it.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word with record
+  numbers stripped. The controls were *"What should I avoid giving with her efavirenz?"* and *"What should I avoid
+  giving with her ARVs?"*, and neither changed.
+
+Pinned by `ClinicianWordingsTest.whatToAvoidWithHerDrugIsWhatToAvoidGivingWithIt`.

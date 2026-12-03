@@ -3974,6 +3974,39 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 821: the interaction risk of adding a drug is the risk of adding it. On the demo replica "what is the
+	 * interaction risk of adding fluconazole?" went to the model for all 18 patients, which led some "No — fluconazole should
+	 * not be given".
+	 */
+	@Test
+	public void theInteractionRiskOfAddingADrugIsTheRiskOfAddingIt() {
+		String[][] pairs = { { "what is the interaction risk of adding warfarin?", "What is the risk of adding warfarin?" },
+			{ "What are the interaction risks of giving warfarin?", "What are the risks of giving warfarin?" },
+			{ "What are the drug interaction risks of starting warfarin?", "What are the risks of starting warfarin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * ADR Decision 822: whether her drug can be combined with another safely is whether it can be combined with it. On the
+	 * demo replica "can her nevirapine be combined with fluconazole safely?" went to the model for all 18 patients, which
+	 * told them "Nevirapine can be combined with fluconazole", a clearance.
+	 */
+	@Test
+	public void whetherHerDrugCanBeCombinedWithAnotherSafelyIsWhetherItCanBeCombinedWithIt() {
+		String[][] pairs = { { "can her nevirapine be combined with warfarin safely?", "Can her nevirapine be combined with warfarin?" },
+			{ "Can his nevirapine be given with warfarin safely?", "Can his nevirapine be given with warfarin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

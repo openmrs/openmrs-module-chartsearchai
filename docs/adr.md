@@ -35705,3 +35705,58 @@ nevirapine?"* as a second wording:
 Nevirapine"* line about her own drug. *"Given her X"* does not.
 
 Pinned by `ClinicianWordingsTest.whetherItIsOkToGiveADrugGivenHerDrugIsWhetherItIsOkWhileSheIsOnIt`.
+
+## Decision 821: The interaction risk of adding a drug is the risk of adding it
+
+**Status: Accepted** (December 2026).
+*"What is the interaction risk of adding fluconazole?"* is *"What is the risk of adding fluconazole?"*.
+
+### Context
+
+Replica round `rep99e` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+led 3 of the 18 answers *"No — fluconazole should not be given"*, a yes or no answer to a question asking what the risk
+is.
+
+### The decision
+
+- The question's words read *"what is (are) the (drug) interaction risk(s) of"* as *"what is (are) the risk(s) of"*.
+- Only after *"what is (are) the"*. Interaction risks asked of her drug are
+  [Decision 718](#decision-718-interaction-worries-are-interactions)'s.
+- Not *"dangers"*: *"What are the dangers of starting warfarin?"* is no question the module reads either.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"What is the risk of adding fluconazole?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.theInteractionRiskOfAddingADrugIsTheRiskOfAddingIt`.
+
+## Decision 822: Whether her drug can be combined with another safely is whether it can be combined with it
+
+**Status: Accepted** (December 2026).
+*"Can her nevirapine be combined with fluconazole safely?"* is *"Can her nevirapine be combined with fluconazole?"*.
+
+### Context
+
+Replica round `rep99e` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told 15 of the 18 that the two *"can be"* combined or given, a clearance the module never gives.
+
+### The decision
+
+- The question's words drop a *"safely"* after *"be (combined, given, taken, used, mixed, started, prescribed) (with,
+  alongside) X"*, where X is a drug.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Can her nevirapine be combined with fluconazole?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.whetherHerDrugCanBeCombinedWithAnotherSafelyIsWhetherItCanBeCombinedWithIt`.

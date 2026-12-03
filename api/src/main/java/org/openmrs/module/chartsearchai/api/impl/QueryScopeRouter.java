@@ -404,6 +404,15 @@ public final class QueryScopeRouter {
 				.replaceAll("(?<![\\p{L}\\p{N}])can\\s+(?:she|he|they|the patient|this patient)\\s+(?:take|have|use|be given)\\s+((?:her|"
 						+ "his|their)\\s+" + Pattern.quote(DRUG_NAME) + ")\\s+(?:and|with|alongside)\\s+((?:her|his|their)\\s+(?:[\\p{L}-]+\\s+)"
 						+ "{0,2}" + MEDICATION_GROUP_NOUN + ")(?:\\s+together)?(?![\\p{L}\\p{N}])", "is $1 safe with $2")
+				// The interaction risk of adding a drug is the risk of adding it (ADR Decision 821): "What is the interaction risk of
+				// adding fluconazole?" went to the model, which led replica patients "No — fluconazole should not be given". Only
+				// after "what is the": interaction risks asked of her drug are Decision 718's.
+				.replaceAll("(?<![\\p{L}\\p{N}])(what\\s+(?:is|are)\\s+the)\\s+(?:drug\\s+)?interaction\\s+(risks?)\\s+of"
+						+ "(?![\\p{L}\\p{N}])", "$1 $2 of")
+				// Whether her drug can be combined with another safely is whether it can be combined with it (ADR Decision 822):
+				// "Can her nevirapine be combined with fluconazole safely?" went to the model, which told replica patients it can.
+				.replaceAll("(?<![\\p{L}\\p{N}])(be\\s+(?:combined|given|taken|used|mixed|started|prescribed)\\s+(?:with|alongside)\\s+"
+						+ Pattern.quote(DRUG_NAME) + ")\\s+safely(?![\\p{L}\\p{N}])", "$1")
 				// A problem if she drinks or takes a drug is whether the drug is a problem (ADR Decision 817): "Is there a problem
 				// if she drinks alcohol with her ARVs?" went to the model, which led replica patients "No" and "Ethanol can be
 				// given".

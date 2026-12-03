@@ -35482,3 +35482,35 @@ On the replica, over the ninety-sixth batch's 18 patients:
   giving with her ARVs?"*, and neither changed.
 
 Pinned by `ClinicianWordingsTest.whatToAvoidWithHerDrugIsWhatToAvoidGivingWithIt`.
+
+## Decision 814: What happens when you give two drugs together is what happens if I give them
+
+**Status: Accepted** (December 2026).
+*"What happens when you give fluconazole with nevirapine?"* is *"What happens if I give fluconazole with nevirapine?"*,
+the question of what combining them does, answered with the finding and neither *"Yes"* nor *"No"*, as
+[Decision 251](#decision-251-more-questions-whose-no-would-read-backwards-are-answered-with-the-finding-and-neither-yes-nor-no)
+reads it.
+
+### Context
+
+Replica round `rep99a` asked *"what happens when you give fluconazole with nevirapine?"* over the ninety-sixth batch's
+18 patients. None of them went to the module. The model told one patient on no nevirapine *"No —"*, and another *"The
+drug can be given"*, a clearance the module never gives.
+
+### The decision
+
+- `QueryScopeRouter.WHAT_COMBINING_THEM_DOES` takes *"if"* or *"when"*, and *"I"*, *"we"* or *"you"*, before the verb
+  of giving, adding, starting, combining or prescribing.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: *"what happens when you give fluconazole with nevirapine?"* and *"What happens when you add rifampicin to
+  efavirenz?"* went to the module for no patient. The model led 1 and 3 of the 18 answers with *"No"*.
+- After: both went to the module for all 18, with no errors, each answer its control's word for word with record
+  numbers stripped. The controls were *"What happens if I give fluconazole with nevirapine?"* and *"What happens if I add
+  rifampicin to efavirenz?"*, and neither changed.
+
+Pinned by `ClinicianWordingsTest.whatHappensWhenYouGiveTwoDrugsTogetherIsWhatHappensIfIGiveThem`.

@@ -3858,6 +3858,23 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 814: what happens when you give two drugs together is what happens if I give them. On the demo replica
+	 * "what happens when you give fluconazole with nevirapine?" went to the model for all 18 patients, which told one on no
+	 * nevirapine "No —" and another "The drug can be given".
+	 */
+	@Test
+	public void whatHappensWhenYouGiveTwoDrugsTogetherIsWhatHappensIfIGiveThem() {
+		String[][] pairs = { { "what happens when you give warfarin with aspirin?", "What happens if I give her warfarin with aspirin?" },
+			{ "What happens if you add warfarin to aspirin?", "What happens if I give her warfarin with aspirin?" },
+			{ "What will happen when we prescribe warfarin and aspirin?", "What happens if I give her warfarin with aspirin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

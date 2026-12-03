@@ -2493,8 +2493,10 @@ public final class QueryScopeRouter {
 			+ "|why (?:shouldn't|shouldnt|should not) (?:i|we) (?:give|start|prescribe|add|use|combine) (?:" + PATIENT + " )?(?:on )?"
 			+ HER_D + " (?:with|and|alongside|plus) " + HER_D + "(?: together)?";
 
-	private static final String WHAT_COMBINING_THEM_DOES = "(?:what (?:happens|would happen|will happen) if (?:i|we) (?:give|add"
-			+ "|start|combine|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D + " (?:to|with|and|alongside) " + HER_D
+	// "What happens if I give her rifampicin with nevirapine?", and when you give them: "What happens when you give fluconazole
+	// with nevirapine?", which the model told a demo replica patient on no nevirapine "No —" (ADR Decision 814)
+	private static final String WHAT_COMBINING_THEM_DOES = "(?:what (?:happens|would happen|will happen) (?:if|when) (?:i|we|you) "
+			+ "(?:give|add|start|combine|prescribe) (?:" + PATIENT + " )?(?:on )?" + HER_D + " (?:to|with|and|alongside) " + HER_D
 			+ "|what (?:is|are) the (?:risks?|dangers?) (?:of|in) (?:combining|giving|using|taking|adding) " + HER_D
 			+ " (?:and|with|to) " + HER_D
 			// "What is the risk of giving clarithromycin to someone on efavirenz?" (ADR Decision 429)

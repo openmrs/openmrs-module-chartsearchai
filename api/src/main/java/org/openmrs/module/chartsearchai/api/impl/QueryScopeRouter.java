@@ -398,6 +398,12 @@ public final class QueryScopeRouter {
 				.replaceAll("(?<![\\p{L}\\p{N}])what\\s+effects?\\s+(?:does|will|would|could|can)\\s+(" + Pattern.quote(DRUG_NAME)
 						+ ")\\s+have\\s+on(?![\\p{L}\\p{N}])" + NOT_HER_MEDICATIONS_AS_A_WHOLE, "how does $1 affect")
 				.replaceAll(WITHOUT_CHANGING_HER_MEDICATIONS.pattern(), "with $1")
+				// Whether she can take her drug and a group of hers together is whether her drug is safe with them (ADR Decision
+				// 819): "Can she take her co-trimoxazole and her ARVs together?" went to the model, which told every replica
+				// patient she can. Only a group: two drugs of hers keep their own reading.
+				.replaceAll("(?<![\\p{L}\\p{N}])can\\s+(?:she|he|they|the patient|this patient)\\s+(?:take|have|use|be given)\\s+((?:her|"
+						+ "his|their)\\s+" + Pattern.quote(DRUG_NAME) + ")\\s+(?:and|with|alongside)\\s+((?:her|his|their)\\s+(?:[\\p{L}-]+\\s+)"
+						+ "{0,2}" + MEDICATION_GROUP_NOUN + ")(?:\\s+together)?(?![\\p{L}\\p{N}])", "is $1 safe with $2")
 				// A problem if she drinks or takes a drug is whether the drug is a problem (ADR Decision 817): "Is there a problem
 				// if she drinks alcohol with her ARVs?" went to the model, which led replica patients "No" and "Ethanol can be
 				// given".
@@ -1257,6 +1263,9 @@ public final class QueryScopeRouter {
 			// address" it (ADR Decision 736)
 			+ "(?:safer|better) (?:options?|alternatives?|choices?) than) (?:"
 			+ POSSESSIVE + " )?" + D + "(?: (?:for|in) " + PATIENT + ")?"
+			// and given her medications or a group of them, "Is there a safer alternative to fluconazole given her ARVs?", which
+			// the model told demo replica patients "Fluconazole can be given" (ADR Decision 818)
+			+ "(?: (?:given|considering|because of) (?:" + POSSESSIVE + " (?:other )?" + MEDICATIONS + "|" + HER_MEDICATION_GROUP + "))?"
 			// "Is there an alternative to rifampicin that doesn't interact with her ARVs?" (ADR Decision 427)
 			+ "(?: (?:that|which) (?:does not|doesn't|doesnt|won't|will not|wouldn't|would not) interact with (?:any of )?" + POSSESSIVE
 			+ " (?:\\p{L}+ ){0,2}(?:medications|meds|medicines|drugs|regimen|arvs|art|antiretrovirals|treatment|therapy))?"

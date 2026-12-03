@@ -35603,3 +35603,64 @@ On the replica, over the ninety-sixth batch's 18 patients:
   stripped. The control, *"Is alcohol a problem with her ARVs?"*, did not change.
 
 Pinned by `ClinicianWordingsTest.aProblemIfSheTakesADrugIsWhetherTheDrugIsAProblem`.
+
+## Decision 818: An alternative to a drug given her medications is an alternative asked for
+
+**Status: Accepted** (December 2026).
+*"Is there a safer alternative to fluconazole given her ARVs?"* asks for an alternative, as
+[Decision 418](#decision-418-explaining-or-managing-an-interaction-or-an-alternative-to-a-drug-is-answered-with-what-the-check-found-under-a-lead-saying-what-it-does-not-do)'s
+*"Is there a safer alternative to fluconazole?"* does.
+
+### Context
+
+Replica round `rep99c` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told 6 of the 18 that fluconazole *"can be given"*, a clearance the module never gives, and 5 that the records do not
+address it.
+
+### The decision
+
+- `QueryScopeRouter.AN_ALTERNATIVE_TO` takes *"given"*, *"considering"* or *"because of"* her medications or a group of
+  hers after the drug.
+- The answer leads as Decision 418's does. Named by a group, it is stated over that group.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors. Each answer leads *"This check does not choose an alternative
+  to a drug"*, then gives what the check relates between fluconazole and her antiretrovirals. The 2 patients on no
+  antiretroviral are told so.
+- The control, *"Is there a safer alternative to fluconazole?"*, did not change. It states fluconazole against all her
+  medications.
+
+Pinned by `ClinicianWordingsTest.anAlternativeToADrugGivenHerMedicationsIsAnAlternativeAskedFor`.
+
+## Decision 819: Whether she can take her drug and a group of hers together is whether it is safe with them
+
+**Status: Accepted** (December 2026).
+*"Can she take her co-trimoxazole and her ARVs together?"* is *"Is her co-trimoxazole safe with her ARVs?"*.
+
+### Context
+
+Replica round `rep99c` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told 15 of the 18 *"The patient can take her co-trimoxazole and her ARVs together"*, a clearance the module never
+gives.
+
+### The decision
+
+- The question's words read *"can she (he, they, the patient) take (have, use, be given) her X (and, with, alongside)
+  her …"*, closing on a noun of medication with an optional *"together"*, as *"is her X safe with her …"*.
+- Only a group: two drugs of hers keep their own reading.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Is her co-trimoxazole safe with her ARVs?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.whetherSheCanTakeHerDrugAndAGroupOfHersTogetherIsWhetherItIsSafeWithThem`.

@@ -3926,6 +3926,38 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 818: an alternative to a drug asked for given her medications or a group of them is an alternative asked
+	 * for. On the demo replica "is there a safer alternative to fluconazole given her ARVs?" went to the model for all 18
+	 * patients, which told some "Fluconazole can be given".
+	 */
+	@Test
+	public void anAlternativeToADrugGivenHerMedicationsIsAnAlternativeAskedFor() {
+		for (String question : new String[] { "is there a safer alternative to warfarin given her ARVs?",
+			"Is there an alternative to warfarin considering his medications?", "Is there a better alternative to warfarin because of her TB drugs?" }) {
+			String answer = ask(question);
+			assertNotNull(answer, question);
+			assertTrue(answer.startsWith(DrugReferenceInjector.CHOOSES_NO_ALTERNATIVE_LEAD), question + ": " + answer);
+		}
+	}
+
+	/**
+	 * ADR Decision 819: whether she can take her drug and a group of hers together is whether her drug is safe with them.
+	 * On the demo replica "can she take her co-trimoxazole and her ARVs together?" went to the model for all 18 patients,
+	 * which told them "The patient can take her co-trimoxazole and her ARVs together", a clearance.
+	 */
+	@Test
+	public void whetherSheCanTakeHerDrugAndAGroupOfHersTogetherIsWhetherItIsSafeWithThem() {
+		String[][] pairs = { { "can she take her efavirenz and her ARVs together?", "Is her efavirenz safe with her ARVs?" },
+			{ "Can he take his nevirapine with his TB drugs?", "Is his nevirapine safe with his TB drugs?" },
+			{ "can she have her efavirenz alongside her TB treatment?", "Is her efavirenz safe with her TB treatment?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

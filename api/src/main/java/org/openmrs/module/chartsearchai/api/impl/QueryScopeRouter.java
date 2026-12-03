@@ -672,6 +672,9 @@ public final class QueryScopeRouter {
 			// "Can I add ibuprofen to her medications?" (ADR Decision 180)
 			"(?:can|could|may|should) (?:i|we) (?:also )?(?:safely )?add " + D + " to " + POSSESSIVE + " " + MEDICATIONS
 					+ "(?: now| today)?",
+			// and to what she is already taking, "Can I safely add erythromycin to what she is already taking?", which the model
+			// led "Erythromycin can be given" (ADR Decision 807)
+			"(?:can|could|may|should) (?:i|we) (?:also )?(?:safely )?add " + D + " to " + WHAT_SHE_IS_ON + "(?: now| today)?",
 			// "Can she drink alcohol with her medications?", "Is it safe for her to drink alcohol with her meds?" (ADR Decision
 			// 300) — a substance she would take herself, beside what she takes,
 			// proposed as "Can she drink alcohol?" is (ADR Decision 268)
@@ -953,6 +956,10 @@ public final class QueryScopeRouter {
 			// "Any problem giving her ibuprofen?", "Are there any concerns with starting ibuprofen?"
 			"(?:(?:is|are) there )?any (?:problems?|issues?|concerns?) (?:with )?(?:giving|starting|prescribing|adding) (?:"
 					+ PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?",
+			// and any precautions, "Are there any precautions with giving her rifampicin?", which the model led "No — rifampicin
+			// should not be given" (ADR Decision 808)
+			"(?:(?:is|are) there )?any (?:precautions?|cautions?) (?:with |in |for |to take (?:with |when |before )?)?(?:giving|"
+					+ "starting|prescribing|adding) (?:" + PATIENT + " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?",
 			// "Is it risky to give her ibuprofen?", "Is it wrong to give her ibuprofen?"
 			"is it (?:risky|dangerous|unsafe|wrong|harmful|a problem) to (?:give|start|prescribe|administer|add) (?:" + PATIENT
 					+ " )?(?:on )?" + D + "(?: (?:to|for) " + PATIENT + ")?(?: now| today)?",
@@ -1376,6 +1383,10 @@ public final class QueryScopeRouter {
 			"(?:which|what) (?:of )?" + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs|"
 					+ "prescriptions) (?:does|do|would|will|might|could|may|can) " + D + " (?:interact|interfere|clash|conflict) with",
 			"which of " + POSSESSIVE + " (?:medications|meds|medicines|drugs) (?:is|are) the problems? with " + D,
+			// and which are risky with it, "Which of her current drugs are risky with ketoconazole?", which the model answered for
+			// all 18 demo replica patients (ADR Decision 806)
+			"which of " + POSSESSIVE + " (?:other |current |active )?(?:medications|meds|medicines|drugs) (?:is|are|would be|could "
+					+ "be|might be) (?:risky|unsafe|dangerous|problematic|a problem) (?:with|alongside|in combination with) " + D,
 			// "Which of her drugs should not be combined with clarithromycin?" — the model told one patient "Efavirenz should
 			// not be combined with clarithromycin due to a Moderate interaction" (ADR Decision 671)
 			"which of " + POSSESSIVE + " (?:medications|meds|medicines|drugs) should (?:not|never) be (?:combined|given|taken|used|"

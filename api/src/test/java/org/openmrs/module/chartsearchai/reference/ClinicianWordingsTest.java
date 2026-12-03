@@ -2995,6 +2995,55 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Which of her drugs are risky with a drug is which of them it would interact with (ADR Decision 806). On the demo
+	 * replica the model answered all 18 patients asked "Which of her current drugs are risky with ketoconazole?".
+	 */
+	@Test
+	public void whichOfHerDrugsAreRiskyWithADrugIsWhichItWouldInteractWith() {
+		String[][] pairs = { { "which of her current drugs are risky with ketoconazole?", "Which of her current drugs would ketoconazole interact with?" },
+			{ "Which of his medications would be dangerous with clarithromycin?", "Which of his medications would clarithromycin interact with?" },
+			{ "which of her meds is a problem with fluconazole?", "Which of her meds would fluconazole interact with?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Adding a drug to what she is already taking is adding it to her medications (ADR Decision 807). On the demo replica
+	 * the model led patients asked "Can I safely add erythromycin to what she is already taking?" "Erythromycin can be
+	 * given", a clearance the module never gives.
+	 */
+	@Test
+	public void addingADrugToWhatSheIsTakingIsAddingItToHerMedications() {
+		String[][] pairs = { { "can i safely add erythromycin to what she is already taking?", "Can I safely add erythromycin to her medications?" },
+			{ "Can we add fluconazole to what he's on?", "Can we add fluconazole to his medications?" },
+			{ "could i add clarithromycin to what she currently takes?", "Could I add clarithromycin to her medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * Any precautions with giving a drug are any problem giving it (ADR Decision 808). On the demo replica the model led
+	 * patients asked "Are there any precautions with giving her rifampicin?" "No — rifampicin should not be given".
+	 */
+	@Test
+	public void anyPrecautionsWithGivingADrugAreAnyProblemGivingIt() {
+		String[][] pairs = { { "are there any precautions with giving her rifampicin?", "Are there any problems with giving her rifampicin?" },
+			{ "Any precautions for starting fluconazole?", "Any problems with starting fluconazole?" },
+			{ "is there any caution with prescribing him clarithromycin?", "Is there any problem with prescribing him clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

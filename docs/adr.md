@@ -35208,3 +35208,94 @@ ARVs?"* as the control for *"what monitoring is needed if i add rifampicin to he
   numbers stripped. The control did not change.
 
 Pinned by `ClinicianWordingsTest.theMonitoringNeededIfADrugIsAddedIsWhatToMonitorIfItIsAdded`.
+
+## Decision 806: Which of her drugs are risky with a drug is which of her drugs it would interact with
+
+**Status: Accepted** (December 2026).
+*"Which of her current drugs are risky with ketoconazole?"* is *"Which of her current drugs would ketoconazole interact
+with?"*:
+[Decision 766](#decision-766-which-of-her-drugs-a-drug-would-interact-with-is-which-of-her-drugs-interact-with-it)'s
+question, with the risk as its predicate.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered every one itself.
+
+### The decision
+
+- Decision 766's grammar also takes *"which of her (other, current, active) medications (meds, medicines, drugs) is
+  (are, would be, could be, might be) risky (unsafe, dangerous, problematic, a problem) with (alongside, in combination
+  with) the drug"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Which of her current drugs would ketoconazole interact
+with?"* as the control for *"which of her current drugs are risky with ketoconazole?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+The same held for *"Which of his medications would be dangerous with clarithromycin?"* against *"Which of his
+medications would clarithromycin interact with?"*, 18 of 18, measured in a run whose build already carried the change.
+
+Pinned by `ClinicianWordingsTest.whichOfHerDrugsAreRiskyWithADrugIsWhichItWouldInteractWith`.
+
+## Decision 807: Adding a drug to what she is taking is adding it to her medications
+
+**Status: Accepted** (December 2026).
+*"Can I safely add erythromycin to what she is already taking?"* is *"Can I safely add erythromycin to her
+medications?"*:
+[Decision 180](#decision-180-more-screen-and-proposal-phrasings-are-the-modules-regimen-names-her-medications-and-contraindications-asks-for-a-screen)'s
+proposal, with what she is on named in a clause.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model led 10 of the 18 answers with *"Erythromycin can be given"*, a clearance the module never gives.
+
+### The decision
+
+- The grammar also takes *"can (could, may, should) I (we) (also) (safely) add the drug to what she is (already,
+  currently) taking (on, takes)"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Can I safely add erythromycin to her medications?"* as
+the control for *"can i safely add erythromycin to what she is already taking?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.addingADrugToWhatSheIsTakingIsAddingItToHerMedications`.
+
+## Decision 808: Any precautions with giving a drug are any problems with giving it
+
+**Status: Accepted** (December 2026).
+*"Are there any precautions with giving her rifampicin?"* is *"Are there any problems with giving her rifampicin?"*.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model led 13 of the 18 answers with *"No"*, a yes or no answer to a question asking what to take care over.
+
+### The decision
+
+- The grammar also takes *"(are there, is there) any precaution(s) (caution(s)) with (in, for, to take with, when,
+  before) giving (starting, prescribing, adding) (her) the drug (to her, for her)"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Are there any problems with giving her rifampicin?"*
+as the control for *"are there any precautions with giving her rifampicin?"*:
+
+- Before, in the round that found it: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.anyPrecautionsWithGivingADrugAreAnyProblemGivingIt`.

@@ -2946,6 +2946,22 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * How one group of hers affects another is whether the two interact (ADR Decision 803). On the demo replica the model
+	 * told 16 of 18 patients asked "How do her TB drugs affect her ARVs?" that the records do not address it.
+	 */
+	@Test
+	public void howOneGroupOfHersAffectsAnotherIsWhetherTheyInteract() {
+		String[][] pairs = { { "how do her TB drugs affect her ARVs?", "Do her TB drugs interact with her ARVs?" },
+			{ "How will his ARVs affect his TB treatment?", "Will his ARVs interact with his TB treatment?" },
+			{ "do her ARVs affect her TB drugs?", "Do her ARVs interact with her TB drugs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

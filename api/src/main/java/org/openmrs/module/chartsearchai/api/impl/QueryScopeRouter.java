@@ -1713,6 +1713,9 @@ public final class QueryScopeRouter {
 	private static final String TWO_OF_HER_MEDICATION_GROUPS_INTERACT = "(?:(?:does|do|will|would) " + HER_MEDICATION_GROUP
 			// and "clash with" (ADR Decision 449), and "interfere with" (ADR Decision 643)
 			+ " (?:interact|clash|interfere) with " + HER_MEDICATION_GROUP
+			// and how one affects the other, "How do her TB drugs affect her ARVs?" — the model told 16 of 18 demo replica
+			// patients the records do not address it (ADR Decision 803)
+			+ "|(?:how )?(?:does|do|will|would|might|could|can) " + HER_MEDICATION_GROUP + " affect " + HER_MEDICATION_GROUP
 			// "Do her ARVs and her TB treatment clash?", "Can she take her TB drugs with her ARVs?" (ADR Decision 449)
 			+ "|(?:do|does|will|would) " + HER_MEDICATION_GROUP + " and " + HER_MEDICATION_GROUP + " (?:interact|clash)(?: with "
 			+ "(?:each other|one another))?"
@@ -1828,6 +1831,15 @@ public final class QueryScopeRouter {
 
 	private static final List<Pattern> WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS_SHAPES = shapes(
 			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS);
+
+	/** Whether {@code question} asks how one group of hers affects another, and nothing else — "How do her TB drugs affect
+	 *  her ARVs?" (ADR Decision 803). A closed grammar, fail-CLOSED. */
+	public static boolean asksHowOneGroupOfHersAffectsAnother(String question) {
+		return question != null && fitsAShape(words(question), HOW_ONE_GROUP_OF_HERS_AFFECTS_ANOTHER_SHAPES);
+	}
+
+	private static final List<Pattern> HOW_ONE_GROUP_OF_HERS_AFFECTS_ANOTHER_SHAPES = shapes("how (?:does|do|will|would|might|"
+			+ "could|can) " + HER_MEDICATION_GROUP + " affect " + HER_MEDICATION_GROUP);
 
 	/** Whether {@code question} asks what interactions to watch for with a group of hers, and nothing else — "What
 	 *  interactions should I watch for with her TB drugs?" (ADR Decision 800). A closed grammar, fail-CLOSED. */

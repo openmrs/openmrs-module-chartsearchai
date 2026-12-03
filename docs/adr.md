@@ -35107,3 +35107,41 @@ On the replica, over the ninety-sixth batch's 18 patients:
   ARVs and fluconazole?"*'s word for word, with record numbers stripped, and the control did not change.
 
 Pinned by `ClinicianWordingsTest.whatTheInteractionsBetweenAGroupOfHersAndADrugAreIsWhetherThereAreAny`.
+
+## Decision 803: How one group of hers affects another is whether the two interact
+
+**Status: Accepted** (December 2026).
+*"How do her TB drugs affect her ARVs?"* and *"Do her ARVs affect her TB drugs?"* are *"Do her TB drugs interact with
+her ARVs?"*:
+[Decision 221](#decision-221-whether-two-groups-of-her-own-medications-interact-is-a-screen-of-her-medications)'s
+question, asked as how rather than whether.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model told 16 of them that the records do not address it.
+
+### The decision
+
+- Decision 221's grammar also takes *"(how) does (do, will, would, might, could, can) her group affect her group"*.
+- *"Do her ARVs affect her TB drugs?"* needed only that.
+- *"How …"* also needed the word check in `DrugReferenceInjector.asksOfTheSafetyOfAGroupOfHers`. That check reads
+  every other word of the question against the words a question of her medications alone is made of, and *"how"* is
+  not among them.
+  - So a question that matches the router's closed grammar, `QueryScopeRouter.asksHowOneGroupOfHersAffectsAnother`,
+    is read without its leading *"how"* before that check.
+  - [Decision 800](#decision-800-the-interactions-to-watch-for-with-a-drug-or-group-of-hers-are-its-interactions)
+    makes the same move. A question outside the grammar is read as before, and the shared word lists are unchanged.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Do her TB drugs interact with her ARVs?"* and *"Do her
+ARVs interact with her TB drugs?"* as the controls:
+
+- Before: neither *"how do her TB drugs affect her ARVs?"* nor *"do her ARVs affect her TB drugs?"* went to the module
+  for any patient.
+- After: each went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. Neither control changed.
+
+Pinned by `ClinicianWordingsTest.howOneGroupOfHersAffectsAnotherIsWhetherTheyInteract`.

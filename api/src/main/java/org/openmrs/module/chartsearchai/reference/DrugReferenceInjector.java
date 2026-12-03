@@ -9706,6 +9706,11 @@ public class DrugReferenceInjector {
 		if (question != null && QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(question)) {
 			question = TO_AVOID_GIVING_HER_WITH.matcher(question).replaceAll("$1 with");
 		}
+		// How one group of hers affects another, by the router's closed grammar, is whether it does: "how" is no word of
+		// something asked besides them (ADR Decision 803).
+		if (question != null && QueryScopeRouter.asksHowOneGroupOfHersAffectsAnother(question)) {
+			question = question.replaceFirst("(?i)^\\s*how\\s+", "");
+		}
 		// What interactions to watch for with a group of hers, by the router's closed grammar, is what its interactions are:
 		// "watch" and "look out" are no words of something asked besides them (ADR Decision 800).
 		if (question != null && QueryScopeRouter.asksWhatInteractionsToWatchForWithAGroupOfHers(question)) {

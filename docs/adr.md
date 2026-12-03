@@ -35145,3 +35145,66 @@ ARVs interact with her TB drugs?"* as the controls:
   numbers stripped. Neither control changed.
 
 Pinned by `ClinicianWordingsTest.howOneGroupOfHersAffectsAnotherIsWhetherTheyInteract`.
+
+## Decision 804: Whether her group works while she is on a drug is whether it works if the drug is given
+
+**Status: Accepted** (December 2026).
+*"Will her ARVs work if she is also on rifampicin?"* is *"Will her ARVs work if I give her rifampicin?"*:
+[Decision 733](#decision-733-whether-her-group-will-work-if-a-drug-is-started-is-whether-the-drug-affects-it)'s
+question, with the drug she is on rather than one she is given.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model led most answers *"No —"* off the nevirapine Major finding, and told two patients that the records do not
+address it.
+
+### The decision
+
+- Decision 733's grammar also takes *"would (will, could, might, may, do, does) her group (still) work (if, when, while)
+  she is (also, already) on (taking, given) the drug"*.
+- It also takes *"… work (together) with the drug"* and *"… work alongside the drug"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Will her ARVs work if I give her rifampicin?"* as the
+control for *"will her ARVs work if she is also on rifampicin?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whetherHerGroupWorksWhileSheIsOnADrugIsWhetherItWorksIfTheDrugIsGiven`.
+
+## Decision 805: The monitoring needed if a drug is added is what to monitor if it is added
+
+**Status: Accepted** (December 2026).
+*"What monitoring is needed if I add rifampicin to her ARVs?"* is *"What should I monitor if I add rifampicin to her
+ARVs?"*:
+[Decision 776](#decision-776-what-to-monitor-if-a-drug-is-added-to-her-regimen-is-what-to-monitor-if-it-is-added)'s
+question, with the monitoring as its subject.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+Some of the model's answers led *"No — rifampicin should not be added"*, a yes or no answer to a question asking
+what.
+
+### The decision
+
+- Decision 776's grammar also takes *"what monitoring (tests, labs, investigations) is (are, would be, will be, might
+  be) needed (required, recommended, necessary) if (when) I (we) add (give, start, prescribe) the drug (to her, to her
+  medications)"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"What should I monitor if I add rifampicin to her
+ARVs?"* as the control for *"what monitoring is needed if i add rifampicin to her ARVs?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.theMonitoringNeededIfADrugIsAddedIsWhatToMonitorIfItIsAdded`.

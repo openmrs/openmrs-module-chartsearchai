@@ -1336,6 +1336,11 @@ public final class QueryScopeRouter {
 			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:watch|look out|monitor|be careful)(?: for| about| of)? if "
 					+ "(?:i|we) (?:add|give|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D + "(?: to (?:" + PATIENT + "|"
 					+ POSSESSIVE + " " + MEDICATIONS + "))?",
+			// and the monitoring needed, "What monitoring is needed if I add rifampicin to her ARVs?", which the model led "No —
+			// rifampicin should not be added" (ADR Decision 805)
+			"what (?:monitoring|tests?|labs?|investigations?) (?:is|are|would be|will be|might be) (?:needed|required|recommended|"
+					+ "necessary) (?:if|when) (?:i|we) (?:add|give|start|prescribe) (?:" + PATIENT + " )?(?:on )?" + D + "(?: to (?:"
+					+ PATIENT + "|" + POSSESSIVE + " " + MEDICATIONS + "))?",
 			// and if SHE starts it: "What should I monitor if she starts phenytoin?", which the model answered "Phenytoin can
 			// be given" (ADR Decision 677)
 			"what (?:should|do|would|must) (?:i|we) (?:need to )?(?:watch|look out|monitor|be careful)(?: for| about| of)? (?:if|"
@@ -2909,6 +2914,11 @@ public final class QueryScopeRouter {
 			// given" (ADR Decision 733)
 			"(?:would|will|could|might|may|do|does) (?:any of )?" + HER_MEDICATION_GROUP + " (?:still )?work (?:if|when) "
 					+ STARTS_A_DRUG,
+			// and while she is on it, "Will her ARVs work if she is also on rifampicin?", which the model led "No —" (ADR
+			// Decision 804)
+			"(?:would|will|could|might|may|do|does) (?:any of )?" + HER_MEDICATION_GROUP + " (?:still )?work (?:(?:if|when|while) "
+					+ "(?:she|he|they|the patient|this patient) (?:is|are) (?:also |already )?(?:on|taking|given) |(?:together )?with "
+					+ "|alongside )" + D,
 			// "Will rifampicin make her ARVs less effective?" (ADR Decision 431)
 			"(?:does|do|will|would|can|could|might) (?:starting |giving |adding )?" + D + " make (?:any of )?" + HER_MEDICATION_GROUP
 					+ " " + LESS_EFFECTIVE,

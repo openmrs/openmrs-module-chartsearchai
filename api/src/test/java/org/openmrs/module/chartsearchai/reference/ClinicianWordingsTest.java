@@ -2962,6 +2962,39 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * Whether a group of hers works while she is on a drug is whether it works if the drug is given (ADR Decision 804). On
+	 * the demo replica the model led patients asked "Will her ARVs work if she is also on rifampicin?" "No —".
+	 */
+	@Test
+	public void whetherHerGroupWorksWhileSheIsOnADrugIsWhetherItWorksIfTheDrugIsGiven() {
+		String[][] pairs = { { "will her ARVs work if she is also on rifampicin?", "Will her ARVs work if I give her rifampicin?" },
+			{ "Will his TB drugs still work while he is taking efavirenz?", "Will his TB drugs still work if I give him efavirenz?" },
+			{ "would her ARVs work with rifampicin?", "Would her ARVs work if I give her rifampicin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * The monitoring needed if a drug is added is what to monitor if it is added (ADR Decision 805). On the demo replica the
+	 * model led patients asked "What monitoring is needed if I add rifampicin to her ARVs?" "No — rifampicin should not be
+	 * added".
+	 */
+	@Test
+	public void theMonitoringNeededIfADrugIsAddedIsWhatToMonitorIfItIsAdded() {
+		String[][] pairs = { { "what monitoring is needed if i add rifampicin to her ARVs?", "What should I monitor if I add rifampicin to her ARVs?" },
+			{ "What monitoring would be required if we start fluconazole?", "What should we monitor if we start fluconazole?" },
+			{ "what tests are needed if i give her clarithromycin?", "What should I monitor if I give her clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

@@ -2896,6 +2896,56 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/**
+	 * The interactions to watch for with a drug or group of hers are its interactions (ADR Decision 800). On the demo
+	 * replica the model told 16 of 18 patients asked "What interactions should I watch for with her TB drugs?" that the
+	 * records do not address it.
+	 */
+	@Test
+	public void theInteractionsToWatchForWithADrugOfHersAreItsInteractions() {
+		String[][] pairs = { { "what interactions should i watch for with her TB drugs?", "What are the interactions of her TB drugs?" },
+			{ "What interactions should I watch for with her nevirapine?", "What are the interactions of her nevirapine?" },
+			{ "what interactions do we need to look out for with his ARVs?", "What are the interactions of his ARVs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * What the clinician should not give with a drug of hers is what to avoid giving with it (ADR Decision 801). On the
+	 * demo replica the model led patients asked "Is there anything I should not prescribe with her nevirapine?" "No — do
+	 * not prescribe nevirapine", her own drug.
+	 */
+	@Test
+	public void whatNotToGiveWithADrugOfHersIsWhatToAvoidGivingWithIt() {
+		String[][] pairs = { { "is there anything i should not prescribe with her nevirapine?", "Which drugs should I avoid giving with her nevirapine?" },
+			{ "What should I not give with her nevirapine?", "Which drugs should I avoid giving with her nevirapine?" },
+			{ "Anything we shouldn't combine with his efavirenz?", "Which drugs should we avoid combining with his efavirenz?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * What the interactions between a group of hers and a drug are is whether there are any (ADR Decision 802). On the
+	 * demo replica the model answered all 18 patients asked "What are the interactions between her ARVs and fluconazole?".
+	 */
+	@Test
+	public void whatTheInteractionsBetweenAGroupOfHersAndADrugAreIsWhetherThereAreAny() {
+		String[][] pairs = { { "what are the interactions between her ARVs and fluconazole?", "Are there any interactions between her ARVs and fluconazole?" },
+			{ "What are the interactions between fluconazole and her ARVs?", "Are there any interactions between fluconazole and her ARVs?" },
+			{ "which are the drug interactions between his TB drugs and clarithromycin?", "Any interactions between his TB drugs and clarithromycin?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
 	 * Whether to give a drug or whether it will interact is whether to give it (ADR Decision 770). On the demo the model
 	 * answered all 18 patients, leading 15 "Erythromycin can be given", a clearance the module never gives.
 	 */

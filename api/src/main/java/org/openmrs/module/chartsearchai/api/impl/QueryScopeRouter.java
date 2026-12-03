@@ -1042,6 +1042,10 @@ public final class QueryScopeRouter {
 		return fitsAShape(wordsWithTheDrugMarked, NEGATED_PROPOSAL_SHAPES);
 	}
 
+	/** "What interactions should I watch for with", the interactions to watch for with what follows (ADR Decision 800). */
+	private static final String INTERACTIONS_TO_WATCH_FOR_WITH = "what (?:drug )?interactions (?:should|do|must) (?:i|we) "
+			+ "(?:need to )?(?:watch(?: out)? for|look out for|monitor for|be aware of|know about) with ";
+
 	/**
 	 * The question shapes asking whether ONE drug interacts with her medications — ADR Decision 181. Not a proposal: it
 	 * asks whether there is an interaction, which "Yes" answers where the check relates one. The model answered it
@@ -1092,6 +1096,9 @@ public final class QueryScopeRouter {
 			// Decision 691)
 			"(?:what|which) (?:drug )?interactions (?:does|do) " + POSSESSIVE + " " + D + " have",
 			"what (?:does|do) " + POSSESSIVE + " " + D + " interact with",
+			// and the interactions to watch for with it, "What interactions should I watch for with her nevirapine?" (ADR
+			// Decision 800)
+			INTERACTIONS_TO_WATCH_FOR_WITH + POSSESSIVE + " " + D,
 			// "Is her efavirenz going to interact with anything new I prescribe?" — the model answered "No — Efavirenz should
 			// not be prescribed" for her own drug (ADR Decision 684)
 			"is (?:" + POSSESSIVE + " )?" + D + " going to interact with anything (?:new|else)(?: (?:i|we) (?:prescribe|give|add|start)"
@@ -1109,6 +1116,13 @@ public final class QueryScopeRouter {
 			// and what cannot be given with it, "What can I not give her with her nevirapine?", which the model answered all 18
 			// demo replica patients with reference rows for drugs she is not on (ADR Decision 792)
 			"what (?:can (?:i|we) not|can't (?:i|we)|cant (?:i|we)|cannot (?:i|we)) (?:give|prescribe|use|combine|add)(?: "
+					+ PATIENT + ")? with " + POSSESSIVE + " " + D,
+			// and what the clinician should not give with it, "Is there anything I should not prescribe with her nevirapine?" —
+			// the model led demo replica patients "No — do not prescribe nevirapine", her own drug (ADR Decision 801)
+			"(?:(?:is there )?anything (?:that )?|what (?:(?:drugs|medications|medicines|meds) )?)(?:i|we) (?:should not|shouldn't|"
+					+ "shouldnt|must not|mustn't|should never) (?:give|prescribe|use|combine|add|start)(?: " + PATIENT + ")? with "
+					+ POSSESSIVE + " " + D,
+			"what (?:(?:drugs|medications|medicines|meds) )?(?:should|must) (?:i|we) not (?:give|prescribe|use|combine|add|start)(?: "
 					+ PATIENT + ")? with " + POSSESSIVE + " " + D,
 			// and she the one avoiding them, "What drugs should she avoid with her efavirenz?", which the model answered all 18
 			// demo replica patients, leading some "No." and one "Efavirenz can be given" (ADR Decision 790)
@@ -1378,6 +1392,9 @@ public final class QueryScopeRouter {
 			// and what it interacts with, "What does efavirenz interact with?" — the model answered all 18 demo replica patients,
 			// once calling a Moderate interaction a reason to withhold (ADR Decision 798)
 			"what (?:does|do|would|will|might|could|can) " + D + " (?:interact|interfere) with",
+			// and the interactions to watch for with it, "What interactions should I watch for with her TB drugs?" — the model
+			// told 16 of 18 demo replica patients the records do not address it (ADR Decision 800)
+			INTERACTIONS_TO_WATCH_FOR_WITH + D,
 			// "What interacts with her lamivudine?" — which of hers interact with it, of a drug named as hers (ADR Decision
 			// 369)
 			"(?:what|which) (?:drugs? |medications? |medicines? |meds? )?(?:interacts?|interferes?) with " + POSSESSIVE + " " + D);
@@ -1756,10 +1773,12 @@ public final class QueryScopeRouter {
 			// "Any interactions between rifampcin and his ARVs?", "… between his ARVs and rifampcin?" — either way round, the
 			// drug named as his or not (ADR Decision 638): no shape held it, so a word the data does not recognise there was
 			// never said unchecked and the model read it as a drug and answered over every order of his
-			"(?:(?:are|is) there )?(?:any |an )?(?:drug )?interactions? between " + HER_D + " and (?:any of )?"
-					+ HER_MEDICATION_GROUP,
-			"(?:(?:are|is) there )?(?:any |an )?(?:drug )?interactions? between (?:any of )?" + HER_MEDICATION_GROUP + " and "
-					+ HER_D,
+			// and what they are, "What are the interactions between her ARVs and fluconazole?", which the model answered for all
+			// 18 demo replica patients (ADR Decision 802)
+			"(?:(?:(?:are|is) there )?(?:any |an )?|(?:what|which) (?:are|is) (?:the )?)(?:drug )?interactions? between " + HER_D
+					+ " and (?:any of )?" + HER_MEDICATION_GROUP,
+			"(?:(?:(?:are|is) there )?(?:any |an )?|(?:what|which) (?:are|is) (?:the )?)(?:drug )?interactions? between (?:any of )?"
+					+ HER_MEDICATION_GROUP + " and " + HER_D,
 			// and her own drug so combined, "Any problem combining her cotrimoxazole and her ARVs?" (ADR Decision 707)
 			"(?:(?:is|are) there )?any (?:problems?|issues?|concerns?|interactions?) (?:with |in )?(?:combining|mixing) "
 					+ HER_MEDICATION_GROUP + " (?:with|and) " + HER_D,
@@ -1809,6 +1828,15 @@ public final class QueryScopeRouter {
 
 	private static final List<Pattern> WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS_SHAPES = shapes(
 			WHAT_NOT_TO_TAKE_WITH_A_GROUP_OF_HERS);
+
+	/** Whether {@code question} asks what interactions to watch for with a group of hers, and nothing else — "What
+	 *  interactions should I watch for with her TB drugs?" (ADR Decision 800). A closed grammar, fail-CLOSED. */
+	public static boolean asksWhatInteractionsToWatchForWithAGroupOfHers(String question) {
+		return question != null && fitsAShape(words(question), INTERACTIONS_TO_WATCH_FOR_WITH_A_GROUP_OF_HERS_SHAPES);
+	}
+
+	private static final List<Pattern> INTERACTIONS_TO_WATCH_FOR_WITH_A_GROUP_OF_HERS_SHAPES = shapes(
+			INTERACTIONS_TO_WATCH_FOR_WITH + "(?:any of )?" + HER_MEDICATION_GROUP);
 
 	/** The screen shapes naming no medication word the trigger's own cues know (ADR Decisions 221, 254, 630, 757). */
 	private static final List<Pattern> MEDICATION_GROUPS_SHAPES = shapes(TWO_OF_HER_MEDICATION_GROUPS_INTERACT,

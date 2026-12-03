@@ -9706,6 +9706,11 @@ public class DrugReferenceInjector {
 		if (question != null && QueryScopeRouter.asksWhatNotToTakeWithAGroupOfHers(question)) {
 			question = TO_AVOID_GIVING_HER_WITH.matcher(question).replaceAll("$1 with");
 		}
+		// What interactions to watch for with a group of hers, by the router's closed grammar, is what its interactions are:
+		// "watch" and "look out" are no words of something asked besides them (ADR Decision 800).
+		if (question != null && QueryScopeRouter.asksWhatInteractionsToWatchForWithAGroupOfHers(question)) {
+			question = INTERACTIONS_TO_WATCH_FOR_WITH.matcher(question).replaceAll("what are the interactions of");
+		}
 		List<String> groups = DrugClassTerms.herMedicationGroupsNamed(question, carried);
 		boolean unresolved = DrugClassTerms.unresolvedGroupOfHers(question, carried) != null;
 		if (groups.isEmpty() && !unresolved) {
@@ -9806,6 +9811,11 @@ public class DrugReferenceInjector {
 	 *  form: "avoid giving her because of" (ADR Decision 796). */
 	private static final Pattern TO_AVOID_GIVING_HER_WITH = Pattern.compile("(?i)\\b(avoid (?:giving|prescribing|combining|using|"
 		+ "starting))(?: (?:she|her|he|him|they|them|the patient|this patient))? (?:with|alongside|because of)\\b");
+
+	/** The interactions to watch for with, in {@link QueryScopeRouter#asksWhatInteractionsToWatchForWithAGroupOfHers}'s
+	 *  grammar (ADR Decision 800). */
+	private static final Pattern INTERACTIONS_TO_WATCH_FOR_WITH = Pattern.compile("(?i)\\bwhat (?:drug )?interactions (?:should|do|"
+		+ "must) (?:i|we) (?:need to )?(?:watch(?: out)? for|look out for|monitor for|be aware of|know about) with\\b");
 
 	/** The negation {@link QueryScopeRouter#asksWhatNotToTakeWithAGroupOfHers} reads (ADR Decision 757). */
 	private static final Pattern NEGATION_OF_WHAT_NOT_TO_TAKE = Pattern.compile(

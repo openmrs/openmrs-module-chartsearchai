@@ -35005,3 +35005,105 @@ On the replica, over the ninety-sixth batch's 18 patients:
   her clarithromycin with her ARVs?"*, and neither changed.
 
 Pinned by `ClinicianWordingsTest.theSideEffectsOfCombiningADrugWithHerMedicinesAreTheRisksOfCombiningIt`.
+
+## Decision 800: The interactions to watch for with a drug or group of hers are its interactions
+
+**Status: Accepted** (December 2026).
+*"What interactions should I watch for with her TB drugs?"* is *"What are the interactions of her TB drugs?"*, and
+*"What interactions should I watch for with her nevirapine?"* is *"What are the interactions of her nevirapine?"*:
+[Decision 691](#decision-691-what-interactions-her-drug-has-is-what-her-drug-interacts-with)'s question.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model told 16 of them that the records do not address it.
+
+### The decision
+
+- The grammar for what her drug interacts with also takes *"what (drug) interactions should (do, must) I (we) (need
+  to) watch (out) for (look out for, monitor for, be aware of, know about) with her drug"*.
+- [Decision 427](#decision-427-a-wording-a-clinician-types-in-passing-is-the-question-it-spells)'s grammar for a
+  drug's interactions takes the same words before a drug not named as hers.
+- A group of hers needed more than the router's grammar. `DrugReferenceInjector.asksOfTheSafetyOfAGroupOfHers` reads
+  every other word of the question against the words a question of her medications alone is made of, and *"watch"*
+  and *"look out"* are not among them.
+  - So a question that matches the router's closed grammar, `QueryScopeRouter.asksWhatInteractionsToWatchForWithAGroupOfHers`,
+    is read as *"what are the interactions of her group"* before that check.
+  - [Decision 796](#decision-796-what-to-avoid-giving-with-a-group-of-hers-is-what-she-should-not-take-with-it) makes
+    the same move. A question outside the grammar is read as before, and the shared word lists are unchanged.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- *"what interactions should i watch for with her TB drugs?"* went to the module for none of them before, and for all
+  18 after. Each answer was *"What are the interactions of her TB drugs?"*'s word for word, with record numbers
+  stripped.
+- *"What interactions should I watch for with her nevirapine?"* went to the module for all 18 after. Each answer was
+  *"What are the interactions of her nevirapine?"*'s word for word.
+- There were no errors, and neither control changed.
+
+Pinned by `ClinicianWordingsTest.theInteractionsToWatchForWithADrugOfHersAreItsInteractions`.
+
+## Decision 801: What the clinician should not give with a drug of hers is what to avoid giving with it
+
+**Status: Accepted** (December 2026).
+*"Is there anything I should not prescribe with her nevirapine?"* and *"What should I not give with her nevirapine?"* are
+*"Which drugs should I avoid giving with her nevirapine?"*:
+[Decision 685](#decision-685-which-drugs-to-avoid-giving-with-her-drug-is-what-her-drug-interacts-with)'s question,
+as [Decision 792](#decision-792-what-she-cannot-be-given-with-her-drug-is-what-to-avoid-giving-with-it) reads what
+cannot be given with it.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model's answers included *"No — do not prescribe nevirapine"*, which is her own drug, and *"No drug reference
+records are available regarding interactions for nevirapine"*.
+
+### The decision
+
+- Decision 685's grammar also takes *"(is there) anything (that) I (we) should not (shouldn't, must not, mustn't,
+  should never) give (prescribe, use, combine, add, start) (her) with her drug"*.
+- It also takes *"what (drugs, medications, medicines, meds) should (must) I (we) not give … with her drug"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients, with *"Which drugs should I avoid giving with her
+nevirapine?"* as the control for *"is there anything i should not prescribe with her nevirapine?"*:
+
+- Before: the wording did not go to the module for any patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word, with record
+  numbers stripped. The control did not change.
+
+Pinned by `ClinicianWordingsTest.whatNotToGiveWithADrugOfHersIsWhatToAvoidGivingWithIt`.
+
+## Decision 802: What the interactions between a group of hers and a drug are is whether there are any
+
+**Status: Accepted** (December 2026).
+*"What are the interactions between her ARVs and fluconazole?"* is *"Are there any interactions between her ARVs and
+fluconazole?"*:
+[Decision 638](#decision-638-a-word-the-data-does-not-recognise-asked-interactions-between-it-and-a-group-of-her-medications-is-said-unchecked)'s
+question, asked as what they are rather than whether there are any. That applies either way round.
+
+### Context
+
+The question was asked of the replica, over the ninety-sixth batch's 18 patients, and none of them went to the module.
+The model answered all 18 itself, restating the findings in its own words.
+
+### The decision
+
+- Both of Decision 638's arms, the drug before the group and after it, also open with *"what (which) are (is) (the)
+  (drug) interactions between"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before, in the round that found it, the wording went to the module for none of them.
+- After, it went to the module for all 18, with no errors. Each answer was *"Are there any interactions between her
+  ARVs and fluconazole?"*'s word for word, with record numbers stripped, and the control did not change.
+
+Pinned by `ClinicianWordingsTest.whatTheInteractionsBetweenAGroupOfHersAndADrugAreIsWhetherThereAreAny`.

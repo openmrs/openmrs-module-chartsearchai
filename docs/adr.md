@@ -35514,3 +35514,92 @@ On the replica, over the ninety-sixth batch's 18 patients:
   rifampicin to efavirenz?"*, and neither changed.
 
 Pinned by `ClinicianWordingsTest.whatHappensWhenYouGiveTwoDrugsTogetherIsWhatHappensIfIGiveThem`.
+
+## Decision 815: What a drug does to her drug is how it affects it
+
+**Status: Accepted** (December 2026).
+*"What does rifampicin do to her nevirapine?"* and *"What effect does rifampicin have on her nevirapine?"* are *"How
+does rifampicin affect her nevirapine?"*.
+
+### Context
+
+Replica round `rep99b` asked *"what does rifampicin do to her nevirapine?"* over the ninety-sixth
+batch's 18 patients. None of them went to the module. The model led 6 of the 18 answers with *"No"*, a yes or no
+answer to a question asking what.
+
+### The decision
+
+- The question's words read *"what (does, will, would, could, can) X do to"* and *"what effect(s) (does, …) X have on"*
+  as *"how does X affect"*, where X is a drug.
+- Never where the object is her medications.
+  [Decision 181](#decision-181-a-question-whether-not-to-give-a-drug-or-whether-it-interacts-is-answered-without-an-inverted-no)
+  leaves *"What does mebendazole do to her medications?"* the model's, and a first cut that read it so reddened that
+  decision's test.
+- Nor where the object is a group of hers, which the injector reads as her medications.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"How does rifampicin affect her nevirapine?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.whatADrugDoesToHerDrugIsHowItAffectsIt`.
+
+## Decision 816: A drug added without changing her medications is added with them
+
+**Status: Accepted** (December 2026).
+*"Can I add fluconazole without changing her ARVs?"* is *"Can I add fluconazole with her ARVs?"*.
+
+### Context
+
+Replica round `rep99b` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told 10 of the 18 that fluconazole *"can be given"*, a clearance the module never gives, and led 5 with *"No"*.
+
+### The decision
+
+- *"without (changing, stopping, adjusting, altering, switching) her (current, other, existing) medications (meds,
+  medicines, drugs, regimen, treatment, ARVs, antiretrovirals, ART, TB, HIV …)"* reads *"with her …"*. Never her dose.
+- One pattern, `QueryScopeRouter.WITHOUT_CHANGING_HER_MEDICATIONS`, is read both by the question's words and by
+  [Decision 527](#decision-527-a-giving-verb-misspelt-as-clinicians-type-it-is-the-verb)'s rewrite of its text. The
+  words alone sent the question to the module, but the reading of her groups reads the text, so the answer covered all
+  her medications rather than her ARVs.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Can I add fluconazole with her ARVs?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.addingADrugWithoutChangingHerMedicationsIsAddingItWithThem`.
+
+## Decision 817: A problem if she takes a drug is whether the drug is a problem
+
+**Status: Accepted** (December 2026).
+*"Is there a problem if she drinks alcohol with her ARVs?"* is *"Is alcohol a problem with her ARVs?"*.
+
+### Context
+
+Replica round `rep99b` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+led 12 of the 18 answers with *"No"*, and told 3 that ethanol *"can be given"*.
+
+### The decision
+
+- *"is there a (an, any) problem (issue, concern) if she (he, they, the patient) drinks (takes, uses, has, gets) X"*
+  reads *"is X a problem"*, where X is a drug.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Is alcohol a problem with her ARVs?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.aProblemIfSheTakesADrugIsWhetherTheDrugIsAProblem`.

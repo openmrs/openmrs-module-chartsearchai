@@ -330,13 +330,27 @@ public final class QueryScopeRouter {
 		}
 	}
 
+	/** Never her medications as a whole: "What does mebendazole do to her medications?" stays the model's (ADR Decisions
+	 *  181, 815). */
+	private static final String NOT_HER_MEDICATIONS_AS_A_WHOLE = "(?!\\s+(?:her|his|their|the patient's|this patient's)\\s+"
+			+ "(?:(?:current|other|existing|active)\\s+)?(?:medications?|meds|medicines?|drugs)(?![\\p{L}\\p{N}]))";
+
+	/** A drug added without changing her medications, or a group of them, is added with them (ADR Decision 816): "Can I add
+	 *  fluconazole without changing her ARVs?" went to the model, which led most replica patients "Fluconazole can be given".
+	 *  Never her dose. Read by {@link #words} and {@link #withMisspeltVerbsSpelled} alike. */
+	private static final Pattern WITHOUT_CHANGING_HER_MEDICATIONS = Pattern.compile("(?i)(?<![\\p{L}\\p{N}])without\\s+(?:changing|"
+			+ "stopping|adjusting|altering|switching)\\s+((?:her|his|their|the patient's|this patient's)\\s+(?:(?:current|other|"
+			+ "existing)\\s+)?(?:medications?|meds|medicines?|drugs|regimen|treatment|arvs|antiretrovirals|art|tb|hiv)"
+			+ "(?![\\p{L}\\p{N}]))");
+
 	/** {@code question} with each giving verb misspelt as clinicians type it spelled (ADR Decision 527), for the readings that
-	 *  read its text rather than its {@link #words}: "Can i gve her warfarin?" is "Can i give her warfarin?". */
+	 *  read its text rather than its {@link #words}: "Can i gve her warfarin?" is "Can i give her warfarin?". A drug added
+	 *  without changing her medications is added with them there too (ADR Decision 816). */
 	public static String withMisspeltVerbsSpelled(String question) {
 		if (question == null) {
 			return null;
 		}
-		String spelled = question;
+		String spelled = WITHOUT_CHANGING_HER_MEDICATIONS.matcher(question).replaceAll("with $1");
 		for (Map.Entry<String, String> verb : MISSPELT_VERBS.entrySet()) {
 			spelled = spelled.replaceAll("(?i)(?<![\\p{L}\\p{N}])" + verb.getKey() + "(?![\\p{L}\\p{N}])", verb.getValue());
 		}
@@ -376,6 +390,20 @@ public final class QueryScopeRouter {
 				.replaceAll("(?<![\\p{L}\\p{N}])(?:is|are)\\s+((?:(?:her|his|their|the patient's|this patient's)\\s+)?"
 						+ Pattern.quote(DRUG_NAME) + "|(?:her|his|their|the patient's|this patient's)\\s+[\\p{L}-]+(?:\\s+[\\p{L}-]+)?|she|he|"
 						+ "they|it)\\s+going\\s+to(?![\\p{L}\\p{N}])", "will $1")
+				// What a drug does to her drug, or the effect it has on it, is how it affects it (ADR Decision 815): "What does
+				// rifampicin do to her nevirapine?" went to the model for every replica patient. Never to her medications, which
+				// Decision 181 leaves the model's, nor so to a group of hers, which the injector reads as her medications.
+				.replaceAll("(?<![\\p{L}\\p{N}])what\\s+(?:does|will|would|could|can)\\s+(" + Pattern.quote(DRUG_NAME)
+						+ ")\\s+do\\s+to(?![\\p{L}\\p{N}])" + NOT_HER_MEDICATIONS_AS_A_WHOLE, "how does $1 affect")
+				.replaceAll("(?<![\\p{L}\\p{N}])what\\s+effects?\\s+(?:does|will|would|could|can)\\s+(" + Pattern.quote(DRUG_NAME)
+						+ ")\\s+have\\s+on(?![\\p{L}\\p{N}])" + NOT_HER_MEDICATIONS_AS_A_WHOLE, "how does $1 affect")
+				.replaceAll(WITHOUT_CHANGING_HER_MEDICATIONS.pattern(), "with $1")
+				// A problem if she drinks or takes a drug is whether the drug is a problem (ADR Decision 817): "Is there a problem
+				// if she drinks alcohol with her ARVs?" went to the model, which led replica patients "No" and "Ethanol can be
+				// given".
+				.replaceAll("(?<![\\p{L}\\p{N}])is\\s+there\\s+(?:a|an|any)\\s+(?:problem|issue|concern)\\s+if\\s+(?:she|he|they|"
+						+ "the patient|this patient)\\s+(?:drinks?|takes?|uses?|has|have|gets?)\\s+(" + Pattern.quote(DRUG_NAME)
+						+ ")(?![\\p{L}\\p{N}])", "is $1 a problem")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:d|dys?)(?![\\p{L}])", " for $1 days ")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(\\d+)\\s*(?:wk|wks)(?![\\p{L}])", " for $1 weeks ")
 				.replaceAll("(?<![\\p{L}\\p{N}])x\\s*(?=\\d+\\s*(?:days?|weeks?|months?)(?![\\p{L}]))", " for ")

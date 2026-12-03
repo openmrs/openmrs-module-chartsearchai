@@ -3875,6 +3875,57 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 815: what a drug does to her drug, or the effect it has on it, is how it affects it. On the demo replica
+	 * "what does rifampicin do to her nevirapine?" went to the model for all 18 patients. What it does to her medications,
+	 * or a group of them, stays the model's (ADR Decision 181).
+	 */
+	@Test
+	public void whatADrugDoesToHerDrugIsHowItAffectsIt() {
+		String[][] pairs = { { "what does warfarin do to her nevirapine?", "How does warfarin affect her nevirapine?" },
+			{ "What effect does warfarin have on her nevirapine?", "How does warfarin affect her nevirapine?" },
+			{ "What could warfarin do to his efavirenz?", "How does warfarin affect his efavirenz?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * ADR Decision 816: adding a drug without changing her medications is adding it with them. On the demo replica "can i
+	 * add fluconazole without changing her ARVs?" went to the model for all 18 patients, which led most "Fluconazole can be
+	 * given".
+	 */
+	@Test
+	public void addingADrugWithoutChangingHerMedicationsIsAddingItWithThem() {
+		String[][] pairs = { { "can i add warfarin without changing her ARVs?", "Can I add warfarin with her ARVs?" },
+			{ "Can I start warfarin without stopping her medications?", "Can I start warfarin with her medications?" },
+			{ "can i give her warfarin without changing her current meds?", "Can I give her warfarin with her current meds?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * ADR Decision 817: a problem if she drinks or takes a drug is whether the drug is a problem. On the demo replica "is
+	 * there a problem if she drinks alcohol with her ARVs?" went to the model for all 18 patients, which led some "No" and
+	 * one "Ethanol can be given".
+	 */
+	@Test
+	public void aProblemIfSheTakesADrugIsWhetherTheDrugIsAProblem() {
+		String[][] pairs = { { "is there a problem if she drinks alcohol with her ARVs?", "Is alcohol a problem with her ARVs?" },
+			{ "Is there any problem if she drinks alcohol?", "Is alcohol a problem?" },
+			{ "is there an issue if he takes warfarin with his medications?", "Is warfarin a problem with his medications?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

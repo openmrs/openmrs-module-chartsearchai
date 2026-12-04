@@ -35760,3 +35760,85 @@ On the replica, over the ninety-sixth batch's 18 patients:
   stripped. The control, *"Can her nevirapine be combined with fluconazole?"*, did not change.
 
 Pinned by `ClinicianWordingsTest.whetherHerDrugCanBeCombinedWithAnotherSafelyIsWhetherItCanBeCombinedWithIt`.
+
+## Decision 823: The drug-safety check reads a request, never the question
+
+**Status: Accepted** (December 2026).
+The drug-safety check reads what it is asked through `SafetyCheckRequest`. `QuestionSafetyCheckRequest` is chartsearchai's
+reading of a clinician's question into one. It is the first step towards a drug-safety module that changes, versions and
+releases on its own, knows nothing of chartsearchai, and serves the O3 order basket on an install without chartsearchai.
+
+### Context
+
+On 2026-12-03 the project owner set the goal: the drug-safety screen must be able to evolve on its own, without any of its
+pieces being aware of chartsearchai, and chartsearchai's answers and chips must not change. The order basket has no
+question to give the check.
+
+Until this decision the check read the question itself. On `24cc98fdc`, `SafetyCheckRequestBoundaryTest` finds 27
+references to the question's grammar in the check's class files. They are 21 distinct readers, four class entries, and
+two readers referenced from two class files each. The readers are ten of `QueryScopeRouter`, nine question readers of
+`DrugReferenceInjector`, `UnrecognisedDrugName.namesAWordInADrugsPlace` and `DrugReferenceService.findImpliedByQuestion`.
+
+Two of the three blind refutation rounds of the extraction plan, on 2026-12-03, found one reading that seemed to need what
+the check builds partway through a pass: whether a combination product the question asks about is partly hers. That
+depends on which of her orders establish a substance, which the check works out after it has read the question.
+
+### The decision
+
+- Each answer of `SafetyCheckRequest` states what the check does with it, not how a question is read to get it.
+- `QuestionSafetyCheckRequest` computes each answer with the expression the check used, moved unchanged. Each answer but
+  the named drugs is computed when the check first asks for it.
+- The widest `DrugSafetyValidator.validate` resolves her active orders, builds the request against them, and calls
+  `screen`. `screen` reads no question.
+- The combination-product reading is split in two. `DrugReferenceInjector.productAskedSafeWithHerMedications` reads the
+  product off the question. `DrugSafetyValidator.isPartlyHers` compares it with her orders. The check asks the second
+  itself, so it never hands its own state back to a reading of the question.
+- `screensHerOrders` moves from the validator to `QuestionSafetyCheckRequest`, because it reads the question. The
+  injector's three callers follow it.
+- `SafetyCheckRequestBoundaryTest` reads the validator's class files. None of them may reference `QueryScopeRouter`,
+  `UnrecognisedDrugName` or `findImpliedByQuestion`. Of `QuestionSafetyCheckRequest` they may reference only its
+  constructor. Of `DrugReferenceInjector` they may reference only `pairsOf`, and that list may only shrink.
+
+### Measured
+
+- On `24cc98fdc` both tests of `SafetyCheckRequestBoundaryTest` are red: the check holds the 27 references above, and
+  there is no `QuestionSafetyCheckRequest`. Both are green with this change.
+- The api module's tests pass. The only test changes move three source needles with the declarations they name, in
+  `ChipSubjectOneResolutionTest`, `CoMedicationResolutionPerPassTest` and `StandingChartAlertsTest`, and rename the
+  method two of their failure messages point to.
+- Each answer `QuestionSafetyCheckRequest` gives, and `DrugSafetyValidator.isPartlyHers`, was mutated in turn,
+  recompiled alone, and run against the tests that cite its decisions. Every mutation turned a named test red, so no
+  answer is left unpinned. A mutation that changes nothing stayed green.
+
+| Mutated | Turns red |
+|---|---|
+| `namedDrugs()` empty | `AlcoholAskedAboutTest`, `ProductCarryingHerOwnDrugTest` |
+| `companionsOfTheNamedDrug()` empty | `CombinationOrderLineContextTest` |
+| `proposesTheNamedDrugs()` false | `AlreadyOrderedDrugClauseContextTest`, `DrugInPlayHerOwnOrderReferentTest`, `EndedOrderFindingReferentTest` |
+| `namedDrugsListedAsHers()` empty | `ListedRegimenAnswerTest`, `LlmInferenceServiceListedMedicationsContextTest`, `DrugInPlayHerOwnOrderReferentTest` |
+| `combinationProductAskedOf()` null | `ProductCarryingHerOwnDrugTest` |
+| `asksWhetherAllergicToOneThing()` false | `AllergyQuestionConflictingOrderContextTest` |
+| `subjectText()` null | `SubjectMatterScopedContraindicationTest` |
+| `coversHerActiveOrders()` false | `HerOrderNamedByItsBrandAloneTest`, `ScreenBesideHerOwnConflictsTest`, `SubjectMatterScopedContraindicationTest` |
+| `coversHerAllergyRecords()` false | `AllergyQuestionConflictingOrderContextTest`, `SubjectMatterScopedContraindicationTest` |
+| `coversHerConditionRecords()` false | `SubjectMatterScopedContraindicationTest` |
+| `screensHerOrdersAgainstEachOther()` false | `DrugSafetyInteractionScreeningTest`, `HerOrdersNamedByTheirOwnNamesTest` |
+| `asksOfAGroupOfHers()` false | `HerMedicationGroupByClassTest` |
+| `asksOnlyAboutHerInteractions()` false | `ScreenInteractionsOnlyContextTest` |
+| `asksWhetherToGiveTheNamedDrugsTogether()` false | `TogetherWithHerOwnMedicationContextTest` |
+| `isPartlyHers` false | `ProductCarryingHerOwnDrugTest` |
+
+- A blind review of this change against `24cc98fdc`, from the code alone, found no input whose output differs. It found
+  one change of order: the question's drugs are resolved before the pass reads its settings and the dataset, not after.
+  Nothing returns between the two places, and nothing either side reads changes between them.
+- On the 8083 standalone, 23 questions over three patients and each patient's standing chart alerts were asked of
+  `24cc98fdc`'s module and then of this change's. All 26 responses are identical, chips, citations and the model's answers
+  included. `24cc98fdc`'s module, asked twice, gave identical responses too, so the comparison could see a change.
+
+### Not yet
+
+The check still reads the answer: the drugs it names, the doses it states, and the records it cites. It still reads
+chartsearchai's settings and its `RecordMapping`. It still lives in chartsearchai's package. Those are the next steps of
+the same plan.
+
+Pinned by `SafetyCheckRequestBoundaryTest`.

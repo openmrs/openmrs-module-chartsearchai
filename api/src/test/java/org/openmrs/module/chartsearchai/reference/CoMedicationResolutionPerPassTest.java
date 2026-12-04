@@ -276,11 +276,12 @@ public class CoMedicationResolutionPerPassTest {
 			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
 
 	/** All four declaration lines identify the implementation that builds the pass's shared state.
-	 * The fourth distinguishes it from its delegate. A non-unique needle fails the source scan.
+	 * The first distinguishes it from the validate that delegates to it. A non-unique needle fails the
+	 * source scan.
 	 */
 	private static final String VALIDATE =
-			"validate(String answer, String question, PatientClinicalContext rawContext,\n"
-					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,\n"
+			"screen(String answer, SafetyCheckRequest request, PatientClinicalContext context,\n"
+					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> orderEntries,\n"
 					+ "\t\t\tPairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,\n"
 					+ "\t\t\tListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {";
 
@@ -431,13 +432,13 @@ public class CoMedicationResolutionPerPassTest {
 
 		List<Integer> constructions = scan.matches(CONSTRUCTION);
 		assertEquals(1, constructions.size(),
-			"expected " + RELATIVE_SOURCE + " to construct CoMedications exactly once — in validate, for "
+			"expected " + RELATIVE_SOURCE + " to construct CoMedications exactly once — in screen, for "
 					+ "the whole pass — and found " + constructions.size() + " at lines "
 					+ scan.linesOf(constructions) + ". A second construction is one chart resolved twice "
 					+ "(issue #256).");
 		assertTrue(validate.contains(constructions.get(0)),
 			"CoMedications is constructed at line " + scan.lineOf(constructions.get(0)) + ", outside the "
-					+ "body of validate(String, String, PatientClinicalContext, List, List, PairChipExtent.Sink)."
+					+ "body of screen(String, SafetyCheckRequest, PatientClinicalContext, List, List, PairChipExtent.Sink)."
 					+ " Built anywhere "
 					+ "per-subject it memoises nothing; held in a FIELD it is issue #172's trap, which the "
 					+ "counting cases here cannot see for a field REASSIGNED once per pass — that sweeps "

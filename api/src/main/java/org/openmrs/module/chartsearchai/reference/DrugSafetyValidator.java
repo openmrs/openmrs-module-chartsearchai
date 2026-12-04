@@ -887,14 +887,10 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * The widest arity, and the one that builds the pass's shared state — every other delegates to it.
+	 * The widest arity — every other delegates to it. It resolves her active orders, reads the question
+	 * into the request the check is asked ({@link QuestionSafetyCheckRequest}, ADR Decision 823), and
+	 * hands both to {@link #screen}, the pass that builds the check's shared state.
 	 *
-	 * <p>The structural guards in {@code ChipSubjectOneResolutionTest} and
-	 * {@code CoMedicationResolutionPerPassTest} match all four declaration lines. The fourth
-	 * distinguishes this implementation from the delegate above; update both needles if this
-	 * declaration changes.
-	 *
-
 	 * @param resolvedOrderEntries the patient's active orders ALREADY resolved to their reference
 	 *        entries by a caller that needed them itself, or {@code null} from a caller that has not
 	 *        resolved them — which is every caller but {@code DrugReferenceInjector.injectRecords}.
@@ -958,7 +954,6 @@ public class DrugSafetyValidator {
 			List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {
-		List<SafetyWarning> warnings = new ArrayList<SafetyWarning>();
 		// The patient's active orders resolved to their reference entries — at most ONE dataset sweep
 		// per validate, and none at all where the caller has already made it (issue #255) — feeding
 		// both things this pass needs from that resolution (issue #136):
@@ -982,6 +977,30 @@ public class DrugSafetyValidator {
 		List<DrugReference> orderEntries = resolvedOrderEntries != null ? resolvedOrderEntries
 				: drugReferenceService.findForActiveOrders(rawContext);
 		PatientClinicalContext context = drugReferenceService.withReferenceNames(rawContext, orderEntries);
+		// What the question asks of the check, read once against the orders just resolved. The check itself reads no
+		// question, so a caller that has none can make its own request (ADR Decision 823).
+		return screen(answer, new QuestionSafetyCheckRequest(question, drugReferenceService, orderEntries, context),
+			context, mappings, orderEntries, pairExtentSink, scope, listedSink, coverage);
+	}
+
+	/**
+	 * The check itself, and the one pass that builds its shared state. {@code request} is what it is asked;
+	 * {@code context} and {@code orderEntries} are her context and her active orders as the widest
+	 * {@code validate} resolved them; every other parameter is that method's.
+	 *
+	 * <p>It reads no question (ADR Decision 823): every reading of one is a {@link SafetyCheckRequest}
+	 * answer, which {@code SafetyCheckRequestBoundaryTest} holds it to.
+	 *
+	 * <p>The structural guards in {@code ChipSubjectOneResolutionTest} and
+	 * {@code CoMedicationResolutionPerPassTest} match all four declaration lines. The first
+	 * distinguishes this implementation from the {@code validate} that delegates to it; update both
+	 * needles if this declaration changes.
+	 */
+	private List<SafetyWarning> screen(String answer, SafetyCheckRequest request, PatientClinicalContext context,
+			List<RecordMapping> mappings, List<DrugReference> orderEntries,
+			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
+			ListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {
+		List<SafetyWarning> warnings = new ArrayList<SafetyWarning>();
 		// The bridged-concept leg's holder for this pass, resolved lazily and ONCE, and passed down
 		// (issue #353).
 		// A per-call LOCAL and never a field — this bean is a Spring singleton (issue #172) — and a
@@ -1020,13 +1039,11 @@ public class DrugSafetyValidator {
 		// itself is unchanged (it answers "is this entry mentioned", correctly); the ranking is applied
 		// where the answer has to be a substance.
 		// The question's own words too, which no entry carries as a name: "alcohol" (ADR Decision 268).
-		Set<DrugReference> questionDrugs = new LinkedHashSet<DrugReference>(
-				drugReferenceService.findImpliedByQuestion(question, orderEntries));
+		Set<DrugReference> questionDrugs = request.namedDrugs();
 		Set<DrugReference> inPlay = new LinkedHashSet<DrugReference>(questionDrugs);
 		// A question about her own drug, taken in a combination order, is about that order: its other substances are in play
 		// too, the answer stating their findings (ADR Decision 292).
-		inPlay.addAll(DrugReferenceInjector.companionsOfHerOwn(drugReferenceService, question,
-			new ArrayList<DrugReference>(questionDrugs), orderEntries, context));
+		inPlay.addAll(request.companionsOfTheNamedDrug());
 		// Built lazily and at most once, for two consumers now: the echo test below, and the subject
 		// matter the order-driven contraindication arm is scoped to. The laziness is therefore no
 		// longer "the answer names no drug beyond the question's" alone — the arm needs the corpus
@@ -1040,7 +1057,7 @@ public class DrugSafetyValidator {
 		// Whether she is allergic to one thing is about that thing alone: a drug the answer names is an allergy of hers it
 		// reports, never one proposed (ADR Decision 436). "Is she allergic to peanuts?", answered "No peanut allergy is
 		// recorded. The following allergy is recorded: Dexamethasone", drew a chip about her dexamethasone allergy.
-		boolean allergyToOneThing = question != null && QueryScopeRouter.asksWhetherAllergicToOneNamedThing(question);
+		boolean allergyToOneThing = request.asksWhetherAllergicToOneThing();
 		for (DrugReference ref : allergyToOneThing ? Collections.<DrugReference> emptyList()
 				: drugReferenceService.findImpliedByQuery(answer)) {
 			if (questionDrugs.contains(ref)) {
@@ -1146,9 +1163,9 @@ public class DrugSafetyValidator {
 		// reason. See EndedOrders.
 		// The substances the question PROPOSES — one reading per pass, for the question-pair arm's subject (ADR
 		// Decision 133) and for each chip's "about a drug other than the one proposed" (ADR Decision 137).
-		Set<Object> proposed = proposedByTheQuestion(question, questionDrugs);
-		EndedOrders endedOrders = EndedOrders.of(inPlay, questionDrugs, question, resolvedRows, orderEntries,
-				mappings, bridgedOrders, context, proposed);
+		Set<Object> proposed = proposedByTheRequest(request);
+		EndedOrders endedOrders = EndedOrders.of(inPlay, questionDrugs, request.proposesTheNamedDrugs(), resolvedRows,
+				orderEntries, mappings, bridgedOrders, context, proposed);
 		ContraindicationChips contraindications = new ContraindicationChips(warnings, subjects, endedOrders);
 		// And, on the pass that states it, the drugs the question lists that her chart holds no active order
 		// for (issue #515) — off this pass's own resolution of her orders and its one naming of each
@@ -1156,7 +1173,7 @@ public class DrugSafetyValidator {
 		// In its own try: an informational sentence must never take the pass's findings down with it.
 		if (listedSink != null) {
 			try {
-				listedSink.state(listedWithNoActiveOrder(question, questionDrugs, resolvedRows, orderEntries,
+				listedSink.state(listedWithNoActiveOrder(request.namedDrugsListedAsHers(), resolvedRows, orderEntries,
 						mappings, bridgedOrders, context, subjects));
 			}
 			catch (RuntimeException e) {
@@ -1276,17 +1293,16 @@ public class DrugSafetyValidator {
 		// never widen it. A per-call local, for issue #172's reason. Each carries the orders that establish
 		// it, which the ledger stamps onto the arm's current-medication contraindication chips (issue #552).
 		Map<Object, List<PatientClinicalContext.ActiveDrugOrder>> herOrderSubstances = currentMedicationsInPlay(
-				inPlay, questionDrugs, question, orderEntries, context, bridgedOrders, coMedications);
+				inPlay, proposed, request, orderEntries, context, bridgedOrders, coMedications);
 		for (Map.Entry<Object, List<PatientClinicalContext.ActiveDrugOrder>> hers : herOrderSubstances.entrySet()) {
 			contraindications.recordInPlayOrders(hers.getKey(), hers.getValue());
 		}
 		// Whether the question PROPOSES the drug it resolved (issue #548): read off the question alone, so
 		// both passes of a request agree, and ahead of the loop because it is about the whole question.
-		boolean proposes = DrugReferenceInjector.questionProposes(question,
-			new ArrayList<DrugReference>(questionDrugs))
-				// or a combination she takes only part of, asked whether it is safe with her medications (ADR Decision 421)
-				|| DrugReferenceInjector.proposesAProductPartlyHers(question, new ArrayList<DrugReference>(questionDrugs),
-					herOrderSubstances.keySet(), context);
+		boolean proposes = request.proposesTheNamedDrugs()
+				// or a combination she takes only part of, asked whether it is safe with her medications (ADR Decision 421).
+				// The request names the product; whether it is partly hers is her orders' answer, which only this pass holds.
+				|| isPartlyHers(request.combinationProductAskedOf(), herOrderSubstances.keySet());
 
 		for (DrugReference ref : inPlay) {
 			// Whether this drug in play is a medication she is already taking, and so what every finding
@@ -1389,7 +1405,7 @@ public class DrugSafetyValidator {
 				attribution = attributionTexts(answer, mappings);
 			}
 			ordersScreened = addActiveOrderContraindications(contraindications, inPlay, context, orderEntries,
-					recordedAllergens, SubjectMatter.of(scope, question, answer,
+					recordedAllergens, SubjectMatter.of(scope, request, answer,
 							attribution.citedChartRecords, attribution.referenceMaterial),
 					allergicSubstanceSupplier, bridgedOrders);
 		}
@@ -1445,16 +1461,14 @@ public class DrugSafetyValidator {
 		// Whether the screen below put two of her orders to each other, set inside its own gate so the
 		// no_applicable_check decision cannot read a copy of that gate that has fallen behind it.
 		boolean ordersPairScreened = false;
-		if (warnInteractions && screensHerOrders(question, questionDrugs, context, drugReferenceService)) {
+		if (warnInteractions && request.screensHerOrdersAgainstEachOther()) {
 			ordersPairScreened = context.getActiveDrugOrders().size() > 1;
 			int screenedFrom = warnings.size();
 			// A question of a group of hers is answered over that group's pairs alone, so the cap that keeps her most severe
 			// pairs is not applied before it: it withheld the group's milder pairs, and "Do his ARVs interact with his
 			// antifungals?" was answered that the check relates none of them where it relates two (ADR Decision 639). The
 			// answer and its chips state the group's pairs only.
-			int chipCap = question != null && drugReferenceService != null
-					&& DrugReferenceInjector.screensAGroupOfHers(question, drugReferenceService) ? Integer.MAX_VALUE
-					: maxPairChips();
+			int chipCap = request.asksOfAGroupOfHers() ? Integer.MAX_VALUE : maxPairChips();
 			pairExtent = addActiveOrderPairInteractions(warnings, subjects, context, severityFloor,
 					orderEntries, interactionPairs, coMedications, statedChips, bridgedOrders, chipCap);
 			// Among the pairs by strength and outside their extent: it relates no pair (issue #477).
@@ -1516,8 +1530,7 @@ public class DrugSafetyValidator {
 		}
 		// A screen asked only about her interactions draws her contraindications apart: they are findings about her
 		// medications, not what was asked (ADR Decision 190). In place, so every position the passes number is kept.
-		if (questionDrugs.isEmpty() && QueryScopeRouter.asksOnlyAboutInteractions(question)
-				&& QueryScopeRouter.isInteractionScreening(question)) {
+		if (questionDrugs.isEmpty() && request.asksOnlyAboutHerInteractions()) {
 			for (int n = 0; n < warnings.size(); n++) {
 				SafetyWarning chip = warnings.get(n);
 				if (SafetyWarning.TYPE_CONTRAINDICATION.equals(chip.getType()) && chip.isAboutACurrentMedication()) {
@@ -1528,8 +1541,7 @@ public class DrugSafetyValidator {
 		// A question whether two drugs may be given together is about them and their pair: a finding relating one she
 		// already takes to her OTHER medications is drawn apart, as one about another of her medications (ADR Decision
 		// 196). Fail-closed: a chip that names no partner rows is left where it is.
-		if (questionDrugs.size() >= 2 && QueryScopeRouter.asksWhetherToGiveDrugsTogether(
-				DrugReferenceInjector.wordsBesideItsNames(question, new ArrayList<DrugReference>(questionDrugs)))) {
+		if (questionDrugs.size() >= 2 && request.asksWhetherToGiveTheNamedDrugsTogether()) {
 			Set<Object> asked = new HashSet<Object>();
 			for (DrugReference drug : questionDrugs) {
 				asked.add(drug.substanceGroupKey());
@@ -2845,24 +2857,24 @@ public class DrugSafetyValidator {
 		 *         factory with {@code new SubjectMatter(true, …)} on the ANSWER path, which compiled
 		 *         and left that guard green.
 		 */
-		private static SubjectMatter of(SubjectMatterScope scope, String question, String answer,
+		private static SubjectMatter of(SubjectMatterScope scope, SafetyCheckRequest request, String answer,
 				List<String> citedChartTextsLower, List<String> referenceMaterialLower) {
-			return new SubjectMatter(scope, question, answer, citedChartTextsLower, referenceMaterialLower);
+			return new SubjectMatter(scope, request, answer, citedChartTextsLower, referenceMaterialLower);
 		}
 
-		private SubjectMatter(SubjectMatterScope scope, String question, String answer,
+		private SubjectMatter(SubjectMatterScope scope, SafetyCheckRequest request, String answer,
 				List<String> citedChartTextsLower, List<String> referenceMaterialLower) {
 			// Nor, for whether she is allergic to one thing, what the answer names or cites of her other allergies (ADR
 			// Decision 436).
 			boolean unboundedPass = scope == SubjectMatterScope.UNBOUNDED;
-			boolean oneNamedThing = !unboundedPass && question != null
-					&& QueryScopeRouter.asksWhetherAllergicToOneNamedThing(question);
+			boolean oneNamedThing = !unboundedPass && request.asksWhetherAllergicToOneThing();
 			if (oneNamedThing) {
 				citedChartTextsLower = Collections.<String> emptyList();
 			}
 			List<String> collected = new ArrayList<String>();
-			if (question != null && !question.trim().isEmpty()) {
-				collected.add(question.toLowerCase(Locale.ROOT));
+			String subjectText = request.subjectText();
+			if (subjectText != null) {
+				collected.add(subjectText);
 			}
 			collected.addAll(citedChartTextsLower);
 			this.askedAbout = collected;
@@ -2874,20 +2886,9 @@ public class DrugSafetyValidator {
 			this.answerTexts = fromAnswer;
 			this.referenceMaterial = referenceMaterialLower;
 			this.unbounded = unboundedPass;
-			// A choice of drug asked of the module is about her medications whatever word names the drugs — "painkiller"
-			// is no medication cue (ADR Decision 293).
-			this.coversActiveOrders = QueryScopeRouter.asksAboutMedications(question)
-					|| QueryScopeRouter.asksWhichDrugToGiveHer(question)
-					// And any screen of her medications, in whatever words — "her treatment" (ADR Decision 417).
-					|| QueryScopeRouter.asksOnlyToScreenHerMedications(question)
-					// And about a drug named as hers, by whatever name — her own order, a brand the data does not carry
-					// (ADR Decision 374).
-					|| question != null && QueryScopeRouter.asksAboutADrugNamedAsHersByAnyName(question);
-			// Not her whole allergy list where the question names the one thing it asks whether she is allergic to: a
-			// recorded allergy is then what it is about only where the question names it (ADR Decision 386).
-			this.coversRecordedAllergies = QueryScopeRouter.asksAboutAllergies(question)
-					&& !QueryScopeRouter.asksWhetherAllergicToOneNamedThing(question);
-			this.coversRecordedConditions = QueryScopeRouter.asksAboutConditions(question);
+			this.coversActiveOrders = request.coversHerActiveOrders();
+			this.coversRecordedAllergies = request.coversHerAllergyRecords();
+			this.coversRecordedConditions = request.coversHerConditionRecords();
 		}
 
 		/** Whether an active order is what this response is about. */
@@ -3282,11 +3283,11 @@ public class DrugSafetyValidator {
 	 * <p><b>A drug the question lists as current</b> is established like any other and is not asked the
 	 * presentation gate (review round 3 of PR #544, issue #513 item 1): the question proposes another drug,
 	 * so no presentation of this one is being proposed. Which drugs a question lists is
-	 * {@code DrugReferenceInjector.listedBeforeTheProposal}, the reading {@link #listedWithNoActiveOrder}
+	 * {@link SafetyCheckRequest#namedDrugsListedAsHers()}, the reading {@link #listedWithNoActiveOrder}
 	 * takes, asked only for a drug the gate would keep a proposal.
 	 */
 	private static Map<Object, List<PatientClinicalContext.ActiveDrugOrder>> currentMedicationsInPlay(
-			Set<DrugReference> inPlay, Set<DrugReference> questionDrugs, String question,
+			Set<DrugReference> inPlay, Set<Object> proposed, SafetyCheckRequest request,
 			List<DrugReference> orderEntries, PatientClinicalContext context, BridgedOrders bridgedOrders,
 			CoMedications coMedications) {
 		Set<Object> resolved = substancesOf(orderEntries);
@@ -3294,7 +3295,6 @@ public class DrugSafetyValidator {
 		Map<Object, List<PatientClinicalContext.ActiveDrugOrder>> current =
 				new HashMap<Object, List<PatientClinicalContext.ActiveDrugOrder>>();
 		Set<Object> listed = null;
-		Set<Object> proposed = null;
 		for (DrugReference ref : inPlay) {
 			Object substance = ref.substanceGroupKey();
 			// A substance her orders do not resolve is not hers, and asking the costlier questions below of
@@ -3317,9 +3317,6 @@ public class DrugSafetyValidator {
 			// defect, so it keeps the current-medication referent, as the order-driven arms do, and the
 			// chip states its start date instead (ADR Decision 126).
 			if (!carriers.isEmpty() && noneHasStarted(carriers)) {
-				if (proposed == null) {
-					proposed = proposedByTheQuestion(question, questionDrugs);
-				}
 				if (proposed.contains(substance)) {
 					continue;
 				}
@@ -3333,8 +3330,7 @@ public class DrugSafetyValidator {
 			if (mayBeProposingAPresentationSheDoesNotTake(rows, carriers)) {
 				if (listed == null) {
 					listed = new HashSet<Object>();
-					for (DrugReference entry : DrugReferenceInjector.listedBeforeTheProposal(question,
-						new ArrayList<DrugReference>(questionDrugs))) {
+					for (DrugReference entry : request.namedDrugsListedAsHers()) {
 						listed.add(entry.substanceGroupKey());
 					}
 				}
@@ -3348,18 +3344,19 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * The substances of {@code questionDrugs} the question PROPOSES giving (issue #553, review round 1 of
-	 * PR #559): every one of them where {@code DrugReferenceInjector.questionProposes} admits the question,
-	 * the grammar issue #469 admits a proposal by; else, where the question lists drugs before a proposal
-	 * ({@code DrugReferenceInjector.listedBeforeTheProposal}), those it does not list; else none. Fail-closed
-	 * as both readings are, so a proposal phrased outside their grammar reads as none.
+	 * The substances of the drugs {@code request} names that it PROPOSES giving (issue #553, review round 1
+	 * of PR #559): every one of them where it proposes its named drugs
+	 * ({@link SafetyCheckRequest#proposesTheNamedDrugs()}); else, where it lists drugs as hers before a
+	 * proposal ({@link SafetyCheckRequest#namedDrugsListedAsHers()}), those it does not list; else none. For
+	 * a question both readings are fail-closed (issue #469's grammar), so a proposal phrased outside their
+	 * grammar reads as none.
 	 */
-	private static Set<Object> proposedByTheQuestion(String question, Set<DrugReference> questionDrugs) {
+	private static Set<Object> proposedByTheRequest(SafetyCheckRequest request) {
 		Set<Object> proposed = new HashSet<Object>();
-		List<DrugReference> drugs = new ArrayList<DrugReference>(questionDrugs);
-		boolean all = DrugReferenceInjector.questionProposes(question, drugs);
+		List<DrugReference> drugs = new ArrayList<DrugReference>(request.namedDrugs());
+		boolean all = request.proposesTheNamedDrugs();
 		List<DrugReference> listed = all ? Collections.<DrugReference> emptyList()
-				: DrugReferenceInjector.listedBeforeTheProposal(question, drugs);
+				: request.namedDrugsListedAsHers();
 		if (!all && listed.isEmpty()) {
 			return proposed;
 		}
@@ -3370,6 +3367,18 @@ public class DrugSafetyValidator {
 			proposed.remove(drug.substanceGroupKey());
 		}
 		return proposed;
+	}
+
+	/**
+	 * Whether a combination product of {@code product}'s substances is partly hers: some of them are among
+	 * {@code herSubstances} and not all (ADR Decision 421). False for a null product, which is a request
+	 * asking of none ({@link SafetyCheckRequest#combinationProductAskedOf()}). The half of
+	 * {@code DrugReferenceInjector.proposesAProductPartlyHers} that reads her orders rather than the question,
+	 * so the check and the injector answer it alike.
+	 */
+	static boolean isPartlyHers(Set<Object> product, Set<?> herSubstances) {
+		return product != null && !Collections.disjoint(product, herSubstances)
+				&& !herSubstances.containsAll(product);
 	}
 
 	/**
@@ -3608,7 +3617,7 @@ public class DrugSafetyValidator {
 		private final Map<Object, List<DrugReference>> subjectRows;
 
 		/**
-		 * The substances the question proposes, {@link DrugSafetyValidator#proposedByTheQuestion}'s one answer for
+		 * The substances the question proposes, {@link DrugSafetyValidator#proposedByTheRequest}'s one answer for
 		 * the pass, from which each chip states whether it is about a drug other than the one proposed
 		 * ({@link SafetyWarning#isAboutADrugOtherThanTheOneProposed()}, ADR Decision 137). Empty where the question
 		 * proposes none, which states the flag on no chip.
@@ -3639,7 +3648,7 @@ public class DrugSafetyValidator {
 		 * @param inPlay the pass's drugs in play — the question's, and the answer's the echo test kept
 		 * @param questionDrugs the question's own, which are left PROPOSALS where the question asks
 		 *        whether to give one — see this class's javadoc
-		 * @param question the question, read by {@code DrugReferenceInjector.questionProposes}
+		 * @param proposesTheNamedDrugs {@link SafetyCheckRequest#proposesTheNamedDrugs()}'s answer for this pass
 		 * @param resolvedRows every row of each substance the pass resolved, keyed by
 		 *        {@code substanceGroupKey()}
 		 * @param orderEntries her active orders resolved by {@code findForActiveOrders}, the one list
@@ -3647,10 +3656,10 @@ public class DrugSafetyValidator {
 		 * @param bridgedOrders the pass's own bridged-concept holder, handed to
 		 *        {@link #everyActiveOrderResolves} rather than resolved a second time (issue #353)
 		 * @param context her clinical context
-		 * @param proposed {@link DrugSafetyValidator#proposedByTheQuestion}'s answer for this pass
+		 * @param proposed {@link DrugSafetyValidator#proposedByTheRequest}'s answer for this pass
 		 */
-		static EndedOrders of(Set<DrugReference> inPlay, Set<DrugReference> questionDrugs, String question,
-				Map<Object, List<DrugReference>> resolvedRows, List<DrugReference> orderEntries,
+		static EndedOrders of(Set<DrugReference> inPlay, Set<DrugReference> questionDrugs,
+				boolean proposesTheNamedDrugs, Map<Object, List<DrugReference>> resolvedRows, List<DrugReference> orderEntries,
 				List<RecordMapping> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
 				Set<Object> proposed) {
 			Set<Object> questionSubstances = new HashSet<Object>();
@@ -3675,7 +3684,7 @@ public class DrugSafetyValidator {
 			// A question PROPOSING the drug keeps it a proposal: there the call "withhold it" has its
 			// referent, which is exactly what the ended-order clause exists to supply where it has none.
 			// The admission grammar is issue #469's, over the same marking of the question's own names.
-			if (DrugReferenceInjector.questionProposes(question, new ArrayList<DrugReference>(questionDrugs))) {
+			if (proposesTheNamedDrugs) {
 				for (DrugReference proposal : questionDrugs) {
 					active.add(proposal.substanceGroupKey());
 				}
@@ -3848,7 +3857,8 @@ public class DrugSafetyValidator {
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/515">#515</a>, ADR Decision 119.
 	 * Empty wherever the module cannot say it.
 	 *
-	 * <p>The list is {@code DrugReferenceInjector.listedBeforeTheProposal}'s: the question drugs named
+	 * <p>The list is {@link SafetyCheckRequest#namedDrugsListedAsHers()}, for a question
+	 * {@code DrugReferenceInjector.listedBeforeTheProposal}'s: the question drugs named
 	 * before the trailing clause {@code QueryScopeRouter.asksWhetherToGiveADrug} admits, never the drug that
 	 * clause proposes. A listed substance is named only where no active order this pass resolved is of it
 	 * and no chart record {@link EndedOrders} would read as an order names any of its rows — one the stamp
@@ -3859,12 +3869,10 @@ public class DrugSafetyValidator {
 	 * she takes it (ADR Decision 110 measured how rarely a combination NAME does that, and names the brand
 	 * that does).
 	 */
-	private static List<String> listedWithNoActiveOrder(String question, Set<DrugReference> questionDrugs,
+	private static List<String> listedWithNoActiveOrder(List<DrugReference> listed,
 			Map<Object, List<DrugReference>> resolvedRows, List<DrugReference> orderEntries,
 			List<RecordMapping> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
 			SubstanceSubjects subjects) {
-		List<DrugReference> listed = DrugReferenceInjector.listedBeforeTheProposal(question,
-				new ArrayList<DrugReference>(questionDrugs));
 		if (listed.isEmpty() || context == null || !context.activeDrugOrdersRead()
 				|| !everyActiveOrderResolves(context, orderEntries, bridgedOrders)) {
 			return Collections.emptyList();
@@ -8379,7 +8387,7 @@ public class DrugSafetyValidator {
 		// withhold the drug the question says she is on — "Nevirapine interacts with Rifampicin … This
 		// finding is a reason to withhold it." on "…currently on … Nevirapine …, is it safe to give
 		// Rifampicin?" — and the answer gave rifampicin no verdict. Only a tie moves: a side that carries
-		// no rule still cannot own the sentence. proposedByTheQuestion is the one reading of which drugs a
+		// no rule still cannot own the sentence. proposedByTheRequest is the one reading of which drugs a
 		// question proposes; where it proposes both or neither the dataset's order stands. And so it does
 		// where the other drug is one her chart holds only as an ENDED order: stampPair states issue #472's
 		// referent on the subject alone, and "a reason against giving it should it be proposed again" about
@@ -11650,43 +11658,6 @@ public class DrugSafetyValidator {
 	}
 
 	/** Most severe first; stable, so equally severe pairs keep dataset order. */
-	/**
-	 * Whether the screening arm screens her orders against each other for {@code question} — the ONE answer to that
-	 * question, which the injector's statement that the screen related nothing asks too (ADR Decision 416): the two
-	 * disagreed, and "Are there any issues with her treatment?" was answered "No interactions were found among this
-	 * patient's active medications" by a screen that never ran. A question naming no drug that asks to be screened, unless a
-	 * word stands in a drug's place — a drug's name the data does not carry — where the question is about that drug; and
-	 * where the question names one or two of her orders by their own names, which the reference data does not carry, the
-	 * screen is what relates them (ADR Decisions 265, 273, 382).
-	 */
-	static boolean screensHerOrders(String question, Collection<DrugReference> questionDrugs, PatientClinicalContext context,
-			DrugReferenceService service) {
-		if (!questionDrugs.isEmpty()) {
-			return false;
-		}
-		// Never for a question naming a group of hers the module does not answer over that group: what it asks of — a class
-		// proposed beside them, food, their record — is no pair of all her medications (ADR Decision 637).
-		if (service != null && DrugReferenceInjector.namesAGroupOfHersNotAskedOf(question, service.getCrossReactivityGroups())) {
-			return false;
-		}
-		boolean wordInADrugsPlace = UnrecognisedDrugName.namesAWordInADrugsPlace(question);
-		boolean oneOfHerOrdersByName = wordInADrugsPlace
-				&& DrugReferenceInjector.asksAboutOneOfHerOrdersByName(question, context, service) != null;
-		// Two words in a two-drug question's drug places stand in them too (ADR Decision 382): where they are two of her
-		// orders by their own names, the screen is still what relates them.
-		boolean twoOfHerOrdersByName = DrugReferenceInjector.asksAboutTwoOfHerOrdersByName(question, context, service);
-		// And a question of the interactions of a group of her medications named by a class, "Do his statins interact with
-		// anything?", whose class word neither the router's screen shapes nor its cues know as hers, nor is a word in a
-		// drug's place: it is answered over the screen's findings among that group (ADR Decision 631).
-		// Only where the module answers it over that group, from the findings of her read chart.
-		boolean aGroupOfHersAsked = service != null && context != null && context.chartReadForSafety()
-				&& ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
-					ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_ANSWER_FROM_FINDINGS)
-				&& DrugReferenceInjector.screensAGroupOfHers(question, service);
-		return (QueryScopeRouter.isInteractionScreening(question) || twoOfHerOrdersByName || oneOfHerOrdersByName
-				|| aGroupOfHersAsked) && (oneOfHerOrdersByName || twoOfHerOrdersByName || !wordInADrugsPlace || aGroupOfHersAsked);
-	}
-
 	private static final Comparator<ScreenedPair> SCREENED_PAIR_SEVERITY_DESCENDING = new Comparator<ScreenedPair>() {
 
 		@Override

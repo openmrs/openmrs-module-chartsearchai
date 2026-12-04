@@ -186,6 +186,12 @@ public class ProjectInstructionsGuardTest {
 	 * bullet — its evidence going to ADR Decision 129 and the javadoc of
 	 * {@code DrugSafetyValidator.alreadyInSeveralOrders}.
 	 *
+	 * <p><b>The reference budget was raised from 77,000 to 77,500 on 2026-12-04</b> (ADR Decision 823), in
+	 * the same state: the file measured 76,988 bytes at base {@code 24cc98fdc}, 12 under the cap, so no
+	 * pointer of any size could land. Raised in a commit of its own, while the file still fit the number
+	 * being replaced, and the rule that followed it is its directive and two pointers, its evidence going to
+	 * that decision and the class javadoc of {@code SafetyCheckRequest}.
+	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once
 	 * {@link #noBulletCarriesMoreProseThanItsBudget} had been satisfied — room for a few rules, not
@@ -201,7 +207,7 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		m.put(REFERENCE_INSTRUCTIONS, 77_000);
+		m.put(REFERENCE_INSTRUCTIONS, 77_500);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review

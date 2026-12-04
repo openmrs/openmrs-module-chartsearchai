@@ -127,7 +127,7 @@ above read the **question** alone.
 
 ## Step 2 — If no drug was named, is it asking to be screened?
 
-`DrugSafetyValidator.screensHerOrders` decides. It is true for a question that resolved no drug when
+`QuestionSafetyCheckRequest.screensHerOrders` decides. It is true for a question that resolved no drug when
 **either**:
 
 - `QueryScopeRouter.isInteractionScreening(question)` holds, **and** no unrecognised word stands
@@ -399,7 +399,7 @@ checks.
 | Concern | Entry point |
 |---|---|
 | Which drugs a question names | `DrugReferenceService.findImpliedByQuestion` |
-| Whether a drug-free question screens her orders | `DrugSafetyValidator.screensHerOrders`, `QueryScopeRouter.isInteractionScreening` |
+| Whether a drug-free question screens her orders | `QuestionSafetyCheckRequest.screensHerOrders`, `QueryScopeRouter.isInteractionScreening` |
 | The cue vocabularies | `QueryScopeRouter.INTERACTION_CUES`, `MEDICATION_SAFETY_CUES`, `MEDICATIONS_CUES` |
 | The model's reading of a question | `LlmInferenceService.readForDrugSafety`, `LlmProvider.readMedicationSafetyQuestion` |
 | The check gates | `DrugSafetyValidator.validate` |

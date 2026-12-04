@@ -1839,7 +1839,7 @@ public class SafetyWarning {
 
 	/**
 	 * Whether this finding is about a drug OTHER than the one the question proposes (ADR Decision 137): the
-	 * question proposes a drug ({@code DrugSafetyValidator.proposedByTheQuestion}), and this finding's subject is not
+	 * question proposes a drug ({@code DrugSafetyValidator.proposedByTheRequest}), and this finding's subject is not
 	 * of it — and, for a question-pair finding, neither is its partner. Asked <em>"The patient is currently on
 	 * Lamivudine, Nevirapine, Stavudine, is it safe to give Fluconazole?"</em>, the listed nevirapine screened
 	 * against her lidocaine order is a finding about nevirapine, beside two about fluconazole. Published VERBATIM

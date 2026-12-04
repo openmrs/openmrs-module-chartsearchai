@@ -61,5 +61,29 @@
 				<filtering>true</filtering>
 			</testResource>
 		</testResources>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<!--
+						The libraries the main sources compile against, in the order the compiler is given
+						them. DrugSafetyBoundaryRatchetTest reads the drug-safety side against them, and not
+						against the test classpath, whose test-scoped libraries the build never compiles the
+						side against (ADR Decision 827).
+					-->
+					<execution>
+						<id>Write the libraries the main sources compile against</id>
+						<goals>
+							<goal>build-classpath</goal>
+						</goals>
+						<configuration>
+							<includeScope>compile</includeScope>
+							<outputFile>${project.build.directory}/compile-classpath.txt</outputFile>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
 	</build>
 </project>

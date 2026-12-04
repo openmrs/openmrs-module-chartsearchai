@@ -1,0 +1,1022 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at http://mozilla.org/MPL/2.0/. OpenMRS is also distributed under
+ * the terms of the Healthcare Disclaimer located at http://openmrs.org/license.
+ *
+ * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
+ * graphic logo is a trademark of OpenMRS Inc.
+ */
+package org.openmrs.module.chartsearchai.reference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitOption;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.Name;
+import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticCollector;
+import javax.tools.ForwardingJavaFileManager;
+import javax.tools.JavaCompiler;
+import javax.tools.JavaFileManager;
+import javax.tools.JavaFileObject;
+import javax.tools.StandardJavaFileManager;
+import javax.tools.ToolProvider;
+
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.ImportTree;
+import com.sun.source.tree.MemberReferenceTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.JavacTask;
+import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
+import com.sun.source.util.Trees;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.openmrs.module.chartsearchai.ModuleSourceRoot;
+import org.opentest4j.AssertionFailedError;
+
+/**
+ * What the drug-safety side reaches of the rest of chartsearchai, and that it reaches nothing new (ADR
+ * Decision 827).
+ *
+ * <p>The drug-safety check is to change and release on its own, in a module that knows nothing of
+ * chartsearchai, so that a caller with no chartsearchai — the O3 order basket first — can use it (ADR
+ * Decision 826). Until it moves it lives in chartsearchai's {@code reference} package, beside classes
+ * that are chartsearchai's own, and nothing at compile time stops a change from reaching into
+ * chartsearchai from it. This guard does. It fails on any reference into the rest of chartsearchai that
+ * {@link #WHAT_IT_REACHES} does not list, and on any it lists that the side no longer makes, so the list
+ * is always exactly what is left to cut.
+ *
+ * <p><b>The drug-safety side is the classes declared in the files this guard reads</b>: every source file in
+ * the {@code reference} package's folder and its subfolders, linked ones included, but those
+ * {@link #CHARTSEARCHAI_SIDE} names. Every class the module's other source files declare is chartsearchai's,
+ * whatever its package, and a package is chartsearchai's when it holds a class of chartsearchai's and none of
+ * the side's. A file added to the folder is read until it is named, so a new class that reaches into
+ * chartsearchai fails here rather than passing unseen. Every class those files declare must be one the build
+ * compiled, by the name its classes folder lists, and none one a file of chartsearchai's declares or nests in
+ * one it declares, so a file the build skips, as one its default excludes name, fails here rather than
+ * declaring a class this guard alone sees, or one in place of chartsearchai's.
+ *
+ * <p><b>An entry is a declaration of chartsearchai's that javac binds a name in the side's source to</b>, one
+ * javac writes in itself included: the side's sources are attributed by the JDK's own compiler, at the build's
+ * source level and, as the build compiles them, against the API of the JDK running it, and against the classpath
+ * the build compiles them against, the module's classes and no library of test or runtime scope, reading no
+ * source file off it nor any class file of the side's own, and every name that binds to a class of
+ * chartsearchai's, or to a member of one, is listed — an import, a type, a call, a field, a constant, a class
+ * literal, and what javac writes in itself as it attributes the source: the type of a {@code var} or of a
+ * lambda's parameter, the type arguments it infers for an anonymous
+ * class's diamond, the constructor it writes into an anonymous class, with its superclass constructor's
+ * parameter and exception types, a constructor's call of its superclass's constructor where the source makes
+ * none, and the {@code value} an annotation sets without naming it. A method or constructor is listed with its
+ * parameters, so each overload is an entry of its own, and a call as the method javac binds it to, an override
+ * where it binds to one. A method of the side lists every method of chartsearchai's it overrides, against the
+ * file of the class declaring it; and where a class of the side's inherits it from another and it overrides
+ * one there alone, against that class's file. A static import is listed by the name it imports, written apart
+ * from a read of a field of that name, as a member of each class of chartsearchai's that declares a member
+ * javac imports by it: a static member of that name that the imported class has, declared or inherited and not
+ * hidden, and that is public, or is not private and is declared in the file's own package. An on-demand import
+ * is listed by the package or type it opens. It is read from the source and never from the class files,
+ * because javac writes no trace of a constant it inlines into a string concatenation, and a constant's owner
+ * is all the class file keeps of any other. Comments are not read.
+ *
+ * <p><b>An entry moves with its binding</b>, and a moved binding is the one kind of new entry to list rather
+ * than cut. A binding moves where the code that makes a new entry was the side's before the change and already
+ * reached chartsearchai in the entry's place, and where the change touched that code, it only removed a
+ * reference to chartsearchai from it, moved it from one file of the side's to another, or followed a
+ * declaration of chartsearchai's that it named to the name, place or parameters the change gave that
+ * declaration. The code reached chartsearchai in the entry's place where the class it reaches the entry's
+ * declaration through, the class it calls or reads it on, imports it from or finds it in, already had a member
+ * of that name that the code bound to or imported, one of chartsearchai's, or one that a class of
+ * chartsearchai's inherits from outside chartsearchai or, as an interface does the public methods of
+ * {@code Object}, declares implicitly; where a method of the side's overrides one of a class that already had
+ * a member of that name and those parameters which the method overrode; where the code bound, through a
+ * reference the change removed from it, to a declaration of chartsearchai's, and comes to bind, through
+ * another reference its file makes to chartsearchai, to a member that the class it reaches it through already
+ * had; and where the entry names a declaration the code followed, or the class holding it. A type is otherwise
+ * in an entry's place only for code that named it before, so a type of chartsearchai's that code comes to name
+ * is reached anew, whether the side writes the name or javac writes it in, as javac does for a {@code var}
+ * whose initializer a change gives another type. A change of chartsearchai's moves one where it adds, for
+ * example, an overload closer to a call of one of its methods, or an override of a method that a method of the
+ * side's overrides, in a class between the two; where it adds or takes away an override of a method that a
+ * call on one of its values runs; or where it renames or moves a declaration the side names, or changes its
+ * parameters, and the side's code follows. A change of the side's moves one only by removing a reference to
+ * chartsearchai or by moving code between its files: removing a static import can hand a call to an on-demand
+ * one, removing a constructor's call of its superclass's constructor hands the call to the one javac makes in
+ * its place, removing an interface from a class can hand its override of the interface's method to a subclass
+ * that still implements the interface, and code moved to another file of the side's, in a rename or a split,
+ * takes what it reaches with it. Every other new entry is cut, whichever side's change made it: a name of the
+ * side's can come to find, in a class where it found no member of that name, one chartsearchai adds, as a
+ * field chartsearchai adds to a class of chartsearchai's that a nested class of the side's extends, found
+ * before one of the class it is nested in, or a member class it adds there, found before a class the file
+ * imports; a method of the side's can come to override a method chartsearchai adds to an interface or a class
+ * where it overrode none of that name and those parameters, and a static import to name a static member
+ * chartsearchai adds to a class where it imported none of that name, whatever either reached elsewhere before;
+ * removing an import can hand a name to a class of chartsearchai's that the file reaches through nothing else,
+ * as a package-private one in the side's own package; code that was chartsearchai's brings all it reaches to
+ * the side, as a class whose name leaves {@link #CHARTSEARCHAI_SIDE}, or code moved out of a file it names
+ * into one of the side's, and while that code is chartsearchai's, it belongs in a file
+ * {@link #CHARTSEARCHAI_SIDE} names; and removing the side's last class from a package makes an on-demand
+ * import of the package one of chartsearchai's. Where a change of chartsearchai's makes such an entry, whoever
+ * makes it restores what the side bound, by qualifying the name or renaming a member, cuts the side's
+ * reference to what it changes, or gives the change up.
+ *
+ * <p><b>What it does not list</b> is a value that is chartsearchai's by meaning and not by name, such as one
+ * of chartsearchai's global properties named by a string literal rather than through its constant; and a
+ * chartsearchai type a file needs where javac binds no name in it, such as a lambda's target, the
+ * {@code close()} a try-with-resources calls, the {@code iterator()} an enhanced {@code for} calls on an
+ * {@code Iterable} and what a {@code switch} on an enum calls of it, which javac writes in only when it lowers
+ * the code after attributing it, the container javac makes of an annotation the source repeats, which it
+ * attributes apart from the source's tree, the type of a value the file passes straight on, but where javac
+ * infers it for an anonymous class's diamond or writes it into an anonymous class's constructor, or a lambda's
+ * parameter whose type is a wildcard javac captures, {@code ? extends X}, for which javac writes in a type
+ * variable of its own. Each reaches the file only through a name that is listed where it is written, the
+ * chartsearchai member a value comes from, the side's declaration of its type, or the annotation repeated, so
+ * a list cut to nothing leaves no such type behind.
+ */
+public class DrugSafetyBoundaryRatchetTest {
+
+	private static final String MODULE = "org.openmrs.module.chartsearchai.";
+
+	private static final String PACKAGE = MODULE + "reference";
+
+	/**
+	 * The classes of the {@code reference} package that are chartsearchai's: the question's readings, the
+	 * injector that puts the check's findings into the prompt and what the answer path uses beside it, and
+	 * the statements the module writes into an answer.
+	 */
+	static final Set<String> CHARTSEARCHAI_SIDE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList(
+		"ChartReadStatus", "ConflictingOrderStatement", "DrugReferenceInjector", "ModuleAnswerStatement",
+		"QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs", "UnrecognisedDrugName")));
+
+	/**
+	 * Every reference the drug-safety side makes into the rest of chartsearchai, as {@code source -> target}: the
+	 * source is the side's file, by its path in the {@code reference} package's folder without {@code .java}, as
+	 * {@code DrugSafetyValidator} or {@code sub/Name}, and every class in the target is named by its binary name
+	 * in full, which no two classes javac sees share. It is a type ({@code type X}), a field or constant
+	 * ({@code X.NAME}), a method or constructor with its parameters' erased types ({@code X.name(int)},
+	 * {@code X.<init>(java.lang.String)}), the name a static import imports ({@code import static X.name}, apart
+	 * from a read of a field of that name), or the package an on-demand import opens ({@code package p}). Each is
+	 * one still to cut, so this list may only shrink, but for an entry that moves with its binding.
+	 */
+	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
+		"AtcDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH",
+		"AtcDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC",
+		"AtcDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH",
+		"AtcDrugReferenceSource -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"CrossReactivityGroupsLoader -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH",
+		"CrossReactivityGroupsLoader -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH",
+		"CrossReactivityGroupsLoader -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
+		"CrossReactivityGroupsLoader -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"CrossReactivityGroupsLoader -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"DdiDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH",
+		"DdiDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER",
+		"DdiDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH",
+		"DdiDrugReferenceSource -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement.filedUnder(java.util.Collection,java.lang.String)",
+		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement.groupPhrase(java.lang.String)",
+		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter.namesAMedicationGroup(java.lang.String)",
+		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter.namesEveryMedicationSheTakes(java.lang.String)",
+		"DrugClassTerms -> type org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement",
+		"DrugClassTerms -> type org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getStringGlobalProperty(java.lang.String,java.lang.String)",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isDrugReferenceEnabled()",
+		"DrugReferenceService -> org.openmrs.module.chartsearchai.reference.QuestionSubstanceTerms.rowNameGroupsIn(java.lang.String)",
+		"DrugReferenceService -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"DrugReferenceService -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"DrugReferenceService -> type org.openmrs.module.chartsearchai.reference.QuestionSubstanceTerms",
+		"DrugReferenceValidity -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT",
+		"DrugReferenceValidity -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_VALIDATE_ANSWERS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_DOSE_EXCESS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_INTERACTIONS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_BOUNDARY",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_TERMINATORS",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.citedIndexes(java.lang.String)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.firstNonBlank(java.lang.String[])",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getBooleanGlobalProperty(java.lang.String,boolean)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getIntGlobalProperty(java.lang.String,int)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getStringGlobalProperty(java.lang.String,java.lang.String)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isDrugReferenceEnabled()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.referenceGroup(java.lang.String)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.DrugReferenceInjector.pairsOf(org.openmrs.module.chartsearchai.reference.SafetyWarning)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.<init>(java.lang.String,java.util.List,int,int,java.lang.String)",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getConsequence()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getPrescriptionCount()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getIndex()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderActive()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderStopDate()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getResourceType()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getText()",
+		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.DrugReferenceInjector",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug",
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
+		"JsonDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH",
+		"JsonDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON",
+		"JsonDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH",
+		"JsonDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
+		"JsonDrugReferenceSource -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"JsonDrugReferenceSource -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_CONCEPT_UUID",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getIntGlobalProperty(java.lang.String,int)",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getStringGlobalProperty(java.lang.String,java.lang.String)",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.scheduledStartOf(org.openmrs.Order)",
+		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.startedOnOf(org.openmrs.Order)",
+		"PatientClinicalContextBuilder -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"PatientClinicalContextBuilder -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.getStringGlobalProperty(java.lang.String,java.lang.String)",
+		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.resolveModelPath(java.lang.String,java.lang.String)",
+		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
+		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getPrescriptionCount()",
+		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
+		"SafetyWarning -> org.openmrs.module.chartsearchai.util.DateFormatUtil.formatDate(java.util.Date)",
+		"SafetyWarning -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"SafetyWarning -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug",
+		"SafetyWarning -> type org.openmrs.module.chartsearchai.util.DateFormatUtil");
+
+	@Test
+	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {
+		List<Path> side = drugSafetySources();
+		assertTrue(side.size() > 15, "expected the drug-safety side's sources, and found only " + side.size()
+				+ ", so this guard would forbid nothing: " + side);
+		Set<String> chartSearchAis = classesDeclaredOutside(side);
+		assertTrue(chartSearchAis.size() > 50, "expected the classes of chartsearchai's, and found only "
+				+ chartSearchAis.size() + ", so this guard would forbid nothing: " + chartSearchAis);
+
+		Set<String> reached = reachedFrom(sourceDirectory(), side, chartSearchAis, true);
+
+		List<String> unexpected = new ArrayList<String>(reached);
+		unexpected.removeAll(WHAT_IT_REACHES);
+		assertEquals(new ArrayList<String>(), unexpected, "the drug-safety side reaches into chartsearchai where it"
+				+ " did not before. It is to change and release on its own, knowing nothing of chartsearchai (ADR"
+				+ " Decisions 826, 827): take what it needs as a value its caller passes, or through a type of its"
+				+ " own. A class that is chartsearchai's belongs in CHARTSEARCHAI_SIDE. Only a reference that moved, as"
+				+ " to an overload chartsearchai added, is listed instead.");
+
+		List<String> gone = new ArrayList<String>(WHAT_IT_REACHES);
+		gone.removeAll(reached);
+		assertEquals(new ArrayList<String>(), gone, "the drug-safety side no longer makes these references."
+				+ " Strike them from WHAT_IT_REACHES, so it stays exactly what is left to cut.");
+	}
+
+	/**
+	 * Each name {@link #CHARTSEARCHAI_SIDE} holds is a file of the package's folder, spelt as the file is.
+	 * {@link #drugSafetySources()} leaves a file out by its exact name, and a file system that ignores case,
+	 * as a Mac's does by default, would find {@code ChartReadStatus.java} under any spelling, so the names are
+	 * read from the folder's listing: a name in the wrong case fails here as it does on CI.
+	 */
+	@Test
+	public void everyClassNamedAsChartSearchAisIsInThePackage() throws IOException {
+		Set<String> files;
+		try (Stream<Path> listed = Files.list(sourceDirectory())) {
+			files = listed.map(f -> f.getFileName().toString()).collect(Collectors.toSet());
+		}
+		List<String> missing = new ArrayList<String>();
+		for (String name : CHARTSEARCHAI_SIDE) {
+			if (!files.contains(name + ".java")) {
+				missing.add(name);
+			}
+		}
+		assertEquals(new ArrayList<String>(), missing, "CHARTSEARCHAI_SIDE names classes the reference package"
+				+ " no longer has, spelt as its files are; a renamed one is now read as the drug-safety side's");
+	}
+
+	/**
+	 * This guard's own machinery, on side files of its own that make what the side's sources make none of today: a
+	 * static import, a static import of a member its class hides, an override, and an on-demand import of a package
+	 * of chartsearchai's. Each is listed as the class javadoc says, and the hidden member not at all, so a change to
+	 * the guard that stops seeing one fails here, where the side's list, which holds none of them, could not show it.
+	 */
+	@Test
+	public void theGuardListsWhatTheSidesSourcesDoNotYetMake(@TempDir Path folder) throws IOException {
+		Path root = Files.createDirectories(folder.resolve(PACKAGE.replace('.', '/')));
+		String serializer = MODULE + "serializer.PatientChartSerializer";
+		List<Path> probes = Arrays.asList(
+			probe(root, "ProbeStatic", "import static " + MODULE + "ChartSearchAiUtils.resolveModelPath;\n\nclass ProbeStatic {\n}\n"),
+			probe(root, "ProbeHider", "class ProbeHider extends " + serializer + " {\n\tpublic static final String"
+					+ " ACTIVE_ORDER_LABEL = \"probe\";\n}\n"),
+			probe(root, "ProbeHidden", "import static " + PACKAGE + ".ProbeHider.ACTIVE_ORDER_LABEL;\n\nclass ProbeHidden {\n}\n"),
+			probe(root, "ProbeOverride", "class ProbeOverride extends " + serializer + ".RecordMapping {\n\tProbeOverride() {\n"
+					+ "\t\tsuper(0, \"t\", \"u\", null);\n\t}\n\n\t@Override\n\tpublic String getText() {\n\t\treturn \"\";\n\t}\n}\n"),
+			probe(root, "ProbeOpen", "import " + MODULE + "serializer.*;\n\nclass ProbeOpen {\n}\n"));
+
+		Set<String> reached = reachedFrom(root, probes, classesDeclaredOutside(drugSafetySources()), false);
+
+		assertEquals(new TreeSet<String>(Arrays.asList(
+			"ProbeHider -> " + serializer + ".<init>()",
+			"ProbeHider -> type " + serializer,
+			"ProbeOpen -> package " + MODULE + "serializer",
+			"ProbeOverride -> " + serializer + "$RecordMapping.<init>(int,java.lang.String,java.lang.String,java.util.Date)",
+			"ProbeOverride -> " + serializer + "$RecordMapping.getText()",
+			"ProbeOverride -> type " + serializer,
+			"ProbeOverride -> type " + serializer + "$RecordMapping",
+			"ProbeStatic -> import static " + MODULE + "ChartSearchAiUtils.resolveModelPath",
+			"ProbeStatic -> type " + MODULE + "ChartSearchAiUtils")), reached, "the guard no longer lists what"
+					+ " these side files of its own make as its javadoc says: a static import by the name it imports,"
+					+ " nothing for a member the importing class hides, an override as the method it overrides, and an"
+					+ " on-demand import of a package of chartsearchai's as the package");
+	}
+
+	/**
+	 * The classpath this guard reads the side against, on a side file of its own in the package of a class that only
+	 * the module's tests compile against, {@code org.openmrs.test.TestUtil} of the openmrs-api tests jar, naming it.
+	 * The build compiles the side without that jar, so javac binds the name to nothing and fails, here as there. Read
+	 * against the test classpath, the name would bind to the jar's class, which in a file of that package comes
+	 * before a class of chartsearchai's of that name the file opens on demand, the class the build binds it to.
+	 */
+	@Test
+	public void theGuardSeesNoClassTheBuildDoesNotCompileTheSideAgainst(@TempDir Path folder) throws IOException {
+		Path root = Files.createDirectories(folder.resolve(PACKAGE.replace('.', '/')));
+		Path probe = Files.write(root.resolve("ProbeTestScoped.java"), ("package org.openmrs.test;\n\nclass"
+				+ " ProbeTestScoped {\n\tObject util = TestUtil.class;\n}\n").getBytes(StandardCharsets.UTF_8));
+
+		AssertionFailedError failure = assertThrows(AssertionFailedError.class, () -> reachedFrom(root,
+			Collections.singletonList(probe), classesDeclaredOutside(drugSafetySources()), false), "javac found a"
+					+ " class the build does not compile the side against, so the guard reads the side otherwise than"
+					+ " the build compiles it");
+
+		assertTrue(failure.getMessage().startsWith("javac could not attribute the drug-safety side's sources"),
+			failure.getMessage());
+		List<?> errors = (List<?>) failure.getActual().getValue();
+		assertEquals(1, errors.size(), errors.toString());
+		assertTrue(errors.get(0).toString().contains("ProbeTestScoped.java") && errors.get(0).toString().contains(
+			"TestUtil"), errors.toString());
+	}
+
+	/** A side file {@code name}.java in {@code root}, in the {@code reference} package, holding {@code body}. */
+	private static Path probe(Path root, String name, String body) throws IOException {
+		return Files.write(root.resolve(name + ".java"), ("package " + PACKAGE + ";\n\n" + body).getBytes(
+			StandardCharsets.UTF_8));
+	}
+
+	/**
+	 * Every declaration of chartsearchai's that javac binds a name in {@code sources} to, the classes of
+	 * chartsearchai's being {@code chartSearchAis}, each source named by its path in {@code root}. The sources are
+	 * attributed together against {@link #mainClasspath()}, which holds the rest of the module compiled. Where
+	 * {@code compiledByTheBuild}, as the side's own sources are, every class they declare must be one the build
+	 * compiled, and none one of chartsearchai's.
+	 */
+	private static Set<String> reachedFrom(Path root, List<Path> sources, Set<String> chartSearchAis,
+			boolean compiledByTheBuild) throws IOException {
+		JavaCompiler javac = systemCompiler();
+		DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<JavaFileObject>();
+		try (StandardJavaFileManager files = javac.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+			StringWriter javacOutput = new StringWriter();
+			Set<String> sides = new HashSet<String>();
+			JavacTask task = task(javac, files, withoutClassFilesOf(files, sides), diagnostics, javacOutput, sources);
+			Iterable<? extends CompilationUnitTree> units = task.parse();
+			sides.addAll(topLevelClasses(units));
+			if (compiledByTheBuild) {
+				assertEquals(new ArrayList<String>(), notCompiled(units), "the build compiled none of these classes that"
+						+ " files of the drug-safety side's folder declare: a file it skips, as one its default excludes"
+						+ " name, declares a class this guard alone sees, which can take a name the build binds to"
+						+ " chartsearchai");
+				assertEquals(new ArrayList<String>(), declaredByChartSearchAiToo(units, chartSearchAis), "files of the"
+						+ " drug-safety side's folder declare these classes, which a file of chartsearchai's declares too, or"
+						+ " nests in one it declares: the build compiles one file of a class, so the other is one it skips,"
+						+ " whose copy would stand in here for chartsearchai's class");
+			}
+			task.analyze();
+			assertEquals(new ArrayList<String>(), errors(diagnostics), "javac could not attribute the drug-safety"
+					+ " side's sources, so this guard cannot say what they reach");
+			assertEquals("", javacOutput.toString(), "javac wrote this beside its diagnostics, as it does where it"
+					+ " stops on a fault of its own and goes on, so the drug-safety side's sources may not be attributed whole");
+
+			Trees trees = Trees.instance(task);
+			Boundary boundary = new Boundary(chartSearchAis, topLevelClasses(units), task.getElements(),
+				task.getTypes());
+			Set<String> reached = new TreeSet<String>();
+			for (CompilationUnitTree unit : units) {
+				String source = sourceName(root, unit);
+				Set<Element> broughtIn = importedBy(trees, unit);
+				new TreePathScanner<Void, Void>() {
+
+					/**
+					 * The two things an import can need that the rest of the scan does not note: the name a
+					 * static import imports, which javac leaves unresolved, and the package an on-demand import
+					 * opens, which is neither a type nor a member. The type an import names is noted as the
+					 * scan goes on into it.
+					 */
+					@Override
+					public Void visitImport(ImportTree node, Void unused) {
+						Tree imported = node.getQualifiedIdentifier();
+						if (imported instanceof MemberSelectTree) {
+							MemberSelectTree select = (MemberSelectTree) imported;
+							Element opened = trees.getElement(new TreePath(new TreePath(getCurrentPath(), select),
+								select.getExpression()));
+							boolean onDemand = select.getIdentifier().contentEquals("*");
+							if (node.isStatic() && !onDemand && opened instanceof TypeElement) {
+								for (String target : boundary.staticallyImported((TypeElement) opened,
+									select.getIdentifier(), broughtIn)) {
+									reached.add(source + " -> " + target);
+								}
+							} else if (onDemand && opened instanceof PackageElement
+									&& boundary.isChartSearchAis((PackageElement) opened)) {
+								reached.add(source + " -> package " + ((PackageElement) opened).getQualifiedName());
+							}
+						}
+						return super.visitImport(node, unused);
+					}
+
+					/** A class of the side's, noted as the methods of chartsearchai's that methods of the side's override in it. */
+					@Override
+					public Void visitClass(ClassTree node, Void unused) {
+						Element declared = trees.getElement(getCurrentPath());
+						if (declared instanceof TypeElement) {
+							for (String target : boundary.overriddenIn((TypeElement) declared)) {
+								reached.add(source + " -> " + target);
+							}
+						}
+						return super.visitClass(node, unused);
+					}
+
+					@Override
+					public Void visitIdentifier(IdentifierTree node, Void unused) {
+						note();
+						return super.visitIdentifier(node, unused);
+					}
+
+					@Override
+					public Void visitMemberSelect(MemberSelectTree node, Void unused) {
+						note();
+						return super.visitMemberSelect(node, unused);
+					}
+
+					@Override
+					public Void visitNewClass(NewClassTree node, Void unused) {
+						note();
+						return super.visitNewClass(node, unused);
+					}
+
+					@Override
+					public Void visitMemberReference(MemberReferenceTree node, Void unused) {
+						note();
+						return super.visitMemberReference(node, unused);
+					}
+
+					private void note() {
+						String target = boundary.target(trees.getElement(getCurrentPath()));
+						if (target != null) {
+							reached.add(source + " -> " + target);
+						}
+					}
+				}.scan(unit, null);
+			}
+			return reached;
+		}
+	}
+
+	/**
+	 * The classes {@code units} declare that the build compiled none of. The build writes a class file into the
+	 * module's classes for every class of a file it compiles, and for none of a file it skips, as one Maven's
+	 * default excludes name, such as {@code ._Name.java} or any in a {@code CVS} folder.
+	 */
+	private static List<String> notCompiled(Iterable<? extends CompilationUnitTree> units) throws IOException {
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		Map<Path, Set<String>> listings = new HashMap<Path, Set<String>>();
+		List<String> missing = new ArrayList<String>();
+		for (String qualified : topLevelClasses(units)) {
+			int dot = qualified.lastIndexOf('.');
+			Path folder = classes.resolve(qualified.substring(0, Math.max(dot, 0)).replace('.', '/'));
+			if (!listing(folder, listings).contains(qualified.substring(dot + 1) + ".class")) {
+				missing.add(qualified);
+			}
+		}
+		return missing;
+	}
+
+	/**
+	 * The names of the files in {@code folder}, as its listing spells them: a file system that ignores case, as a
+	 * Mac's does by default, would answer a question about one file for another spelt in another case.
+	 */
+	private static Set<String> listing(Path folder, Map<Path, Set<String>> listings) throws IOException {
+		Set<String> names = listings.get(folder);
+		if (names == null) {
+			names = new HashSet<String>();
+			if (Files.isDirectory(folder)) {
+				try (Stream<Path> listed = Files.list(folder)) {
+					listed.map(f -> f.getFileName().toString()).forEach(names::add);
+				}
+			}
+			listings.put(folder, names);
+		}
+		return names;
+	}
+
+	/**
+	 * {@code files}, but that it lists no class file of a class whose top-level class is one of {@code sides}. The
+	 * module's classes hold such class files as a build left them, and javac reads the side's classes from their
+	 * sources instead, but for one of an anonymous or local class, which no source declares by its name: its class
+	 * file would be a class of the side's package that a simple name could find, where the build, which compiles
+	 * from a clean folder, would find chartsearchai's of that name.
+	 */
+	private static JavaFileManager withoutClassFilesOf(StandardJavaFileManager files, Set<String> sides) {
+		return new ForwardingJavaFileManager<StandardJavaFileManager>(files) {
+
+			@Override
+			public Iterable<JavaFileObject> list(Location location, String packageName,
+					Set<JavaFileObject.Kind> kinds, boolean recurse) throws IOException {
+				List<JavaFileObject> listed = new ArrayList<JavaFileObject>();
+				for (JavaFileObject file : super.list(location, packageName, kinds, recurse)) {
+					if (file.getKind() != JavaFileObject.Kind.CLASS
+							|| !sides.contains(topLevelOf(inferBinaryName(location, file)))) {
+						listed.add(file);
+					}
+				}
+				return listed;
+			}
+		};
+	}
+
+	/** {@code p.Outer} for {@code p.Outer$Inner}: the top-level class a binary name is of, or the name itself. */
+	private static String topLevelOf(String binaryName) {
+		int dollar = binaryName.indexOf('$', binaryName.lastIndexOf('.') + 1);
+		return dollar < 0 ? binaryName : binaryName.substring(0, dollar);
+	}
+
+	/**
+	 * The classes {@code units} declare, nested ones included, whose binary name is one a file of chartsearchai's
+	 * declares at its top, or one nested in such a class, as a class named {@code Outer$Inner} at the top of a file
+	 * is in name the class {@code Inner} that chartsearchai's {@code Outer} declares.
+	 */
+	private static List<String> declaredByChartSearchAiToo(Iterable<? extends CompilationUnitTree> units,
+			Set<String> chartSearchAis) {
+		List<String> twice = new ArrayList<String>();
+		for (String declared : declaredClasses(units)) {
+			boolean taken = chartSearchAis.contains(declared);
+			for (int dollar = declared.indexOf('$'); !taken && dollar > 0; dollar = declared.indexOf('$', dollar + 1)) {
+				taken = chartSearchAis.contains(declared.substring(0, dollar));
+			}
+			if (taken) {
+				twice.add(declared);
+			}
+		}
+		return twice;
+	}
+
+	/** The binary names of the classes {@code units} declare, with every member class they nest. */
+	private static Set<String> declaredClasses(Iterable<? extends CompilationUnitTree> units) {
+		Set<String> classes = new TreeSet<String>();
+		for (CompilationUnitTree unit : units) {
+			String prefix = unit.getPackageName() == null ? "" : unit.getPackageName() + ".";
+			for (Tree declared : unit.getTypeDecls()) {
+				if (declared instanceof ClassTree) {
+					addDeclared((ClassTree) declared, prefix + ((ClassTree) declared).getSimpleName(), classes);
+				}
+			}
+		}
+		return classes;
+	}
+
+	private static void addDeclared(ClassTree type, String binaryName, Set<String> classes) {
+		classes.add(binaryName);
+		for (Tree member : type.getMembers()) {
+			if (member instanceof ClassTree) {
+				addDeclared((ClassTree) member, binaryName + "$" + ((ClassTree) member).getSimpleName(), classes);
+			}
+		}
+	}
+
+	/**
+	 * What {@code unit}'s single imports bring into the file, as javac attributed them: the classes its type
+	 * imports name, and for each static import, the static members of its name that the class it names has,
+	 * declared or inherited and not hidden, and that the file may import. javac's scope for the file holds them,
+	 * with the classes the file declares.
+	 */
+	private static Set<Element> importedBy(Trees trees, CompilationUnitTree unit) {
+		Set<Element> imported = new HashSet<Element>();
+		for (Element element : trees.getScope(new TreePath(unit)).getLocalElements()) {
+			imported.add(element);
+		}
+		return imported;
+	}
+
+	/**
+	 * Where javac's bindings cross into chartsearchai: which classes and packages are chartsearchai's, and what
+	 * a binding to one of them, or to a member of one, is listed as.
+	 */
+	private static final class Boundary {
+
+		private final Set<String> chartSearchAis;
+
+		private final Set<String> sides;
+
+		private final Elements elements;
+
+		private final Types types;
+
+		/**
+		 * {@code chartSearchAis} and {@code sides}: the qualified names of the classes at the top of chartsearchai's
+		 * source files, and of the side's.
+		 */
+		Boundary(Set<String> chartSearchAis, Set<String> sides, Elements elements, Types types) {
+			this.chartSearchAis = chartSearchAis;
+			this.sides = sides;
+			this.elements = elements;
+			this.types = types;
+		}
+
+		/** Whether {@code type} is chartsearchai's: a class one of chartsearchai's files declares, or one declared in it. */
+		boolean isChartSearchAis(TypeElement type) {
+			return chartSearchAis.contains(topLevel(type).getQualifiedName().toString());
+		}
+
+		/** Whether {@code type} is the side's: a class one of the side's files declares, or one declared in it. */
+		private boolean isSides(TypeElement type) {
+			return sides.contains(topLevel(type).getQualifiedName().toString());
+		}
+
+		/** The class at the top of the file that declares {@code type}. */
+		private static TypeElement topLevel(TypeElement type) {
+			TypeElement top = type;
+			for (Element outer = type.getEnclosingElement(); outer != null && !(outer instanceof PackageElement);
+					outer = outer.getEnclosingElement()) {
+				if (outer instanceof TypeElement) {
+					top = (TypeElement) outer;
+				}
+			}
+			return top;
+		}
+
+		/**
+		 * Whether {@code pkg} is chartsearchai's: it holds a class of chartsearchai's and none of the side's. A class
+		 * of neither, as a library or a test class can declare in one of chartsearchai's packages, decides nothing.
+		 */
+		boolean isChartSearchAis(PackageElement pkg) {
+			boolean holdsOne = false;
+			for (TypeElement type : ElementFilter.typesIn(pkg.getEnclosedElements())) {
+				if (isSides(type)) {
+					return false;
+				}
+				holdsOne |= isChartSearchAis(type);
+			}
+			return holdsOne;
+		}
+
+		/**
+		 * What a name bound to {@code element} reaches of chartsearchai: {@code type X} for a type of its, and
+		 * for a class literal of one; {@code X.NAME} for a field or enum constant; {@code X.name(parameter types)}
+		 * for a method, the one javac binds, and {@code X.<init>(parameter types)} for a constructor; and null for
+		 * anything else: the side's own classes, other libraries, packages, locals and type variables.
+		 */
+		String target(Element element) {
+			if (element instanceof TypeElement) {
+				return isChartSearchAis((TypeElement) element) ? "type " + name((TypeElement) element) : null;
+			}
+			ElementKind kind = element == null ? null : element.getKind();
+			boolean member = kind == ElementKind.FIELD || kind == ElementKind.METHOD || kind == ElementKind.CONSTRUCTOR
+					|| kind == ElementKind.ENUM_CONSTANT;
+			if (!member || !(element.getEnclosingElement() instanceof TypeElement)
+					|| !isChartSearchAis((TypeElement) element.getEnclosingElement())) {
+				return null;
+			}
+			TypeElement owner = (TypeElement) element.getEnclosingElement();
+			if (kind == ElementKind.FIELD && element.getSimpleName().contentEquals("class")) {
+				// X.class: javac resolves a class literal to a field named "class", which no class declares
+				return "type " + name(owner);
+			}
+			if (element instanceof ExecutableElement) {
+				return signature((ExecutableElement) element);
+			}
+			return name(owner) + "." + element.getSimpleName();
+		}
+
+		/**
+		 * What {@code import static type.name} reaches of chartsearchai: {@code import static X.name} for each class
+		 * of chartsearchai's that declares a member the import brings in, written apart from a read of a field of
+		 * that name, {@code broughtIn} holding what the file's imports bring in. Such a member is one of
+		 * {@code type}'s, so it is sought among them; which of those the import brings in, javac alone decides, as it
+		 * reads which members a class has, which a nearer declaration hides, and which the file may import. It is
+		 * sought among the static ones: a type import puts a member class in {@code broughtIn} whether it is static
+		 * or not, and a static import brings in only a static one.
+		 */
+		Set<String> staticallyImported(TypeElement type, Name name, Set<Element> broughtIn) {
+			Set<String> reached = new TreeSet<String>();
+			for (Element member : elements.getAllMembers(type)) {
+				Element owner = member.getEnclosingElement();
+				if (member.getSimpleName().equals(name) && member.getModifiers().contains(Modifier.STATIC)
+						&& broughtIn.contains(member) && owner instanceof TypeElement
+						&& isChartSearchAis((TypeElement) owner)) {
+					reached.add("import static " + name((TypeElement) owner) + "." + name);
+				}
+			}
+			return reached;
+		}
+
+		/**
+		 * Every method of chartsearchai's that a method of the side's overrides as a member of {@code type}, a class
+		 * of the side's: a method {@code type} declares, and one it inherits from another class of the side's where
+		 * the override arises in {@code type} alone, as a member of no class or interface {@code type} directly
+		 * extends or implements, a class of chartsearchai's among them.
+		 */
+		Set<String> overriddenIn(TypeElement type) {
+			Set<String> overridden = new TreeSet<String>();
+			List<TypeElement> supertypes = chartSearchAiSupertypes(type);
+			if (supertypes.isEmpty()) {
+				return overridden;
+			}
+			for (ExecutableElement method : ElementFilter.methodsIn(elements.getAllMembers(type))) {
+				Element declaring = method.getEnclosingElement();
+				if (method.getModifiers().contains(Modifier.STATIC) || !(declaring instanceof TypeElement)
+						|| !isSides((TypeElement) declaring)) {
+					continue;
+				}
+				for (TypeElement supertype : supertypes) {
+					for (ExecutableElement candidate : ElementFilter.methodsIn(supertype.getEnclosedElements())) {
+						if (candidate.getSimpleName().equals(method.getSimpleName())
+								&& elements.overrides(method, candidate, type)
+								&& (declaring.equals(type) || arisesIn(method, candidate, type))) {
+							overridden.add(signature(candidate));
+						}
+					}
+				}
+			}
+			return overridden;
+		}
+
+		/**
+		 * Whether {@code method}, which {@code type} inherits, overrides {@code candidate} in {@code type} alone: as a
+		 * member of none of the classes and interfaces {@code type} directly extends or implements.
+		 */
+		private boolean arisesIn(ExecutableElement method, ExecutableElement candidate, TypeElement type) {
+			for (TypeMirror supertype : types.directSupertypes(type.asType())) {
+				Element element = types.asElement(supertype);
+				if (element instanceof TypeElement && elements.overrides(method, candidate, (TypeElement) element)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/** Every class of chartsearchai's among {@code type}'s supertypes, however far up. */
+		private List<TypeElement> chartSearchAiSupertypes(TypeElement type) {
+			List<TypeElement> found = new ArrayList<TypeElement>();
+			Set<Element> seen = new HashSet<Element>();
+			Deque<TypeMirror> pending = new ArrayDeque<TypeMirror>(types.directSupertypes(type.asType()));
+			while (!pending.isEmpty()) {
+				TypeMirror supertype = pending.pop();
+				Element element = types.asElement(supertype);
+				if (!(element instanceof TypeElement) || !seen.add(element)) {
+					continue;
+				}
+				if (isChartSearchAis((TypeElement) element)) {
+					found.add((TypeElement) element);
+				}
+				pending.addAll(types.directSupertypes(supertype));
+			}
+			return found;
+		}
+
+		/** {@code X.name(parameter types)}, or {@code X.<init>(parameter types)} for a constructor. */
+		private String signature(ExecutableElement executable) {
+			String name = executable.getKind() == ElementKind.CONSTRUCTOR ? "<init>"
+					: executable.getSimpleName().toString();
+			return name((TypeElement) executable.getEnclosingElement()) + "." + name + parameters(executable);
+		}
+
+		/** {@code (java.lang.String,int)}: the erasure of each parameter's type, so each overload is its own entry. */
+		private String parameters(ExecutableElement executable) {
+			List<String> names = new ArrayList<String>();
+			for (VariableElement parameter : executable.getParameters()) {
+				names.add(typeName(types.erasure(parameter.asType())));
+			}
+			return "(" + String.join(",", names) + ")";
+		}
+
+		/** An erased type as an entry names it: by its binary name, in full. */
+		private String typeName(TypeMirror type) {
+			switch (type.getKind()) {
+				case ARRAY:
+					return typeName(((ArrayType) type).getComponentType()) + "[]";
+				case DECLARED:
+					return name((TypeElement) ((DeclaredType) type).asElement());
+				default:
+					return type.getKind().isPrimitive() ? type.getKind().name().toLowerCase(Locale.ROOT) : type.toString();
+			}
+		}
+
+		/**
+		 * A type's binary name, in full: no two classes javac sees share one, where a part of it could be another's,
+		 * as {@code util.DateFormatUtil} would be the name of a class in a top-level package {@code util}.
+		 */
+		String name(TypeElement type) {
+			return elements.getBinaryName(type).toString();
+		}
+	}
+
+	/**
+	 * The qualified names of the classes chartsearchai's source files declare: every class at the top of a file
+	 * of the module's main sources but {@code side}, linked folders included, whatever its package.
+	 */
+	private static Set<String> classesDeclaredOutside(List<Path> side) throws IOException {
+		Set<Path> read = new HashSet<Path>();
+		for (Path file : side) {
+			read.add(file.toAbsolutePath().normalize());
+		}
+		List<Path> others;
+		try (Stream<Path> files = Files.walk(ModuleSourceRoot.apiRoot().resolve("src/main/java"),
+			FileVisitOption.FOLLOW_LINKS)) {
+			others = files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
+					.filter(f -> !read.contains(f.toAbsolutePath().normalize())).sorted().collect(Collectors.toList());
+		}
+		JavaCompiler javac = systemCompiler();
+		DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<JavaFileObject>();
+		Set<String> classes;
+		StringWriter javacOutput = new StringWriter();
+		try (StandardJavaFileManager files = javac.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+			classes = topLevelClasses(task(javac, files, files, diagnostics, javacOutput, others).parse());
+		}
+		assertEquals(new ArrayList<String>(), errors(diagnostics), "javac could not parse chartsearchai's sources,"
+				+ " so this guard cannot say which classes are chartsearchai's");
+		assertEquals("", javacOutput.toString(), "javac wrote this beside its diagnostics as it parsed chartsearchai's"
+				+ " sources, so this guard cannot say which classes are chartsearchai's");
+		return classes;
+	}
+
+	/** The qualified names of the classes at the top of {@code units}' files, as javac's parser reads them. */
+	private static Set<String> topLevelClasses(Iterable<? extends CompilationUnitTree> units) {
+		Set<String> classes = new TreeSet<String>();
+		for (CompilationUnitTree unit : units) {
+			String prefix = unit.getPackageName() == null ? "" : unit.getPackageName() + ".";
+			for (Tree declared : unit.getTypeDecls()) {
+				if (declared instanceof ClassTree) {
+					classes.add(prefix + ((ClassTree) declared).getSimpleName());
+				}
+			}
+		}
+		return classes;
+	}
+
+	private static List<String> errors(DiagnosticCollector<JavaFileObject> diagnostics) {
+		List<String> errors = new ArrayList<String>();
+		for (Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
+			if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+				errors.add(diagnostic.toString());
+			}
+		}
+		return errors;
+	}
+
+	/**
+	 * A javac task over {@code sources}, at the build's source level and against {@link #mainClasspath()} as
+	 * {@code taskFiles} lists it, with an empty source path, writing to {@code output} what it prints beside its
+	 * diagnostics. javac given no source path reads a source file it finds on the classpath, as one the resources
+	 * step copies into the module's classes, which the build's javac, given the module's source folders as its
+	 * source path, never reads.
+	 */
+	private static JavacTask task(JavaCompiler javac, StandardJavaFileManager files, JavaFileManager taskFiles,
+			DiagnosticCollector<JavaFileObject> diagnostics, StringWriter output, List<Path> sources) throws IOException {
+		List<String> options = Arrays.asList("-proc:none", "-encoding", "UTF-8", "-source", buildSource(),
+			"-classpath", mainClasspath(), "-sourcepath", "");
+		return (JavacTask) javac.getTask(output, taskFiles, diagnostics, options, null,
+			files.getJavaFileObjectsFromFiles(sources.stream().map(Path::toFile).collect(Collectors.toList())));
+	}
+
+	/**
+	 * The classpath the build compiles the module's main sources against: their classes folder, then the libraries
+	 * the build writes to {@code target/compile-classpath.txt} as it starts, those of compile, provided and system
+	 * scope, in the order its compiler is given them. The test classpath holds the module's test classes besides,
+	 * first, and the libraries of test and runtime scope, any class of which can take a name the build binds to
+	 * chartsearchai's: a class of the side's file's own package comes before one that file opens on demand.
+	 */
+	private static String mainClasspath() throws IOException {
+		Path module = ModuleSourceRoot.apiRoot();
+		Path libraries = module.resolve("target/compile-classpath.txt");
+		assertTrue(Files.isRegularFile(libraries), "no " + libraries + ", where the build writes the libraries the"
+				+ " module's main sources compile against, which this guard reads the side against");
+		String written = new String(Files.readAllBytes(libraries), StandardCharsets.UTF_8).trim();
+		String classes = module.resolve("target/classes").toString();
+		return written.isEmpty() ? classes : classes + File.pathSeparator + written;
+	}
+
+	/**
+	 * The source level the build compiles the side at, read from the root pom. javac reads the side in that
+	 * language, where a word such as {@code yield} still names a method, and against the API of the JDK running
+	 * it, as the build does: it sets a source level and no release, so on JDK 17 and 21 it compiles against that
+	 * JDK's API, where a method of the JDK that release 11 has can be gone, and a call of it bind to chartsearchai.
+	 */
+	private static String buildSource() throws IOException {
+		String pom = new String(Files.readAllBytes(ModuleSourceRoot.repoRoot().resolve("pom.xml")),
+				StandardCharsets.UTF_8);
+		Matcher level = Pattern.compile("<maven\\.compiler\\.source>\\s*([^<\\s]+)\\s*</maven\\.compiler\\.source>")
+				.matcher(pom);
+		assertTrue(level.find(), "the root pom sets no maven.compiler.source, the source level the build compiles"
+				+ " the side at");
+		return level.group(1);
+	}
+
+	private static JavaCompiler systemCompiler() {
+		JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
+		assertNotNull(javac, "no system Java compiler: this guard reads the side through javac, so it runs on a JDK");
+		return javac;
+	}
+
+	/**
+	 * Every source file of the package and its subpackages, linked folders included, but those
+	 * {@link #CHARTSEARCHAI_SIDE} names.
+	 */
+	private static List<Path> drugSafetySources() throws IOException {
+		Path directory = sourceDirectory();
+		try (Stream<Path> files = Files.walk(directory, FileVisitOption.FOLLOW_LINKS)) {
+			return files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
+					.filter(f -> !(f.getParent().equals(directory) && CHARTSEARCHAI_SIDE.contains(classNameOf(f))))
+					.sorted().collect(Collectors.toList());
+		}
+	}
+
+	/**
+	 * {@code DrugSafetyValidator} for its file in {@code root}, and {@code sub/Name} for one in a subfolder: the
+	 * file's path in the folder, which no two files share, where a name with dots for slashes could be a
+	 * subfolder's file or one whose name has a dot in it.
+	 */
+	private static String sourceName(Path root, CompilationUnitTree unit) {
+		Path relative = root.relativize(Path.of(unit.getSourceFile().toUri()));
+		String name = relative.toString().replace(relative.getFileSystem().getSeparator(), "/");
+		return name.substring(0, name.length() - ".java".length());
+	}
+
+	private static String classNameOf(Path file) {
+		String name = file.getFileName().toString();
+		return name.substring(0, name.length() - ".java".length());
+	}
+
+	private static Path sourceDirectory() {
+		Path directory = ModuleSourceRoot.apiRoot().resolve("src/main/java/" + PACKAGE.replace('.', '/'));
+		assertTrue(Files.isDirectory(directory), "no " + directory + "; a guard that reads nothing forbids nothing");
+		return directory;
+	}
+}

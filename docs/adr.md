@@ -35933,3 +35933,658 @@ chartsearchai's settings and its `RecordMapping`. It still lives in chartsearcha
 the same plan.
 
 Pinned by `SafetyCheckRequestBoundaryTest`.
+
+## Decision 827: The drug-safety side names nothing new of chartsearchai
+
+**Status: Accepted** (December 2026).
+`DrugSafetyBoundaryRatchetTest` lists every reference the drug-safety side's sources make into the rest of chartsearchai,
+as javac resolves them. It fails on a reference it does not list, and on one it lists that is gone. It is the second
+step towards the module of Decision 826.
+
+### Context
+
+Decision 826 took the question's grammar out of the check, and `SafetyCheckRequestBoundaryTest` keeps that one kind of
+reference out. Nothing guarded the rest of what the drug-safety side reaches of chartsearchai. That side still lives in
+chartsearchai's `reference` package, beside classes that are chartsearchai's own, and drug-safety work lands there most
+days: eight commits on main touched the package from 2026-11-29 to 2026-12-03. Nothing at compile time stops one of
+them from reaching into chartsearchai, and each reference added is one more to cut before the module can leave.
+
+On `0ce2954e6`, the head of Decision 826's change, the guard reads 105 references from eleven of the side's source files
+into nine chartsearchai classes. An entry is a type, or one member of it, that javac binds a name in one source file to,
+one javac writes in itself included. The figures are counts of the guard's own list:
+
+| chartsearchai class | entries | what the side uses |
+|---|---|---|
+| `ChartSearchAiConstants` | 48 | global-property names and defaults, the names of the reference-data formats, and two names of chartsearchai's record vocabulary, `REFERENCE_GROUP_REFERENCE` and `RESOURCE_TYPE_DRUG_ORDER` |
+| `ChartSearchAiUtils` | 26 | global-property reads, text helpers, the sentence boundary and terminators, citation decoding, `referenceGroup`, the model path, order start dates |
+| `serializer.PatientChartSerializer` | 16 | `RecordMapping`'s getters, `AlreadyOrderedDrug`, `scheduledToStart` |
+| `api.impl.QueryScopeRouter` | 4 | two readings of a question's words, in question readings `DrugClassTerms` holds for the injector; and the validator's import, kept by its javadoc links |
+| `api.impl.DrugClassMembersStatement` | 3 | `filedUnder`, a test of ATC codes against a group, and `groupPhrase`, in `membersOf` and `readAs`, readings of a group that `DrugClassTerms` holds for the injector |
+| `reference.QuestionSubstanceTerms` | 2 | the question's substance words, read by `DrugReferenceService` |
+| `reference.DrugReferenceInjector` | 2 | `pairsOf` |
+| `reference.QuestionSafetyCheckRequest` | 2 | its constructor, called by the widest `validate` |
+| `util.DateFormatUtil` | 2 | the date format of `SafetyWarning` |
+
+### The decision
+
+- The drug-safety side is the classes declared in the files the guard reads: every source file in the `reference`
+  package's folder and its subfolders, linked ones included, but those `CHARTSEARCHAI_SIDE` names. The files it names
+  are the question's readings (`QuestionSafetyCheckRequest`, `QuestionSubstanceTerms`, `UnrecognisedDrugName`), the
+  injector and what chartsearchai's answer path uses beside it (`DrugReferenceInjector`, `ChartReadStatus`,
+  `RestatedReversePairs`), and the statements the module writes into an answer (`ConflictingOrderStatement`,
+  `ModuleAnswerStatement`). A file added there is read until it is named. Every class those files declare must be one
+  the build compiled, by the name its classes folder lists, in its case, and none one a file of chartsearchai's declares
+  or nests in one it declares, so a file the build skips, as one its default excludes name, such as `._Name.java` or any
+  in a `CVS` folder, fails the guard rather than declaring a class the guard alone sees, or one in place of
+  chartsearchai's. Every class the module's other source files declare is chartsearchai's, whatever its package, and a
+  package is chartsearchai's when it holds a class of chartsearchai's and none of the side's.
+- `DrugSafetyBoundaryRatchetTest` has the JDK's own compiler attribute the side's sources against the classpath the
+  build compiles them against, the module's classes and then the libraries of compile, provided and system scope, which
+  the build writes for it to `target/compile-classpath.txt` as it starts, in its compiler's order, and not the test
+  classpath, which holds the module's test classes besides, first, and the libraries of test scope, any class of which
+  can take a name the build binds to chartsearchai's; with an empty source path, since javac given none reads a source
+  file it finds on the classpath, which the build's javac, given the module's source folders, never does; with no class
+  file of the side's own classes, which javac reads from their sources and a clean build has none of when it compiles;
+  and at the build's source level, `maven.compiler.source` in the root pom, against the API of the JDK running it, as
+  the build compiles: the build sets a source level and no release, so on JDK 17 and 21 its javac reads that JDK's API,
+  and so does the guard's. Every declaration of chartsearchai's that javac binds a name in them to is an entry: through
+  an import, a type, a call, a field, a constant, a class literal, and what javac writes in itself as it attributes
+  them, the type of a `var` or of a lambda's parameter, the type arguments it infers for an anonymous class's diamond,
+  the constructor it writes into an anonymous class, with its superclass constructor's parameter and exception types, a
+  constructor's call of its superclass's constructor where the source makes none, and the `value` an annotation sets
+  without naming it. An entry is what javac binds, which is not always all the side's source could compile against: a
+  call to one overload names that one, though another might take its arguments, and a call to an override names the
+  override, though the method it overrides would do. javac printing anything beside its diagnostics fails the guard, as
+  JDK 11's does where it faults and goes on. The list in the test must equal what it reads. A new reference fails and is
+  named. A listed reference that is gone fails until it is struck.
+- An entry is written `source -> type X`, `source -> X.FIELD`, or `source -> X.method(parameter types)` with `<init>`
+  for a constructor, so each overload is an entry of its own. Every class an entry names, a parameter's type included,
+  is named by its binary name in full, which no two classes javac sees share, and the source is the side's file by its
+  path in the folder, as `DrugSafetyValidator` or `sub/Name`, which no two files share. A call is written as the method
+  javac binds it to: a call to the `equals` a chartsearchai class declares is written as that `equals`, and one it
+  inherits from `Object` not at all. A method of the side is written as every method of chartsearchai's it overrides,
+  against the file of the class declaring it; and where a class of the side's inherits it from another and it overrides
+  one there alone, against that class's file. A static import is written by the name it imports, `source -> import
+  static X.name`, apart from a read of a field of that name, for each class X of chartsearchai's that declares a member
+  javac imports by it, since that name is all it asks to exist: a static member of that name which the imported class
+  has, declared or inherited and not hidden, and which is public, or is not private and is declared in the file's own
+  package. An on-demand import of a package is written as the package. No entry stands for another: a type is an entry
+  apart from its members. An entry stands for every reference its file makes to what it names, and is struck once the
+  file makes none.
+- An entry moves with its binding, and a moved binding is the one kind of new entry to list rather than cut. A binding
+  moves where the code that makes a new entry was the side's before the change and already reached chartsearchai in the
+  entry's place, and where the change touched that code, it only removed a reference to chartsearchai from it, moved it
+  from one file of the side's to another, or followed a declaration of chartsearchai's that it named to the name, place
+  or parameters the change gave that declaration. The code reached chartsearchai in the entry's place where the class it
+  reaches the entry's declaration through, the class it calls or reads it on, imports it from or finds it in, already
+  had a member of that name that the code bound to or imported, one of chartsearchai's, or one that a class of
+  chartsearchai's inherits from outside chartsearchai or, as an interface does the public methods of `Object`, declares
+  implicitly; where a method of the side's overrides one of a class that already had a member of that name and those
+  parameters which the method overrode; where the code bound, through a reference the change removed from it, to a
+  declaration of chartsearchai's, and comes to bind, through another reference its file makes to chartsearchai, to a
+  member that the class it reaches it through already had; and where the entry names a declaration the code followed, or
+  the class holding it. A type is otherwise in an entry's place only for code that named it before, so a type of
+  chartsearchai's that code comes to name is reached anew, whether the side writes the name or javac writes it in, as
+  javac does for a `var` whose initializer a change gives another type. A change of chartsearchai's moves one where it
+  adds, for example, an overload closer to a call of one of its methods, or an override of a method that a method of the
+  side's overrides, in a class between the two; where it adds or takes away an override of a method that a call on one
+  of its values runs; or where it renames or moves a declaration the side names, or changes its parameters, and the
+  side's code follows. A change of the side's moves one only by removing a reference to chartsearchai or by moving code
+  between its files: removing a static import can hand a call to an on-demand import of another class, removing a
+  constructor's call of its superclass's constructor hands the call to the one javac makes in its place, removing an
+  interface from a class can hand its override of the interface's method to a subclass that still implements the
+  interface, and code moved to another file of the side's, in a rename or a split, takes what it reaches with it. Every
+  other new entry is cut, whichever side's change made it: a name of the side's can come to find, in a class where it
+  found no member of that name, one chartsearchai adds, as a field chartsearchai adds to a class of chartsearchai's that
+  a nested class of the side's extends, found before one of the class it is nested in, or a member class it adds there,
+  found before a class the file imports; a method of the side's can come to override a method chartsearchai adds to an
+  interface or a class where it overrode none of that name and those parameters, and a static import to name a static
+  member chartsearchai adds to a class where it imported none of that name, whatever either reached elsewhere before;
+  removing an import can hand a name to a class of chartsearchai's that the file reaches through nothing else, as a
+  package-private one in the side's own package; code that was chartsearchai's brings all it reaches to the side, as a
+  class whose name leaves `CHARTSEARCHAI_SIDE`, or code moved out of a file it names into one of the side's, and while
+  that code is chartsearchai's, it belongs in a file `CHARTSEARCHAI_SIDE` names; and removing the side's last class from
+  a package makes an on-demand import of the package one of chartsearchai's. Where a change of chartsearchai's makes
+  such an entry, whoever makes it restores what the side bound, by qualifying the name or renaming a member, cuts the
+  side's reference to what it changes, or gives the change up.
+
+Rejected:
+
+- **Reading the class files.** This guard's first version did, and a blind review of it found three holes, each
+  confirmed.
+  - javac inlines a constant into a string concatenation's recipe and writes no trace of its owner.
+    `DrugReferenceValidity` names `ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT`, and its class file under
+    javac 21 holds no reference to `ChartSearchAiConstants`.
+  - For any other constant, the class file keeps only the owner, so a new constant read from a class the side already
+    reaches was invisible.
+  - An unused import leaves nothing in a class file.
+  - The class-file version also folded a type into a listed member of it. A removed call could then surface a type
+    entry that was there all along, so its list did not only shrink.
+- **This guard's second version, which read the source as this one does.** A second blind review found three ways to
+  add a reference and stay green, and one way to turn red on two JDKs of the matrix with the build green. This
+  decision's probes found a fourth way to stay green. Each is a probe below, and run against the second version, the
+  four stayed green and the `yield` probe was red.
+  - It named a method or constructor without its parameters. `DrugSafetyValidator` calls the five-argument
+    constructor of `AlreadyOrderedDrug`, and a call to its four-argument one added nothing.
+  - It noted only what javac resolves in an import. For a static import that is the class and not the member, so a
+    static import of a new member of a class the file already reaches added nothing.
+  - It noted no package, so an on-demand import of a chartsearchai package added nothing.
+  - It put a class on a side by its name alone. A class declared in the file of a class `CHARTSEARCHAI_SIDE` names was
+    then the drug-safety side's, and its file was never read.
+  - It read the side at the language of the JDK running it. On JDK 17 and 21 that refuses a method named `yield`,
+    which the build compiles at 11.
+  - It listed a class literal as a member named `class`, which no class declares.
+- **This guard's third version, which put a class on a side by its package.** A third blind review found three ways
+  to add a reference and stay green, a way for a change of chartsearchai's alone to force an entry, and an account
+  that claimed more than the guard did.
+  - It read files by folder and put classes on a side by package, and the two could disagree. A file outside the
+    folder could declare a class in the `reference` package, and a file `CHARTSEARCHAI_SIDE` names could declare its
+    class in a subpackage. Either class was then the drug-safety side's, and its file was never read. Its check that a
+    file `CHARTSEARCHAI_SIDE` names declares one class only covered neither, and with the side decided by file it is
+    no longer needed: a class declared beside one of chartsearchai's is chartsearchai's.
+  - A method of the side's that overrides one of chartsearchai's added no entry.
+  - A call to a chartsearchai method overriding one of the JDK's, such as `toString`, was listed, though the side
+    compiles against the JDK's alone. A change of chartsearchai's alone, adding such an override, would then have
+    forced an entry.
+  - It said that each entry is something the side could not be compiled without, which a call to one of two overloads
+    disproves; that a removed reference uncovers no other, which removing a static import beside an on-demand import
+    disproves; and that an entry is a type one file names, which a `var` disproves.
+- **This guard's fourth version, which dropped a call to a method overriding one declared outside chartsearchai.** A
+  fourth blind review found a way to stay green on today's code, two that need a class the side does not have yet, and
+  churn that dropping such a call caused.
+  - It took chartsearchai's classes to be those of `org.openmrs.module.chartsearchai`, so a class a module file
+    declared in another package was neither side's, and the side could reach chartsearchai through it.
+  - Dropping such a call made an entry turn on which methods a method overrides, not on what javac binds. A side
+    interface declaring the method a side class overrides hid that class's override of chartsearchai's, and removing
+    the method from that interface added the entry. A chartsearchai class dropping a JDK interface added entries for
+    the calls of its methods. Which methods a JDK interface declares differs between JDK 11 and 17, and the guard read
+    the side against the API of the JDK running it.
+  - It listed a static import by the imported class alone, so one importing, through a class of the side's, a member
+    that class inherits from chartsearchai's added nothing.
+  - It called its list one that only shrinks, beside the moved bindings that add to it, and its account of what it
+    cannot see left out a javadoc link that names a class by its simple name from the same package.
+- **This guard's fifth version, which listed an override only against the class declaring the method.** A fifth blind
+  review found two ways to add a reference and stay green, and entries a change of chartsearchai's alone forced, of
+  kinds its account of a moved binding did not name.
+  - A class of the side's that inherits a method from another class of the side's, and implements a method of a
+    chartsearchai interface through it, added no entry: the guard looked only at the supertypes of the class declaring
+    the method.
+  - It did not follow a linked folder, so a class declared in one was on neither side, though the build compiles it.
+  - A method chartsearchai adds that a method of the side's comes to override, and a static member chartsearchai adds
+    that a static import of a class of the side's comes to name, each forced an entry its account did not call a moved
+    binding, so the instruction file would have had the side cut code it never changed.
+- **This guard's sixth version, which listed a static import of a member the imported class hides.** A sixth blind
+  review found no way to add a reference and stay green. It found an entry naming nothing the side binds, a name test
+  that a Mac passes and CI fails, and new entries its account placed nowhere.
+  - It listed a static import as each static member of that name that `Elements.getAllMembers` gives the imported
+    class, which keeps a field or a static method the class hides. A class of the side's that extends one of
+    chartsearchai's and declares its own constant of a name chartsearchai's declares, imported statically, was listed
+    as chartsearchai's constant, which the import does not name; and had chartsearchai added such a constant, the
+    entry would have been forced.
+  - Its name test asked the file system whether each file `CHARTSEARCHAI_SIDE` names exists, which a Mac answers
+    ignoring case, while the side leaves a file out by its exact name. A name in the wrong case passed there, its file
+    was read as the side's, and CI would have failed it.
+  - Its account of a moved binding gave one way a removal moves one, where removing a constructor's call of its
+    superclass's constructor, or an interface from a class, moves one too, and it placed nowhere the entry an
+    on-demand import makes once the side's last class leaves its package. It defined an entry by a name in the source,
+    while it listed the constructor call and the annotation `value` javac writes in itself; it said a lambda's
+    parameter holding a chartsearchai value is listed, which a wildcard javac captures for its type disproves; and its
+    javadoc still called the list one that only shrinks.
+- **This guard's seventh version, whose account of a moved binding went by whose change made an entry.** A seventh
+  blind review found no way to add a reference and stay green. It found an entry that account had listed which is new
+  reach, a change of the side's it placed nowhere, and sentences the code does not bear out.
+  - A nested class of the side's that extends a class of chartsearchai's, and reads a field of the class it is nested
+    in, reads chartsearchai's once chartsearchai adds a field of that name to the class it extends. The account had that
+    entry listed, as one a change of chartsearchai's alone adds, while it had the same handover cut where a removal of
+    the side's made it. The fifth review's finding was answered by listing every entry a change of chartsearchai's alone
+    adds, and this decision reverses that answer: a change of chartsearchai's alone does not make an entry moved, but
+    the code that makes it having reached chartsearchai there before. Where it did not, an entry a change of
+    chartsearchai's makes is cut by whoever makes that change, and a method of the side's that comes to override one of
+    chartsearchai's is such an entry.
+  - Entries are keyed by file, so code moved to another file of the side's, in a rename or a split, keys what it reaches
+    to that file, and the account placed that move nowhere: read literally, it had each entry it re-keys cut. Writing
+    this decision found the same of a change of chartsearchai's that renames or moves a declaration the side names, or
+    changes its parameters or type, which the side's code must follow.
+  - Its list of the names javac writes in itself left out the type arguments javac infers for an anonymous class's
+    diamond, which can be the type of a value the file passes straight on, a type it named as one it cannot see. It said
+    the six entries of `DrugClassTerms` come from question readings, where two come from `membersOf` and `readAs`, which
+    read a group. It said an override is listed against the class declaring it, where it is listed against that class's
+    file, and that javac reads the side against the module's classpath without its test classes, where it is the test
+    classpath without them, which holds test-scoped jars too.
+- **This guard's eighth version, whose static import named members the file may not import.** An eighth blind review
+  found no way to add a reference and stay green. It found an entry naming a member the side does not bind, and three
+  places where its account of a moved binding placed an entry both ways, listed one that is new reach, or left the
+  reader to choose.
+  - It listed a static import as each static member of that name that the imported class has, and never asked whether
+    the file may import it. Through a class of chartsearchai's in another package that declares a private,
+    package-private or protected static field of the name, and extends one declaring a public static method of it, a
+    static import of the side's was listed as that field too, which javac does not import, and a change of
+    chartsearchai's adding such a field would have forced the entry. The guard now asks javac which members each import
+    brought in, through javac's scope for the file, rather than re-expressing which members a class has, which a nearer
+    declaration hides, and which a file may import.
+  - Its account said a name moved its binding where it already reached chartsearchai, and gave as an entry to cut a
+    field that a nested class of the side's comes to find in the class of chartsearchai's it extends before one of the
+    class it is nested in. Where that one is chartsearchai's, a constant of an interface of chartsearchai's that the
+    outer class implements, the rule had the entry moved and the example had it cut. The ninth version narrowed the
+    example to a field the side declares, which the next entry undoes.
+  - It had a method of the side's move its binding wherever the method already reached chartsearchai, so one that
+    overrides a method of a class of chartsearchai's, and comes to implement a method chartsearchai adds to an interface
+    its class implements, made a moved binding: a contract the side never had, in the place of nothing it reached. A
+    method or a static import reaches as many declarations as it overrides or imports, so it now moves only into the
+    place of one it reached: where the class the entry names already had a member of that name, and parameters, that it
+    overrode or imported. An override that a class of chartsearchai's declares between a method of the side's and the
+    method it overrides still moves one.
+  - It let the side follow a declaration to the type a change gives it, and left open whether a name the side then
+    writes for that type, or a call of one of its members, is moved. A type is no part of an entry, so following now
+    moves only an entry naming the declaration or the class holding it. A type of chartsearchai's that the change gives
+    the declaration, the side reaches anew wherever it names that type, and whoever makes such a change cuts the side's
+    reference to what it changes, or gives the change up.
+- **This guard's ninth version, whose javac read source files off the classpath.** A ninth blind review found one way to
+  add a reference and stay green, two places where its account of a moved binding listed new reach, and a sentence the
+  code contradicts.
+  - Given no source path, javac reads a source file it finds on the classpath, and the resources step copies a `.java`
+    file under `src/main/resources` into the module's classes. One declaring a class in `util`, which no source file
+    declares, made `util` a package that is not chartsearchai's, so an on-demand import of it was not listed, while the
+    build, whose javac is given the module's source folders, compiles without it. javac is now given an empty source
+    path, which alone lists that import; and a package is chartsearchai's when it holds a class of chartsearchai's and
+    none of the side's, so a class of neither, as a library or a test class can declare in one of chartsearchai's
+    packages, decides nothing.
+  - Its account moved what code moved to another file of the side's reaches without asking that the code was the side's,
+    so code moved out of a file `CHARTSEARCHAI_SIDE` names into a new file of the folder, or a class whose name leaves
+    it, made moved bindings. Such code brings all it reaches, and while it is chartsearchai's, its file belongs in
+    `CHARTSEARCHAI_SIDE`.
+  - Its account moved a name's binding wherever the name bound to chartsearchai before, so a `var` whose initializer a
+    change of chartsearchai's gives a type of chartsearchai's the code never named made a moved binding. A binding now
+    moves only into the place of a member the code reached, as a method's or a static import's already did; which class
+    holds that place, the next entry gives. A type moves only with code that named it, or with a declaration followed to
+    the class holding it. By this, the field that the eighth review found a nested class of the side's coming to read is
+    cut after all, as the example it was found in had it, and the example names any field of the class the nested class
+    is nested in again.
+  - It said no entry stands for another, so a removed reference is struck, where a static import of a field and a read
+    of the field make one entry, which stays while the file makes either.
+- **This guard's tenth version, whose account of a moved binding went by the class an entry names.** A tenth blind
+  review found no way to add a reference the guard reads from the source's tree and stay green. It found a binding javac
+  makes apart from that tree, names javac writes in that the docs did not give, and an entry the account placed one way
+  and its mirror the other.
+  - javac makes a container of an annotation the source repeats, and attributes it apart from the source's tree, so
+    writing a listed annotation `Rep` twice adds its container `Reps` and the container's `value()` and stays green. The
+    container reaches the file only through the annotation repeated, as a lambda's target reaches it only through the
+    method taking the lambda, so it joins what the guard cannot see. chartsearchai declares no annotation type today.
+  - javac writes a constructor into an anonymous class, with its superclass constructor's parameter and exception types,
+    and the guard lists them, as it lists every name javac writes into the tree. The docs said the type of a value the
+    file passes straight on is not listed, but for a diamond's; they now give the anonymous class's constructor too, and
+    an exception type that a change of chartsearchai's adds to the constructor such a class calls is one to cut.
+  - Its account placed a binding by the class the entry names, so a call that comes to bind an override chartsearchai
+    adds made a moved binding, while the same call coming to bind the method the class inherits, once chartsearchai
+    takes that override away, made one to cut. It now goes by the class the code reaches the declaration through: the
+    class it calls or reads it on, imports it from, or finds it in.
+- **This guard's eleventh version, under which a class a module file declares could read as one of chartsearchai's.** An
+  eleventh blind review found one way to add a reference and stay green, an override listed against a class of the
+  side's that makes none, and a sentence above that the account does not bear out.
+  - An entry drops `org.openmrs.module.chartsearchai` from a class's name, and every class a module file declares is
+    chartsearchai's whatever its package, so one a module file declares in a top-level package `util`,
+    `util.DateFormatUtil`, read exactly as chartsearchai's `util.DateFormatUtil`. Switching `SafetyWarning`'s import
+    from the one to the other changed no entry. The twelfth version failed on any class javac sees whose name is what an
+    entry leaves of one of chartsearchai's, which the next entry replaces.
+  - It listed an override against a class of the side's that inherits the method from another class of the side's
+    wherever the method did not override it as a member of the class declaring it, so where a class of chartsearchai's
+    between the two already made the override, the class below it was listed, though its source names neither the method
+    nor the interface. It now lists such an override only where it arises in that class alone: where the method
+    overrides it as a member of none of the classes and interfaces that class directly extends or implements.
+  - Its seventh version's entry said that whose change made an entry does not decide it, where the account moves a
+    binding that a removal of the side's hands to another declaration of chartsearchai's, and cuts the same binding
+    where a change of chartsearchai's hands it there. The sentence now says only that a change of chartsearchai's alone
+    does not make an entry moved.
+- **This guard's twelfth version, which still named classes from the module's package.** A twelfth blind review found
+  two ways to add a reference and stay green, an instruction that lists new reach, and a step that a link defeats.
+  - Its check failed only on a class named what an entry leaves of a top-level class of chartsearchai's. A top-level
+    class a module file names `PatientChartSerializer$RecordMapping` in a package `serializer` read as chartsearchai's
+    nested `RecordMapping`, and one it names `SafetyWarning` in a package `reference` read, in a parameter's type, as
+    the side's `SafetyWarning`, so the side came to call either and no entry changed. Entries now name every class by
+    its binary name in full, which no two classes javac sees share, so no check of names is left to make.
+  - Its account moved a binding that a removal of the side's hands to any declaration of chartsearchai's, so removing an
+    import that hid a package-private class of chartsearchai's in the side's own package listed that class, which the
+    file reached through nothing else. Such a binding now moves only where the code comes to bind through another
+    reference its file makes to chartsearchai, as an on-demand import, the class a constructor extends, or the interface
+    a subclass implements.
+  - It took its test classes' folder off javac's classpath by spelling, and on JDK 11, 17 and 21 the class loader gives
+    a folder's real path, which a classpath entry reached through a link does not spell: launched through `/tmp`, a link
+    to `/private/tmp` on a Mac, the folder stayed. It was then matched as a file, until the twenty-fourth version
+    stopped reading the test classpath.
+- **This guard's thirteenth version, which named a file by its path with dots.** A thirteenth blind review found one way
+  for a new file to reach chartsearchai unseen, a claim about javadoc links wider than the guard, and a probe's row that
+  left out half its change.
+  - It named a file of the side's by its path in the folder with a dot for each slash, so `sub/A.java` and a file named
+    `sub.A.java`, which javac takes for a class that is not public, shared the source `sub.A`: once the first's entries
+    were listed, a class the second declares could reach chartsearchai and change nothing, and an entry it made stayed
+    after the first file stopped making it. A file is now named by its path with slashes, which no two files share. No
+    file in a subfolder has an entry today.
+  - Its account of what it cannot see said that a javadoc link relying on an import is seen through the import. One
+    relying on an on-demand import of a package the side shares, as the `reference` package, is not, since such an
+    import is no entry; the account now says which imports a link is seen through.
+  - Its row for the probe of a constructor's call removed said `PatientChartSerializer` gains a constructor taking an
+    `int`, where the probe gave it one taking nothing as well, without which every call of the no-argument constructor
+    in the module fails to compile.
+- **This guard's fourteenth version, which wrote a static import as a field is written.** A fourteenth blind review
+  found one way to add a reference and stay green, and nothing else. A static import was written `X.name`, as a read of
+  a field is, so where a class of chartsearchai's declares a field `limit` and a static method `limit()`, a static
+  import of the method and a read of the field both made the entry `X.limit`, and a file holding either could add the
+  other unseen. The ninth review had found a static import of a field sharing an entry with a read of it, and this
+  decision then recorded the sharing rather than ending it. A static import is now written `import static X.name`. No
+  class of chartsearchai's declares such a pair the side could reach today: `QuestionSafetyCheckRequest` declares a
+  field and a static method `screensHerOrders`, but the field is private. No entry of the list is a static import's.
+- **This guard's fifteenth version, which read every file of the folder.** A fifteenth blind review found one way to add
+  a reference and stay green, a sentence above the code does not bear out, and a rule above its own list contradicts.
+  - The build skips a file its default excludes name, such as `._Name.java`, `.#Name.java` or any in a `CVS` or `.git`
+    folder, which the guard read. A class such a file declares in the `reference` package takes a simple name ahead of
+    an on-demand import, so the guard bound a name to it where the build, without it, binds the same name to
+    chartsearchai's: a probe of a nested class of chartsearchai's, named through an on-demand import beside such a
+    shadow, stayed green, and the build's class file calls chartsearchai's. Every class the files of the folder declare
+    must now be one the build compiled.
+  - Its fourteenth entry said no class of chartsearchai's declares a field and a static method of one name, where
+    `QuestionSafetyCheckRequest` declares `screensHerOrders` as both; its field is private, so the side cannot reach the
+    pair.
+  - Its account said that while code that came to the side from chartsearchai is chartsearchai's, its file belongs in
+    `CHARTSEARCHAI_SIDE`, which `DrugClassTerms`, holding methods only the injector calls, would then have to be named
+    in. The code belongs in a file `CHARTSEARCHAI_SIDE` names: such methods move there, as Not yet says of
+    `DrugClassTerms`'s.
+  - A class file among the module's resources, which the review raised beside these, never reaches the module's classes:
+    the module filters its resources, and maven-resources-plugin 3.3.1 stops the build on a class file's bytes with
+    `MalformedInputException`.
+- **This guard's sixteenth version, which asked only that the build compiled a class of the name.** A sixteenth blind
+  review found one way to add a reference and stay green, and an entry the account placed both ways.
+  - A file the build skips could declare a class of the name of one the build compiles from a file of chartsearchai's,
+    so a class file of that name was there and the check passed, while the guard's javac read the copy in place of
+    chartsearchai's class: a copy of a class of chartsearchai's in a `CVS` folder of the side's, extending a class of
+    the side's that declares a constant, rerouted a new read of chartsearchai's constant to the side's, and the guard
+    stayed green. The build compiles one file of a class, so no class a file of the side's declares may now be one a
+    file of chartsearchai's declares.
+  - Its account moved a binding that a removal of the side's hands, through another reference of the file's, to any
+    declaration of chartsearchai's, while it cut a name that comes to find a member chartsearchai adds: a change that
+    does both at once, removing a static import while chartsearchai adds the method an on-demand import then reaches,
+    was placed both ways. A removal now moves a binding only to a member the class the code reaches it through already
+    had.
+- **This guard's seventeenth version, which read the side against release 11's API.** A seventeenth blind review found
+  one way to add a reference and stay green on every JDK of the matrix, a copy the guard's check of classes missed, a
+  fault of javac's the guard went past, and calls the account of what it cannot see left out.
+  - The build compiles at source 11 with no release, so on JDK 17 and 21 its javac reads that JDK's API, while the guard
+    read release 11's. `ThreadGroup.allowThreadSuspension` is in release 11's API and gone from JDK 21's, so where a
+    class of chartsearchai's extends `ThreadGroup` and implements an interface of chartsearchai's whose default method
+    has that name, a call of it bound `ThreadGroup`'s in the guard and chartsearchai's in the JDK 21 build. The guard
+    now reads the side at the build's source level against the API of the JDK running it, as the build compiles, so the
+    JDK 21 leg lists that call. An entry that binds one way on one JDK and another on the next fails a leg of the
+    matrix, whichever way the list is written.
+  - Its check that no class of the side's is one of chartsearchai's compared the classes at the top of files, so a file
+    the build skips could declare a top-level class `ProbeOuter$Hidden`, which is in name the class `Hidden` that
+    chartsearchai's `ProbeOuter` nests: the class file was there, and on JDK 11 and 17 the guard read the copy in place
+    of chartsearchai's nested class. The check now compares binary names, nested classes included.
+  - On JDK 11, javac stopped on a fault of its own in the middle of attributing the side, printed it and went on with no
+    error among its diagnostics, and the guard read what it had: a class copy of a nested class of chartsearchai's made
+    it so. javac printing anything beside its diagnostics now fails the guard; on JDK 17 the same fault throws.
+  - Its account of what it cannot see named the `close()` a try-with-resources calls among the calls javac writes in
+    only when it lowers the code, and left out the `iterator()` an enhanced `for` calls and what a `switch` on an enum
+    calls.
+- **This guard's eighteenth version, whose account of what is left to cut left a method unplaced.** An eighteenth blind
+  review found no way to add a reference and stay green, and no failure on a JDK of the matrix. It found that
+  `DrugReferenceService.namedDrugClass`, which only the injector calls, is the one caller on the side of
+  `DrugClassTerms.namedIn`, which Not yet left on the side; Not yet now places both on chartsearchai's side, with the
+  question readings.
+- **This guard's nineteenth version, whose account left an interface's methods of `Object` out.** A nineteenth blind
+  review found no way to add a reference and stay green. It found one entry the account read either way: a call of
+  `toString` on a value of an interface of chartsearchai's binds `Object`'s, and once the interface declares `toString`,
+  binds the interface's. The account moved a binding into the place of a member a class of chartsearchai's had, declared
+  or inherited from outside chartsearchai, and an interface inherits nothing of `Object`'s: it declares `Object`'s
+  public methods implicitly. The place now includes such a member, so the entry is moved, as the same entry is where a
+  class of chartsearchai's comes to declare `toString`.
+- **This guard's twentieth version, whose machinery the side's sources did not all exercise.** A twentieth blind review
+  found nothing. A review of the pull request found that the side's sources make no static import, so nothing failed
+  were the guard to stop listing one; nor do they make an override or an on-demand import of a package of
+  chartsearchai's. A second test of the guard's now holds its machinery to side files of its own.
+- **This guard's twenty-first version, whose account of what is left to cut left two flags unplaced.** A twenty-first
+  blind review found no way to add a reference and stay green, no failure on a JDK of the matrix and no figure the
+  repository contradicts. It found that `SafetyWarning` holds two flags, whether the answer states a warning and whether
+  a cross-reactivity stands beside her stated conflicts, that only chartsearchai sets and reads, which name nothing of
+  chartsearchai and so make no entry; Not yet now places them on chartsearchai's side.
+- **This guard's twenty-second version, which let javac read the side's own class files.** A twenty-second blind review
+  found one way to add a reference and stay green, a check a Mac answered otherwise than CI, and a folder it took for a
+  file.
+  - The module's classes hold the class files a build left of the side's classes, an anonymous one's among them,
+    `Host$1.class`, and javac listed it as a class of the `reference` package that a simple name could find, though no
+    source declares it by that name. A side file that opens chartsearchai's `util` on demand and names `Host$1`, where
+    chartsearchai declares a class of that name, bound the side's anonymous class in the guard and chartsearchai's in
+    the build, which compiles from a clean folder. javac now lists no class file of a class of the side's.
+  - Its check that the build compiled the side's classes asked the file system whether each class file is there, and a
+    Mac's answers for a file spelt in another case: a file the build skips, declaring `ChartReadSTATUS` beside the
+    compiled `ChartReadStatus`, passed on a Mac and would have failed on CI. It now reads the classes folder's listing,
+    as the name test reads the package folder's.
+  - It took every path ending in `.java` for a source file, so a folder named `notes.java` made javac throw; it now
+    reads files alone.
+- **This guard's twenty-third version, which read the side against the test classpath.** A twenty-third blind review
+  found one way to add a reference and stay green. The guard read the side against the test classpath without the
+  module's test classes, and so against the libraries of test scope too, which the build never compiles the side
+  against. A file of the side's that declares the package of one of their classes, as `org.openmrs.test` of the
+  openmrs-api tests jar, finds that class by its simple name before a class of chartsearchai's of that name it opens on
+  demand: where chartsearchai declares a `TestUtil` of its own, a call the build binds to chartsearchai's bound in the
+  guard to the jar's `TestUtil`, and listed nothing. It now reads the side against the libraries the build writes for
+  it, those its compiler is given, and its third test holds javac to failing to find a class of the tests jar.
+- **A dependency-rule library such as ArchUnit.** It reads class files, so it has the same holes, and it adds a test
+  dependency.
+- **Compiling the side with chartsearchai off the classpath and counting the errors.** With a class absent, javac can
+  report that class but cannot resolve which of its members the side uses, so the list would hold one entry per class
+  and a new constant or call of a class already listed would go unseen again.
+- **A guard for each kind of reference as it is cut.** It leaves every kind not yet cut unguarded in the meantime, and
+  with eight commits a week in the package, that is where new references would land.
+- **Moving the side into a Maven module of its own now.** The module cannot be built apart from chartsearchai while it
+  holds any of the 105 references. The move is the step after the list is empty, and this guard is what empties it.
+
+### Measured
+
+- With an empty list, the guard is red and names the 105 references. With them listed, it is green. Run back to back
+  with the twenty-third version on ten cores, at a load average from 4.7 to 7.9, it took 8.1 and 8.2 seconds against 7.6
+  twice under JDK 11, and 1.8 seconds twice against 1.6 twice under JDK 21, attributing the side and its second and
+  third tests included, where the twenty-third has no third.
+- The guard's second test, `theGuardListsWhatTheSidesSourcesDoNotYetMake`, writes side files of its own that make a
+  static import, a static import of a member its class hides, an override and an on-demand import of a package of
+  chartsearchai's, none of which the side's sources make today, and holds the guard to the entries each makes. With a
+  static import's entries no longer made, it fails, and so it does with a member javac does not import listed, while the
+  guard's test of the side stays green under both.
+- The guard's third test, `theGuardSeesNoClassTheBuildDoesNotCompileTheSideAgainst`, writes a side file in the package
+  `org.openmrs.test` that names `TestUtil`, a class of the openmrs-api tests jar's, and holds javac to failing to find
+  it, as the build's does. With the twenty-third version's classpath, it fails: javac found the jar's class.
+- The libraries the build writes for the guard, the `build-classpath` goal of `maven-dependency-plugin` at `compile`
+  scope, are those the compiler plugin's `compilePath` holds after the module's classes, entry for entry and in its
+  order: 202 of them on 2026-12-06, read from `mvn -X`, where the test classpath holds 39 entries more.
+- The class-file reading of the first version found 45 entries over the same nine classes. Every member it found is
+  one the source reading lists, which adds each method's parameters. Of the source reading's eleven files, it missed
+  `DrugReferenceValidity` entirely.
+- The module was rebuilt from clean with JDK 11, 17 and 21, the build's matrix, and the guard is green under each, the
+  same list holding where each reads its own JDK's API.
+- Each probe below made the change its row names, ran the guard through Maven under JDK 21, and was restored:
+
+| probe | what the guard reported |
+|---|---|
+| a comment added to `DrugReference` | green |
+| `DrugReference` calls `ChartSearchAiUtils.isBlank` | the call and the type, as new |
+| `DrugReference` concatenates `ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH` into a string | the constant and the type, as new |
+| `SafetyWarning`, which names `PatientChartSerializer`, reads its `ACTIVE_ORDER_LABEL` | the constant alone, as new |
+| `DrugReference` imports `DateFormatUtil` and never uses it | the type, as new |
+| `DrugReference` switches on `ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC` as a case label | the constant and the type, as new |
+| `DrugReference` takes a `RecordMapping` and calls nothing on it | `RecordMapping` and its outer `PatientChartSerializer`, as new |
+| `SafetyWarning` stops calling `getPrescriptionCount` on the `AlreadyOrderedDrug` it holds | the call alone, as gone, and nothing new |
+| a new class in the package formats a date with `DateFormatUtil` | the call and the type, as new |
+| a new class in a new subpackage calls `ChartSearchAiUtils.isBlank` | the call and the type, as new |
+| `CHARTSEARCHAI_SIDE` misspells `ChartReadStatus` | `everyClassNamedAsChartSearchAisIsInThePackage` names `ChartReadStatusX` |
+| `DrugSafetyValidator` statically imports `ChartSearchAiUtils.resolveModelPath` and never uses it | the imported name alone, as new, since the type is listed |
+| `DrugSafetyValidator`, which calls the five-argument constructor of `AlreadyOrderedDrug`, calls its four-argument one too | that constructor alone, as new |
+| `SafetyWarning` returns `ChartSearchAiConstants.class` | the type, as new, and no member |
+| `DrugReference` imports `util.*` and uses none of it | the package, as new, and so with the module's test classes on the guard's classpath, though two of them are in `util`. Against the ninth version and earlier, that one is green |
+| `DrugReference` imports `serializer.*`, where `PatientChartSerializer` declares nested classes, and uses none of it | the package, as new |
+| a new class in a new subpackage imports `reference.*` | green: the package holds classes of the side's |
+| `DrugReferenceInjector.java` declares a second class, which calls `ChartSearchAiUtils.isBlank`, and `DrugReference` calls it | that class and its method, as chartsearchai's, as new |
+| a file in the `api` package's folder declares a class in the `reference` package, and `DrugReference` calls it | that class and its method, as chartsearchai's, as new |
+| a file `CHARTSEARCHAI_SIDE` names declares its class in a subpackage, and `DrugReference` calls it | that class and its method, as chartsearchai's, as new |
+| `DrugReference` subclasses `RecordMapping` anonymously, overriding `getText` | the constructor, `RecordMapping` and its outer class, and `getText()`, as new |
+| `SafetyWarning` calls `equals` on the `AlreadyOrderedDrug` it holds | that `equals`, `AlreadyOrderedDrug.equals(java.lang.Object)`, as new |
+| `DrugReference` holds the value of `SafetyWarning.alreadyOrdered()` in a `var` | `AlreadyOrderedDrug` and its outer class, as new |
+| `DrugReference` takes that value as a lambda's parameter | the same two types, as new |
+| a file in the `util` package's folder declares a class in `org.openmrs.chartsearchaiprobe`, and `DrugReference` calls it | that class and its method, as chartsearchai's, as new |
+| a new class of the side's extends `PatientChartSerializer`, and `DrugReference` statically imports `ACTIVE_ORDER_LABEL` through it | `PatientChartSerializer.ACTIVE_ORDER_LABEL` against `DrugReference`, and `PatientChartSerializer` and its constructor against the new class, as new |
+| a new interface of the side's declares `getText`, and a new class of the side's extends `RecordMapping`, implements it and overrides `getText` | `getText()`, the constructor, `RecordMapping` and its outer class, as new |
+| `DrugReference` gains a javadoc comment linking `DrugReferenceInjector#pairsOf` | green: comments are not read |
+| a new class of the side's declares `isCancelled`, and another extends it and implements `CancellationSignal`, whose type is listed against it | `CancellationSignal.isCancelled()` against the second class, as new |
+| a new class of the side's extends `RecordMapping` and overrides `getText`, and another extends it | the first class's constructor, `RecordMapping` and its outer class, and `getText()`, as new, and nothing against the second |
+| a new class of the side's extends `RecordMapping` and declares `probeFresh`, with its entries listed, and `RecordMapping` gains a `probeFresh` | `RecordMapping.probeFresh()` against the new class, as new: an entry to cut |
+| `DrugReference` calls a class in a folder linked into the module's sources | that class and its method, as chartsearchai's, as new |
+| `DrugReference` statically imports `ACTIVE_ORDER_LABEL` through a new class of the side's that extends `PatientChartSerializer` and declares its own | `PatientChartSerializer` and its constructor against the new class, as new, and nothing against `DrugReference` |
+| the same with `scheduledToStart`, the new class declaring its own with the same parameter | the same |
+| the same, the new class declaring a `scheduledToStart(String)` instead | `PatientChartSerializer.scheduledToStart` against `DrugReference` too: the import names both |
+| the same with `ACTIVE_ORDER_LABEL`, the new class declaring an instance field and a static method of that name | `PatientChartSerializer` and its constructor against the new class, as new, and nothing against `DrugReference`: the import names the static method alone |
+| `DrugReference` statically imports `NONE` through a new abstract class of the side's implementing two new interfaces of the side's that extend `CancellationSignal`, one declaring its own `NONE` | `CancellationSignal.NONE` against `DrugReference`, which the class has through the other interface, and `CancellationSignal` against each interface, as new |
+| `CHARTSEARCHAI_SIDE` spells `ChartReadStatus` as `Chartreadstatus` | `everyClassNamedAsChartSearchAisIsInThePackage` names `Chartreadstatus` |
+| `PatientChartSerializer` gains a constructor taking an `int`, beside one taking nothing, and a new class of the side's whose constructor calls the first, with those entries listed, stops calling it | `PatientChartSerializer.<init>()` against the new class, as new: a moved binding |
+| a new class of the side's that implements `CancellationSignal` and declares `isCancelled`, with those entries listed, stops implementing it, while another that extends it implements it | `CancellationSignal.isCancelled()` against the second class, as new: a moved binding |
+| a side file declares a class in `util`, and `DrugReference` imports `util.*` and uses none of it | green: the package holds a class of the side's |
+| `util` gains an annotation type, and a method of `DrugReference` carries it, setting its `value` without naming it | the annotation type and its `value()`, as new |
+| `util` gains an `AutoCloseable` class, and `DrugReference` opens one in a try-with-resources | the class and the method opening it, as new, and no `close()` |
+| a new class of the side's returns a `List<? extends RecordMapping>`, and `DrugReference` takes its elements as a lambda's parameter | `RecordMapping` and its outer class against the new class, as new, and nothing against `DrugReference` |
+| `DrugReference` holds an element of that list in a `var` | the same two types against `DrugReference` too |
+| the new classes of the next three probes are added, with their entries listed, and nothing of chartsearchai's changes | green |
+| a new class of the side's calls `hashCode` on a `RecordMapping` it takes, with its entries listed, and `RecordMapping` gains a `hashCode` | `RecordMapping.hashCode()` against the new class, as new: a moved binding |
+| a nested class of a new class of the side's extends `RecordMapping` and reads the new class's `limit`, with its entries listed, and `RecordMapping` gains a `limit` | `RecordMapping.limit` against the new class, as new: an entry to cut |
+| a new class of the side's extends `RecordMapping` and returns an `AtomicInteger` it imports, with its entries listed, and `RecordMapping` gains a nested class `AtomicInteger` | that nested class against the new class, as new: an entry to cut |
+| `DrugReference` passes the value of `SafetyWarning.alreadyOrdered()` to a diamond `AtomicReference` with an empty anonymous body | `AlreadyOrderedDrug` and its outer class, as new: the type argument javac infers for the diamond |
+| the same without the anonymous body | green |
+| `AtcDrugReferenceSource` reads `DRUG_REFERENCE_SOURCE_ATC` through a method of a new class of the side's instead, with that class's two entries listed | that constant against `AtcDrugReferenceSource`, as gone: a moved binding, to strike |
+| the same without that class's entries listed | the constant and `ChartSearchAiConstants` against the new class, as new |
+| `DrugReference` statically imports `tag` through a new class of chartsearchai's in the `api` package that declares a package-private static field `tag` and extends another declaring a public static method `tag()`, and calls it, with the import's and the call's other entries listed | green: javac does not import the field. Against the eighth version, the field against `DrugReference`, as new |
+| the same with a private field, and with a protected one | the same |
+| the same with a public field | the field against `DrugReference`, as new |
+| `DrugReferenceInjector`, in the side's own package, gains a package-private constant, and `DrugReference` statically imports it | the constant and `DrugReferenceInjector`, as new |
+| the new classes of the next seven probes are added, with their entries listed, and nothing of chartsearchai's changes | green |
+| a new class of the side's extends `RecordMapping`, implements a new interface of chartsearchai's and overrides `getText`, with its entries listed, and the interface gains a `getText` | that `getText()` against the new class, as new: an entry to cut |
+| a new class of the side's extends a new class of chartsearchai's that extends `RecordMapping`, and overrides `getText`, with its entries listed, and the class it extends gains a `getText` | that `getText()` against the new class, as new: a moved binding |
+| a new class of the side's extends `RecordMapping` and overrides `toString`, with its entries listed, and `RecordMapping` gains a `toString` | `RecordMapping.toString()` against the new class, as new: a moved binding |
+| a new class of the side's extends `RecordMapping` and calls `hashCode` on itself, with its entries listed, and `RecordMapping` gains a `hashCode` | `RecordMapping.hashCode()` against the new class, as new: a moved binding |
+| a nested class of a new class of the side's, which implements a new interface of chartsearchai's declaring a constant `limit`, extends `RecordMapping` and reads `limit`, with its entries listed, and `RecordMapping` gains a `limit` | `RecordMapping.limit` against the new class, as new: an entry to cut, since `RecordMapping` had no `limit` |
+| the same with `RecordMapping.limit` listed | the interface's `limit`, as gone: the name binds to the new field in its place |
+| `DrugReference` statically imports `tag` through a new class of chartsearchai's that inherits it from another, and calls it, with its entries listed, and the class it imports through gains a `tag(int)` | that class's `tag` against `DrugReference`, as new: a moved binding |
+| `DrugReference` statically imports `probeTag` from a new class of the side's that extends `PatientChartSerializer` and declares it, with its entries listed, and `PatientChartSerializer` gains a constant `probeTag` | `PatientChartSerializer.probeTag` against `DrugReference`, as new: an entry to cut |
+| a `.java` file under `src/main/resources` declares a class in `util`, and `DrugReference` imports `util.*` and uses none of it | the package, as new, and so with the ninth version's rule for a package, which the empty source path alone covers. Against the ninth version, green |
+| `DrugReference` holds what `get()` of a new class of chartsearchai's returns in a `var`, with its entries listed, and nothing of chartsearchai's changes | green |
+| the same, `get()` returning a class nested in that one instead of `RecordMapping` | the nested class against `DrugReference`, as new: an entry to cut |
+| `DrugReference` reads `PatientChartSerializer.ACTIVE_ORDER_LABEL` and statically imports it, with the read's two entries listed | the import's own entry, as new. Against the fourteenth version, green: the import made no entry the read did not |
+| a new annotation type of chartsearchai's in `util`, repeatable through another, marks a method of `DrugReference` once, with its entries listed | green |
+| the same, the method marked twice | green: javac makes the container apart from the source's tree |
+| `DrugReference` constructs a new class of chartsearchai's whose constructor takes a second and throws a third, passing it what a method of the first returns, in a method that throws `Exception` | the first class, its constructor and the method, as new, and neither of the other two |
+| the same with an empty anonymous body | those and the other two, the parameter and exception types of the constructor javac writes into the anonymous class |
+| `DrugReference` calls `m()` on what a new class of chartsearchai's makes, which overrides the `m()` of the class it extends, with the call's entries listed, and nothing of chartsearchai's changes | green |
+| the same, the override taken away | the `m()` the class inherits, as new: a moved binding |
+| a module file declares a class `DateFormatUtil` in a top-level package `util`, and `SafetyWarning` imports it in place of chartsearchai's | that class and its `formatDate` against `SafetyWarning`, as new. Against the eleventh version, green; against the twelfth, red as a class that reads as chartsearchai's |
+| the same class, with nothing of the side's changed | green. Against the twelfth version, red as a class that reads as chartsearchai's |
+| the same class in a package `util2`, which `SafetyWarning` imports | `util2.DateFormatUtil` and its `formatDate`, as new |
+| a new class of chartsearchai's extends a new class of the side's that declares `isCancelled`, and implements `CancellationSignal`, and another new class of the side's extends it | that class and its constructor against the second class of the side's, as new, and no `isCancelled()`. Against the eleventh version, `CancellationSignal.isCancelled()` too |
+| a module file declares a top-level class `PatientChartSerializer$RecordMapping` in a package `serializer`, and `DrugSafetyValidator` calls its `getText()` | that class and its `getText()`, as new. Against the twelfth version, green: they read as chartsearchai's `RecordMapping`, listed |
+| a module file declares a class `SafetyWarning` in a top-level package `reference`, `DrugReferenceInjector` gains a `pairsOf` taking it, and `DrugSafetyValidator` holds one in a field, with that type listed, and calls that `pairsOf` | that `pairsOf`, as new. Against the twelfth version, green: it reads as the `pairsOf` listed |
+| a file outside the folder declares a package-private class `DateFormatUtil` in the `reference` package, and `SafetyWarning` drops its import of chartsearchai's `DateFormatUtil` | that class and its `formatDate` against `SafetyWarning`, as new: an entry to cut, since nothing else of the file's reaches it |
+| a new class of the side's in a subfolder calls `ChartSearchAiUtils.isBlank`, with its entries listed | green |
+| the same, and a file of the folder named `probesub.ProbeSub.java` declares a new class that calls `isBlank` too | the new class's call and `ChartSearchAiUtils`, against its own file, as new. Against the thirteenth version, green: both files were `probesub.ProbeSub` |
+| a new class of chartsearchai's declares a field `limit` and a static method `limit()`, and `DrugReference` imports the method statically and calls it, with its entries listed | green |
+| the same, and `DrugReference` reads the field too | the field, as new. Against the fourteenth version, green: the import was written as the field is |
+| a new class of chartsearchai's declares a nested class `Nested`, and `DrugReference` opens the first on demand, with that type listed, and constructs a `Nested` | the nested class and its constructor, as new |
+| the same beside a file of the folder named `._Nested.java` declaring a class `Nested` in the `reference` package | red: a class the build compiled none of, since the build skips the file. Against the fifteenth version, green: the guard bound the name to that class, while the build's `DrugReference` constructs chartsearchai's |
+| a new class of chartsearchai's in `util` declares constants `K` and `NEW`, and a new class of the side's reads both, with the type and `K` listed | `NEW`, as new |
+| the same beside a copy of that class in a `CVS` folder of the side's, which extends a new class of the side's declaring its own `NEW` | red: a class a file of chartsearchai's declares too. Against the sixteenth version, green: the guard read the copy, while the build compiled chartsearchai's |
+| a new class of chartsearchai's extends `ThreadGroup` and implements a new interface of chartsearchai's with a default `allowThreadSuspension(boolean)`, and `DrugReference` calls it on one, with the class listed | under JDK 21, that default method, as new; under JDK 11, green, where the build too binds `ThreadGroup`'s. Against the seventeenth version, green under both |
+| a new class of chartsearchai's nests a class with `other(Object)` and `other(String)`, and `DrugReference` calls `other("x")`, with `other(Object)` listed | `other(String)`, as new |
+| the same beside a top-level interface `ProbeOuter$Hidden` declaring `other(Object)` in a `CVS` folder of the side's | red: a class a file of chartsearchai's nests. Against the seventeenth version, green under JDK 11 and red under JDK 21, where javac cannot find the nested class |
+| the same copy written as a class, under JDK 11, with the check of copies taken out of the guard | red: javac's fault, which it printed beside its diagnostics. With that check taken out too, green |
+| a new interface of chartsearchai's declares nothing, and `DrugReference` calls `toString` on one, with the interface listed | green |
+| the same, the interface declaring `toString` | that `toString()`, as new: a moved binding, into the place of the member the interface declared implicitly |
+| a new class of the side's holds an anonymous class, which the build writes as `ProbeAnonHost$1.class`; chartsearchai's `util` gains a class named `ProbeAnonHost$1` with a constant `K`; and another new class of the side's opens `util` on demand and reads `ProbeAnonHost$1.K`, with the package listed | that class and its `K`, as new. Against the twenty-second version, green: javac bound the name to the side's anonymous class |
+| a file in a `CVS` folder of the side's declares `ChartReadSTATUS` beside the compiled `ChartReadStatus`, `util` gains a class `ChartReadSTATUS`, and a new class of the side's opens `util` on demand and calls its `x()`, with the package listed | red: a class the build compiled none of. Against the twenty-second version, green on a Mac |
+| a folder of the side's named `notes.java` | green. Against the twenty-second version, javac threw |
+| `DrugReference` declares and calls a method named `yield` | green. With the build's source level taken out of the guard's options, red under JDK 21: `yield outside of switch expression` |
+| a new file of chartsearchai's declares a class `TestUtil` in `reference` with a static `waitForClockTick()`, as the openmrs-api tests jar's `org.openmrs.test.TestUtil` has, and a new file in a subfolder of the side's declares the package `org.openmrs.test`, opens `reference` on demand and calls `TestUtil.waitForClockTick()` | that class and its `waitForClockTick()`, as new. Against the twenty-third version, green: javac bound the name to the jar's class, where the build's binds it to chartsearchai's |
+
+Run against the third version, the probes of the `api` package's file and of the subpackage stayed green, the override
+probe listed no `getText()`, the `equals` probe was red on `AlreadyOrderedDrug.equals(java.lang.Object)`, and the
+second-class probe failed only that version's check of one class to a file. Run against the fourth version, the probes
+of the class in another package and of `equals` stayed green, the static import through the side's class listed only
+`PatientChartSerializer` and its constructor against that class, and the override behind the side's interface listed no
+`getText()`. Run against the fifth version, the probes of the inherited override and of the linked folder stayed green.
+Run against the sixth version, the probes of the hidden constant, of the hidden method and of the instance field each
+listed `PatientChartSerializer`'s member against `DrugReference`, and the name in the wrong case passed the name test.
+The seventh and eighth versions have the same code, which differs from the ninth's in the static import alone. Run
+against either, the probes of a private, a package-private and a protected field each listed that field against
+`DrugReference`, and the other probes the two reviews brought report the same as against this one. The ninth version's
+code differs from the tenth's in javac's source path and in which packages are chartsearchai's. Run against it, the
+probe of a source file under `src/main/resources` stayed green, and so did the import of `util` with the module's test
+classes on the guard's classpath. The tenth and eleventh versions have the same code, and the probes the tenth review
+brought report the same against both as against this one. The eleventh version's code differs from the twelfth's in the
+classes it fails on and the inherited overrides it lists. Run against it, the probes of the class in the top-level
+package `util` stayed green, and the override a class of chartsearchai's makes was listed against the class of the
+side's that extends it. The twelfth version's code differs from the thirteenth's in how an entry names a class, in the
+check of names it made, and in how it finds its test classes' folder. Run against it, the probes of the top-level class
+named with a `$` and of the overload taking a top-level class named like a side one stayed green. The thirteenth
+version's code differs from the fourteenth's in how an entry names its file. Run against it, the probe of a file named
+with a dot like a subfolder's stayed green. The fourteenth version's code differs from the fifteenth's in how it writes
+a static import. Run against it, the probe of a field read beside a static import of a method of its name stayed green,
+and so did the static import of a field the file reads. The fifteenth version's code differs from the sixteenth's in the
+check that the build compiled the side's classes. Run against it, the probe of the shadow the build skips stayed green.
+The sixteenth version's code differs from the seventeenth's in the check that no class of the side's is one of
+chartsearchai's. Run against it, the probe of the copy in a `CVS` folder stayed green. The seventeenth version's code
+differs from this one's in the API javac reads the side against, in the binary names the check of copies compares, and
+in what javac prints. Run against it, the probe of the call of `allowThreadSuspension` stayed green under JDK 21, and
+that of the interface copy of the nested class under JDK 11. The eighteenth, nineteenth and twentieth versions have the
+same code, which differs from this one's in the second test and in the folder a file is named from being passed in, and
+the probes report the same against them as against this one. The twenty-first and twenty-second versions have the same
+code, which differs from the twenty-third's in the class files of the side's that javac lists, the classes folder's
+listing the check of compiled classes reads, and the folders it reads as files; run against them, the probe of the
+anonymous class's name stayed green, and so, on a Mac, did that of the name in another case. The twenty-third
+version's code differs from this one's in the classpath javac reads the side against; run against it, the probe of the
+class the tests jar declares stayed green.
+
+### What it cannot see
+
+- A value that is chartsearchai's by meaning and not by name. A global property named by a string literal rather than
+  a constant, the classpath locations of the reference data under `chartsearchai/`, and the Spring bean names
+  `chartSearchAi.drugSafetyValidator` and `chartSearchAi.drugReferenceService` are all strings. The settings step and the
+  move remove them.
+- What the check reads of the answer: a `String` it searches, which names no chartsearchai type.
+- A javadoc link, since comments are not read: one that names a chartsearchai class in full, and one that names it by
+  its simple name from the same package. A link that relies on a single-type import of a class of chartsearchai's, or on
+  an on-demand import of a package of chartsearchai's, is seen through the import, which is code; one that relies on an
+  on-demand import of a package the side shares, as the `reference` package, is not.
+- A chartsearchai type a file needs where javac binds no name in it: a lambda's target; the `close()` a
+  try-with-resources calls, the `iterator()` an enhanced `for` calls on an `Iterable` and what a `switch` on an enum
+  calls of it, which javac writes in only when it lowers the code, after attributing it, unlike a constructor's call of
+  its superclass's constructor; the container javac makes of an annotation the source repeats, which javac attributes
+  apart from the source's tree; the type of a value the file passes straight on. A `var` or a lambda parameter that
+  holds such a value is listed, since javac writes its type in as a name, and so are the type argument javac infers from
+  one for an anonymous class's diamond and the parameter types of the constructor javac writes into an anonymous class,
+  its superclass constructor's, with the exception types it throws; but not a lambda parameter whose type is a wildcard
+  javac captures, `? extends X`: the name javac writes in for it is a type variable of its own. An entry is listed
+  against the file whose name binds to it, and not against every file that needs it. Each reaches a file only through a
+  name the list holds where it is written, the chartsearchai member a value comes from, the side's declaration of its
+  type, or the annotation repeated, so a list cut to nothing leaves no such type behind.
+
+### Not yet
+
+What is left to cut is the guard's list, which the table above groups by class. By kind, it is: the settings, which are
+the global-property reads and the constants they read; chartsearchai's record vocabulary; `RecordMapping` and the
+serializer's other members; the helpers of `ChartSearchAiUtils`, `DateFormatUtil` and `DrugClassMembersStatement`; the
+question vocabulary `DrugClassTerms` and `DrugReferenceService` still read; the injector's `pairsOf`; the widest
+`validate`'s construction of the question request; and the validator's import of `QueryScopeRouter`, which only its
+javadoc links use. `DrugClassTerms` also holds methods that only the injector calls, while the drug-safety side calls
+only its `groupNamedBy` and `namedIn`, and `namedIn` only from `DrugReferenceService.namedDrugClass`, which only the
+injector calls: question readings, `unresolvedGroupOfHers` among them, which read the question with patterns of their
+own that the guard cannot see, and `membersOf` and `readAs`, which read a group. They belong on chartsearchai's side,
+and so do `namedDrugClass` and `namedIn`, which read the question too. The six entries `DrugClassTerms` makes all come
+from `thingAt`, a step of the question readings, and from `membersOf` and `readAs`, so moving those methods, with the
+import only they use, strikes all six. `SafetyWarning` holds what only chartsearchai writes and reads too: whether the
+answer states a warning in its own words, and whether a cross-reactivity stands beside her stated conflicts, which
+`asStatedInTheAnswer` and `asCrossReactivityBesideHerStatedConflicts` set for the answer's statements and the injector,
+and which the injector and the REST controller read. They name nothing of chartsearchai, so the guard lists none of
+them, and they belong on chartsearchai's side as well.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.

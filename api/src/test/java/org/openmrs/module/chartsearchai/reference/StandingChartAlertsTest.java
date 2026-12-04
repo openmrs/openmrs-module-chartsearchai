@@ -519,7 +519,7 @@ public class StandingChartAlertsTest {
 						+ "unbounded pass, which is issue #143's over-reach (issue #280).");
 		SourceScan.Region decider = scan.body(STANDING_SEAM);
 		SourceScan.Region translator = scan.body(
-				"private SubjectMatter(SubjectMatterScope scope, String question, String answer,");
+				"private SubjectMatter(SubjectMatterScope scope, SafetyCheckRequest request, String answer,");
 		assertTrue(decider.contains(namings.get(0)),
 				"the first naming must be the standing surface asking for the unbounded gate, and was at "
 						+ "line " + scan.lineOf(namings.get(0)));

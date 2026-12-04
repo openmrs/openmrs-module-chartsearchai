@@ -1,0 +1,180 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at http://mozilla.org/MPL/2.0/. OpenMRS is also distributed under
+ * the terms of the Healthcare Disclaimer located at http://openmrs.org/license.
+ *
+ * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
+ * graphic logo is a trademark of OpenMRS Inc.
+ */
+package org.openmrs.module.chartsearchai.reference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import javassist.bytecode.ClassFile;
+import javassist.bytecode.ConstPool;
+import org.junit.jupiter.api.Test;
+import org.openmrs.module.chartsearchai.ModuleSourceRoot;
+
+/**
+ * The drug-safety check reads what it is asked through a {@link SafetyCheckRequest}, and never the
+ * clinician's question (ADR Decision 826).
+ *
+ * <p>The question's grammar is chartsearchai's: {@code QueryScopeRouter}, {@code UnrecognisedDrugName}
+ * and the question readers of {@code DrugReferenceInjector}. The check is to be usable by a caller that
+ * has no question — the O3 order basket first — so it may not read one. Its one reading of a question
+ * is {@link QuestionSafetyCheckRequest}, built from the question and the orders the check has resolved,
+ * which {@code DrugSafetyValidator} constructs and passes on.
+ *
+ * <p><b>Read from the compiled class files, never the source</b>, so a comment or a string that names
+ * a reader is not a reference, and a call written in any spelling is one. Every class file of the
+ * validator's family is read — the outer class and each nested one, anonymous classes included —
+ * because the check's arms live in nested classes ({@code SubjectMatter}, {@code EndedOrders}) as well
+ * as in the outer one.
+ *
+ * <p>What it cannot see: a question handed to the check as a plain {@code String} and read with
+ * {@code String}'s own methods. The check's methods take a {@code SafetyCheckRequest} where they took
+ * the question, and a reviewer reading a new {@code String question} parameter is what catches that.
+ */
+public class SafetyCheckRequestBoundaryTest {
+
+	private static final String PACKAGE = "org.openmrs.module.chartsearchai.reference.";
+
+	private static final String ROUTER = "org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter";
+
+	private static final String UNRECOGNISED_NAME = PACKAGE + "UnrecognisedDrugName";
+
+	private static final String INJECTOR = PACKAGE + "DrugReferenceInjector";
+
+	private static final String QUESTION_REQUEST = PACKAGE + "QuestionSafetyCheckRequest";
+
+	/**
+	 * The members of {@code DrugReferenceInjector} the check may still reach, and nothing else of that
+	 * class. The injector is chartsearchai's: it puts the check's findings into the prompt. So this list
+	 * may only shrink.
+	 */
+	private static final List<String> INJECTOR_MEMBERS_THE_CHECK_MAY_REACH = Collections.singletonList(
+		INJECTOR + ".pairsOf");
+
+	@Test
+	public void theCheckReadsNoQuestionGrammar() throws IOException {
+		List<Path> family = validatorFamily();
+		assertTrue(family.size() > 10, "expected the validator and its nested classes, and read only "
+				+ family.size() + " class files, so this guard would forbid nothing: " + family);
+
+		List<String> violations = new ArrayList<String>();
+		for (Path file : family) {
+			ConstPool pool = read(file).getConstPool();
+			for (int i = 1; i < pool.getSize(); i++) {
+				String reference = referenceAt(pool, i);
+				if (reference == null) {
+					continue;
+				}
+				String owner = reference.contains(".") && !reference.startsWith("class ")
+						? reference.substring(0, reference.lastIndexOf('.'))
+						: reference.substring("class ".length());
+				String where = file.getFileName() + ": " + reference;
+				if (isTypeOrNested(owner, ROUTER) || isTypeOrNested(owner, UNRECOGNISED_NAME)) {
+					violations.add(where);
+				} else if (isTypeOrNested(owner, INJECTOR) && !reference.startsWith("class ")
+						&& !INJECTOR_MEMBERS_THE_CHECK_MAY_REACH.contains(reference)) {
+					violations.add(where);
+				} else if (reference.startsWith("class " + INJECTOR + "$")) {
+					violations.add(where);
+				} else if ((PACKAGE + "DrugReferenceService.findImpliedByQuestion").equals(reference)) {
+					violations.add(where);
+				} else if (isTypeOrNested(owner, QUESTION_REQUEST) && !reference.startsWith("class ")
+						&& !(QUESTION_REQUEST + ".<init>").equals(reference)) {
+					violations.add(where);
+				}
+			}
+		}
+		assertEquals(new ArrayList<String>(), violations, "the drug-safety check reads the question's grammar."
+				+ " Read what the request asks through SafetyCheckRequest instead, and add the reading to"
+				+ " QuestionSafetyCheckRequest — ADR Decision 826.");
+	}
+
+	/**
+	 * The positive control: the question's readings moved into {@link QuestionSafetyCheckRequest}
+	 * rather than vanishing, and that class file is read by the same walk.
+	 */
+	@Test
+	public void theQuestionsReadingsLiveInTheQuestionRequest() throws IOException {
+		Path file = classesDirectory().resolve(QUESTION_REQUEST.replace('.', '/') + ".class");
+		assertTrue(Files.exists(file), "no " + file + ", so the question's readings have nowhere to live");
+		TreeSet<String> routerReads = new TreeSet<String>();
+		ConstPool pool = read(file).getConstPool();
+		for (int i = 1; i < pool.getSize(); i++) {
+			String reference = referenceAt(pool, i);
+			if (reference != null && reference.startsWith(ROUTER + ".")) {
+				routerReads.add(reference.substring(ROUTER.length() + 1));
+			}
+		}
+		assertTrue(routerReads.containsAll(Arrays.asList("asksAboutAllergies", "asksAboutConditions",
+			"asksAboutMedications", "asksOnlyAboutInteractions", "isInteractionScreening",
+			"asksWhetherAllergicToOneNamedThing", "asksWhetherToGiveDrugsTogether")),
+			"the question request does not read the question's grammar it took over: " + routerReads);
+	}
+
+	/** Whether {@code owner} is {@code type} or a type nested in it. */
+	private static boolean isTypeOrNested(String owner, String type) {
+		return owner.equals(type) || owner.startsWith(type + "$");
+	}
+
+	/**
+	 * The member or class constant at {@code i}: {@code owner.name} for a method or field reference,
+	 * {@code class owner} for a class entry, and null for anything else.
+	 */
+	private static String referenceAt(ConstPool pool, int i) {
+		switch (pool.getTag(i)) {
+			case ConstPool.CONST_Methodref:
+				return pool.getMethodrefClassName(i) + "." + pool.getMethodrefName(i);
+			case ConstPool.CONST_InterfaceMethodref:
+				return pool.getInterfaceMethodrefClassName(i) + "." + pool.getInterfaceMethodrefName(i);
+			case ConstPool.CONST_Fieldref:
+				return pool.getFieldrefClassName(i) + "." + pool.getFieldrefName(i);
+			case ConstPool.CONST_Class:
+				return "class " + pool.getClassInfo(i);
+			default:
+				return null;
+		}
+	}
+
+	/** {@code DrugSafetyValidator.class} and every {@code DrugSafetyValidator$*.class} beside it. */
+	private static List<Path> validatorFamily() throws IOException {
+		Path directory = classesDirectory().resolve(PACKAGE.replace('.', '/'));
+		try (Stream<Path> files = Files.list(directory)) {
+			return files.filter(f -> {
+				String name = f.getFileName().toString();
+				return name.equals("DrugSafetyValidator.class")
+						|| name.startsWith("DrugSafetyValidator$") && name.endsWith(".class");
+			}).sorted().collect(Collectors.toList());
+		}
+	}
+
+	private static Path classesDirectory() {
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		assertTrue(Files.isDirectory(classes), "no " + classes + "; a guard that reads nothing forbids nothing");
+		return classes;
+	}
+
+	private static ClassFile read(Path file) throws IOException {
+		try (InputStream in = Files.newInputStream(file)) {
+			return new ClassFile(new DataInputStream(in));
+		}
+	}
+}

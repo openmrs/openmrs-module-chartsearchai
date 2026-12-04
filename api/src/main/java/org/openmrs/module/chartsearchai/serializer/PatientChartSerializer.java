@@ -874,7 +874,7 @@ public class PatientChartSerializer {
 					: Collections.unmodifiableSet(new LinkedHashSet<Object>(substances));
 		}
 
-		/** Records whether the screen of her orders ran for the question — {@code DrugSafetyValidator.screensHerOrders}'s
+		/** Records whether the screen of her orders ran for the question — {@code QuestionSafetyCheckRequest.screensHerOrders}'s
 		 *  own answer, ADR Decision 489, and {@code DrugReferenceInjector} is the only caller. */
 		public void markScreenedHerOrders(boolean screened) {
 			this.screenedHerOrders = screened;

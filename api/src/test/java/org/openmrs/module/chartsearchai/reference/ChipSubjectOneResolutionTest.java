@@ -179,11 +179,12 @@ public class ChipSubjectOneResolutionTest {
 	private static final String LOOKUP_DECLARATION = "private static final class SubstanceSubjects {";
 
 	/** All four declaration lines identify the implementation that builds the pass's shared state.
-	 * The fourth distinguishes it from its delegate. A non-unique needle fails the source scan.
+	 * The first distinguishes it from the validate that delegates to it. A non-unique needle fails the
+	 * source scan.
 	 */
 	private static final String VALIDATE =
-			"validate(String answer, String question, PatientClinicalContext rawContext,\n"
-					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,\n"
+			"screen(String answer, SafetyCheckRequest request, PatientClinicalContext context,\n"
+					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> orderEntries,\n"
 					+ "\t\t\tPairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,\n"
 					+ "\t\t\tListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {";
 
@@ -265,19 +266,19 @@ public class ChipSubjectOneResolutionTest {
 
 		List<Integer> constructions = offsetsOfLiteral(source, CONSTRUCTION);
 		assertEquals(1, constructions.size(),
-			"expected " + RELATIVE_SOURCE + " to construct SubstanceSubjects once — in validate, for the"
+			"expected " + RELATIVE_SOURCE + " to construct SubstanceSubjects once — in screen, for the"
 					+ " whole pass — and found " + constructions.size() + " at lines "
 					+ linesOf(source, constructions) + ". A SECOND construction over an arm's own row group"
 					+ " is the deleted canonicalSubjects under a new name: it needs no call to " + RESOLVER
 					+ ", so the guard beside this one does not see it, and it reintroduces issue #236 —"
 					+ " one substance named two ways in one response, in the clinician's chip and in the"
-					+ " citable safety_finding record. An arm must READ the instance validate builds"
+					+ " citable safety_finding record. An arm must READ the instance screen builds"
 					+ " (SubstanceSubjects.subjectOf). If a second instance is legitimately needed, say"
 					+ " here what stops it answering differently from the first.");
 
 		assertTrue(validateBody.contains(constructions.get(0)),
 			"the one construction of SubstanceSubjects is at line " + lineOf(source, constructions.get(0))
-					+ ", outside the body of validate(String, String, PatientClinicalContext, List, List,"
+					+ ", outside the body of screen(String, SafetyCheckRequest, PatientClinicalContext, List, List,"
 					+ " PairChipExtent.Sink) — so"
 					+ " the arms of a pass may no longer share ONE instance even though the file holds one"
 					+ " \"new\": a per-arm helper returning a fresh instance is one construction and many"

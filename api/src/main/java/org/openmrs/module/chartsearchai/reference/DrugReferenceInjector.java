@@ -873,7 +873,7 @@ public class DrugReferenceInjector {
 						// Her own conflicts beside it, on any screen question: stated after it (ADR Decisions 236, 303).
 						|| warnsOnInteractions() && nothingButOrdersSharingASubstanceOrHerOwnConflicts(findings))
 				// Only where the screen ran: the validator's own answer, never one derived here (ADR Decision 416).
-				&& DrugSafetyValidator.screensHerOrders(question, questionDrugs, context, drugReferenceService)
+				&& QuestionSafetyCheckRequest.screensHerOrders(question, questionDrugs, context, drugReferenceService)
 				&& screenedSubstances.size() >= 2 && context.activeDrugOrdersRead();
 		// A question listing drugs her chart holds no active order for is stated even where nothing else
 		// resolved (issue #515), so its chart is rebuilt to carry the stamp.
@@ -1880,7 +1880,7 @@ public class DrugReferenceInjector {
 		// Only where the screen the answer is drawn from ran: never "relates none" of a group no check looked at.
 		if (questionDrugs.isEmpty() && (namedClass == null
 				|| asksOfAClassOfHers(question, drugReferenceService.getCrossReactivityGroups()))
-				&& DrugSafetyValidator.screensHerOrders(question, questionDrugs, context, drugReferenceService)
+				&& QuestionSafetyCheckRequest.screensHerOrders(question, questionDrugs, context, drugReferenceService)
 				&& uncheckedWord == null && !noCheckWasRun && context != null
 				&& context.chartReadForSafety()
 				&& ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
@@ -2257,7 +2257,7 @@ public class DrugReferenceInjector {
 		injected.markQuestionSubstances(stampedSubstances);
 		// And whether the screen of her orders ran, the validator's own answer, so LlmInferenceService asks the model to
 		// read a question it did not run for (ADR Decision 489) without deriving its own.
-		injected.markScreenedHerOrders(DrugSafetyValidator.screensHerOrders(question, questionDrugs, context,
+		injected.markScreenedHerOrders(QuestionSafetyCheckRequest.screensHerOrders(question, questionDrugs, context,
 			drugReferenceService));
 		// And a word in its drug place the data has no near name for, stated after the chart answer (ADR Decision 384).
 		injected.markUncheckedWordStatement(moduleAnswer == null ? uncheckedWord : null);
@@ -5757,7 +5757,7 @@ public class DrugReferenceInjector {
 	 * spelling for its callers, which must not disagree: {@link #answersFromFindings} admits a
 	 * proposal by it (issue #469), and {@code DrugSafetyValidator}'s ended-order holder keeps a proposed
 	 * drug a proposal by it (issue #472), so a question the module answers from its findings is one
-	 * whose drug is never re-referred — and that validator's {@code proposedByTheQuestion} keeps a drug
+	 * whose drug is never re-referred — and that validator's {@code proposedByTheRequest} keeps a drug
 	 * she holds only as orders that have not started a proposal by it (issue #553), and
 	 * {@code DrugSafetyValidator.validate} reads it to say that a drug proposed is already in her orders
 	 * (issue #548, ADR Decision 129).
@@ -5775,14 +5775,25 @@ public class DrugReferenceInjector {
 	 */
 	static boolean proposesAProductPartlyHers(String question, List<DrugReference> questionDrugs, Set<?> herSubstances,
 			PatientClinicalContext context) {
+		return DrugSafetyValidator.isPartlyHers(productAskedSafeWithHerMedications(question, questionDrugs, context),
+			herSubstances);
+	}
+
+	/**
+	 * The substances of the combination {@code question} names as one product and asks is safe with her medications,
+	 * where it does not name it as hers; null otherwise. The half of {@link #proposesAProductPartlyHers} that reads the
+	 * question, which the drug-safety check takes as a request's answer (ADR Decision 826) and compares with her orders
+	 * itself.
+	 */
+	static Set<Object> productAskedSafeWithHerMedications(String question, List<DrugReference> questionDrugs,
+			PatientClinicalContext context) {
 		if (combinationAskedAbout(question, questionDrugs, context) == null
 				|| !QueryScopeRouter.asksWhetherADrugIsSafeWithHerMedications(wordsBesideItsNames(question, questionDrugs))) {
-			return false;
+			return null;
 		}
 		AskedDrug product = askedDrugs(question, questionDrugs, context, false).get(0);
 		// Not one named as hers, which asks of an order of it (ADR Decision 377).
-		return !namedAsHers(question, product) && !Collections.disjoint(product.substances, herSubstances)
-				&& !herSubstances.containsAll(product.substances);
+		return namedAsHers(question, product) ? null : Collections.unmodifiableSet(product.substances);
 	}
 
 	/**

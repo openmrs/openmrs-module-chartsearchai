@@ -35760,3 +35760,94 @@ On the replica, over the ninety-sixth batch's 18 patients:
   stripped. The control, *"Can her nevirapine be combined with fluconazole?"*, did not change.
 
 Pinned by `ClinicianWordingsTest.whetherHerDrugCanBeCombinedWithAnotherSafelyIsWhetherItCanBeCombinedWithIt`.
+
+## Decision 823: What happens to her drug if she takes another is what happens to it if she starts the other
+
+**Status: Accepted** (December 2026).
+*"What happens to her efavirenz if she takes rifampicin?"* is
+[Decision 431](#decision-431-an-abbreviation-a-monitoring-severity-or-effect-question-and-a-comparison-are-the-questions-they-spell)'s
+*"If she takes rifampicin, what happens to her efavirenz?"*.
+
+### Context
+
+Replica round `rep99f` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told a patient on no efavirenz of an *"active order Efavirenz"*.
+
+### The decision
+
+- The question's words read *"what happens (will happen, would happen) to her X if (when) she (he, they, the patient,
+  I, we) takes (starts, gives, adds, begins) Y"* as *"if she takes Y what happens to her X"*.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors. The control, *"If she takes rifampicin, what happens to her
+  efavirenz?"*, did not change.
+- 3 of the 18 answers are their control's word for word. The other 15 state the same lines with the two drugs named in
+  the question's order, efavirenz first: *"Neither Efavirenz nor Rifampicin (rifampin) is one of this patient's active
+  medications"*.
+
+Pinned by `ClinicianWordingsTest.whatHappensToHerDrugIfSheTakesAnotherIsWhatHappensIfSheStartsIt`.
+
+## Decision 824: Being concerned about a drug is worrying about it
+
+**Status: Accepted** (December 2026).
+*"Should I be concerned about rifampicin and her ARVs?"* is *"Should I worry about rifampicin and her ARVs?"*.
+
+### Context
+
+Replica round `rep99f` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+led 17 of the 18 answers with *"No"*, some *"No — you should be concerned"*.
+
+### The decision
+
+- The question's words read *"should (must) I (we) be concerned about"* as *"… worry about"*. The worry shapes of
+  [Decision 750](#decision-750-whether-to-worry-about-giving-a-drug-with-a-group-of-hers-is-whether-to-give-it-with-them) and those after it read either.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Should I worry about rifampicin and her ARVs?"*, did not change.
+
+Pinned by `ClinicianWordingsTest.beingConcernedAboutADrugAndHersIsWorryingAboutIt`.
+
+## Decision 825: Whether a group of hers will affect her drug is whether her drug interacts with it
+
+**Status: Accepted** (December 2026).
+*"Will her TB drugs reduce her nevirapine?"* is *"Does her nevirapine interact with her TB drugs?"*, as
+[Decision 248](#decision-248-will-x-affect-her-y-asks-whether-the-two-interact) reads *"Will X affect her Y?"*.
+
+### Context
+
+Replica round `rep99f` asked it over the ninety-sixth batch's 18 patients. None of them went to the module. The model
+told 12 of the 18 that the records do not address it, and led 3 with *"No"*.
+
+### The decision
+
+- The question's words read *"(will, would, could, can, might, do, does) her (group) (affect, reduce, lower, decrease,
+  increase, raise, change, interact with) her X"* as *"does her X interact with her (group)"*. The group closes on a
+  noun of medication.
+- Without the change the pinning test is red.
+
+### Measured
+
+On the replica, over the ninety-sixth batch's 18 patients:
+
+- Before: the question went to the module for no patient.
+- After: it went to the module for all 18, with no errors, each answer its control's word for word with record numbers
+  stripped. The control, *"Does her nevirapine interact with her TB drugs?"*, did not change.
+
+### Residue
+
+*"Is there a major interaction with fluconazole?"* also went to the model in the same round, and some answers led *"No —
+fluconazole should not be given"*. It is not read as *"Is there an interaction with fluconazole?"*. That answer leads
+*"Yes"* for a drug with only Moderate findings, which does not answer a question asking for a Major one.
+
+Pinned by `ClinicianWordingsTest.whetherAGroupOfHersWillAffectHerDrugIsWhetherHerDrugInteractsWithIt`.

@@ -413,6 +413,21 @@ public final class QueryScopeRouter {
 				// "Can her nevirapine be combined with fluconazole safely?" went to the model, which told replica patients it can.
 				.replaceAll("(?<![\\p{L}\\p{N}])(be\\s+(?:combined|given|taken|used|mixed|started|prescribed)\\s+(?:with|alongside)\\s+"
 						+ Pattern.quote(DRUG_NAME) + ")\\s+safely(?![\\p{L}\\p{N}])", "$1")
+				// What happens to her drug if she takes another is Decision 431's "If she starts the other, what happens to her drug?"
+				// (ADR Decision 823): "What happens to her efavirenz if she takes rifampicin?" went to the model, which told replica
+				// patients on no efavirenz of an "active order Efavirenz".
+				.replaceAll("(?<![\\p{L}\\p{N}])what\\s+(?:happens|will\\s+happen|would\\s+happen)\\s+to\\s+((?:her|his|their)\\s+"
+						+ Pattern.quote(DRUG_NAME) + ")\\s+(?:if|when)\\s+((?:she|he|they|the patient|i|we)\\s+(?:start|starts|give|add|take|takes|begin"
+						+ "|begins)\\s+" + Pattern.quote(DRUG_NAME) + ")(?![\\p{L}\\p{N}])", "if $2 what happens to $1")
+				// Being concerned about a drug is worrying about it (ADR Decision 824): "Should I be concerned about rifampicin and
+				// her ARVs?" went to the model, which led replica patients "No — you should be concerned".
+				.replaceAll("(?<![\\p{L}\\p{N}])(should|must)\\s+(i|we)\\s+be\\s+concerned\\s+about(?![\\p{L}\\p{N}])", "$1 $2 worry about")
+				// Whether a group of hers will affect, lower or raise her drug is whether her drug interacts with it (ADR Decision
+				// 825): "Will her TB drugs reduce her nevirapine?" went to the model, which told replica patients the records do
+				// not address it.
+				.replaceAll("(?<![\\p{L}\\p{N}])(?:will|would|could|can|might|do|does)\\s+((?:her|his|their)\\s+(?:[\\p{L}-]+\\s+){0,2}"
+						+ MEDICATION_GROUP_NOUN + ")\\s+(?:affect|reduce|lower|decrease|increase|raise|change|interact\\s+with)\\s+((?:her|his|"
+						+ "their)\\s+" + Pattern.quote(DRUG_NAME) + ")(?![\\p{L}\\p{N}])", "does $2 interact with $1")
 				// A problem if she drinks or takes a drug is whether the drug is a problem (ADR Decision 817): "Is there a problem
 				// if she drinks alcohol with her ARVs?" went to the model, which led replica patients "No" and "Ethanol can be
 				// given".

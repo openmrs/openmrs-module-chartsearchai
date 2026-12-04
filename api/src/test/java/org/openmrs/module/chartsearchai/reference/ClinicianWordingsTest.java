@@ -4007,6 +4007,55 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	/**
+	 * ADR Decision 823: what happens to her drug if she takes another is what happens to it if she starts the other. On the
+	 * demo replica "what happens to her efavirenz if she takes rifampicin?" went to the model for all 18 patients, which
+	 * told patients on no efavirenz of an "active order Efavirenz".
+	 */
+	@Test
+	public void whatHappensToHerDrugIfSheTakesAnotherIsWhatHappensIfSheStartsIt() {
+		String[][] pairs = { { "what happens to her nevirapine if she takes warfarin?", "If she takes warfarin, what happens to her nevirapine?" },
+			{ "What will happen to his nevirapine if I give warfarin?", "If I give warfarin, what happens to his nevirapine?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * ADR Decision 824: being concerned about a drug and hers is worrying about it. On the demo replica "should i be
+	 * concerned about rifampicin and her ARVs?" went to the model for all 18 patients, which led some "No — you should be
+	 * concerned".
+	 */
+	@Test
+	public void beingConcernedAboutADrugAndHersIsWorryingAboutIt() {
+		String[][] pairs = { { "should i be concerned about warfarin and her ARVs?", "Should I worry about warfarin and her ARVs?" },
+			{ "Should we be concerned about warfarin and her nevirapine?", "Should we worry about warfarin and her nevirapine?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
+	/**
+	 * ADR Decision 825: whether a group of hers will affect or reduce her drug is whether her drug interacts with the group.
+	 * On the demo replica "will her TB drugs reduce her nevirapine?" went to the model for all 18 patients, which told most
+	 * the records do not address it.
+	 */
+	@Test
+	public void whetherAGroupOfHersWillAffectHerDrugIsWhetherHerDrugInteractsWithIt() {
+		String[][] pairs = { { "will her TB drugs reduce her nevirapine?", "Does her nevirapine interact with her TB drugs?" },
+			{ "Will her ARVs affect her warfarin?", "Does her warfarin interact with her ARVs?" },
+			{ "could his TB drugs lower his nevirapine?", "Does his nevirapine interact with his TB drugs?" } };
+		for (String[] pair : pairs) {
+			String canonical = ask(pair[1]);
+			assertNotNull(canonical, "precondition: the module answers " + pair[1]);
+			assertEquals(canonical, ask(pair[0]), pair[0]);
+		}
+	}
+
 	/** ADR Decision 536: screening a drug, and a drug messing, interfering or conflicting with her medications, ask its interactions. */
 	@Test
 	public void screeningADrugOrItMessingWithHerMedicationsAsksItsInteractions() {

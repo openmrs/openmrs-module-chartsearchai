@@ -1256,7 +1256,7 @@ OpenMRS user and keep the provider/mode that produced their turns.
 | --- | --- | --- |
 | GET | `/providers` | Single active system provider metadata (`pickerVisible: false`), capabilities, availability and default |
 | GET | `/models` | Clinician Hub presets joined with backing-model and execution-mode availability from the configured Hub |
-| GET | `/chat?patient=<uuid>&session=<optional uuid>` | Recorded history; omitted session restores the user's latest active conversation |
+| GET | `/chat?patient=<uuid>&session=<optional uuid>` | Recorded history; omitted session restores the user's latest active conversation on the enabled system provider |
 | POST | `/chat/new` | Close the current conversation and open a fresh one |
 | POST | `/chat/stream` | Execute and persist (or stream statelessly when `ephemeral: true`) one provider-neutral turn with canonical lifecycle events |
 

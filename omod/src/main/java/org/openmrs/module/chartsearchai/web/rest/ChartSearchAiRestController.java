@@ -1349,7 +1349,7 @@ public class ChartSearchAiRestController {
 	 * Reload an existing conversation's turns for the authenticated user. {@code session} is
 	 * optional: a fresh page load has no client-side session to send, only the patient it's
 	 * looking at, so an omitted session falls back to the caller's own latest active conversation
-	 * for that patient (see {@link #buildChatHistoryResponse}).
+	 * on an enabled provider for that patient (see {@link #buildChatHistoryResponse}).
 	 *
 	 * <pre>
 	 * GET /ws/rest/v1/chartsearchai/chat?patient=...&amp;session=...?
@@ -1372,7 +1372,7 @@ public class ChartSearchAiRestController {
 
 	/**
 	 * Resolves which conversation to show — by explicit session, or the caller's latest active
-	 * conversation for this patient when session is omitted — and serializes its turns, including
+	 * conversation on an enabled provider for this patient when session is omitted — and serializes its turns, including
 	 * each assistant turn's full persisted answer envelope (references, blocks, safety warnings,
 	 * confidence, answer validation, In-Depth) so a reload restores exactly what was on screen
 	 * before it, not just the bare answer text. Package-private for unit tests.
@@ -1387,6 +1387,10 @@ public class ChartSearchAiRestController {
 		}
 		else {
 			conversation = conversationService.getLatestActiveConversation(patient);
+			if (conversation != null && providerRegistry != null
+					&& !providerRegistry.enabledProviderIds().contains(conversation.getProviderId())) {
+				conversation = null;
+			}
 			if (conversation == null) {
 				// Nobody has asked anything yet for this patient — a normal empty state, not an
 				// error (the caller has no session to have gotten wrong).

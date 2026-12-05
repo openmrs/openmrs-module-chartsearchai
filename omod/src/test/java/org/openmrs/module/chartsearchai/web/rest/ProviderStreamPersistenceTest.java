@@ -8,6 +8,7 @@ package org.openmrs.module.chartsearchai.web.rest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -801,6 +802,65 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 		assertTrue(chatStreamOverride.getContentAsString().contains("event: turn_error"));
 		assertTrue(chatStreamOverride.getContentAsString().contains("provider_not_enabled"),
 				chatStreamOverride.getContentAsString());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void getChatWithoutSessionSkipsDisabledProviderConversationAndAllowsNewActiveProviderTurn()
+			throws Exception {
+		ChartSearchAiRestController controller = requestController();
+		controller.setProviderRegistry(new ClinicalAnswerProviderRegistry(Arrays.asList(
+				new BundledClinicalAnswerProvider(null),
+				new HubClinicalAnswerProvider(new HttpHubStreamTransport()))));
+		Patient patient = Context.getPatientService().getPatient(2);
+
+		ClinicalConversation staleBundled = conversations.startNew(patient, "bundled", ProviderMode.QUERY_SCOPED);
+		ClinicalConversationTurn bundledTurn = conversations.startTurn(staleBundled, "req-bundled-1",
+				"Prior bundled question?");
+		conversations.finishTurn(bundledTurn,
+				TurnResult.done("bundled", ProviderMode.QUERY_SCOPED,
+						AnswerEnvelope.fromPayload(Collections.singletonMap("answer", "Prior bundled answer."))),
+				15L);
+
+		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_PROVIDERS_ENABLED, "hub");
+		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DEFAULT_PROVIDER, "hub");
+		Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+		modelsStatus = 200;
+		modelsBody = "{\"object\":\"list\","
+				+ "\"data\":[{\"id\":\"gemma-4-12b\",\"available\":true}],"
+				+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + "}";
+		peerStatus = 200;
+		peerBody = "event: done\ndata: {\"answer\":\"Fresh Hub answer.\",\"references\":[]}\n\n";
+
+		ResponseEntity<Object> omittedSessionResponse = controller.getChat(patient.getUuid(), null);
+		assertEquals(200, omittedSessionResponse.getStatusCode().value());
+		Map<String, Object> omittedBody = (Map<String, Object>) omittedSessionResponse.getBody();
+		assertNull(omittedBody.get("session"));
+		assertNull(omittedBody.get("provider"));
+		assertNull(omittedBody.get("mode"));
+		assertEquals(Collections.emptyList(), omittedBody.get("messages"));
+
+		ResponseEntity<Object> explicitSessionResponse = controller.getChat(patient.getUuid(), staleBundled.getUuid());
+		assertEquals(200, explicitSessionResponse.getStatusCode().value());
+		Map<String, Object> explicitBody = (Map<String, Object>) explicitSessionResponse.getBody();
+		assertEquals(staleBundled.getUuid(), explicitBody.get("session"));
+		assertEquals("bundled", explicitBody.get("provider"));
+		assertEquals(2, ((List<?>) explicitBody.get("messages")).size());
+
+		Map<String, String> nextTurnBody = new HashMap<>();
+		nextTurnBody.put("patient", patient.getUuid());
+		nextTurnBody.put("question", "Follow-up after provider switch?");
+		MockHttpServletResponse streamResponse = new MockHttpServletResponse();
+		controller.chatStream(nextTurnBody, streamResponse);
+		assertTrue(streamResponse.getContentAsString().contains("event: turn_done"),
+				streamResponse.getContentAsString());
+		assertTrue(streamResponse.getContentAsString().contains("Fresh Hub answer."),
+				streamResponse.getContentAsString());
+		assertEquals(ClinicalConversation.STATUS_CLOSED,
+				conversations.getByUuid(staleBundled.getUuid()).getStatus());
+		ClinicalConversation activeHub = conversations.getLatestActiveConversation(patient);
+		assertEquals("hub", activeHub.getProviderId());
+		assertNotEquals(staleBundled.getUuid(), activeHub.getUuid());
 	}
 
 	@Test

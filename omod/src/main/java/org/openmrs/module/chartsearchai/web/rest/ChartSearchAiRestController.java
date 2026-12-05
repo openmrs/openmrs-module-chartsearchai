@@ -251,8 +251,8 @@ public class ChartSearchAiRestController {
 	private TurnPreemptionRegistry preemptionRegistry = new TurnPreemptionRegistry();
 
 	/**
-	 * Provider discovery for the ESM picker. Fresh installs return only bundled with
-	 * {@code pickerVisible=false}; an enabled-but-unready hub stays listed with its reason.
+	 * Active system-wide provider discovery. Returns the deployment's single active provider with
+	 * {@code pickerVisible=false}; an active-but-unready provider stays listed with its reason.
 	 */
 	@RequestMapping(value = "/providers", method = RequestMethod.GET)
 	@ResponseBody
@@ -435,8 +435,9 @@ public class ChartSearchAiRestController {
 	/**
 	 * Pre-warm the LLM prompt cache for a patient's chart. Called by the frontend
 	 * when a patient chart is opened, so the first AI query on that patient does
-	 * not pay full prefill cost. Returns 202 Accepted immediately; the warmup runs
-	 * on a background daemon thread.
+	 * not pay full prefill cost. Returns 204 No Content when bundled inference is not
+	 * the active system provider, or 202 Accepted immediately while warmup runs on a
+	 * background daemon thread.
 	 */
 	@RequestMapping(value = "/warmup", method = RequestMethod.POST)
 	@ResponseBody

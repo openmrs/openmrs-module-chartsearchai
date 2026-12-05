@@ -32,10 +32,10 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 
 /**
  * Conformance adapter for the {@code provider_capabilities} family of
- * {@code conformance/dual-provider-conformance.v1.json} plus the configuration rules the roadmap
- * fixes: bundled is the fresh-install default, the picker appears only with more than one
- * configured provider, an unavailable configured provider stays visible but disabled, and there
- * is never a silent fallback to a different provider.
+ * {@code conformance/dual-provider-conformance.v1.json} plus the single system-wide provider
+ * configuration rules: bundled is the fresh-install default, {@code pickerVisible} is always
+ * {@code false}, an unavailable active provider stays visible but disabled, and there is never a
+ * silent fallback to a different provider.
  */
 public class ProviderRegistryConformanceTest {
 

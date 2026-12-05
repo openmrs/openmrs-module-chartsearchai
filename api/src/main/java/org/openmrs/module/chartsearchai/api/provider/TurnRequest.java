@@ -45,8 +45,8 @@ public final class TurnRequest {
 	 * @param mode the caller-requested context mode, or {@code null} to use the provider's
 	 *        configured default; a provider must fail explicitly rather than silently substitute
 	 *        a mode it does not offer
-	 * @param profileId hub product-profile id when the selected provider requires one; ignored by
-	 *        providers that have no profile concept
+	 * @param profileId clinician Hub preset id when targeting the Hub provider; ignored by
+	 *        providers that have no preset concept
 	 * @param priorClinicalTurns completed successful turns already owned by OpenMRS, replayed to
 	 *        a stateless engine as prose only
 	 * @param accountContext the signed-in account's context, captured on the request thread;

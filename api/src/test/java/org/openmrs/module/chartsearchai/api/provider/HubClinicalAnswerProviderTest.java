@@ -40,10 +40,10 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.conversation.PriorClinicalTurn;
 
 /**
- * {@link HubClinicalAnswerProvider} makes one med-agent-hub product-profile call and maps the
- * hub's staged SSE wire onto the canonical turn lifecycle. These tests drive the provider through
- * a scripted transport so the mapping, single-call contract, and readiness rules are pinned without
- * a live hub.
+ * {@link HubClinicalAnswerProvider} resolves an OpenMRS clinician preset into one med-agent-hub
+ * backing-model and execution call and maps the hub's staged SSE wire onto the canonical turn
+ * lifecycle. These tests drive the provider through a scripted transport so the mapping,
+ * single-call contract, and readiness rules are pinned without a live hub.
  */
 public class HubClinicalAnswerProviderTest {
 

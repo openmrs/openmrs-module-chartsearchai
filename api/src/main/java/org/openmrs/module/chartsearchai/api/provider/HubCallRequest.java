@@ -16,7 +16,11 @@ import java.util.Map;
 
 import org.openmrs.module.chartsearchai.api.conversation.PriorClinicalTurn;
 
-/** One outbound request from {@link HubClinicalAnswerProvider} to med-agent-hub. */
+/**
+ * One outbound request from {@link HubClinicalAnswerProvider} to med-agent-hub, where
+ * {@link #getProfileId()} carries the resolved backing {@code model} identifier sent on the Hub
+ * wire alongside {@link #getExecution()}.
+ */
 public final class HubCallRequest {
 
 	private final String endpointUrl;

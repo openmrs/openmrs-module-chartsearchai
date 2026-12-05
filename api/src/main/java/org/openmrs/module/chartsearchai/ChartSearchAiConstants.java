@@ -24,7 +24,7 @@ public class ChartSearchAiConstants {
 	/** Comma-separated provider ids enabled by the administrator. */
 	public static final String GP_PROVIDERS_ENABLED = "chartsearchai.providers.enabled";
 
-	/** Provider preselected for new conversations. */
+	/** Active system-wide provider when {@link #GP_PROVIDERS_ENABLED} lists more than one entry. */
 	public static final String GP_DEFAULT_PROVIDER = "chartsearchai.providers.default";
 
 	public static final String DEFAULT_PROVIDER = "bundled";

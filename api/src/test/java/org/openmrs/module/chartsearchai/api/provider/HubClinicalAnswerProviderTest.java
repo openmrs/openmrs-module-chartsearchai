@@ -16,9 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -332,17 +330,30 @@ public class HubClinicalAnswerProviderTest {
 	}
 
 	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint) {
-		return provider(transport, endpoint, false);
+		return provider(transport, endpoint, false, "");
 	}
 
 	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
 			boolean withholdsFromCaller) {
+		return provider(transport, endpoint, withholdsFromCaller, "");
+	}
+
+	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
+			String presetsJson) {
+		return provider(transport, endpoint, false, presetsJson);
+	}
+
+	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
+			boolean withholdsFromCaller, String presetsJson) {
 		return new HubClinicalAnswerProvider(transport) {
 
 			@Override
 			protected String gp(String property, String defaultValue) {
 				if (ChartSearchAiConstants.GP_HUB_ENDPOINT_URL.equals(property)) {
 					return endpoint;
+				}
+				if (ChartSearchAiConstants.GP_HUB_PRESETS.equals(property)) {
+					return presetsJson;
 				}
 				return defaultValue;
 			}
@@ -810,7 +821,6 @@ public class HubClinicalAnswerProviderTest {
 	}
 
 	@Test
-	@SuppressWarnings("unchecked")
 	public void fastAndAlternativePresetsResolveTheirNamedBackingModels() throws Exception {
 		ScriptedHubTransport transport = new ScriptedHubTransport();
 		transport.events = Collections.singletonList(wire("done", answerPayload("Answer.")));
@@ -820,9 +830,7 @@ public class HubClinicalAnswerProviderTest {
 				.toCompletableFuture().get();
 		assertNotNull(transport.lastRequest);
 		assertEquals("gemma-e4b", transport.lastRequest.getProfileId());
-		Map<String, Object> e4bExecution = (Map<String, Object>) HubCallRequest.class
-				.getMethod("getExecution")
-				.invoke(transport.lastRequest);
+		Map<String, Object> e4bExecution = transport.lastRequest.getExecution();
 		assertEquals("quick", e4bExecution.get("mode"));
 		assertEquals("gemma-4-e4b", e4bExecution.get("preset_id"));
 
@@ -831,9 +839,7 @@ public class HubClinicalAnswerProviderTest {
 				.toCompletableFuture().get();
 		assertNotNull(transport.lastRequest);
 		assertEquals("gemma-26b", transport.lastRequest.getProfileId());
-		Map<String, Object> gemma26bExecution = (Map<String, Object>) HubCallRequest.class
-				.getMethod("getExecution")
-				.invoke(transport.lastRequest);
+		Map<String, Object> gemma26bExecution = transport.lastRequest.getExecution();
 		assertEquals("quick", gemma26bExecution.get("mode"));
 		assertEquals("gemma-4-26b", gemma26bExecution.get("preset_id"));
 
@@ -842,71 +848,66 @@ public class HubClinicalAnswerProviderTest {
 				.toCompletableFuture().get();
 		assertNotNull(transport.lastRequest);
 		assertEquals("qwen3.5-9b", transport.lastRequest.getProfileId());
-		Map<String, Object> qwenExecution = (Map<String, Object>) HubCallRequest.class
-				.getMethod("getExecution")
-				.invoke(transport.lastRequest);
+		Map<String, Object> qwenExecution = transport.lastRequest.getExecution();
 		assertEquals("quick", qwenExecution.get("mode"));
 		assertEquals("qwen-3.5-9b", qwenExecution.get("preset_id"));
 	}
 
 	@Test
-	@SuppressWarnings("unchecked")
 	public void inDepthOverridePromotesQuickToStandardOrSetsFalseOnHubCall() throws Exception {
 		ScriptedHubTransport transport = new ScriptedHubTransport();
 		transport.events = Collections.singletonList(wire("done", answerPayload("Answer.")));
 		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions");
 
-		TurnRequest enableInDepth = turnRequestWithInDepth("request-in-depth-on", Boolean.TRUE);
-		provider.execute(enableInDepth, new CollectingSink(), CancellationSignal.NONE)
-				.toCompletableFuture().get();
-		Map<String, Object> onExecution = (Map<String, Object>) HubCallRequest.class
-				.getMethod("getExecution")
-				.invoke(transport.lastRequest);
+		provider.execute(turnRequestWithInDepth("gemma-4-12b", "request-in-depth-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> onExecution = transport.lastRequest.getExecution();
 		assertEquals("standard", onExecution.get("mode"));
 		assertEquals(Boolean.TRUE, onExecution.get("indepth"));
 
 		transport.lastRequest = null;
-		TurnRequest disableInDepth = turnRequestWithInDepth("request-in-depth-off", Boolean.FALSE);
-		provider.execute(disableInDepth, new CollectingSink(), CancellationSignal.NONE)
-				.toCompletableFuture().get();
-		Map<String, Object> offExecution = (Map<String, Object>) HubCallRequest.class
-				.getMethod("getExecution")
-				.invoke(transport.lastRequest);
+		provider.execute(turnRequestWithInDepth("gemma-4-12b", "request-in-depth-off", Boolean.FALSE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> offExecution = transport.lastRequest.getExecution();
 		assertEquals("quick", offExecution.get("mode"));
 		assertEquals(Boolean.FALSE, offExecution.get("indepth"));
 
-		Map<String, Object> fastChecked = new LinkedHashMap<>();
-		fastChecked.put("mode", "fast_checked");
-		Map<String, Object> promotedFast = invokeEffectiveExecution(fastChecked, Boolean.TRUE);
+		String checkedPresets = "["
+				+ "{\"id\":\"fast-checked\",\"label\":\"Fast Checked\",\"default\":true,\"model\":\"gemma-4-12b\","
+				+ "\"execution\":{\"mode\":\"fast_checked\",\"preset_id\":\"fast-checked\"}},"
+				+ "{\"id\":\"fast-alias\",\"label\":\"Fast Alias\",\"default\":false,\"model\":\"gemma-4-12b\","
+				+ "\"execution\":{\"mode\":\"fast\",\"preset_id\":\"fast-alias\"}}"
+				+ "]";
+		HubClinicalAnswerProvider checkedProvider = provider(transport,
+				"http://hub.example/v1/chat/completions", checkedPresets);
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-checked", "request-fast-checked-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> promotedFast = transport.lastRequest.getExecution();
 		assertEquals("verified", promotedFast.get("mode"));
 		assertEquals(Boolean.TRUE, promotedFast.get("indepth"));
-		assertNull(invokeEffectiveExecution(null, null));
+		assertEquals("fast-checked", promotedFast.get("preset_id"));
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-checked", "request-fast-checked-off", Boolean.FALSE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> unpromotedFast = transport.lastRequest.getExecution();
+		assertEquals("fast_checked", unpromotedFast.get("mode"));
+		assertEquals(Boolean.FALSE, unpromotedFast.get("indepth"));
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-alias", "request-fast-alias-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> promotedAlias = transport.lastRequest.getExecution();
+		assertEquals("verified", promotedAlias.get("mode"));
+		assertEquals(Boolean.TRUE, promotedAlias.get("indepth"));
+		assertEquals("fast-alias", promotedAlias.get("preset_id"));
 	}
 
-	private static TurnRequest turnRequestWithInDepth(String requestId, Boolean inDepth) {
-		try {
-			return TurnRequest.class
-					.getConstructor(Patient.class, String.class, String.class, String.class,
-							ProviderMode.class, String.class, List.class, AccountContext.class, Boolean.class)
-					.newInstance(patient(), "Summarize meds", "conversation-1", requestId,
-							ProviderMode.QUERY_SCOPED, "gemma-4-12b", Collections.emptyList(),
-							AccountContext.unavailable(), inDepth);
-		}
-		catch (ReflectiveOperationException e) {
-			return fail("TurnRequest missing 9-arg inDepth constructor: " + e);
-		}
-	}
-
-	@SuppressWarnings("unchecked")
-	private static Map<String, Object> invokeEffectiveExecution(Map<String, Object> base, Boolean inDepth) {
-		try {
-			Method method = HubClinicalAnswerProvider.class.getDeclaredMethod("effectiveExecution",
-					Map.class, Boolean.class);
-			method.setAccessible(true);
-			return (Map<String, Object>) method.invoke(null, base, inDepth);
-		}
-		catch (ReflectiveOperationException e) {
-			return fail("HubClinicalAnswerProvider missing effectiveExecution(Map, Boolean): " + e);
-		}
+	private static TurnRequest turnRequestWithInDepth(String profileId, String requestId, Boolean inDepth) {
+		return new TurnRequest(patient(), "Summarize meds", "conversation-1", requestId,
+				ProviderMode.QUERY_SCOPED, profileId, Collections.emptyList(),
+				AccountContext.unavailable(), inDepth);
 	}
 }

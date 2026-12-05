@@ -464,21 +464,18 @@ public class HubClinicalAnswerProvider implements ClinicalAnswerProvider {
 		return endpoint.isEmpty() ? null : endpoint;
 	}
 
-	static Map<String, Object> effectiveExecution(Map<String, Object> presetExecution,
+	private static Map<String, Object> effectiveExecution(Map<String, Object> presetExecution,
 			Boolean inDepthOverride) {
 		if (inDepthOverride == null) {
 			return presetExecution;
 		}
-		Map<String, Object> out = presetExecution == null
-				? new LinkedHashMap<>()
-				: new LinkedHashMap<>(presetExecution);
-		String rawMode = out.get("mode") instanceof String
-				? ((String) out.get("mode")).trim().toLowerCase()
-				: "";
+		Map<String, Object> out = new LinkedHashMap<>(presetExecution);
+		String canonicalMode = HubPreset.canonicalMode(
+				out.get("mode") instanceof String ? (String) out.get("mode") : null);
 		if (Boolean.TRUE.equals(inDepthOverride)) {
-			if (rawMode.isEmpty() || "quick".equals(rawMode)) {
+			if (canonicalMode.isEmpty() || "quick".equals(canonicalMode)) {
 				out.put("mode", "standard");
-			} else if ("fast_checked".equals(rawMode)) {
+			} else if ("fast_checked".equals(canonicalMode)) {
 				out.put("mode", "verified");
 			}
 			out.put("indepth", Boolean.TRUE);

@@ -275,9 +275,21 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 
 	private volatile int peerStatus = 503;
 
+	private static final String HUB_EXECUTION_MODES_JSON = "["
+			+ "{\"id\":\"quick\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\"],"
+			+ "\"required_roles\":[\"answer\"],\"supports_indepth_toggle\":false},"
+			+ "{\"id\":\"standard\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"indepth\"],\"supports_indepth_toggle\":true},"
+			+ "{\"id\":\"verified\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"review\",\"gate\",\"final_resolve_refs\",\"ground_verdicts\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"review\",\"grounding\",\"indepth\"],\"supports_indepth_toggle\":true}"
+			+ "]";
+
 	private volatile String modelsBody = "{\"object\":\"list\","
 			+ "\"data\":[{\"id\":\"gemma-4-12b\",\"available\":true},{\"id\":\"qwen3.5-9b\",\"available\":true}],"
-			+ "\"execution_modes\":{\"quick\":{},\"standard\":{},\"verified\":{}}}";
+			+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + "}";
 
 	private volatile int modelsStatus = 200;
 
@@ -799,7 +811,7 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 		modelsStatus = 200;
 		modelsBody = "{\"object\":\"list\","
 				+ "\"data\":[{\"id\":\"gemma-4-12b\",\"available\":true},{\"id\":\"qwen3.5-9b\",\"available\":true}],"
-				+ "\"execution_modes\":{\"quick\":{},\"standard\":{},\"verified\":{}}}";
+				+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + "}";
 		peerStatus = 200;
 		peerBody = "event: done\ndata: {\"answer\":\"Resolved default answer.\",\"references\":[]}\n\n";
 
@@ -823,7 +835,14 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 				+ "]");
 		modelsBody = "{\"object\":\"list\","
 				+ "\"data\":[{\"id\":\"gemma-4-4b\",\"available\":true}],"
-				+ "\"execution_modes\":{\"quick\":{},\"standard\":{}}}";
+				+ "\"execution_modes\":["
+				+ "{\"id\":\"quick\",\"topology\":\"single\",\"output_mode\":\"product\","
+				+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\"],"
+				+ "\"required_roles\":[\"answer\"],\"supports_indepth_toggle\":false},"
+				+ "{\"id\":\"standard\",\"topology\":\"single\",\"output_mode\":\"product\","
+				+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\",\"indepth\",\"indepth_gate\"],"
+				+ "\"required_roles\":[\"answer\",\"indepth\"],\"supports_indepth_toggle\":true}"
+				+ "]}";
 		MockHttpServletResponse fallbackProfileResponse = new MockHttpServletResponse();
 		try {
 			controller.chatStream(noProfileBody, fallbackProfileResponse);

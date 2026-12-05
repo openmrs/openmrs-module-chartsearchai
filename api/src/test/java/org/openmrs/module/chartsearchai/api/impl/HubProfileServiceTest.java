@@ -15,8 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +30,30 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
+
+	private static final String HUB_EXECUTION_MODES_JSON = "["
+			+ "{\"id\":\"quick\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\"],"
+			+ "\"required_roles\":[\"answer\"],\"supports_indepth_toggle\":false},"
+			+ "{\"id\":\"fast_checked\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"review\",\"gate\",\"final_resolve_refs\",\"ground_verdicts\"],"
+			+ "\"required_roles\":[\"answer\",\"review\",\"grounding\"],\"supports_indepth_toggle\":false},"
+			+ "{\"id\":\"standard\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"indepth\"],\"supports_indepth_toggle\":true},"
+			+ "{\"id\":\"verified\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"review\",\"gate\",\"final_resolve_refs\",\"ground_verdicts\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"review\",\"grounding\",\"indepth\"],\"supports_indepth_toggle\":true},"
+			+ "{\"id\":\"agree\",\"topology\":\"single\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\",\"resolve_refs\",\"final_resolve_refs\",\"agree\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"second\",\"indepth\"],\"supports_indepth_toggle\":true},"
+			+ "{\"id\":\"team\",\"topology\":\"team\",\"output_mode\":\"product\","
+			+ "\"stages\":[\"context\",\"gather\",\"answer\",\"gate\",\"resolve_refs\",\"review\",\"gate\",\"final_resolve_refs\",\"ground_verdicts\",\"indepth\",\"indepth_gate\"],"
+			+ "\"required_roles\":[\"answer\",\"orchestrator\",\"expert\",\"review\",\"grounding\",\"indepth\"],\"supports_indepth_toggle\":true},"
+			+ "{\"id\":\"bare_eval\",\"topology\":\"single\",\"output_mode\":\"bare\","
+			+ "\"stages\":[\"context\",\"answer\",\"gate\"],"
+			+ "\"required_roles\":[\"answer\"],\"supports_indepth_toggle\":false}"
+			+ "]";
 
 	@Test
 	public void modelsUriDerivesFromTheOneConfiguredHubChatEndpoint() {
@@ -47,7 +73,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void profilesAreNotListedForAHubThatIsNotEnabled() throws Exception {
 		java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			asked.incrementAndGet();
 			byte[] body = "{\"data\":[]}".getBytes(StandardCharsets.UTF_8);
@@ -91,13 +117,9 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 				+ "{\"id\":\"gemma-e4b\",\"available\":true,\"backend_metadata\":{\"context_window\":16384}},"
 				+ "{\"id\":\"qwen3.5-9b\",\"available\":true}"
 				+ "],"
-				+ "\"execution_modes\":{"
-				+ "\"quick\":{\"indepth\":false,\"stages\":[\"answer\"]},"
-				+ "\"standard\":{\"indepth\":true,\"stages\":[\"answer\",\"indepth\"]},"
-				+ "\"verified\":{\"indepth\":true,\"stages\":[\"answer\",\"answer_validation\",\"indepth\"]}"
-				+ "}"
+				+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON
 				+ "}";
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			byte[] body = response.getBytes(StandardCharsets.UTF_8);
 			exchange.sendResponseHeaders(200, body.length);
@@ -120,6 +142,8 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 			assertTrue((Boolean) profiles.get(0).get("available"));
 			assertFalse((Boolean) profiles.get(0).get("indepth"));
 			assertFalse((Boolean) profiles.get(0).get("validation"));
+			assertEquals(Arrays.asList("context", "answer", "gate", "resolve_refs", "final_resolve_refs"),
+					profiles.get(0).get("stages"));
 			assertEquals(16384, profiles.get(0).get("context_window"));
 			assertEquals("gemma-4-26b", profiles.get(1).get("id"));
 			assertEquals("Gemma 4 26B", profiles.get(1).get("label"));
@@ -174,8 +198,8 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 	public void missingBackingOrVerifierModelMarksAffectedPresetUnavailableWithoutBlockingReadyPresets() throws Exception {
 		String response = "{\"object\":\"list\","
 				+ "\"data\":[{\"id\":\"gemma-4-12b\",\"available\":true},{\"id\":\"gemma-e4b\",\"available\":true}],"
-				+ "\"execution_modes\":{\"quick\":{},\"verified\":{}}}";
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+				+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + "}";
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			byte[] body = response.getBytes(StandardCharsets.UTF_8);
 			exchange.sendResponseHeaders(200, body.length);
@@ -222,10 +246,121 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 		}
 	}
 
+	@SuppressWarnings("unchecked")
+	@Test
+	public void executionModesArrayResolvesHubAliasesAndMarksUnrunnableModesUnavailable() throws Exception {
+		java.util.concurrent.atomic.AtomicReference<String> hubBody = new java.util.concurrent.atomic.AtomicReference<>(
+				"{\"object\":\"list\","
+						+ "\"data\":[{\"id\":\"gemma-4-12b\",\"available\":true}],"
+						+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + "}");
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/v1/models", exchange -> {
+			byte[] body = hubBody.get().getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream output = exchange.getResponseBody()) {
+				output.write(body);
+			}
+		});
+		server.start();
+		try {
+			Context.getAdministrationService().setGlobalProperty(
+					ChartSearchAiConstants.GP_HUB_ENDPOINT_URL,
+					"http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
+			String customPresets = "["
+					+ "{\"id\":\"unknown-default\",\"label\":\"Retired\",\"default\":true,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"retired_mode\"}},"
+					+ "{\"id\":\"fast-alias\",\"label\":\"Fast Checked\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"fast\"}},"
+					+ "{\"id\":\"bare-alias\",\"label\":\"Bare Standard\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"bare\"}},"
+					+ "{\"id\":\"checked-alias\",\"label\":\"Checked\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"checked\"}},"
+					+ "{\"id\":\"verify-alias\",\"label\":\"Verify\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"verify\"}},"
+					+ "{\"id\":\"cross-checked-alias\",\"label\":\"Cross Checked\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"cross_checked\"}},"
+					+ "{\"id\":\"standard-no-indepth\",\"label\":\"Standard Compact\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"standard\",\"indepth\":false}},"
+					+ "{\"id\":\"team-mode\",\"label\":\"Team\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"team\"}},"
+					+ "{\"id\":\"bare-eval\",\"label\":\"Bare Eval\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"bare_eval\"}},"
+					+ "{\"id\":\"eval-alias\",\"label\":\"Eval Alias\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"eval\"}},"
+					+ "{\"id\":\"quick-indepth-invalid\",\"label\":\"Invalid Quick InDepth\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"indepth\":true}}"
+					+ "]";
+			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", customPresets);
+
+			Map<String, Object> payload = new HubProfileService().listProfiles();
+			List<Map<String, Object>> profiles = (List<Map<String, Object>>) payload.get("data");
+			assertEquals(11, profiles.size());
+
+			assertFalse((Boolean) profiles.get(0).get("available"));
+			assertTrue(((List<?>) profiles.get(0).get("unavailable_reasons"))
+					.contains("execution_mode_unavailable:retired_mode"));
+
+			assertTrue((Boolean) profiles.get(1).get("available"));
+			assertEquals("fast_checked", profiles.get(1).get("mode"));
+			assertFalse((Boolean) profiles.get(1).get("indepth"));
+			assertTrue((Boolean) profiles.get(1).get("validation"));
+			assertTrue((Boolean) profiles.get(1).get("staged"));
+			assertEquals(Arrays.asList("context", "answer", "gate", "resolve_refs", "review", "gate",
+					"final_resolve_refs", "ground_verdicts"), profiles.get(1).get("stages"));
+
+			assertTrue((Boolean) profiles.get(2).get("available"));
+			assertEquals("standard", profiles.get(2).get("mode"));
+			assertTrue((Boolean) profiles.get(2).get("indepth"));
+			assertFalse((Boolean) profiles.get(2).get("validation"));
+			assertTrue((Boolean) profiles.get(2).get("staged"));
+
+			for (int index : new int[] { 3, 4, 5 }) {
+				assertTrue((Boolean) profiles.get(index).get("available"));
+				assertEquals("verified", profiles.get(index).get("mode"));
+				assertTrue((Boolean) profiles.get(index).get("indepth"));
+				assertTrue((Boolean) profiles.get(index).get("validation"));
+				assertTrue((Boolean) profiles.get(index).get("staged"));
+			}
+
+			assertTrue((Boolean) profiles.get(6).get("available"));
+			assertFalse((Boolean) profiles.get(6).get("indepth"));
+			assertEquals(Arrays.asList("context", "answer", "gate", "resolve_refs", "final_resolve_refs"),
+					profiles.get(6).get("stages"));
+
+			assertTrue((Boolean) profiles.get(7).get("available"));
+			assertEquals("team", profiles.get(7).get("topology"));
+			assertTrue((Boolean) profiles.get(7).get("validation"));
+			assertTrue((Boolean) profiles.get(7).get("indepth"));
+
+			assertFalse((Boolean) profiles.get(8).get("available"));
+			assertTrue(((List<?>) profiles.get(8).get("unavailable_reasons"))
+					.contains("execution_mode_unavailable:bare_eval"));
+
+			assertFalse((Boolean) profiles.get(9).get("available"));
+			assertTrue(((List<?>) profiles.get(9).get("unavailable_reasons"))
+					.contains("execution_mode_unavailable:eval"));
+
+			assertFalse((Boolean) profiles.get(10).get("available"));
+			assertTrue(((List<?>) profiles.get(10).get("unavailable_reasons"))
+					.contains("execution_mode_unavailable:quick"));
+
+			assertEquals("fast-alias", new HubProfileService().resolveDefaultProfileId());
+
+			hubBody.set("{\"object\":\"list\",\"data\":[],\"execution_modes\":{}}");
+			org.openmrs.api.APIException invalidModes = assertThrows(org.openmrs.api.APIException.class,
+					() -> new HubProfileService().listProfiles());
+			assertTrue(invalidModes.getMessage().contains("execution_modes"), invalidModes.getMessage());
+		}
+		finally {
+			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			server.stop(0);
+		}
+	}
+
 	@Test
 	public void profileDiscoveryGivesUpOnABodyTheHubNeverFinishes() throws Exception {
 		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			// Headers now, the body never: the request timeout no longer applies past this point.
 			exchange.sendResponseHeaders(200, 4096);
@@ -258,7 +393,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 
 	@Test
 	public void profileDiscoveryRejectsAnOversizedBody() throws Exception {
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			exchange.sendResponseHeaders(200, 0);
 			try (OutputStream output = exchange.getResponseBody()) {
@@ -287,7 +422,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 	 *  is not JSON is reported by type and never by the Hub's own words (ADR Decision 102). */
 	@Test
 	public void profileDiscoveryDoesNotRepeatAnUnparseableBodyInItsMessage() throws Exception {
-		HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
 		server.createContext("/v1/models", exchange -> {
 			byte[] body = "Metformin_500_mg_BID".getBytes(StandardCharsets.UTF_8);
 			exchange.sendResponseHeaders(200, body.length);

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ExecutionException;
@@ -115,6 +116,9 @@ public class HubProfileService {
 			}
 			if (!(payload.get("data") instanceof List)) {
 				throw new APIException("Hub profile discovery returned no data list.");
+			}
+			if (payload.get("execution_modes") != null && !(payload.get("execution_modes") instanceof List)) {
+				throw new APIException("Hub profile discovery returned an invalid execution_modes list.");
 			}
 			return buildDiscoveryPayload(catalog, payload);
 		}
@@ -235,8 +239,25 @@ public class HubProfileService {
 		}
 		Map<String, Object> executionModes = null;
 		Object modesObj = hubPayload.get("execution_modes");
-		if (modesObj instanceof Map) {
-			executionModes = (Map<String, Object>) modesObj;
+		if (modesObj instanceof List) {
+			executionModes = new LinkedHashMap<>();
+			for (Object item : (List<?>) modesObj) {
+				if (!(item instanceof Map)) {
+					continue;
+				}
+				Map<?, ?> entry = (Map<?, ?>) item;
+				Object idObj = entry.get("id");
+				if (!(idObj instanceof String) || ((String) idObj).trim().isEmpty()) {
+					continue;
+				}
+				Map<String, Object> copy = new LinkedHashMap<>();
+				for (Map.Entry<?, ?> kv : entry.entrySet()) {
+					if (kv.getKey() != null) {
+						copy.put(String.valueOf(kv.getKey()), kv.getValue());
+					}
+				}
+				executionModes.put(((String) idObj).trim().toLowerCase(Locale.ROOT), copy);
+			}
 		}
 		List<HubPreset> presets = catalog.getPresets();
 		List<Map<String, Object>> data = new ArrayList<>(presets.size());

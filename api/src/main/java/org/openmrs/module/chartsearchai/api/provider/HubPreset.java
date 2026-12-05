@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -21,6 +22,18 @@ import java.util.Map;
  * backing model and structured execution spec.
  */
 public final class HubPreset {
+
+	private static final Map<String, String> MODE_ALIASES;
+	static {
+		Map<String, String> aliases = new LinkedHashMap<>();
+		aliases.put("fast", "fast_checked");
+		aliases.put("bare", "standard");
+		aliases.put("checked", "verified");
+		aliases.put("verify", "verified");
+		aliases.put("cross_checked", "verified");
+		aliases.put("eval", "bare_eval");
+		MODE_ALIASES = Collections.unmodifiableMap(aliases);
+	}
 
 	private final String id;
 
@@ -85,6 +98,14 @@ public final class HubPreset {
 		return ((String) execution.get("mode")).trim();
 	}
 
+	public static String canonicalMode(String mode) {
+		if (mode == null) {
+			return "";
+		}
+		String normalized = mode.trim().toLowerCase(Locale.ROOT);
+		return MODE_ALIASES.getOrDefault(normalized, normalized);
+	}
+
 	public String getVerifierModel() {
 		Object verifier = execution.get("verifier_model");
 		if (verifier instanceof String && !((String) verifier).trim().isEmpty()) {
@@ -107,12 +128,27 @@ public final class HubPreset {
 				unavailableReasons.add("verifier_model_unavailable:" + verifierModel);
 			}
 		}
-		String mode = getMode();
-		if (executionModes != null && !executionModes.containsKey(mode)) {
-			unavailableReasons.add("execution_mode_unavailable:" + mode);
+		String rawMode = getMode();
+		String mode = canonicalMode(rawMode);
+		Map<?, ?> modeMeta = executionModes != null && executionModes.get(mode) instanceof Map
+				? (Map<?, ?>) executionModes.get(mode)
+				: null;
+		List<String> rawModeStages = modeStages(modeMeta);
+		boolean defaultIndepth = rawModeStages != null
+				? rawModeStages.contains("indepth")
+				: (!"quick".equals(mode) && !"fast_checked".equals(mode) && !"bare_eval".equals(mode));
+		Object explicitIndepth = execution.get("indepth");
+		boolean indepth = explicitIndepth instanceof Boolean ? (Boolean) explicitIndepth : defaultIndepth;
+		if (!isRunnableProductMode(executionModes, modeMeta, mode, explicitIndepth, indepth, defaultIndepth)) {
+			unavailableReasons.add("execution_mode_unavailable:" + rawMode);
 		}
 
-		boolean indepth = isIndepth(executionModes, mode);
+		List<String> stages = stagesForMode(rawModeStages, indepth);
+		boolean validation = rawModeStages != null
+				? (verifierModel != null || stages.contains("review")
+						|| stages.contains("ground_verdicts") || stages.contains("agree"))
+				: (verifierModel != null || "fast_checked".equals(mode) || "verified".equals(mode)
+						|| "agree".equals(mode) || "team".equals(mode));
 		List<String> requiredModels = new ArrayList<>();
 		requiredModels.add(model);
 		if (verifierModel != null && !verifierModel.equals(model)) {
@@ -130,14 +166,12 @@ public final class HubPreset {
 		entry.put("default", defaultPreset);
 		entry.put("visibility", "product");
 		entry.put("selection_priority", selectionPriority);
-		entry.put("topology", "team".equals(mode) ? "team" : "single");
-		entry.put("staged", indepth || verifierModel != null || "fast_checked".equals(mode) || "verified".equals(mode));
-		entry.put("validation",
-				verifierModel != null || "fast_checked".equals(mode) || "verified".equals(mode)
-						|| "agree".equals(mode) || "team".equals(mode));
+		entry.put("topology", topologyForMode(modeMeta, mode));
+		entry.put("staged", indepth || validation || stages.contains("gather"));
+		entry.put("validation", validation);
 		entry.put("indepth", indepth);
 		entry.put("temporal_enforcement", temporalEnforcement());
-		entry.put("stages", stagesForMode(executionModes, mode, indepth));
+		entry.put("stages", stages);
 		entry.put("required_models", Collections.unmodifiableList(requiredModels));
 		entry.put("context_window", contextWindow(primaryMeta));
 		entry.put("exact_tokenizer", Boolean.FALSE);
@@ -145,18 +179,35 @@ public final class HubPreset {
 		return Collections.unmodifiableMap(entry);
 	}
 
-	private boolean isIndepth(Map<String, Object> executionModes, String mode) {
-		Object explicit = execution.get("indepth");
-		if (explicit instanceof Boolean) {
-			return (Boolean) explicit;
+	private static boolean isRunnableProductMode(Map<String, Object> executionModes, Map<?, ?> modeMeta,
+			String canonicalMode, Object explicitIndepth, boolean indepth, boolean defaultIndepth) {
+		if (executionModes != null && modeMeta == null) {
+			return false;
 		}
-		if (executionModes != null && executionModes.get(mode) instanceof Map) {
-			Object modeDefault = ((Map<?, ?>) executionModes.get(mode)).get("indepth");
-			if (modeDefault instanceof Boolean) {
-				return (Boolean) modeDefault;
+		if (modeMeta != null && modeMeta.get("output_mode") instanceof String
+				&& !"product".equalsIgnoreCase(((String) modeMeta.get("output_mode")).trim())) {
+			return false;
+		}
+		if (modeMeta == null && "bare_eval".equals(canonicalMode)) {
+			return false;
+		}
+		if (explicitIndepth instanceof Boolean && indepth != defaultIndepth) {
+			if (modeMeta != null && Boolean.FALSE.equals(modeMeta.get("supports_indepth_toggle"))) {
+				return false;
+			}
+			if (modeMeta == null && ("quick".equals(canonicalMode) || "fast_checked".equals(canonicalMode))) {
+				return false;
 			}
 		}
-		return !"quick".equals(mode) && !"bare_eval".equals(mode);
+		return true;
+	}
+
+	private static String topologyForMode(Map<?, ?> modeMeta, String canonicalMode) {
+		if (modeMeta != null && modeMeta.get("topology") instanceof String
+				&& !((String) modeMeta.get("topology")).trim().isEmpty()) {
+			return ((String) modeMeta.get("topology")).trim();
+		}
+		return "team".equals(canonicalMode) ? "team" : "single";
 	}
 
 	private String temporalEnforcement() {
@@ -170,19 +221,29 @@ public final class HubPreset {
 		return "enforce";
 	}
 
-	private List<String> stagesForMode(Map<String, Object> executionModes, String mode, boolean indepth) {
-		if (executionModes != null && executionModes.get(mode) instanceof Map) {
-			Object stagesObj = ((Map<?, ?>) executionModes.get(mode)).get("stages");
-			if (stagesObj instanceof List) {
-				List<String> stages = new ArrayList<>();
-				for (Object stage : (List<?>) stagesObj) {
-					if (stage instanceof String && !((String) stage).trim().isEmpty()) {
-						stages.add(((String) stage).trim());
-					}
+	private static List<String> modeStages(Map<?, ?> modeMeta) {
+		if (modeMeta == null || !(modeMeta.get("stages") instanceof List)) {
+			return null;
+		}
+		List<String> stages = new ArrayList<>();
+		for (Object stage : (List<?>) modeMeta.get("stages")) {
+			if (stage instanceof String && !((String) stage).trim().isEmpty()) {
+				stages.add(((String) stage).trim());
+			}
+		}
+		return stages.isEmpty() ? null : Collections.unmodifiableList(stages);
+	}
+
+	private static List<String> stagesForMode(List<String> rawModeStages, boolean indepth) {
+		if (rawModeStages != null) {
+			List<String> filtered = new ArrayList<>(rawModeStages.size());
+			for (String stage : rawModeStages) {
+				if (indepth || (!"indepth".equals(stage) && !"indepth_gate".equals(stage))) {
+					filtered.add(stage);
 				}
-				if (!stages.isEmpty()) {
-					return Collections.unmodifiableList(stages);
-				}
+			}
+			if (!filtered.isEmpty()) {
+				return Collections.unmodifiableList(filtered);
 			}
 		}
 		return indepth ? Collections.unmodifiableList(Arrays.asList("answer", "indepth"))

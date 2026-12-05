@@ -160,11 +160,7 @@ public class HubProfileService {
 			if (!(idObj instanceof String) || ((String) idObj).trim().isEmpty()) {
 				continue;
 			}
-			Object visibility = entry.get("visibility");
-			if (visibility != null && !"product".equals(visibility)) {
-				continue;
-			}
-			if (Boolean.FALSE.equals(entry.get("available"))) {
+			if (!Boolean.TRUE.equals(entry.get("available"))) {
 				continue;
 			}
 			String id = ((String) idObj).trim();
@@ -270,9 +266,6 @@ public class HubProfileService {
 		result.put("data", Collections.unmodifiableList(data));
 		if (hubPayload.containsKey("execution_modes")) {
 			result.put("execution_modes", hubPayload.get("execution_modes"));
-		}
-		if (hubPayload.containsKey("backend")) {
-			result.put("backend", hubPayload.get("backend"));
 		}
 		return result;
 	}

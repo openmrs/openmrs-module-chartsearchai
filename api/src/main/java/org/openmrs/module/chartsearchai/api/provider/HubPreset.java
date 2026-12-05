@@ -117,17 +117,17 @@ public final class HubPreset {
 	public Map<String, Object> toDiscoveryEntry(int selectionPriority,
 			Map<String, Map<String, Object>> backingModelsById, Map<String, Object> executionModes) {
 		List<String> unavailableReasons = new ArrayList<>();
-		Map<String, Object> primaryMeta = backingModelsById.get(model);
-		if (primaryMeta == null || Boolean.FALSE.equals(primaryMeta.get("available"))) {
-			unavailableReasons.add("model_unavailable:" + model);
+		List<String> requiredModels = new ArrayList<>();
+		Map<?, ?> roles = execution.get("roles") instanceof Map
+				? (Map<?, ?>) execution.get("roles")
+				: Collections.emptyMap();
+		String answerModel = firstNonBlank(roleModel(roles, "answer"), model);
+		Map<String, Object> primaryMeta = backingModelsById.get(answerModel);
+		if (!isBackingModelAvailable(backingModelsById, answerModel)) {
+			unavailableReasons.add("model_unavailable:" + answerModel);
 		}
-		String verifierModel = getVerifierModel();
-		if (verifierModel != null) {
-			Map<String, Object> verifierMeta = backingModelsById.get(verifierModel);
-			if (verifierMeta == null || Boolean.FALSE.equals(verifierMeta.get("available"))) {
-				unavailableReasons.add("verifier_model_unavailable:" + verifierModel);
-			}
-		}
+		addUnique(requiredModels, answerModel);
+
 		String rawMode = getMode();
 		String mode = canonicalMode(rawMode);
 		Map<?, ?> modeMeta = executionModes != null && executionModes.get(mode) instanceof Map
@@ -139,21 +139,67 @@ public final class HubPreset {
 				: (!"quick".equals(mode) && !"fast_checked".equals(mode) && !"bare_eval".equals(mode));
 		Object explicitIndepth = execution.get("indepth");
 		boolean indepth = explicitIndepth instanceof Boolean ? (Boolean) explicitIndepth : defaultIndepth;
-		if (!isRunnableProductMode(executionModes, modeMeta, mode, explicitIndepth, indepth, defaultIndepth)) {
+		String outputMode = modeMeta != null && modeMeta.get("output_mode") instanceof String
+				? ((String) modeMeta.get("output_mode")).trim()
+				: ("bare_eval".equals(mode) ? "bare" : "product");
+		boolean productOutput = "product".equalsIgnoreCase(outputMode);
+		if (!isRunnableProductMode(executionModes, modeMeta, productOutput, mode, explicitIndepth, indepth,
+				defaultIndepth)) {
 			unavailableReasons.add("execution_mode_unavailable:" + rawMode);
 		}
 
 		List<String> stages = stagesForMode(rawModeStages, indepth);
-		boolean validation = rawModeStages != null
-				? (verifierModel != null || stages.contains("review")
-						|| stages.contains("ground_verdicts") || stages.contains("agree"))
-				: (verifierModel != null || "fast_checked".equals(mode) || "verified".equals(mode)
-						|| "agree".equals(mode) || "team".equals(mode));
-		List<String> requiredModels = new ArrayList<>();
-		requiredModels.add(model);
-		if (verifierModel != null && !verifierModel.equals(model)) {
-			requiredModels.add(verifierModel);
+		String verifierModel = getVerifierModel();
+		boolean hasReviewStage = rawModeStages != null
+				? stages.contains("review")
+				: ("fast_checked".equals(mode) || "verified".equals(mode) || "team".equals(mode));
+		if (hasReviewStage || verifierModel != null || roleModel(roles, "review") != null) {
+			String reviewModel = firstNonBlank(verifierModel, roleModel(roles, "review"), answerModel);
+			checkRoleModel(reviewModel, answerModel, "verifier_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
 		}
+		boolean hasGroundingStage = rawModeStages != null
+				? stages.contains("ground_verdicts")
+				: ("fast_checked".equals(mode) || "verified".equals(mode) || "team".equals(mode));
+		if (hasGroundingStage) {
+			String groundingModel = firstNonBlank(executionString("grounding_model"),
+					roleModel(roles, "grounding"), answerModel);
+			checkRoleModel(groundingModel, answerModel, "grounding_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
+		}
+		boolean hasAgreeStage = rawModeStages != null ? stages.contains("agree") : "agree".equals(mode);
+		if (hasAgreeStage) {
+			String secondModel = firstNonBlank(executionString("second_model"),
+					roleModel(roles, "second"), answerModel);
+			checkRoleModel(secondModel, answerModel, "second_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
+		}
+		boolean hasGatherStage = rawModeStages != null ? stages.contains("gather") : "team".equals(mode);
+		if (hasGatherStage) {
+			String orchestratorModel = firstNonBlank(executionString("orchestrator_model"),
+					roleModel(roles, "orchestrator"), answerModel);
+			checkRoleModel(orchestratorModel, answerModel, "orchestrator_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
+			String expertModel = firstNonBlank(executionString("expert_model"),
+					executionString("specialist_model"), roleModel(roles, "expert"),
+					roleModel(roles, "specialist"), answerModel);
+			checkRoleModel(expertModel, answerModel, "expert_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
+		}
+		if (stages.contains("indepth")) {
+			String indepthModel = firstNonBlank(executionString("indepth_model"),
+					roleModel(roles, "indepth"), answerModel);
+			checkRoleModel(indepthModel, answerModel, "indepth_model_unavailable:", backingModelsById,
+					unavailableReasons, requiredModels);
+		}
+
+		boolean validation = verifierModel != null || hasReviewStage;
+		Integer resolvedContextWindow = execution.get("context_window") instanceof Number
+				? Integer.valueOf(((Number) execution.get("context_window")).intValue())
+				: contextWindow(primaryMeta);
+		Boolean exactTokenizer = execution.get("exact_tokenizer") instanceof Boolean
+				? (Boolean) execution.get("exact_tokenizer")
+				: Boolean.TRUE;
 
 		Map<String, Object> entry = new LinkedHashMap<>();
 		entry.put("id", id);
@@ -164,31 +210,74 @@ public final class HubPreset {
 		entry.put("execution", execution);
 		entry.put("available", unavailableReasons.isEmpty());
 		entry.put("default", defaultPreset);
-		entry.put("visibility", "product");
+		entry.put("visibility", productOutput ? "product" : "evaluation");
 		entry.put("selection_priority", selectionPriority);
 		entry.put("topology", topologyForMode(modeMeta, mode));
-		entry.put("staged", indepth || validation || stages.contains("gather"));
+		entry.put("staged", productOutput);
 		entry.put("validation", validation);
 		entry.put("indepth", indepth);
 		entry.put("temporal_enforcement", temporalEnforcement());
 		entry.put("stages", stages);
 		entry.put("required_models", Collections.unmodifiableList(requiredModels));
-		entry.put("context_window", contextWindow(primaryMeta));
-		entry.put("exact_tokenizer", Boolean.FALSE);
+		entry.put("context_window", resolvedContextWindow);
+		entry.put("exact_tokenizer", exactTokenizer);
 		entry.put("unavailable_reasons", Collections.unmodifiableList(unavailableReasons));
 		return Collections.unmodifiableMap(entry);
 	}
 
+	private String executionString(String key) {
+		Object value = execution.get(key);
+		if (value instanceof String && !((String) value).trim().isEmpty()) {
+			return ((String) value).trim();
+		}
+		return null;
+	}
+
+	private static String roleModel(Map<?, ?> roles, String key) {
+		Object value = roles.get(key);
+		if (value instanceof String && !((String) value).trim().isEmpty()) {
+			return ((String) value).trim();
+		}
+		return null;
+	}
+
+	private static String firstNonBlank(String... candidates) {
+		for (String candidate : candidates) {
+			if (candidate != null && !candidate.trim().isEmpty()) {
+				return candidate.trim();
+			}
+		}
+		return null;
+	}
+
+	private static boolean isBackingModelAvailable(Map<String, Map<String, Object>> backingModelsById,
+			String modelId) {
+		Map<String, Object> meta = backingModelsById.get(modelId);
+		return meta != null && Boolean.TRUE.equals(meta.get("available"));
+	}
+
+	private static void addUnique(List<String> items, String value) {
+		if (value != null && !items.contains(value)) {
+			items.add(value);
+		}
+	}
+
+	private static void checkRoleModel(String roleModel, String answerModel, String unavailablePrefix,
+			Map<String, Map<String, Object>> backingModelsById, List<String> unavailableReasons,
+			List<String> requiredModels) {
+		addUnique(requiredModels, roleModel);
+		if (!roleModel.equals(answerModel) && !isBackingModelAvailable(backingModelsById, roleModel)) {
+			unavailableReasons.add(unavailablePrefix + roleModel);
+		}
+	}
+
 	private static boolean isRunnableProductMode(Map<String, Object> executionModes, Map<?, ?> modeMeta,
-			String canonicalMode, Object explicitIndepth, boolean indepth, boolean defaultIndepth) {
+			boolean productOutput, String canonicalMode, Object explicitIndepth, boolean indepth,
+			boolean defaultIndepth) {
 		if (executionModes != null && modeMeta == null) {
 			return false;
 		}
-		if (modeMeta != null && modeMeta.get("output_mode") instanceof String
-				&& !"product".equalsIgnoreCase(((String) modeMeta.get("output_mode")).trim())) {
-			return false;
-		}
-		if (modeMeta == null && "bare_eval".equals(canonicalMode)) {
+		if (!productOutput) {
 			return false;
 		}
 		if (explicitIndepth instanceof Boolean && indepth != defaultIndepth) {

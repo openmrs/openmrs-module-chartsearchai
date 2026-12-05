@@ -129,7 +129,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 		});
 		server.start();
 		try {
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 			Context.getAdministrationService().setGlobalProperty(
 					ChartSearchAiConstants.GP_HUB_ENDPOINT_URL,
 					"http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
@@ -140,6 +140,8 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 			assertEquals("Gemma 4 12B", profiles.get(0).get("label"));
 			assertTrue((Boolean) profiles.get(0).get("default"));
 			assertTrue((Boolean) profiles.get(0).get("available"));
+			assertTrue((Boolean) profiles.get(0).get("staged"));
+			assertTrue((Boolean) profiles.get(0).get("exact_tokenizer"));
 			assertFalse((Boolean) profiles.get(0).get("indepth"));
 			assertFalse((Boolean) profiles.get(0).get("validation"));
 			assertEquals(Arrays.asList("context", "answer", "gate", "resolve_refs", "final_resolve_refs"),
@@ -174,7 +176,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 					+ "{\"id\":\"unavailable-default\",\"label\":\"Primary\",\"default\":true,\"model\":\"missing-model\","
 					+ "\"execution\":{\"mode\":\"quick\",\"preset_id\":\"unavailable-default\"}}"
 					+ "]";
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", customPresets);
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, customPresets);
 			Map<String, Object> fallbackPayload = new HubProfileService().listProfiles();
 			List<Map<String, Object>> fallbackProfiles = (List<Map<String, Object>>) fallbackPayload.get("data");
 			assertEquals(2, fallbackProfiles.size());
@@ -185,10 +187,10 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 			assertTrue((Boolean) fallbackProfiles.get(1).get("default"));
 			assertEquals("gemma-4-12b", new HubProfileService().resolveDefaultProfileId());
 
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 		}
 		finally {
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 			server.stop(0);
 		}
 	}
@@ -209,7 +211,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 		});
 		server.start();
 		try {
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 			Context.getAdministrationService().setGlobalProperty(
 					ChartSearchAiConstants.GP_HUB_ENDPOINT_URL,
 					"http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
@@ -231,7 +233,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 					+ "{\"id\":\"verified\",\"label\":\"Verified\",\"default\":false,\"model\":\"gemma-4-12b\","
 					+ "\"execution\":{\"mode\":\"verified\",\"preset_id\":\"verified\",\"verifier_model\":\"qwen3.5-9b\"}}"
 					+ "]";
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", verifiedPresets);
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, verifiedPresets);
 			Map<String, Object> verifiedPayload = new HubProfileService().listProfiles();
 			List<Map<String, Object>> verifiedProfiles = (List<Map<String, Object>>) verifiedPayload.get("data");
 			assertEquals(2, verifiedProfiles.size());
@@ -241,7 +243,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 					.contains("verifier_model_unavailable:qwen3.5-9b"));
 		}
 		finally {
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 			server.stop(0);
 		}
 	}
@@ -290,7 +292,7 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 					+ "{\"id\":\"quick-indepth-invalid\",\"label\":\"Invalid Quick InDepth\",\"default\":false,\"model\":\"gemma-4-12b\","
 					+ "\"execution\":{\"mode\":\"quick\",\"indepth\":true}}"
 					+ "]";
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", customPresets);
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, customPresets);
 
 			Map<String, Object> payload = new HubProfileService().listProfiles();
 			List<Map<String, Object>> profiles = (List<Map<String, Object>>) payload.get("data");
@@ -352,7 +354,101 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 			assertTrue(invalidModes.getMessage().contains("execution_modes"), invalidModes.getMessage());
 		}
 		finally {
-			Context.getAdministrationService().setGlobalProperty("chartsearchai.hub.presets", "");
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
+			server.stop(0);
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void secondaryRoleModelsVisibilityAndDiscoveryFieldsFollowHubExecutionPlan() throws Exception {
+		String response = "{\"object\":\"list\","
+				+ "\"data\":["
+				+ "{\"id\":\"gemma-4-12b\",\"available\":true,\"backend_metadata\":{\"context_window\":16384}},"
+				+ "{\"id\":\"qwen3.5-9b\",\"available\":false},"
+				+ "{\"id\":\"unflagged-model\"}"
+				+ "],"
+				+ "\"execution_modes\":" + HUB_EXECUTION_MODES_JSON + ","
+				+ "\"backend\":{\"endpoint\":\"http://internal-router:11434/v1\",\"models_endpoint\":\"http://internal-router:11434/v1/models\"}"
+				+ "}";
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/v1/models", exchange -> {
+			byte[] body = response.getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream output = exchange.getResponseBody()) {
+				output.write(body);
+			}
+		});
+		server.start();
+		try {
+			Context.getAdministrationService().setGlobalProperty(
+					ChartSearchAiConstants.GP_HUB_ENDPOINT_URL,
+					"http://localhost:" + server.getAddress().getPort() + "/v1/chat/completions");
+			String customPresets = "["
+					+ "{\"id\":\"bare-eval-default\",\"default\":true,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"bare_eval\"}},"
+					+ "{\"id\":\"team-missing-expert\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"team\",\"orchestrator_model\":\"missing-orchestrator\",\"specialist_model\":\"missing-expert\"}},"
+					+ "{\"id\":\"agree-unready-second\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"agree\",\"second_model\":\"qwen3.5-9b\"}},"
+					+ "{\"id\":\"verified-roles-missing-grounding\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"verified\",\"roles\":{\"review\":\"gemma-4-12b\",\"grounding\":\"missing-grounding\"}}},"
+					+ "{\"id\":\"standard-missing-indepth\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"standard\",\"indepth_model\":\"missing-indepth\"}},"
+					+ "{\"id\":\"unflagged-primary\",\"default\":false,\"model\":\"unflagged-model\","
+					+ "\"execution\":{\"mode\":\"quick\"}},"
+					+ "{\"id\":\"standard-compact-ready\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"standard\",\"indepth\":false,\"indepth_model\":\"missing-indepth\","
+					+ "\"context_window\":32768,\"exact_tokenizer\":false}}"
+					+ "]";
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, customPresets);
+
+			Map<String, Object> payload = new HubProfileService().listProfiles();
+			assertFalse(payload.containsKey("backend"), "internal router URLs must not be relayed on /models");
+			List<Map<String, Object>> profiles = (List<Map<String, Object>>) payload.get("data");
+			assertEquals(7, profiles.size());
+
+			assertEquals("evaluation", profiles.get(0).get("visibility"));
+			assertFalse((Boolean) profiles.get(0).get("staged"));
+			assertFalse((Boolean) profiles.get(0).get("available"));
+
+			assertFalse((Boolean) profiles.get(1).get("available"));
+			List<?> teamReasons = (List<?>) profiles.get(1).get("unavailable_reasons");
+			assertTrue(teamReasons.contains("orchestrator_model_unavailable:missing-orchestrator"), teamReasons.toString());
+			assertTrue(teamReasons.contains("expert_model_unavailable:missing-expert"), teamReasons.toString());
+			assertEquals(Arrays.asList("gemma-4-12b", "missing-orchestrator", "missing-expert"),
+					profiles.get(1).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(2).get("available"));
+			assertFalse((Boolean) profiles.get(2).get("validation"));
+			assertTrue(((List<?>) profiles.get(2).get("unavailable_reasons"))
+					.contains("second_model_unavailable:qwen3.5-9b"));
+			assertEquals(Arrays.asList("gemma-4-12b", "qwen3.5-9b"), profiles.get(2).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(3).get("available"));
+			assertTrue(((List<?>) profiles.get(3).get("unavailable_reasons"))
+					.contains("grounding_model_unavailable:missing-grounding"));
+			assertEquals(Arrays.asList("gemma-4-12b", "missing-grounding"), profiles.get(3).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(4).get("available"));
+			assertTrue(((List<?>) profiles.get(4).get("unavailable_reasons"))
+					.contains("indepth_model_unavailable:missing-indepth"));
+			assertEquals(Arrays.asList("gemma-4-12b", "missing-indepth"), profiles.get(4).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(5).get("available"));
+			assertTrue(((List<?>) profiles.get(5).get("unavailable_reasons"))
+					.contains("model_unavailable:unflagged-model"));
+
+			assertTrue((Boolean) profiles.get(6).get("available"));
+			assertTrue((Boolean) profiles.get(6).get("staged"));
+			assertFalse((Boolean) profiles.get(6).get("exact_tokenizer"));
+			assertEquals(Integer.valueOf(32768), profiles.get(6).get("context_window"));
+			assertEquals(Arrays.asList("gemma-4-12b"), profiles.get(6).get("required_models"));
+
+			assertEquals("standard-compact-ready", new HubProfileService().resolveDefaultProfileId());
+		}
+		finally {
+			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, "");
 			server.stop(0);
 		}
 	}

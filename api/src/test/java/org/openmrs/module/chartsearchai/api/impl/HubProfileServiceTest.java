@@ -397,16 +397,27 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 					+ "\"execution\":{\"mode\":\"standard\",\"indepth_model\":\"missing-indepth\"}},"
 					+ "{\"id\":\"unflagged-primary\",\"default\":false,\"model\":\"unflagged-model\","
 					+ "\"execution\":{\"mode\":\"quick\"}},"
+					+ "{\"id\":\"non-exact-tokenizer\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"exact_tokenizer\":false}},"
+					+ "{\"id\":\"temporal-warn\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"checks\":{\"temporal\":\"warn\"}}},"
+					+ "{\"id\":\"small-context-budget\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"context_window\":4096}},"
+					+ "{\"id\":\"missing-top-level-model\",\"default\":false,\"model\":\"missing-top-level\","
+					+ "\"execution\":{\"mode\":\"quick\",\"roles\":{\"answer\":\"gemma-4-12b\"}}},"
+					+ "{\"id\":\"missing-roles-answer\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"roles\":{\"answer\":\"missing-answer\"}}},"
+					+ "{\"id\":\"quick-missing-indepth\",\"default\":false,\"model\":\"gemma-4-12b\","
+					+ "\"execution\":{\"mode\":\"quick\",\"indepth_model\":\"missing-indepth\"}},"
 					+ "{\"id\":\"standard-compact-ready\",\"default\":false,\"model\":\"gemma-4-12b\","
-					+ "\"execution\":{\"mode\":\"standard\",\"indepth\":false,\"indepth_model\":\"missing-indepth\","
-					+ "\"context_window\":32768,\"exact_tokenizer\":false}}"
+					+ "\"execution\":{\"mode\":\"standard\",\"indepth\":false,\"context_window\":32768}}"
 					+ "]";
 			Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_HUB_PRESETS, customPresets);
 
 			Map<String, Object> payload = new HubProfileService().listProfiles();
 			assertFalse(payload.containsKey("backend"), "internal router URLs must not be relayed on /models");
 			List<Map<String, Object>> profiles = (List<Map<String, Object>>) payload.get("data");
-			assertEquals(7, profiles.size());
+			assertEquals(13, profiles.size());
 
 			assertEquals("evaluation", profiles.get(0).get("visibility"));
 			assertFalse((Boolean) profiles.get(0).get("staged"));
@@ -439,11 +450,39 @@ public class HubProfileServiceTest extends BaseModuleContextSensitiveTest {
 			assertTrue(((List<?>) profiles.get(5).get("unavailable_reasons"))
 					.contains("model_unavailable:unflagged-model"));
 
-			assertTrue((Boolean) profiles.get(6).get("available"));
-			assertTrue((Boolean) profiles.get(6).get("staged"));
+			assertFalse((Boolean) profiles.get(6).get("available"));
 			assertFalse((Boolean) profiles.get(6).get("exact_tokenizer"));
-			assertEquals(Integer.valueOf(32768), profiles.get(6).get("context_window"));
-			assertEquals(Arrays.asList("gemma-4-12b"), profiles.get(6).get("required_models"));
+			assertTrue(((List<?>) profiles.get(6).get("unavailable_reasons"))
+					.contains("invalid_execution_spec:non-exact-tokenizer"));
+
+			assertFalse((Boolean) profiles.get(7).get("available"));
+			assertTrue(((List<?>) profiles.get(7).get("unavailable_reasons"))
+					.contains("invalid_execution_spec:temporal-warn"));
+
+			assertFalse((Boolean) profiles.get(8).get("available"));
+			assertTrue(((List<?>) profiles.get(8).get("unavailable_reasons"))
+					.contains("invalid_execution_spec:small-context-budget"));
+
+			assertFalse((Boolean) profiles.get(9).get("available"));
+			assertTrue(((List<?>) profiles.get(9).get("unavailable_reasons"))
+					.contains("model_unavailable:missing-top-level"));
+			assertEquals(Arrays.asList("missing-top-level", "gemma-4-12b"), profiles.get(9).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(10).get("available"));
+			assertTrue(((List<?>) profiles.get(10).get("unavailable_reasons"))
+					.contains("model_unavailable:missing-answer"));
+			assertEquals(Arrays.asList("gemma-4-12b", "missing-answer"), profiles.get(10).get("required_models"));
+
+			assertFalse((Boolean) profiles.get(11).get("available"));
+			assertTrue(((List<?>) profiles.get(11).get("unavailable_reasons"))
+					.contains("indepth_model_unavailable:missing-indepth"));
+			assertEquals(Arrays.asList("gemma-4-12b", "missing-indepth"), profiles.get(11).get("required_models"));
+
+			assertTrue((Boolean) profiles.get(12).get("available"));
+			assertTrue((Boolean) profiles.get(12).get("staged"));
+			assertTrue((Boolean) profiles.get(12).get("exact_tokenizer"));
+			assertEquals(Integer.valueOf(32768), profiles.get(12).get("context_window"));
+			assertEquals(Arrays.asList("gemma-4-12b"), profiles.get(12).get("required_models"));
 
 			assertEquals("standard-compact-ready", new HubProfileService().resolveDefaultProfileId());
 		}

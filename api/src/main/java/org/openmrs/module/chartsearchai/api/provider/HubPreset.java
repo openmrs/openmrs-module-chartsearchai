@@ -12,16 +12,38 @@ package org.openmrs.module.chartsearchai.api.provider;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * One client-owned clinician preset mapping an OpenMRS preset id to a {@code med-agent-hub}
  * backing model and structured execution spec.
  */
 public final class HubPreset {
+
+	private static final int DEFAULT_SPEC_CONTEXT_WINDOW = 49152;
+
+	private static final int DEFAULT_RESERVED_OUTPUT_TOKENS = 4096;
+
+	private static final Set<String> ALLOWED_EXECUTION_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+			"mode", "verifier_model", "second_model", "orchestrator_model", "expert_model", "specialist_model",
+			"grounding_model", "indepth_model", "indepth", "checks", "knobs", "context_window",
+			"reserved_output_tokens", "exact_tokenizer", "supplemental_sources", "preset_id", "roles")));
+
+	private static final Set<String> ALLOWED_ROLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+			"answer", "review", "grounding", "second", "orchestrator", "expert", "specialist", "indepth")));
+
+	private static final Set<String> ALLOWED_CHECK_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+			"temporal", "temporal_render", "grounding", "confidence", "drug_safety", "review_action",
+			"review_prompt", "answer_contract")));
+
+	private static final List<String> ROLE_MODEL_SPEC_KEYS = Collections.unmodifiableList(Arrays.asList(
+			"verifier_model", "second_model", "orchestrator_model", "expert_model", "specialist_model",
+			"grounding_model", "indepth_model"));
 
 	private static final Map<String, String> MODE_ALIASES;
 	static {
@@ -121,12 +143,18 @@ public final class HubPreset {
 		Map<?, ?> roles = execution.get("roles") instanceof Map
 				? (Map<?, ?>) execution.get("roles")
 				: Collections.emptyMap();
-		String answerModel = firstNonBlank(roleModel(roles, "answer"), model);
-		Map<String, Object> primaryMeta = backingModelsById.get(answerModel);
-		if (!isBackingModelAvailable(backingModelsById, answerModel)) {
-			unavailableReasons.add("model_unavailable:" + answerModel);
+		if (!isBackingModelAvailable(backingModelsById, model)) {
+			unavailableReasons.add("model_unavailable:" + model);
 		}
-		addUnique(requiredModels, answerModel);
+		addUnique(requiredModels, model);
+		String answerModel = firstNonBlank(roleModel(roles, "answer"), model);
+		if (!answerModel.equals(model)) {
+			addUnique(requiredModels, answerModel);
+			if (!isBackingModelAvailable(backingModelsById, answerModel)) {
+				unavailableReasons.add("model_unavailable:" + answerModel);
+			}
+		}
+		Map<String, Object> primaryMeta = backingModelsById.get(answerModel);
 
 		String rawMode = getMode();
 		String mode = canonicalMode(rawMode);
@@ -186,7 +214,8 @@ public final class HubPreset {
 			checkRoleModel(expertModel, answerModel, "expert_model_unavailable:", backingModelsById,
 					unavailableReasons, requiredModels);
 		}
-		if (stages.contains("indepth")) {
+		if (stages.contains("indepth") || executionString("indepth_model") != null
+				|| roleModel(roles, "indepth") != null) {
 			String indepthModel = firstNonBlank(executionString("indepth_model"),
 					roleModel(roles, "indepth"), answerModel);
 			checkRoleModel(indepthModel, answerModel, "indepth_model_unavailable:", backingModelsById,
@@ -194,12 +223,13 @@ public final class HubPreset {
 		}
 
 		boolean validation = verifierModel != null || hasReviewStage;
-		Integer resolvedContextWindow = execution.get("context_window") instanceof Number
-				? Integer.valueOf(((Number) execution.get("context_window")).intValue())
-				: contextWindow(primaryMeta);
-		Boolean exactTokenizer = execution.get("exact_tokenizer") instanceof Boolean
-				? (Boolean) execution.get("exact_tokenizer")
-				: Boolean.TRUE;
+		Integer specContextWindow = positiveIntegerOrNull(execution.get("context_window"));
+		Integer resolvedContextWindow = specContextWindow != null ? specContextWindow : contextWindow(primaryMeta);
+		Object rawExactTokenizer = execution.get("exact_tokenizer");
+		Boolean exactTokenizer = rawExactTokenizer instanceof Boolean ? (Boolean) rawExactTokenizer : Boolean.TRUE;
+		if (!isValidExecutionSpec(productOutput, hasReviewStage, hasGroundingStage, resolvedContextWindow)) {
+			unavailableReasons.add("invalid_execution_spec:" + id);
+		}
 
 		Map<String, Object> entry = new LinkedHashMap<>();
 		entry.put("id", id);
@@ -339,6 +369,179 @@ public final class HubPreset {
 				: Collections.singletonList("answer");
 	}
 
+	private boolean isValidExecutionSpec(boolean productOutput, boolean hasReviewStage, boolean hasGroundingStage,
+			Integer resolvedContextWindow) {
+		if (!ALLOWED_EXECUTION_KEYS.containsAll(execution.keySet())) {
+			return false;
+		}
+		Object rawIndepth = execution.get("indepth");
+		if (rawIndepth != null && !(rawIndepth instanceof Boolean)) {
+			return false;
+		}
+		for (String key : ROLE_MODEL_SPEC_KEYS) {
+			Object value = execution.get(key);
+			if (value != null && !isNonBlankString(value)) {
+				return false;
+			}
+		}
+		Object rawRoles = execution.get("roles");
+		if (rawRoles != null) {
+			if (!(rawRoles instanceof Map)) {
+				return false;
+			}
+			for (Map.Entry<?, ?> roleEntry : ((Map<?, ?>) rawRoles).entrySet()) {
+				if (!(roleEntry.getKey() instanceof String)
+						|| !ALLOWED_ROLE_KEYS.contains(((String) roleEntry.getKey()).trim())) {
+					return false;
+				}
+				if (roleEntry.getValue() != null && !isNonBlankString(roleEntry.getValue())) {
+					return false;
+				}
+			}
+		}
+		Object rawKnobs = execution.get("knobs");
+		if (rawKnobs != null) {
+			if (!(rawKnobs instanceof Map)) {
+				return false;
+			}
+			for (Object roleKnobs : ((Map<?, ?>) rawKnobs).values()) {
+				if (!(roleKnobs instanceof Map)) {
+					return false;
+				}
+			}
+		}
+		Object rawSupplemental = execution.get("supplemental_sources");
+		if (rawSupplemental != null) {
+			if (rawSupplemental instanceof String) {
+				if (!isNonBlankString(rawSupplemental)) {
+					return false;
+				}
+			} else if (rawSupplemental instanceof List) {
+				Set<String> seen = new HashSet<>();
+				for (Object item : (List<?>) rawSupplemental) {
+					if (!isNonBlankString(item) || !seen.add(((String) item).trim())) {
+						return false;
+					}
+				}
+			} else {
+				return false;
+			}
+		}
+		Integer specContext = execution.get("context_window") == null
+				? Integer.valueOf(DEFAULT_SPEC_CONTEXT_WINDOW)
+				: positiveIntegerOrNull(execution.get("context_window"));
+		Integer specReserved = execution.get("reserved_output_tokens") == null
+				? Integer.valueOf(DEFAULT_RESERVED_OUTPUT_TOKENS)
+				: positiveIntegerOrNull(execution.get("reserved_output_tokens"));
+		if (specContext == null || specReserved == null) {
+			return false;
+		}
+		int effectiveContext = resolvedContextWindow != null ? resolvedContextWindow.intValue() : specContext.intValue();
+		if (specContext.intValue() <= specReserved.intValue() || effectiveContext <= specReserved.intValue()) {
+			return false;
+		}
+		Object rawExactTokenizer = execution.get("exact_tokenizer");
+		if (rawExactTokenizer != null && !(rawExactTokenizer instanceof Boolean)) {
+			return false;
+		}
+		if (productOutput && Boolean.FALSE.equals(rawExactTokenizer)) {
+			return false;
+		}
+		Object rawChecks = execution.get("checks");
+		Map<?, ?> checks = Collections.emptyMap();
+		if (rawChecks != null) {
+			if (!(rawChecks instanceof Map)) {
+				return false;
+			}
+			checks = (Map<?, ?>) rawChecks;
+			for (Object checkKey : checks.keySet()) {
+				if (!(checkKey instanceof String) || !ALLOWED_CHECK_KEYS.contains(checkKey)) {
+					return false;
+				}
+			}
+		}
+		String temporalRender = checkChoice(checks, "temporal_render", "compact");
+		if (temporalRender == null || (!"full".equals(temporalRender) && !"compact".equals(temporalRender))) {
+			return false;
+		}
+		if (checks.containsKey("drug_safety") && !(checks.get("drug_safety") instanceof Boolean)) {
+			return false;
+		}
+		if (productOutput || checks.containsKey("confidence")) {
+			String confidence = checkChoice(checks, "confidence", "findings");
+			if (confidence == null || (!"levels".equals(confidence) && !"findings".equals(confidence))) {
+				return false;
+			}
+		}
+		if (checks.get("review_prompt") != null && !isNonBlankString(checks.get("review_prompt"))) {
+			return false;
+		}
+		boolean hasReviewOrGrounding = hasReviewStage || hasGroundingStage;
+		if (!hasReviewOrGrounding) {
+			if (checks.get("grounding") != null && !"off".equals(checkChoice(checks, "grounding", ""))) {
+				return false;
+			}
+		} else {
+			String grounding = checkChoice(checks, "grounding", "separate");
+			if (grounding == null
+					|| (!"separate".equals(grounding) && !"folded".equals(grounding) && !"off".equals(grounding))) {
+				return false;
+			}
+			if ("folded".equals(grounding) && !hasReviewStage) {
+				return false;
+			}
+		}
+		String temporal = checkChoice(checks, "temporal", productOutput ? "enforce" : "off");
+		if (temporal == null
+				|| (!"off".equals(temporal) && !"warn".equals(temporal) && !"enforce".equals(temporal))) {
+			return false;
+		}
+		if (productOutput && !"enforce".equals(temporal)) {
+			return false;
+		}
+		String answerContract = checkChoice(checks, "answer_contract", "chart_answer");
+		if (answerContract == null
+				|| (!"caller".equals(answerContract) && !"chart_answer".equals(answerContract))) {
+			return false;
+		}
+		if (productOutput && !"chart_answer".equals(answerContract)) {
+			return false;
+		}
+		if (productOutput && hasReviewOrGrounding) {
+			String reviewAction = checkChoice(checks, "review_action", "label");
+			if (!"label".equals(reviewAction)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean isNonBlankString(Object value) {
+		return value instanceof String && !((String) value).trim().isEmpty();
+	}
+
+	private static Integer positiveIntegerOrNull(Object value) {
+		if (value instanceof Byte || value instanceof Short || value instanceof Integer || value instanceof Long) {
+			long parsed = ((Number) value).longValue();
+			if (parsed > 0 && parsed <= Integer.MAX_VALUE) {
+				return Integer.valueOf((int) parsed);
+			}
+		}
+		return null;
+	}
+
+	private static String checkChoice(Map<?, ?> checks, String key, String defaultValue) {
+		Object value = checks.get(key);
+		if (value == null) {
+			return defaultValue;
+		}
+		if (!(value instanceof String)) {
+			return null;
+		}
+		String trimmed = ((String) value).trim();
+		return trimmed.isEmpty() ? defaultValue : trimmed.toLowerCase(Locale.ROOT);
+	}
+
 	private static Integer contextWindow(Map<String, Object> primaryMeta) {
 		if (primaryMeta == null) {
 			return null;
@@ -349,9 +552,9 @@ public final class HubPreset {
 		}
 		Map<?, ?> backendMeta = (Map<?, ?>) backendMetaObj;
 		for (String key : Arrays.asList("context_window", "n_ctx", "max_model_len")) {
-			Object value = backendMeta.get(key);
-			if (value instanceof Number) {
-				return ((Number) value).intValue();
+			Integer parsed = positiveIntegerOrNull(backendMeta.get(key));
+			if (parsed != null) {
+				return parsed;
 			}
 		}
 		return null;

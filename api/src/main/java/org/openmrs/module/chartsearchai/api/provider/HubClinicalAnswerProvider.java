@@ -32,10 +32,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Relays one med-agent-hub product-profile request and maps the hub's staged SSE wire onto the
- * canonical {@link TurnEventType} lifecycle. The hub owns answer schema, validation, evidence, and
- * In-Depth content. This provider translates event names and preserves complete payloads in
- * {@link AnswerEnvelope}, settling pending stages explicitly when transport is interrupted.
+ * Resolves a configured clinician Hub preset into a med-agent-hub backing-model and execution
+ * request and maps the hub's staged SSE wire onto the canonical {@link TurnEventType} lifecycle.
+ * The hub owns answer schema, validation, evidence, and In-Depth content. This provider translates
+ * event names and preserves complete payloads in {@link AnswerEnvelope}, settling pending stages
+ * explicitly when transport is interrupted.
  *
  * <p>There is never a silent fallback to the bundled provider. Failures end in one
  * {@code turn_error} with a normalized problem code.</p>

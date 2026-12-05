@@ -265,9 +265,8 @@ public class ChartSearchAiRestController {
 	}
 
 	/**
-	 * Relay med-agent-hub's authoritative product-profile metadata for the ESM profile picker.
-	 * ChartSearchAI does not merge, curate, or reinterpret the list; labels, availability,
-	 * capabilities, and the default marker all come from the hub.
+	 * Lists the clinician Hub presets configured in OpenMRS joined with the Hub's backing-model and
+	 * execution-mode availability for the ESM model picker.
 	 */
 	@RequestMapping(value = "/models", method = RequestMethod.GET)
 	@ResponseBody
@@ -1457,8 +1456,8 @@ public class ChartSearchAiRestController {
 	 * <pre>
 	 * POST /ws/rest/v1/chartsearchai/chat/stream
 	 * { "patient": "...", "question": "...", "provider": "bundled|hub",
-	 *   "mode": "query_scoped?", "profile": "hub-profile?", "session": "uuid?",
-	 *   "ephemeral": "boolean?" }
+	 *   "mode": "query_scoped?", "profile": "hub-preset?", "session": "uuid?",
+	 *   "ephemeral": "boolean?", "inDepth": "boolean?" }
 	 * </pre>
 	 */
 	@RequestMapping(value = "/chat/stream", method = RequestMethod.POST)

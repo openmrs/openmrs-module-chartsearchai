@@ -1144,10 +1144,11 @@ status and clinical limitations through the shared controller serializer.
 
 ## Bundled provider integration
 
-Administrators enable providers with `chartsearchai.providers.enabled`, a comma-separated
-list of ids (default `bundled`), and select the initial provider with
-`chartsearchai.providers.default` (default `bundled`). Switching providers starts a new
-conversation; it does not change the provider recorded on existing conversations.
+Administrators configure the deployment's active provider with
+`chartsearchai.providers.enabled` (default `bundled`), and select the active
+provider when more than one id is listed with `chartsearchai.providers.default`
+(default `bundled`). Changing the active provider starts a new conversation; it
+does not change the provider recorded on existing conversations.
 
 `BundledClinicalAnswerProvider` adapts the existing caching router and local/remote
 inference pipeline to the shared turn lifecycle. It emits the initial answer before
@@ -1203,7 +1204,10 @@ then removed; independently retained audit rows remain.
 
 ## Med Agent Hub adapter
 
-`HubClinicalAnswerProvider` relays one configured product-profile request through
+`HubClinicalAnswerProvider` resolves the selected clinician preset from
+`chartsearchai.hub.presets` (or the built-in `gemma-4-12b` (default),
+`gemma-4-26b`, `gemma-4-e4b` and `qwen-3.5-9b` catalog when blank) into a Hub
+backing model and execution spec, and streams that request through
 `HttpHubStreamTransport`. It maps the staged Hub events onto the shared lifecycle
 and preserves the returned validation, temporal-check, evidence, safety and In-Depth
 payloads. There is no automatic fallback to bundled inference. Interrupted review
@@ -1225,8 +1229,10 @@ path; unlike the
 bundled provider's remote engine, the Hub is not probed, so an unreachable Hub is
 reported when profiles are listed or a turn runs. The optional Bearer token belongs
 in the runtime property `chartsearchai.hub.apikey`, never in a global property.
-`HubProfileService` relays profile metadata from `/v1/models` on the same configured
-Hub, and only while `hub` is the active system provider.
+`HubProfileService` joins the presets configured in `chartsearchai.hub.presets`
+(or the built-in catalog when blank) with the backing-model and execution-mode
+inventory from `/v1/models` on the same configured Hub, and only while `hub` is
+the active system provider.
 
 The Hub reads the chart as its own QueryStore account, so it cannot leave out the
 record types QueryStore withholds from the asking user (a role with `AI Query Patient
@@ -1248,7 +1254,7 @@ OpenMRS user and keep the provider/mode that produced their turns.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/providers` | Single active system provider metadata (`pickerVisible: false`), capabilities, availability and default |
-| GET | `/models` | Hub product-profile metadata from the configured Hub |
+| GET | `/models` | Clinician Hub presets joined with backing-model and execution-mode availability from the configured Hub |
 | GET | `/chat?patient=<uuid>&session=<optional uuid>` | Recorded history; omitted session restores the user's latest active conversation |
 | POST | `/chat/new` | Close the current conversation and open a fresh one |
 | POST | `/chat/stream` | Execute and persist (or stream statelessly when `ephemeral: true`) one provider-neutral turn with canonical lifecycle events |
@@ -1256,10 +1262,13 @@ OpenMRS user and keep the provider/mode that produced their turns.
 New-chat requests carry `patient` and optional `mode`. Chat requests carry
 `patient`, `question`, optional `session`, optional `ephemeral` (`false` by
 default), and optional `profile` (for Hub, omitted `profile` resolves to the
-Hub's active default product profile from `/v1/models`, failing with
+available preset marked default in `chartsearchai.hub.presets` (or the built-in
+catalog when that is blank), else to the first available preset, failing with
 `profiles_unavailable` if none is available). Client `provider` overrides that
 do not match the active system provider fail explicitly with
 `provider_not_enabled`. An omitted mode uses the active provider's configured mode.
+Optional boolean `inDepth` overrides Hub `execution.indepth` for the turn, promoting
+`quick` to `standard` and `fast` or `fast_checked` to `verified` when `true`.
 Setting `ephemeral: true` executes the turn with no conversation session or prior
 history (`session: null`), writes no conversation or turn rows, and still records a
 `ChartSearchAuditLog` entry carrying the resolved provider, mode, and `requestId`.

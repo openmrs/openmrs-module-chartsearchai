@@ -139,9 +139,10 @@ public class HubProfileService {
 	}
 
 	/**
-	 * Resolves the Hub's default product profile id when a request omits {@code profile}, preferring
-	 * an available product profile marked {@code default=true} and falling back to the first
-	 * available product profile, or {@code null} when none is usable.
+	 * Resolves the default clinician Hub preset id when a request omits {@code profile}, preferring
+	 * the available preset marked {@code default=true} in {@code chartsearchai.hub.presets} (or the
+	 * built-in catalog when blank) and falling back to the first available preset, or {@code null}
+	 * when none is available.
 	 */
 	public String resolveDefaultProfileId() {
 		Map<String, Object> payload = listProfiles();

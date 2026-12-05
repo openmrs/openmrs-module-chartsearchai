@@ -40,10 +40,10 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.conversation.PriorClinicalTurn;
 
 /**
- * {@link HubClinicalAnswerProvider} makes one med-agent-hub product-profile call and maps the
- * hub's staged SSE wire onto the canonical turn lifecycle. These tests drive the provider through
- * a scripted transport so the mapping, single-call contract, and readiness rules are pinned without
- * a live hub.
+ * {@link HubClinicalAnswerProvider} resolves an OpenMRS clinician preset into one med-agent-hub
+ * backing-model and execution call and maps the hub's staged SSE wire onto the canonical turn
+ * lifecycle. These tests drive the provider through a scripted transport so the mapping,
+ * single-call contract, and readiness rules are pinned without a live hub.
  */
 public class HubClinicalAnswerProviderTest {
 
@@ -68,7 +68,7 @@ public class HubClinicalAnswerProviderTest {
 			}
 		});
 		TurnRequest request = new TurnRequest(patient(), "Question", "conversation", "request",
-				ProviderMode.QUERY_SCOPED, "profile-a", Collections.emptyList(), account);
+				ProviderMode.QUERY_SCOPED, "gemma-4-12b", Collections.emptyList(), account);
 		ScriptedHubTransport transport = new ScriptedHubTransport();
 		transport.events = Collections.singletonList(wire("done", answerPayload("Answer")));
 		provider(transport, "http://hub.example/v1/chat/completions")
@@ -169,14 +169,14 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
 		assertEquals("hub_stream_incomplete", result.getProblemCode());
 		assertNull(result.getAnswer());
 		TurnEvent validation = sink.events.stream().filter(event -> event.getType() == TurnEventType.ANSWER_VALIDATION)
-				.findFirst().orElseThrow(AssertionError::new);
+				.findFirst().orElseThrow(() -> new AssertionError("expected ANSWER_VALIDATION event"));
 		assertEquals("Aspirin 81mg.", validation.getAnswer().getText());
 		assertEquals("unavailable",
 				((Map<?, ?>) validation.getAnswer().getPayload().get("answerValidation")).get("status"));
@@ -194,12 +194,12 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
 		TurnEvent validation = sink.events.stream().filter(event -> event.getType() == TurnEventType.ANSWER_VALIDATION)
-				.findFirst().orElseThrow(AssertionError::new);
+				.findFirst().orElseThrow(() -> new AssertionError("expected ANSWER_VALIDATION event"));
 		assertEquals("unavailable",
 				((Map<?, ?>) validation.getAnswer().getPayload().get("answerValidation")).get("status"));
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.ANSWER_DONE,
@@ -222,14 +222,14 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.ANSWER_DONE,
 				TurnEventType.INDEPTH_PENDING, TurnEventType.INDEPTH_ERROR, TurnEventType.TURN_ERROR), sink.types());
 		TurnEvent settled = sink.events.stream().filter(event -> event.getType() == TurnEventType.INDEPTH_ERROR)
-				.findFirst().orElseThrow(AssertionError::new);
+				.findFirst().orElseThrow(() -> new AssertionError("expected INDEPTH_ERROR event"));
 		assertNotEquals("pending", ((Map<?, ?>) settled.getAnswer().getPayload().get("inDepth")).get("status"));
 		assertTrue(TurnLifecycleValidator
 				.violations(provider.descriptor().getCapabilities(), sink.types()).isEmpty());
@@ -245,7 +245,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_DONE, result.getTerminalState());
@@ -266,7 +266,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
@@ -290,7 +290,7 @@ public class HubClinicalAnswerProviderTest {
 			transport.errorBody = "{\"detail\":\"Metformin 500 mg twice daily\"}";
 			try (LogCapture capture = LogCapture.on(HubClinicalAnswerProvider.class.getName(), Level.DEBUG)) {
 				TurnResult result = provider(transport, "http://hub.example/v1/chat/completions")
-						.execute(request("product-profile-a"), new CollectingSink(), CancellationSignal.NONE)
+						.execute(request("gemma-4-12b"), new CollectingSink(), CancellationSignal.NONE)
 						.toCompletableFuture().get();
 
 				assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
@@ -316,7 +316,7 @@ public class HubClinicalAnswerProviderTest {
 		transport.cancelOnFailure = false;
 		try (LogCapture capture = LogCapture.on(HubClinicalAnswerProvider.class.getName(), Level.DEBUG)) {
 			TurnResult result = provider(transport, "http://hub.example/v1/chat/completions")
-					.execute(request("product-profile-a"), new CollectingSink(), CancellationSignal.NONE)
+					.execute(request("gemma-4-12b"), new CollectingSink(), CancellationSignal.NONE)
 					.toCompletableFuture().get();
 
 			assertEquals("provider_failure", result.getProblemCode());
@@ -330,17 +330,30 @@ public class HubClinicalAnswerProviderTest {
 	}
 
 	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint) {
-		return provider(transport, endpoint, false);
+		return provider(transport, endpoint, false, "");
 	}
 
 	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
 			boolean withholdsFromCaller) {
+		return provider(transport, endpoint, withholdsFromCaller, "");
+	}
+
+	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
+			String presetsJson) {
+		return provider(transport, endpoint, false, presetsJson);
+	}
+
+	private static HubClinicalAnswerProvider provider(ScriptedHubTransport transport, String endpoint,
+			boolean withholdsFromCaller, String presetsJson) {
 		return new HubClinicalAnswerProvider(transport) {
 
 			@Override
 			protected String gp(String property, String defaultValue) {
 				if (ChartSearchAiConstants.GP_HUB_ENDPOINT_URL.equals(property)) {
 					return endpoint;
+				}
+				if (ChartSearchAiConstants.GP_HUB_PRESETS.equals(property)) {
+					return presetsJson;
 				}
 				return defaultValue;
 			}
@@ -373,7 +386,7 @@ public class HubClinicalAnswerProviderTest {
 		assertFalse(descriptor.isReady());
 		assertNotNull(descriptor.getUnavailableReason());
 		assertTrue(descriptor.getCapabilities().contains(ProviderCapability.ANSWER));
-		assertFalse(descriptor.getCapabilities().contains(ProviderCapability.TOKEN_STREAMING));
+		assertTrue(descriptor.getCapabilities().contains(ProviderCapability.TOKEN_STREAMING));
 		assertTrue(descriptor.getCapabilities().contains(ProviderCapability.INDEPTH));
 		assertTrue(descriptor.getCapabilities().contains(ProviderCapability.ANSWER_REVIEW));
 	}
@@ -394,7 +407,7 @@ public class HubClinicalAnswerProviderTest {
 		CollectingSink sink = new CollectingSink();
 		TurnRequest fullChartRequest = new TurnRequest(patient(),
 				"What medications is this patient on?", "conversation-1", "request-1",
-				ProviderMode.FULL_CHART_STABLE, "product-profile-a", Collections.emptyList(), AccountContext.unavailable());
+				ProviderMode.FULL_CHART_STABLE, "gemma-4-12b", Collections.emptyList(), AccountContext.unavailable());
 
 		TurnResult result = provider.execute(fullChartRequest, sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
@@ -432,11 +445,18 @@ public class HubClinicalAnswerProviderTest {
 		HubClinicalAnswerProvider provider = provider(transport,
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
-		TurnResult result = provider.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(1, transport.calls.get(), "exactly one hub call per turn");
-		assertEquals("product-profile-a", transport.lastRequest.getProfileId());
+		assertEquals("gemma-4-12b", transport.lastRequest.getProfileId());
+		Map<String, Object> execution = transport.lastRequest.getExecution();
+		assertEquals("quick", execution.get("mode"));
+		assertEquals("gemma-4-12b", execution.get("preset_id"));
+		@SuppressWarnings("unchecked")
+		Map<String, Object> checks = (Map<String, Object>) execution.get("checks");
+		assertEquals("findings", checks.get("confidence"));
+		assertEquals(Boolean.TRUE, checks.get("drug_safety"));
 		assertEquals("patient-uuid-1", transport.lastRequest.getPatientUuid());
 		assertEquals("conversation-1", transport.lastRequest.getConversationId());
 		assertEquals(1, transport.lastRequest.getPriorTurns().size());
@@ -481,7 +501,7 @@ public class HubClinicalAnswerProviderTest {
 		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions", true);
 		CollectingSink sink = new CollectingSink();
 		TurnResult result = provider
-				.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+				.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(0, transport.calls.get());
@@ -498,7 +518,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 
 		CollectingSink sink = new CollectingSink();
-		TurnResult result = provider.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(1, transport.calls.get());
@@ -515,7 +535,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 
 		CollectingSink sink = new CollectingSink();
-		TurnResult result = provider.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
@@ -533,7 +553,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.TURN_ERROR),
@@ -555,7 +575,7 @@ public class HubClinicalAnswerProviderTest {
 		CollectingSink sink = new CollectingSink();
 		TurnCancellation cancellation = new TurnCancellation();
 
-		provider.execute(request("product-profile-a"), sink, cancellation).toCompletableFuture().get();
+		provider.execute(request("gemma-4-12b"), sink, cancellation).toCompletableFuture().get();
 
 		assertTrue(transport.lastCancellation == cancellation);
 	}
@@ -570,7 +590,7 @@ public class HubClinicalAnswerProviderTest {
 		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, new TurnCancellation())
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, new TurnCancellation())
 				.toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_DONE, result.getTerminalState());
@@ -595,7 +615,7 @@ public class HubClinicalAnswerProviderTest {
 		CollectingSink sink = new CollectingSink();
 		TurnCancellation cancellation = new TurnCancellation();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, cancellation)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, cancellation)
 				.toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_DONE, result.getTerminalState());
@@ -633,9 +653,10 @@ public class HubClinicalAnswerProviderTest {
 		CollectingSink sink = new CollectingSink();
 		TurnCancellation cancellation = new TurnCancellation();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, cancellation)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, cancellation)
 				.toCompletableFuture().get();
 
+		assertNotNull(result.getAnswer());
 		Map<String, Object> inDepth = (Map<String, Object>) result.getAnswer().getPayload().get("inDepth");
 		assertEquals("failed", inDepth.get("status"));
 		Map<String, Object> validation = (Map<String, Object>) result.getAnswer().getPayload()
@@ -670,7 +691,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink,
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink,
 				CancellationSignal.NONE).toCompletableFuture().get();
 
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.ANSWER_DONE,
@@ -692,7 +713,7 @@ public class HubClinicalAnswerProviderTest {
 		CollectingSink sink = new CollectingSink();
 		TurnCancellation cancellation = new TurnCancellation();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, cancellation)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, cancellation)
 				.toCompletableFuture().get();
 
 		assertEquals(TurnEventType.TURN_ERROR, result.getTerminalState());
@@ -713,7 +734,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.ANSWER_DONE,
@@ -734,7 +755,7 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 		CollectingSink sink = new CollectingSink();
 
-		TurnResult result = provider.execute(request("product-profile-a"), sink, CancellationSignal.NONE)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
 				.toCompletableFuture().get();
 
 		assertEquals(Arrays.asList(TurnEventType.TURN_STARTED, TurnEventType.ANSWER_DONE,
@@ -750,10 +771,144 @@ public class HubClinicalAnswerProviderTest {
 				"http://hub.example/v1/chat/completions");
 
 		CollectingSink sink = new CollectingSink();
-		TurnResult result = provider.execute(request("product-profile-a"), sink, () -> true)
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, () -> true)
 				.toCompletableFuture().get();
 
 		assertEquals(0, transport.calls.get());
 		assertEquals("cancelled", result.getProblemCode());
+	}
+
+	@Test
+	public void answerDeltaEventsStreamBeforeAnswerDoneAndPassLifecycle() throws Exception {
+		ScriptedHubTransport transport = new ScriptedHubTransport();
+		Map<String, Object> answer = answerPayload("ART started.");
+		transport.events = Arrays.asList(
+				wire("reasoning_delta", Collections.singletonMap("delta", "Checking ART. ")),
+				wire("reasoning_delta", Collections.singletonMap("delta", "")),
+				wire("answer_delta", Collections.singletonMap("delta", "ART ")),
+				wire("reasoning_delta", Collections.singletonMap("delta", "late reasoning")),
+				wire("answer_delta", Collections.singletonMap("delta", "")),
+				wire("answer_delta", Collections.singletonMap("delta", "started.")),
+				wire("answer_done", answer),
+				wire("answer_delta", Collections.singletonMap("delta", "late chunk")),
+				wire("done", answer));
+		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions");
+		CollectingSink sink = new CollectingSink();
+
+		TurnResult result = provider.execute(request("gemma-4-12b"), sink, CancellationSignal.NONE)
+				.toCompletableFuture().get();
+
+		assertEquals(Arrays.asList(
+				TurnEventType.TURN_STARTED,
+				TurnEventType.REASONING_DELTA,
+				TurnEventType.ANSWER_DELTA,
+				TurnEventType.ANSWER_DELTA,
+				TurnEventType.ANSWER_DONE,
+				TurnEventType.EVIDENCE_UPDATED,
+				TurnEventType.TURN_DONE), sink.types());
+		assertEquals(Collections.singletonList("Checking ART. "),
+				sink.events.stream()
+						.filter(event -> event.getType() == TurnEventType.REASONING_DELTA)
+						.map(TurnEvent::getTextDelta)
+						.collect(Collectors.toList()));
+		assertEquals(Arrays.asList("ART ", "started."),
+				sink.events.stream()
+						.filter(event -> event.getType() == TurnEventType.ANSWER_DELTA)
+						.map(TurnEvent::getTextDelta)
+						.collect(Collectors.toList()));
+		assertTrue(TurnLifecycleValidator
+				.violations(provider.descriptor().getCapabilities(), sink.types()).isEmpty());
+		assertEquals("ART started.", result.getAnswer().getText());
+	}
+
+	@Test
+	public void fastAndAlternativePresetsResolveTheirNamedBackingModels() throws Exception {
+		ScriptedHubTransport transport = new ScriptedHubTransport();
+		transport.events = Collections.singletonList(wire("done", answerPayload("Answer.")));
+		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions");
+
+		provider.execute(request("gemma-4-e4b"), new CollectingSink(), CancellationSignal.NONE)
+				.toCompletableFuture().get();
+		assertNotNull(transport.lastRequest);
+		assertEquals("gemma-e4b", transport.lastRequest.getProfileId());
+		Map<String, Object> e4bExecution = transport.lastRequest.getExecution();
+		assertEquals("quick", e4bExecution.get("mode"));
+		assertEquals("gemma-4-e4b", e4bExecution.get("preset_id"));
+
+		transport.lastRequest = null;
+		provider.execute(request("gemma-4-26b"), new CollectingSink(), CancellationSignal.NONE)
+				.toCompletableFuture().get();
+		assertNotNull(transport.lastRequest);
+		assertEquals("gemma-26b", transport.lastRequest.getProfileId());
+		Map<String, Object> gemma26bExecution = transport.lastRequest.getExecution();
+		assertEquals("quick", gemma26bExecution.get("mode"));
+		assertEquals("gemma-4-26b", gemma26bExecution.get("preset_id"));
+
+		transport.lastRequest = null;
+		provider.execute(request("qwen-3.5-9b"), new CollectingSink(), CancellationSignal.NONE)
+				.toCompletableFuture().get();
+		assertNotNull(transport.lastRequest);
+		assertEquals("qwen3.5-9b", transport.lastRequest.getProfileId());
+		Map<String, Object> qwenExecution = transport.lastRequest.getExecution();
+		assertEquals("quick", qwenExecution.get("mode"));
+		assertEquals("qwen-3.5-9b", qwenExecution.get("preset_id"));
+	}
+
+	@Test
+	public void inDepthOverridePromotesQuickToStandardOrSetsFalseOnHubCall() throws Exception {
+		ScriptedHubTransport transport = new ScriptedHubTransport();
+		transport.events = Collections.singletonList(wire("done", answerPayload("Answer.")));
+		HubClinicalAnswerProvider provider = provider(transport, "http://hub.example/v1/chat/completions");
+
+		provider.execute(turnRequestWithInDepth("gemma-4-12b", "request-in-depth-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> onExecution = transport.lastRequest.getExecution();
+		assertEquals("standard", onExecution.get("mode"));
+		assertEquals(Boolean.TRUE, onExecution.get("indepth"));
+
+		transport.lastRequest = null;
+		provider.execute(turnRequestWithInDepth("gemma-4-12b", "request-in-depth-off", Boolean.FALSE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> offExecution = transport.lastRequest.getExecution();
+		assertEquals("quick", offExecution.get("mode"));
+		assertEquals(Boolean.FALSE, offExecution.get("indepth"));
+
+		String checkedPresets = "["
+				+ "{\"id\":\"fast-checked\",\"label\":\"Fast Checked\",\"default\":true,\"model\":\"gemma-4-12b\","
+				+ "\"execution\":{\"mode\":\"fast_checked\",\"preset_id\":\"fast-checked\"}},"
+				+ "{\"id\":\"fast-alias\",\"label\":\"Fast Alias\",\"default\":false,\"model\":\"gemma-4-12b\","
+				+ "\"execution\":{\"mode\":\"fast\",\"preset_id\":\"fast-alias\"}}"
+				+ "]";
+		HubClinicalAnswerProvider checkedProvider = provider(transport,
+				"http://hub.example/v1/chat/completions", checkedPresets);
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-checked", "request-fast-checked-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> promotedFast = transport.lastRequest.getExecution();
+		assertEquals("verified", promotedFast.get("mode"));
+		assertEquals(Boolean.TRUE, promotedFast.get("indepth"));
+		assertEquals("fast-checked", promotedFast.get("preset_id"));
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-checked", "request-fast-checked-off", Boolean.FALSE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> unpromotedFast = transport.lastRequest.getExecution();
+		assertEquals("fast_checked", unpromotedFast.get("mode"));
+		assertEquals(Boolean.FALSE, unpromotedFast.get("indepth"));
+
+		transport.lastRequest = null;
+		checkedProvider.execute(turnRequestWithInDepth("fast-alias", "request-fast-alias-on", Boolean.TRUE),
+				new CollectingSink(), CancellationSignal.NONE).toCompletableFuture().get();
+		Map<String, Object> promotedAlias = transport.lastRequest.getExecution();
+		assertEquals("verified", promotedAlias.get("mode"));
+		assertEquals(Boolean.TRUE, promotedAlias.get("indepth"));
+		assertEquals("fast-alias", promotedAlias.get("preset_id"));
+	}
+
+	private static TurnRequest turnRequestWithInDepth(String profileId, String requestId, Boolean inDepth) {
+		return new TurnRequest(patient(), "Summarize meds", "conversation-1", requestId,
+				ProviderMode.QUERY_SCOPED, profileId, Collections.emptyList(),
+				AccountContext.unavailable(), inDepth);
 	}
 }

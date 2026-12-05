@@ -71,12 +71,12 @@
 	<globalProperty>
 		<property>chartsearchai.hub.endpointUrl</property>
 		<defaultValue></defaultValue>
-		<description>Med Agent Hub chat-completions URL, ending in /v1/chat/completions. Leave empty to keep the Hub provider unavailable. Enable hub in chartsearchai.providers.enabled to offer it alongside bundled inference. Set any API key in the runtime property chartsearchai.hub.apikey, not a global property.</description>
+		<description>Med Agent Hub chat-completions URL, ending in /v1/chat/completions. Leave empty to keep the Hub provider unavailable. Set chartsearchai.providers.enabled to hub to make the Hub this deployment's provider. Set any API key in the runtime property chartsearchai.hub.apikey, not a global property.</description>
 	</globalProperty>
 	<globalProperty>
 		<property>chartsearchai.hub.presets</property>
 		<defaultValue></defaultValue>
-		<description>Optional JSON array of clinician Hub preset definitions mapping client preset IDs to med-agent-hub backing model IDs and execution settings. Leave empty to use the built-in quick, standard (default), and verified presets.</description>
+		<description>Optional JSON array of clinician Hub preset definitions mapping client preset IDs to med-agent-hub backing model IDs and execution settings. Leave empty to use the built-in gemma-4-12b (default), gemma-4-26b, gemma-4-e4b and qwen-3.5-9b presets.</description>
 	</globalProperty>
 
 	<globalProperty>

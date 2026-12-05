@@ -889,9 +889,7 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 						+ "\",\"question\":\"Transient omnibar question?\",\"ephemeral\":true}",
 				new TypeReference<Map<String, Object>>() {});
 		MockHttpServletResponse ephemeralResponse = new MockHttpServletResponse();
-		ChartSearchAiRestController.class
-				.getMethod("chatStream", Map.class, javax.servlet.http.HttpServletResponse.class)
-				.invoke(controller, ephemeralJson, ephemeralResponse);
+		controller.chatStream(ephemeralJson, ephemeralResponse);
 
 		assertEquals(1, peerRequests.get(), ephemeralResponse.getContentAsString());
 		assertEquals("gemma-4-12b", receivedRequest.path("model").asText());
@@ -930,6 +928,98 @@ public class ProviderStreamPersistenceTest extends BaseModuleWebContextSensitive
 		assertEquals("Ephemeral hub answer.", audit.getAnswer());
 		assertEquals(Integer.valueOf(42), audit.getInputTokens());
 		assertEquals(Integer.valueOf(12), audit.getOutputTokens());
+	}
+
+	@Test
+	public void anEphemeralClientDroppingMidAnswerAuditsTheAnswerWrittenSoFar() throws Exception {
+		ChartSearchAiRestController controller = requestController();
+		Patient patient = Context.getPatientService().getPatient(2);
+		int baselineAudits = auditLogs.getAuditLogs(patient, null, null, null, null, null).size();
+		peerStatus = 200;
+		peerBody = "event: answer_delta\ndata: {\"delta\":\"Partial \"}\n\n"
+				+ "event: answer_delta\ndata: {\"delta\":\"answer \"}\n\n"
+				+ "event: answer_delta\ndata: {\"delta\":\"cut\"}\n\n"
+				+ "event: answer_delta\ndata: {\"delta\":\" after disconnect\"}\n\n"
+				+ "event: done\ndata: {\"answer\":\"Partial answer cut after disconnect\",\"references\":[]}\n\n";
+
+		Map<String, Object> ephemeralBody = new LinkedHashMap<>();
+		ephemeralBody.put("patient", patient.getUuid());
+		ephemeralBody.put("question", "What labs are recorded?");
+		ephemeralBody.put("profile", "gemma-4-12b");
+		ephemeralBody.put("ephemeral", Boolean.TRUE);
+		MockHttpServletResponse midAnswerDisconnect = new MockHttpServletResponse() {
+			@Override
+			public ServletOutputStream getOutputStream() {
+				return new ServletOutputStream() {
+					@Override
+					public void write(int value) {
+					}
+
+					@Override
+					public void write(byte[] bytes, int offset, int length) throws IOException {
+						if (new String(bytes, offset, length, StandardCharsets.UTF_8).contains("cut")) {
+							throw new IOException("Client disconnected");
+						}
+					}
+				};
+			}
+		};
+
+		controller.chatStream(ephemeralBody, midAnswerDisconnect);
+
+		Context.flushSession();
+		Context.clearSession();
+		assertNull(conversations.getLatestActiveConversation(patient));
+		List<ChartSearchAuditLog> afterMidAnswer = auditLogs.getAuditLogs(patient, null, null, null, null, null);
+		assertEquals(baselineAudits + 1, afterMidAnswer.size());
+		ChartSearchAuditLog midAnswerAudit = afterMidAnswer.stream()
+				.filter(entry -> "What labs are recorded?".equals(entry.getQuestion()))
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("expected ephemeral mid-answer audit row"));
+		assertNull(midAnswerAudit.getConversationUuid());
+		assertNotNull(midAnswerAudit.getRequestId());
+		assertEquals("hub", midAnswerAudit.getProviderId());
+		assertEquals("query_scoped", midAnswerAudit.getProviderMode());
+		assertEquals("Partial answer cut", midAnswerAudit.getAnswer());
+
+		peerRequests.set(0);
+		Map<String, Object> firstEventBody = new LinkedHashMap<>(ephemeralBody);
+		firstEventBody.put("question", "Disconnected at first provider event?");
+		MockHttpServletResponse firstEventDisconnect = new MockHttpServletResponse() {
+			@Override
+			public ServletOutputStream getOutputStream() {
+				return new ServletOutputStream() {
+					@Override
+					public void write(int value) {
+					}
+
+					@Override
+					public void write(byte[] bytes, int offset, int length) throws IOException {
+						if (new String(bytes, offset, length, StandardCharsets.UTF_8).contains("turn_started")) {
+							throw new IOException("Client disconnected");
+						}
+					}
+				};
+			}
+		};
+
+		controller.chatStream(firstEventBody, firstEventDisconnect);
+
+		assertEquals(0, peerRequests.get());
+		Context.flushSession();
+		Context.clearSession();
+		assertNull(conversations.getLatestActiveConversation(patient));
+		List<ChartSearchAuditLog> afterFirstEvent = auditLogs.getAuditLogs(patient, null, null, null, null, null);
+		assertEquals(baselineAudits + 2, afterFirstEvent.size());
+		ChartSearchAuditLog firstEventAudit = afterFirstEvent.stream()
+				.filter(entry -> "Disconnected at first provider event?".equals(entry.getQuestion()))
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("expected ephemeral first-event disconnect audit row"));
+		assertNull(firstEventAudit.getConversationUuid());
+		assertNotNull(firstEventAudit.getRequestId());
+		assertEquals("hub", firstEventAudit.getProviderId());
+		assertEquals("query_scoped", firstEventAudit.getProviderMode());
+		assertEquals("", firstEventAudit.getAnswer());
 	}
 
 	@Test

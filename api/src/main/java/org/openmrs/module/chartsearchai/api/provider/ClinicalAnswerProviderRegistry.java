@@ -20,18 +20,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Resolves which {@link ClinicalAnswerProvider}s OpenMRS configuration enables and which one is
- * the default. The configuration rules the dual-provider roadmap fixes:
+ * Resolves the single system-wide {@link ClinicalAnswerProvider} OpenMRS configuration activates:
  *
  * <ul>
- *   <li>A fresh install enables only the bundled provider, which is the default.</li>
- *   <li>The provider picker exists only when more than one provider is enabled.</li>
- *   <li>An enabled provider that is unavailable (no implementation deployed, or not ready)
- *       stays visible in descriptors — disabled with a reason — rather than disappearing.</li>
+ *   <li>A fresh install activates the bundled provider.</li>
+ *   <li>A deployment runs one system-wide provider at a time, so client-side provider selection is
+ *       hidden ({@link #isPickerVisible()} is always {@code false}).</li>
+ *   <li>An active provider that is unavailable (no implementation deployed, or not ready) stays
+ *       visible in {@link #descriptors()} — disabled with a reason — rather than disappearing.</li>
  *   <li>{@link #require} fails with one normalized problem code; it never substitutes another
  *       provider.</li>
- *   <li>Switching provider starts a new conversation; existing conversations keep the provider
- *       that produced them.</li>
+ *   <li>Changing the active provider starts a new conversation; existing conversations keep the
+ *       provider that produced them.</li>
  * </ul>
  */
 @Service("chartSearchAi.clinicalAnswerProviderRegistry")
@@ -90,9 +90,9 @@ public class ClinicalAnswerProviderRegistry {
 	}
 
 	/**
-	 * One descriptor per enabled provider, in configuration order, with {@code isDefault}
-	 * recomputed from configuration. An enabled provider with no deployed implementation is
-	 * represented as visible-but-unavailable instead of being dropped.
+	 * Returns a singleton descriptor list for the active system-wide provider, with {@code isDefault}
+	 * set from configuration. An active provider with no deployed implementation is represented as
+	 * visible-but-unavailable instead of being dropped.
 	 */
 	public List<ProviderDescriptor> descriptors() {
 		String defaultId = getDefaultProviderId();
@@ -114,11 +114,6 @@ public class ClinicalAnswerProviderRegistry {
 		return descriptors;
 	}
 
-	/**
-	 * The provider preselected for new conversations. A configured default that is not enabled
-	 * falls back to the fresh-install default when it is enabled, otherwise to the first enabled
-	 * provider. Discovery never advertises a disabled provider as the default.
-	 */
 	/**
 	 * The single active system-wide provider for all turns. A configured default that is not
 	 * enabled falls back to bundled when enabled, otherwise to the first enabled provider.

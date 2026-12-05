@@ -333,6 +333,19 @@ public class HubClinicalAnswerProvider implements ClinicalAnswerProvider {
 			doneSeen[0] = true;
 			return;
 		}
+		if ("reasoning_delta".equals(event)) {
+			if (!emitted.contains(TurnEventType.ANSWER_DONE)
+					&& !emitted.contains(TurnEventType.ANSWER_DELTA)
+					&& wire.getPayload() != null) {
+				Object delta = wire.getPayload().get("delta");
+				if (delta instanceof String && !((String) delta).isEmpty()) {
+					events.accept(TurnEvent.delta(TurnEventType.REASONING_DELTA,
+							sequence.getAndIncrement(), PROVIDER_ID, (String) delta));
+					emitted.add(TurnEventType.REASONING_DELTA);
+				}
+			}
+			return;
+		}
 		if ("answer_delta".equals(event)) {
 			if (!emitted.contains(TurnEventType.ANSWER_DONE) && wire.getPayload() != null) {
 				Object delta = wire.getPayload().get("delta");

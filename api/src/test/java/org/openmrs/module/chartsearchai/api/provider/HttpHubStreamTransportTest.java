@@ -294,20 +294,11 @@ public class HttpHubStreamTransportTest {
 				return Locale.ENGLISH;
 			}
 		});
-		HubCallRequest request;
-		try {
-			java.lang.reflect.Constructor<HubCallRequest> ctor = HubCallRequest.class.getConstructor(
-					String.class, String.class, String.class, String.class, String.class, String.class,
-					List.class, AccountContext.class, Map.class);
-			request = ctor.newInstance(
-					"http://hub.example/v1/chat/completions", "gemma-4-12b", "patient-1",
-					"conversation-1", "request-1", "current question",
-					Collections.singletonList(new PriorClinicalTurn("earlier q", "earlier a")), account,
-					Collections.singletonMap("mode", "verified"));
-		}
-		catch (ReflectiveOperationException e) {
-			throw new AssertionError("HubCallRequest execution constructor missing", e);
-		}
+		HubCallRequest request = new HubCallRequest(
+				"http://hub.example/v1/chat/completions", "gemma-4-12b", "patient-1",
+				"conversation-1", "request-1", "current question",
+				Collections.singletonList(new PriorClinicalTurn("earlier q", "earlier a")), account,
+				Collections.singletonMap("mode", "verified"));
 
 		String json = HttpHubStreamTransport.requestJson(request);
 		Map<String, Object> root = MAPPER.readValue(json, Map.class);

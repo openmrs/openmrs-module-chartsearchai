@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -911,32 +910,23 @@ public class ProviderRestContractTest {
 			onBody.put("profile", "gemma-4-12b");
 			onBody.put("inDepth", Boolean.TRUE);
 			controller.chatStream(onBody, new org.springframework.mock.web.MockHttpServletResponse());
-			assertEquals(Boolean.TRUE, inDepthOf(provider.lastRequest));
+			assertEquals(Boolean.TRUE, provider.lastRequest.getInDepth());
 
 			Map<String, Object> offBody = new LinkedHashMap<>(RestControllerContext.searchBody("Summarize"));
 			offBody.put("provider", "hub");
 			offBody.put("profile", "gemma-4-12b");
 			offBody.put("inDepth", Boolean.FALSE);
 			controller.chatStream(offBody, new org.springframework.mock.web.MockHttpServletResponse());
-			assertEquals(Boolean.FALSE, inDepthOf(provider.lastRequest));
+			assertEquals(Boolean.FALSE, provider.lastRequest.getInDepth());
 
 			Map<String, Object> omittedBody = new LinkedHashMap<>(RestControllerContext.searchBody("Summarize"));
 			omittedBody.put("provider", "hub");
 			omittedBody.put("profile", "gemma-4-12b");
 			controller.chatStream(omittedBody, new org.springframework.mock.web.MockHttpServletResponse());
-			org.junit.jupiter.api.Assertions.assertNull(inDepthOf(provider.lastRequest));
+			org.junit.jupiter.api.Assertions.assertNull(provider.lastRequest.getInDepth());
 		}
 		finally {
 			fixture.restore();
-		}
-	}
-
-	private static Boolean inDepthOf(TurnRequest request) {
-		try {
-			return (Boolean) TurnRequest.class.getMethod("getInDepth").invoke(request);
-		}
-		catch (ReflectiveOperationException e) {
-			return fail("TurnRequest missing getInDepth(): " + e);
 		}
 	}
 

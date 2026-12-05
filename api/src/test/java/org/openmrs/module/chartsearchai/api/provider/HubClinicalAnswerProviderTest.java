@@ -450,21 +450,13 @@ public class HubClinicalAnswerProviderTest {
 
 		assertEquals(1, transport.calls.get(), "exactly one hub call per turn");
 		assertEquals("gemma-4-12b", transport.lastRequest.getProfileId());
-		try {
-			@SuppressWarnings("unchecked")
-			Map<String, Object> execution = (Map<String, Object>) HubCallRequest.class
-					.getMethod("getExecution")
-					.invoke(transport.lastRequest);
-			assertEquals("quick", execution.get("mode"));
-			assertEquals("gemma-4-12b", execution.get("preset_id"));
-			@SuppressWarnings("unchecked")
-			Map<String, Object> checks = (Map<String, Object>) execution.get("checks");
-			assertEquals("findings", checks.get("confidence"));
-			assertEquals(Boolean.TRUE, checks.get("drug_safety"));
-		}
-		catch (ReflectiveOperationException e) {
-			throw new AssertionError("HubCallRequest.getExecution() missing", e);
-		}
+		Map<String, Object> execution = transport.lastRequest.getExecution();
+		assertEquals("quick", execution.get("mode"));
+		assertEquals("gemma-4-12b", execution.get("preset_id"));
+		@SuppressWarnings("unchecked")
+		Map<String, Object> checks = (Map<String, Object>) execution.get("checks");
+		assertEquals("findings", checks.get("confidence"));
+		assertEquals(Boolean.TRUE, checks.get("drug_safety"));
 		assertEquals("patient-uuid-1", transport.lastRequest.getPatientUuid());
 		assertEquals("conversation-1", transport.lastRequest.getConversationId());
 		assertEquals(1, transport.lastRequest.getPriorTurns().size());
@@ -791,7 +783,10 @@ public class HubClinicalAnswerProviderTest {
 		ScriptedHubTransport transport = new ScriptedHubTransport();
 		Map<String, Object> answer = answerPayload("ART started.");
 		transport.events = Arrays.asList(
+				wire("reasoning_delta", Collections.singletonMap("delta", "Checking ART. ")),
+				wire("reasoning_delta", Collections.singletonMap("delta", "")),
 				wire("answer_delta", Collections.singletonMap("delta", "ART ")),
+				wire("reasoning_delta", Collections.singletonMap("delta", "late reasoning")),
 				wire("answer_delta", Collections.singletonMap("delta", "")),
 				wire("answer_delta", Collections.singletonMap("delta", "started.")),
 				wire("answer_done", answer),
@@ -805,11 +800,17 @@ public class HubClinicalAnswerProviderTest {
 
 		assertEquals(Arrays.asList(
 				TurnEventType.TURN_STARTED,
+				TurnEventType.REASONING_DELTA,
 				TurnEventType.ANSWER_DELTA,
 				TurnEventType.ANSWER_DELTA,
 				TurnEventType.ANSWER_DONE,
 				TurnEventType.EVIDENCE_UPDATED,
 				TurnEventType.TURN_DONE), sink.types());
+		assertEquals(Collections.singletonList("Checking ART. "),
+				sink.events.stream()
+						.filter(event -> event.getType() == TurnEventType.REASONING_DELTA)
+						.map(TurnEvent::getTextDelta)
+						.collect(Collectors.toList()));
 		assertEquals(Arrays.asList("ART ", "started."),
 				sink.events.stream()
 						.filter(event -> event.getType() == TurnEventType.ANSWER_DELTA)

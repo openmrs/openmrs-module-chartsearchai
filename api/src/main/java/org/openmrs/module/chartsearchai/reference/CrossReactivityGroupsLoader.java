@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +31,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *
  * <p>Resolution is the shared {@link ReferenceDataFiles} contract: the
  * operator-configured path in
- * {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH}
+ * {@link DrugSafetySettings#GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH}
  * (relative to the OpenMRS application data directory) is preferred; when absent or
  * unreadable — including when no OpenMRS context is available — the dataset bundled
  * on the module classpath at {@code /chartsearchai/cross-reactivity-groups.json} is
@@ -78,8 +77,8 @@ public class CrossReactivityGroupsLoader {
 	 */
 	public List<CrossReactivityGroup> load() {
 		ReferenceDataFiles.Loaded<CrossReactivityGroup> loaded = ReferenceDataFiles.loadWithClasspathFallback(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH, CLASSPATH_DEFAULT,
+				DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
+				DrugSafetySettings.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH, CLASSPATH_DEFAULT,
 				DATASET_LABEL, CrossReactivityGroupsLoader::parse);
 		lastLoadOrigin = loaded.getOrigin();
 		lastConfiguredPath = loaded.getConfiguredPath();

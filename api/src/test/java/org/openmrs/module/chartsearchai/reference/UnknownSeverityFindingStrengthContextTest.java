@@ -17,7 +17,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -89,7 +88,7 @@ public class UnknownSeverityFindingStrengthContextTest extends BaseModuleContext
 	@Test
 	public void withTheFloorLoweredTheUnknownRatedFindingIsACautionAndNotAReasonToWithhold() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 
 		List<RecordMapping> findings = findings();
 		assertEquals(1, findings.size(),

@@ -19,7 +19,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -200,7 +199,7 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 	@Test
 	public void withTheFloorLoweredAnUnknownRatedFindingCarriesNoRatingForAnAnswerToOwe() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 
 		List<RecordMapping> findings = findingsFor("Lisinopril");
 		assertEquals(1, findings.size(),

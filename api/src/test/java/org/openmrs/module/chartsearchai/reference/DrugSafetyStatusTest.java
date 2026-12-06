@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
 
@@ -58,13 +57,13 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 
 	@BeforeEach
 	public void setUp() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "true");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS, "true");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		patient = Context.getPatientService().getPatient(7);
@@ -110,7 +109,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				Context.getLocationService().getLocation(1));
 		weight.setValueNumeric(70.0);
 		Context.getObsService().saveObs(weight, null);
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, weightConcept.getUuid());
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, weightConcept.getUuid());
 		assertFalse(referenceService.getLoadStatus().isInert());
 		assertTrue(patient.getAge() >= 18);
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
@@ -122,7 +121,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 
 	@Test
 	public void aPartlyDisabledCheckIsLimited() {
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		DrugSafetyValidator.SafetyCheckResult result = validate(patient);
 		assertEquals("limited", result.getStatus());
 		assertTrue(result.getIssues().contains("checks_partially_disabled"));
@@ -153,7 +152,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	public void enabledChecksWithARealPatientButNoRequiredPackageAreUnavailable() throws IOException {
 		JsonNode fixture = fixtureCase("drug_safety.missing-package-is-unavailable");
 		assertTrue(fixture.path("source_package").isNull(), "the case this scenario stands for");
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC);
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		assertTrue(referenceService.getLoadStatus().isLoaded());
@@ -167,9 +166,9 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	// No sub-check enabled means nothing examined the answer, so it cannot be reported as partly checked.
 	@Test
 	public void noEnabledSubCheckIsUnavailableNotLimited() {
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		DrugSafetyValidator.SafetyCheckResult result = validate(patient);
 		assertEquals("unavailable", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("check_disabled"), result.getIssues());
@@ -180,7 +179,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	// drugs are still screened against each other, as before the status entry point existed.
 	@Test
 	public void theWarningsEntryPointStillScreensAQuestionWithNoPatient() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		List<SafetyWarning> warnings = validator.validate("Warfarin and ibuprofen were discussed.",
@@ -426,7 +425,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				+ "{\"id\":\"daily-probe\",\"name\":\"DailyProbe\",\"atcCodes\":[\"M01AE01\"],"
 				+ "\"ageBands\":[{\"minYears\":0,\"maxYears\":120,\"maxDailyDoseMg\":1000}],"
 				+ "\"contraindications\":[{\"type\":\"condition\",\"token\":\"probe condition\"}],\"interactions\":[]}]}";
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				DrugReferenceTestSupport.writeDatasetToAppData("status-daily-probe.json", entries, created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -449,7 +448,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				Context.getLocationService().getLocation(1));
 		weight.setValueNumeric(8.0);
 		Context.getObsService().saveObs(weight, null);
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, weightConcept.getUuid());
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, weightConcept.getUuid());
 		assertEquals(0, (int) patient.getAge());
 		assertEquals(8.0, PatientClinicalContextBuilder.build(patient).getWeightKg());
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("Ibuprofen was discussed.",
@@ -468,7 +467,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				+ "{\"id\":\"order-probe\",\"name\":\"OrderProbe\",\"atcCodes\":[\"N02BA01\"],"
 				+ "\"ageBands\":[{\"minYears\":0,\"maxYears\":120,\"maxDailyDoseMg\":1000}],"
 				+ "\"contraindications\":[{\"type\":\"condition\",\"token\":\"probe condition\"}],\"interactions\":[]}]}";
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				DrugReferenceTestSupport.writeDatasetToAppData("status-group-probes.json", entries, created));
 		Context.getAdministrationService().executeSQL("update orders set voided = 0 where order_id = 111", false);
 		Context.getAdministrationService().executeSQL("update drug_order set drug_inventory_id = null,"
@@ -483,7 +482,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				"Can I take GroupProbe?", patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("checked", healthy.getStatus(), healthy.getIssues().toString());
 		assertTrue(healthy.getWarnings().stream().anyMatch(w -> w.getDetail().contains("cross-reactivity group")));
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
 				DrugReferenceTestSupport.writeDatasetToAppData("status-missing-groups.json", "{}", created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -497,7 +496,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void sourceLoadFailureHasItsOwnLimitationEvenWhenFallbackRulesWork() throws IOException {
 		prepareCompletePatient();
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				DrugReferenceTestSupport.writeDatasetToAppData("status-unreadable-source.json", "{", created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -561,8 +560,8 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	/** A question about {@code drug} for her complete chart, over a DDInter-shaped fixture. */
 	private DrugSafetyValidator.SafetyCheckResult screeningOver(String fixture, String drug) throws IOException {
 		prepareCompletePatient();
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				DrugReferenceTestSupport.copyDatasetToAppData(fixture, "status-" + drug + "-slice.json", created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -586,7 +585,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 		if (extraEntry != null) {
 			entries.add(mapper.readTree(extraEntry));
 		}
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, DrugReferenceTestSupport.writeDatasetToAppData(
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, DrugReferenceTestSupport.writeDatasetToAppData(
 				"status-bundled-with-a-defect.json", mapper.writeValueAsString(dataset), created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -606,7 +605,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				((com.fasterxml.jackson.databind.node.ObjectNode) entry).putArray("atcCodes");
 			}
 		}
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				DrugReferenceTestSupport.writeDatasetToAppData("status-no-interactions.json",
 						mapper.writeValueAsString(dataset), created));
 		referenceService = new DrugReferenceService();
@@ -661,7 +660,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 
 	@Test
 	public void loadedInteractionDataWithoutDosingOrConditionRulesIsOnlyPartial() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		assertFalse(referenceService.getLoadStatus().isInert());
@@ -718,7 +717,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 				((ObjectNode) entry).set("contraindications", allergyOnly);
 			}
 		}
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, DrugReferenceTestSupport.writeDatasetToAppData(
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, DrugReferenceTestSupport.writeDatasetToAppData(
 				"status-paracetamol-without-condition-rules.json", mapper.writeValueAsString(dataset), created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
@@ -743,7 +742,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 
 	@Test
 	public void theShippedKnowledgeBasesDefectsElsewhereDoNotLimitAScreenOfIbuprofen() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		assertFalse(referenceService.getLoadStatus().getFindings().isEmpty(), "the shipped knowledge base carries findings");
@@ -884,7 +883,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	// dose check is switched off by the missing weight, not by missing rules.
 	@Test
 	public void aPerKgOnlyBandWithoutAWeightIsReportedAsWeightUnavailable() {
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, ChartSearchAiConstants.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, DrugSafetySettings.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
 		patient.setBirthdate(new java.util.Date());
 		Context.getPatientService().savePatient(patient);
 		Context.flushSession();
@@ -902,7 +901,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 	// The two exits where a check that never ran would otherwise look like a clean one.
 	@Test
 	public void aDisabledAnswerCheckIsUnavailableNotClean() {
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 		DrugSafetyValidator.SafetyCheckResult result = validate(patient);
 		assertEquals("unavailable", result.getStatus());
 		assertTrue(result.getIssues().contains("check_disabled"), result.getIssues().toString());
@@ -931,7 +930,7 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 
 	@Test
 	public void unknownWeightCannotCompleteAPublishedWeightBasedDoseCheck() {
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, ChartSearchAiConstants.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, DrugSafetySettings.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
 		assertEquals(null, PatientClinicalContextBuilder.build(patient).getWeightKg());
 		DrugSafetyValidator.SafetyCheckResult result = validate(patient);
 		assertEquals("limited", result.getStatus());

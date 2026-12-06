@@ -25,7 +25,6 @@ import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.OpenmrsUtil;
@@ -85,11 +84,11 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	 */
 	private void configure(String sourceFormat, String dataFilePath) {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, sourceFormat);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, sourceFormat);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, dataFilePath);
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, dataFilePath);
 	}
 
 	// ------------------------------------------------------------------
@@ -99,7 +98,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void ddinterFormatPointedAtTheCuratedDatasetLoadsNothingAndIsReportedAtWarn() throws IOException {
 		String path = copyToAppData(JsonDrugReferenceSource.CLASSPATH_DEFAULT, "mismatch-curated.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		List<DrugReference> entries;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -117,7 +116,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void curatedFormatPointedAtTheDdiKnowledgeBaseLoadsNothingAndIsReportedAtWarn() throws IOException {
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "mismatch-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			assertTrue(new DrugReferenceService().getAll().isEmpty(),
@@ -139,7 +138,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void healthyLoadIsNotReportedAtWarnOrError() throws IOException {
 		String path = copyToAppData(DrugReferenceTestSupport.DDI_EXCERPT, "healthy-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			assertFalse(new DrugReferenceService().getAll().isEmpty(),
@@ -155,7 +154,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void bundledDefaultLoadIsNotReportedAtWarnOrError() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			assertFalse(new DrugReferenceService().getAll().isEmpty(),
@@ -173,13 +172,13 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusReportsTheFormatCountAndFileActuallyInForce() throws IOException {
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "inforce-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
 
 		assertTrue(status.isLoaded(), "reading the status must trigger the lazy load, not report 'not yet'");
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat());
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat());
 		assertEquals(service.getAll().size(), status.getEntryCount(),
 				"the reported count must be the count of the entries actually in force");
 		assertTrue(status.getEntryCount() > 0);
@@ -194,7 +193,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusOfAMismatchedPairIsInertAndNamesBothGlobalProperties() throws IOException {
 		String path = copyToAppData(JsonDrugReferenceSource.CLASSPATH_DEFAULT, "inert-curated.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
 
@@ -202,7 +201,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 		assertTrue(status.isInert(), "0 entries from a source that WAS configured is the inert state");
 		assertEquals(0, status.getEntryCount());
 		// Both GPs, so the mismatch is attributable without reading a log at all.
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat());
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat());
 		assertEquals(path, status.getConfiguredDataFilePath());
 	}
 
@@ -225,7 +224,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusNamesTheFileReadWithoutDisclosingItsAbsolutePath() throws IOException {
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "relative-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
@@ -274,7 +273,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 
 			assertEquals("ddintr", status.getConfiguredSourceFormat(),
 					"the raw global-property value is reported as configured, typo and all");
-			assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON,
+			assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON,
 					status.getSourceFormat(),
 					"an unrecognised format silently falls back to the curated parser, and the status "
 							+ "is where that becomes visible rather than silent");
@@ -299,11 +298,11 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusNamesTheAtcExportItRead() throws IOException {
 		String path = copyToAppData(DrugReferenceTestSupport.ATC_SAMPLE, "h154-atc-sample.tsv");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC, path);
 
 		DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
 
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC, status.getSourceFormat());
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC, status.getSourceFormat());
 		assertTrue(status.getEntryCount() > 0, "the WHO ATC sample parses to classification entries");
 		assertFalse(status.isInert());
 		assertEquals("appdata:" + path, status.getOrigin(),
@@ -319,7 +318,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	 */
 	@Test
 	public void atcFormatWithNoConfiguredPathIsInertAndNamesNoOrigin() {
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC, "");
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC, "");
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
@@ -339,7 +338,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	 */
 	@Test
 	public void loadStatusNamesTheBundledOriginWhenTheConfiguredFileIsAbsent() {
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON,
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON,
 				"chartsearchai/no-such-drug-reference.json");
 
 		DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
@@ -361,7 +360,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusOfADisabledFeatureReportsNoLoadAndTriggersNone() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "false");
 
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
 			DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
@@ -397,7 +396,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	public void anUnaskableRuleIsNotReportedAsHandAuthoredCapability() throws IOException {
 		String path = copyToAppData("/chartsearchai-test/drug-reference-unevaluable-rules-only.json",
 				"unevaluable-rules.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
@@ -445,7 +444,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	public void anAllergyOnlyDatasetServesTheUnionAndNotTheConditionLeg() throws IOException {
 		String path = copyToAppData("/chartsearchai-test/drug-reference-mid-word-allergy-token.json",
 				"allergy-only-rules.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
@@ -489,7 +488,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	 */
 	@Test
 	public void aDatasetThatServesItsArmsSaysSoInTheSerializedStatus() {
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, "");
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, "");
 
 		DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
 
@@ -537,7 +536,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	public void aFieldWithNothingActionableInItIsNotReportedAsCapability() throws IOException {
 		String path = copyToAppData("/chartsearchai-test/drug-reference-fields-without-capability.json",
 				"fields-without-capability.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
@@ -591,7 +590,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	public void aNullRuleOrBandDoesNotBringTheLoadDown() throws IOException {
 		String path = copyToAppData("/chartsearchai-test/drug-reference-null-rule-and-band.json",
 				"null-rule-and-band.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
@@ -632,7 +631,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	@Test
 	public void loadStatusSerializesTheFieldsTheStatusEndpointReturns() throws IOException {
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "wire-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		Map<String, Object> map = service.getLoadStatus().toMap();
@@ -644,7 +643,7 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 		assertEquals(Boolean.TRUE, map.get("loaded"));
 		assertEquals(Boolean.FALSE, map.get("inert"));
 		assertEquals(service.getAll().size(), map.get("entryCount"));
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, map.get("sourceFormat"));
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, map.get("sourceFormat"));
 		assertEquals(path, map.get("configuredDataFilePath"));
 	}
 
@@ -657,14 +656,14 @@ public class DrugReferenceLoadContextTest extends BaseModuleContextSensitiveTest
 	public void loadStatusDoesNotDriftFromTheCachedEntriesWhenTheGlobalPropertiesChange()
 			throws IOException {
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "stable-ddi.json");
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, path);
 
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad first = service.getLoadStatus();
 
 		// Flip both GPs to a mismatched pair AFTER the load, exactly as an operator or a
 		// verification pass would.
-		configure(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON, path);
+		configure(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON, path);
 
 		DrugReferenceLoad second = service.getLoadStatus();
 		assertEquals(first.getSourceFormat(), second.getSourceFormat(),

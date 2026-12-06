@@ -21,7 +21,6 @@ import org.openmrs.Patient;
 import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -122,13 +121,13 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 
 	/**
 	 * The two switches above the seam. Written explicitly because
-	 * {@code ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_ENABLED} is {@code false}: left to the
+	 * {@code DrugSafetySettings.DEFAULT_DRUG_REFERENCE_ENABLED} is {@code false}: left to the
 	 * default, {@code validate} returns before building a context at all and every case here would be
 	 * measuring the switch instead of the log.
 	 */
 	private void enableTheScreen() {
-		configure(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
 	}
 
 	/**
@@ -389,7 +388,7 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 	 */
 	@Test
 	public void aRoleThatCannotReadWeightObservationsIsReportedWhereAStockInstallWouldSeeIt() {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, DATASET_WEIGHT_CONCEPT_UUID);
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, DATASET_WEIGHT_CONCEPT_UUID);
 		assertTheFailedReadIsAudibleAndNamesItsOwnPrivilege("weight",
 				"a failed weight read must be reported at WARN or above: it silences the per-kg leg of "
 						+ "the overdose check, and the shipped dataset has a band whose only ceiling is "

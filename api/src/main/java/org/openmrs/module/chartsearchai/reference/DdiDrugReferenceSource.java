@@ -23,7 +23,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,7 +57,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * bounding note cost to the unique set rather than the pair count.
  *
  * <p>Resolution mirrors {@link JsonDrugReferenceSource}: prefer the operator file at
- * {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_DATA_FILE_PATH}, else the dataset bundled
+ * {@link DrugSafetySettings#GP_DRUG_REFERENCE_DATA_FILE_PATH}, else the dataset bundled
  * on the classpath at {@code /chartsearchai/ddi-knowledge-base.json}; any failure degrades
  * to an empty list (fail-safe), so the feature stays an additive net.
  *
@@ -169,8 +168,8 @@ public class DdiDrugReferenceSource implements DrugReferenceSource {
 	@Override
 	public List<DrugReference> load() {
 		ReferenceDataFiles.Loaded<DrugReference> loaded = ReferenceDataFiles.loadWithClasspathFallback(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, CLASSPATH_DEFAULT,
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, CLASSPATH_DEFAULT,
 				"DDInter drug-reference entries", DdiDrugReferenceSource::parse);
 		lastLoadOrigin = loaded.getOrigin();
 		lastLoadFindings = loaded.getValidity().getFindings();
@@ -235,7 +234,7 @@ public class DdiDrugReferenceSource implements DrugReferenceSource {
 			missing.add("interactions");
 		}
 		if (!missing.isEmpty()) {
-			validity.datasetMissingARequiredTable(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER,
+			validity.datasetMissingARequiredTable(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER,
 					missing, "entries", root == null ? 0 : root.path("drugs").size());
 			return Collections.emptyList();
 		}

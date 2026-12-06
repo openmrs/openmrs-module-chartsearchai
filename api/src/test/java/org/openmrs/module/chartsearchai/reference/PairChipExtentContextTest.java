@@ -24,7 +24,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -100,7 +99,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 
 	private void configureCap(String value) {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, value);
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, value);
 	}
 
 	/** One pass, holding both what the pass reported and what it said about how much it withheld. */
@@ -285,7 +284,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		// held on one arm and was free to be reverted on the other. Two named drugs the excerpt
 		// carries, with the floor raised above the only rating that relates them.
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 		Pass none = pass("Do simvastatin and warfarin interact?",
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
@@ -304,7 +303,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		// delegation to pass null instead left api and omod entirely green (measured), so the feature
 		// was joined end to end nowhere — the silent, one-directional shape issue #151 records.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		final List<PairChipExtent.Sink> handedDown = new ArrayList<PairChipExtent.Sink>();
 		DrugSafetyValidator spy = new DrugSafetyValidator() {
 
@@ -337,7 +336,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		// Measured before this case existed: recording (0, 0) inside that catch left api and omod
 		// entirely green. Rendering silence as a denial, on a safety surface.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		DrugSafetyValidator throwing = DrugReferenceTestSupport.validator(new DrugReferenceService() {
 
 			// The arity validate actually calls — the one-argument sibling is not on its path, and a

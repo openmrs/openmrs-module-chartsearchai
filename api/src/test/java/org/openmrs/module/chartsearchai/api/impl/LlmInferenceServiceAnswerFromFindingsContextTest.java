@@ -40,6 +40,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
@@ -141,7 +142,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@BeforeEach
 	public void setUp() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		patient = Context.getPatientService().getPatient(7);
 	}
 
@@ -809,7 +810,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@Test
 	public void aPairBelowARaisedFloorIsStatedWithItsOwnRating() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
 		String question = "Can I give her omeprazole?";
 		assertTrue(findingsInThePromptFor(question).isEmpty(), "precondition: the Minor row raises no finding");
 
@@ -1100,7 +1101,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	public void aProposalForAPatientWithNoOrdersAsksTheModelWhereContraindicationsAreNotChecked() {
 		Patient withNoOrders = Context.getPatientService().getPatient(6);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		RecordingProvider provider = new RecordingProvider();
 
 		ChartAnswer answer = serviceWith(provider, shipped()).search(withNoOrders, "Is warfarin safe for her?");
@@ -1570,7 +1571,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@Test
 	public void aProposalOfNoPairWithTheContraindicationArmsOffStillAsksTheModel() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		assertTheModelAnswersWhatTheCheckRelatedToNothing(patient, "Can I give her mebendazole?", shipped());
 	}
 
@@ -2212,7 +2213,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	 *  finding, so the model answers (ADR Decision 149): three listed drugs relating pairwise Moderate, cap one. */
 	@Test
 	public void aListQuestionWhosePairsTheCapTruncatedStillAsksTheModel() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "1");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "1");
 		String question = "The patient is currently on Nevirapine, Fluconazole, Amlodipine, is it safe to give metformin?";
 		answerFromFindings(false);
 		ChartAnswer off = serviceWith(new RecordingProvider(), shipped()).search(patient, question);

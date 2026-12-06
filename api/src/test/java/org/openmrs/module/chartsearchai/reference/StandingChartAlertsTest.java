@@ -476,13 +476,14 @@ public class StandingChartAlertsTest {
 		assertTrue(scan.names(gate, "if (!reportsStandingChartAlerts()) {"),
 				"the standing entry must gate on the shared toggle predicate, which is what the published "
 						+ "verdict then narrows (issue #280)");
-		for (String switchOfItsOwn : new String[] { "ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS",
-				"ChartSearchAiUtils.isDrugReferenceEnabled()" }) {
+		for (String switchOfItsOwn : new String[] { "DrugSafetySettings.validatesAnswers()",
+				"DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS", "DrugSafetySettings.isDrugReferenceEnabled()",
+				"DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED" }) {
 			assertFalse(scan.names(gate, switchOfItsOwn),
 					"the standing entry must not re-spell " + switchOfItsOwn + " beside that predicate. "
-							+ "This forbids the two the answer surface's own gate names, not every spelling "
-							+ "a gate could take; what the entry DOES honour, per switch, is measured by "
-							+ "StandingChartAlertsToggleContextTest");
+							+ "This forbids the two switches the answer surface's own gate reads, as it names them and by "
+							+ "their properties, not every spelling a gate could take; what the entry DOES honour, per "
+							+ "switch, is measured by StandingChartAlertsToggleContextTest");
 		}
 	}
 

@@ -20,9 +20,9 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.UnfoundedFindingSeverity;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -44,8 +44,8 @@ public class UnfoundedFindingSeverityDerivedTierContextTest extends BaseModuleCo
 
 	@BeforeEach
 	public void setUp() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
-				ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+				DrugSafetySettings.DERIVED_FINDINGS_MAJOR);
 	}
 
 	@Test

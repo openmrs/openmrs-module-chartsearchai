@@ -22,7 +22,6 @@ import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceValidity.Finding;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -62,13 +61,13 @@ public class CrossReactivityStatusContextTest extends BaseModuleContextSensitive
 
 	private void enable() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	private void configureGroupsFile(String path) {
 		enable();
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH, path);
+				DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH, path);
 	}
 
 	/** A groups document the test authors, for an arrangement no committed fixture supplies. */
@@ -373,7 +372,7 @@ public class CrossReactivityStatusContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aDisabledFeatureReportsNoGroupsLoadAndTriggersNone() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "false");
 
 		DrugReferenceService service = new DrugReferenceService();
 		CrossReactivityGroupsLoad status = service.getCrossReactivityLoadStatus();

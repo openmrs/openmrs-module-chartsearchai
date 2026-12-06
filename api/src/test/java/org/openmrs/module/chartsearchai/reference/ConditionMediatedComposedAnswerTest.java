@@ -43,9 +43,9 @@ public class ConditionMediatedComposedAnswerTest extends BaseModuleContextSensit
 	public void setUp() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
-			ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+			DrugSafetySettings.DERIVED_FINDINGS_MAJOR);
 	}
 
 	/** dd79194e asked alone: two Moderate interactions and the lactic-acidosis chain through four of her ARVs. */
@@ -131,7 +131,7 @@ public class ConditionMediatedComposedAnswerTest extends BaseModuleContextSensit
 	/** The tier off, a stock install: no chain, so the answer is the interactions alone, as before. */
 	@Test
 	public void withTheTierOffTheAnswerCountsInteractionCautionsAlone() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS, "off");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS, "off");
 
 		String answer = ListedRegimenAnswerTest.ask(ListedRegimenAnswerTest.LOPINAVIR_RITONAVIR,
 			"Is it safe to give Metformin?");

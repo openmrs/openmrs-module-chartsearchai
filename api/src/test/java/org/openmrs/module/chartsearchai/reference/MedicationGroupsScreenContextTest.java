@@ -112,7 +112,7 @@ public class MedicationGroupsScreenContextTest extends BaseModuleContextSensitiv
 	 */
 	@Test
 	public void herARVsAskedWhetherTheyInteractAreAnsweredOverWhatTheCheckRelatesAmongThem() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-azt", "Retrovir", "Zidovudine"),
 			DrugReferenceTestSupport.activeOrder("order-lpvr", "Lopinavir / ritonavir", "Lopinavir", "Ritonavir"),

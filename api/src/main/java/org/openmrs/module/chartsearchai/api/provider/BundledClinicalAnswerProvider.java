@@ -29,6 +29,7 @@ import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.IncompleteChartException;
 import org.openmrs.module.chartsearchai.api.impl.RemoteLlmEngine;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,8 +112,8 @@ public class BundledClinicalAnswerProvider implements ClinicalAnswerProvider {
 		if (groundingEnabled()) {
 			capabilities.add(ProviderCapability.GROUNDING);
 		}
-		if (Boolean.parseBoolean(gp(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED,
-				String.valueOf(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_ENABLED)))) {
+		if (Boolean.parseBoolean(gp(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED,
+				String.valueOf(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_ENABLED)))) {
 			capabilities.add(ProviderCapability.DRUG_SAFETY);
 		}
 		String unavailableReason = engineUnavailableReason();

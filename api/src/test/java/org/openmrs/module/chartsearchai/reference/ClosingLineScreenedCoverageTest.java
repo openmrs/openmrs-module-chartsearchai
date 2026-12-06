@@ -46,7 +46,7 @@ public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveT
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test
@@ -111,7 +111,7 @@ public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveT
 	@Test
 	public void aPassThatDidNotWeighHerContraindicationsNeverSaysItDid() {
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+			DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		String answer = ask("Can I give her amoxicillin?", Collections.<String> emptySet());
 

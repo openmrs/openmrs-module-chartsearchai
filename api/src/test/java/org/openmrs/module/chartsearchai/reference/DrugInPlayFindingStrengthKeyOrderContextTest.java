@@ -17,7 +17,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -91,7 +90,7 @@ public class DrugInPlayFindingStrengthKeyOrderContextTest extends BaseModuleCont
 	public void withTheFloorLoweredAFoldedUnknownLeadsAPlainMinorThatOutranksItOnRating()
 			throws Exception {
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+			DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 
 		List<SafetyWarning> warnings = chips();
 		assertEquals(Arrays.asList(

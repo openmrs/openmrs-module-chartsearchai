@@ -32,6 +32,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ConflictingOrderStatement;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.ModuleAnswerStatement;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
@@ -1464,7 +1465,7 @@ public class LlmInferenceService implements ChartSearchService {
 	 * #readForDrugSafety(Patient, String, PatientChart, ChartReadStatus, CancellationSignal, PatientChart)} stops at.
 	 */
 	private static boolean aWordingRuleKeptTheReadingOff(String question, PatientChart injected) {
-		return injected != null && question != null && !question.trim().isEmpty() && ChartSearchAiUtils.isDrugReferenceEnabled()
+		return injected != null && question != null && !question.trim().isEmpty() && DrugSafetySettings.isDrugReferenceEnabled()
 				&& ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL,
 					ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL)
 				&& injected.getQuestionSubstances().isEmpty() && !injected.screenedHerOrders()
@@ -1483,7 +1484,7 @@ public class LlmInferenceService implements ChartSearchService {
 		// answer leads with the check choosing none (ADR Decision 605). "Is any drug safe for him?" was answered with the
 		// screen alone, its "No rated interactions" read as a yes.
 		if (injected != null && injected.getModuleAnswer() != null && injected.screenedHerOrders()
-				&& injected.getQuestionSubstances().isEmpty() && ChartSearchAiUtils.isDrugReferenceEnabled()
+				&& injected.getQuestionSubstances().isEmpty() && DrugSafetySettings.isDrugReferenceEnabled()
 				&& ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL,
 					ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL)
 				&& QueryScopeRouter.admitsAScreenByItsSafetyWordsAlone(question)
@@ -1494,7 +1495,7 @@ public class LlmInferenceService implements ChartSearchService {
 			return new SafetyReading(drugReferenceInjector.inject(built, patient, QueryScopeRouter.A_DRUG_TO_GIVE_QUESTION,
 				chartRead), QueryScopeRouter.A_DRUG_TO_GIVE_QUESTION);
 		}
-		if (injected == null || question == null || question.trim().isEmpty() || !ChartSearchAiUtils.isDrugReferenceEnabled()
+		if (injected == null || question == null || question.trim().isEmpty() || !DrugSafetySettings.isDrugReferenceEnabled()
 				|| !ChartSearchAiUtils.getBooleanGlobalProperty(
 					ChartSearchAiConstants.GP_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL,
 					ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_READ_QUESTIONS_WITH_THE_MODEL)

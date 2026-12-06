@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.slf4j.Logger;
 
 /**
@@ -687,7 +686,7 @@ public final class DrugReferenceValidity {
 			return;
 		}
 		report(CONFIGURED_SOURCE_FORMAT_NOT_USED, Remedy.REPORTED, 1,
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT + " is '" + configured
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT + " is '" + configured
 						+ "', which matches no adapter, so the '" + effective
 						+ "' parser is in force instead.");
 	}

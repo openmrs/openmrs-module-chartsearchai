@@ -45,6 +45,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.util.DateFormatUtil;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
@@ -531,7 +532,7 @@ public class ChartSearchAiRestController {
 	public ResponseEntity<Object> drugReferenceStatus() {
 		Context.requirePrivilege(PrivilegeConstants.GET_GLOBAL_PROPERTIES);
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
-		body.put("enabled", ChartSearchAiUtils.isDrugReferenceEnabled());
+		body.put("enabled", DrugSafetySettings.isDrugReferenceEnabled());
 		body.putAll(drugReferenceService.getLoadStatus().toMap());
 		// APPENDED after the entry load's own keys, never inserted among them: the endpoint's field list
 		// is asserted as an ORDERED list, and appending is what keeps that assertion order-sensitive.

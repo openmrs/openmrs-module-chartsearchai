@@ -36588,3 +36588,118 @@ and which the injector and the REST controller read. They name nothing of charts
 them, and they belong on chartsearchai's side as well.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 828: The drug-safety side reads its own settings
+
+**Status: Accepted** (December 2026).
+The drug-safety side's settings, the global properties it reads with their defaults and the values they take, are
+`DrugSafetySettings`'s, a class of the side's that reads them through OpenMRS core. It is the third step towards the
+module of Decision 826, after the guard of Decision 827.
+
+### Context
+
+Decision 827's guard listed 105 references the side makes into chartsearchai. 54 of them were its settings:
+`ChartSearchAiConstants`' names of the properties it reads, their defaults and the values they take,
+`ChartSearchAiUtils`' three readers of a property, and its `isDrugReferenceEnabled`, which reads the master switch. Seven
+of the side's files reached `ChartSearchAiConstants` for nothing else.
+
+The side reads thirteen of chartsearchai's properties, and four of core's, `allergy.concept.otherNonCoded` and the three
+`allergy.concept.severity` ones, which stay core's. Of the thirteen, ten only the side reads: the dataset's file and
+format, the cross-reactivity groups' file, whether contraindications and dose excess are warned on, the minimum
+severity, the derived findings, the most pair chips, and the weight concept and how old a weight may be. The injector
+reads none of those ten, but what it returns depends on all of them through the validator it calls, and on two of
+them, the minimum severity and whether contraindications are warned on, through `configuredSeverityFloor` and
+`reportsContraindications` too, which it calls itself. It reads two of the thirteen itself, whether answers are
+validated and whether interactions are warned on. The master switch the side reads in five places,
+where off means the check does not run: `validate` returns no warnings, `validateWithStatus` the status `unavailable`
+with the issue `check_disabled`, the standing alerts go unscreened, and the dataset and the cross-reactivity groups
+read as not loaded where no load has run. chartsearchai's controller, injector, `LlmInferenceService` and
+`BundledClinicalAnswerProvider` read it as well.
+
+### The decision
+
+- `DrugSafetySettings`, a class of the `reference` package on the side, holds the 32 constants that name those
+  properties, their defaults and the values they take, moved from `ChartSearchAiConstants` with their javadoc and values
+  unchanged. It reads them through a boolean, a string and an int reader of its own package, which fail safe to the
+  default as chartsearchai's do, through OpenMRS core's administration service, and it names nothing of chartsearchai.
+- The side reads every setting of its own through it, and the two the injector shares with it, whether answers are
+  validated and whether interactions are warned on, through the named switches `validatesAnswers` and
+  `warnsOnInteractions`. chartsearchai asks those and `isDrugReferenceEnabled`, the master switch, and none of the three
+  names a property. The one exception is `BundledClinicalAnswerProvider`, which reads the master switch's property with
+  a parser of its own that does not trim a stored value, as it did before this change.
+  `ChartSearchAiUtils.isDrugReferenceEnabled` is gone. It was public; nothing in this repository calls it now, and a
+  module built against it elsewhere would call `DrugSafetySettings.isDrugReferenceEnabled` instead. The properties only chartsearchai reads stay in
+  `ChartSearchAiConstants`: `injectFromOrders`, `injectFromQuery`, `citeOrderRecords`, `repairFindingEnumeration`, `answerFromFindings`, `readQuestionsWithTheModel` and
+  `findingsRenderedByClient`.
+- The names keep their `chartsearchai.` prefix, as installs have them stored, and `config.xml` declares them as before.
+  The step that moves the side into a module of its own renames them, carrying over the values installs have set,
+  together with the other names that are chartsearchai's by meaning: where the reference data sits on the classpath and
+  in the application data directory, and the Spring bean names.
+- The guard's list loses the 54 entries and gains none.
+- `StandingChartAlertsTest` reads the validator's source for the two switches the answer surface's gate reads, which
+  the standing entry must not read again. It names them as the gate now does, `DrugSafetySettings.validatesAnswers()`
+  and `DrugSafetySettings.isDrugReferenceEnabled()`, and by their properties as well,
+  `DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS` and `DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED`, the second of
+  which it never named before. Left as they were, its strings would forbid spellings no file makes.
+
+### Rejected
+
+- **chartsearchai handing the side its settings**, as an object the side declares and chartsearchai fills. The tests
+  construct `DrugSafetyValidator` 30 times and `DrugReferenceService` 123 times and call `PatientClinicalContextBuilder.build`
+  55 times. At `5771d451f`, 85 test files name one of the side's properties by its constant, and 79 of them write
+  properties through `setGlobalProperty`, `saveGlobalProperty` or `new GlobalProperty`, which the side reads. The side's
+  messages to an operator name the property too, in
+  `DrugReferenceService`, `DrugReferenceValidity` and `ReferenceDataFiles`, so it would be handed the names as well.
+- **The side reading its settings under a prefix chartsearchai gives it**, so that no `chartsearchai.` is spelt on the
+  side. It needs the same construction sites, or a static hook, for a spelling the move changes either way.
+- **Renaming the properties now** to a prefix of the side's own. A rename must change them in `config.xml`,
+  `README.md`, three documents under `docs/`, `scripts/demo-seed.test.sh`, `eval/drift-metric/metric_score.py`, two
+  test datasets and 44 Java files that spell one in javadoc, a comment or a test, and in the rows installs have set. The move renames them with the other names that are chartsearchai's
+  by meaning, so an install sees one migration.
+- **A test holding the side's three readers to chartsearchai's**, so that the two copies cannot drift apart. Each now
+  serves one owner's properties, and no property is read through both: chartsearchai asks the side's named switches.
+  Holding them together would tie the side's reading to chartsearchai's, which this step separates.
+- **A named switch for every one of the side's toggles**, dose excess and contraindications too. The named switches are
+  what chartsearchai asks of the side. Every setting only the side reads, those two among them, is read through the
+  side's readers with its property and its default where it is read; naming those two alone would split the side's own
+  settings in two.
+- **The split the submodule attempt made**, `8db6eb61a`, which never reached main: the screen's settings in the module
+  under their `chartsearchai.` names, and the answer settings through an interface chartsearchai registered. It was
+  superseded with that attempt, which kept the module in chartsearchai's repository at one version chartsearchai required.
+
+### Measured
+
+- The guard, its list emptied, names 51 references from eight of the side's files into nine top-level chartsearchai
+  classes, every one of them a reference Decision 827 listed: `ChartSearchAiUtils` 17, `PatientChartSerializer` and
+  the two classes it nests 16, `QueryScopeRouter` 4, `DrugClassMembersStatement` 3, `ChartSearchAiConstants` 3, and two
+  each of `QuestionSubstanceTerms`, `DrugReferenceInjector`, `QuestionSafetyCheckRequest` and `DateFormatUtil`. The 54
+  it no longer names are the settings. `AtcDrugReferenceSource`, `DdiDrugReferenceSource` and `DrugReferenceValidity`
+  name nothing of chartsearchai.
+- On the 8083 standalone, the 23 questions over three patients Decision 826 asked, each patient's standing chart alerts
+  and `/drugreferencestatus` were asked of main's module, `5771d451f`, and then of this change's. All 27 responses are
+  identical. So are two answers asked with a setting stored otherwise and then restored. With
+  `chartsearchai.drugSafety.warnOnInteractions` stored as `false`, "Can I give her aspirin and warfarin together?" carries
+  no chips where it carried two, on both, so the comparison sees a setting the side reads. With
+  `chartsearchai.drugSafety.maxPairChips` stored as `1`, "Are there any interactions among her medications?" keeps its
+  three chips on both: two are contraindications, which the cap does not reach, and the orders screen raises one
+  interaction, which a cap of one keeps, so that probe cannot tell the two builds apart.
+- A check of its own in the standing entry, after its gate, of `validatesAnswers()`, of `isDrugReferenceEnabled()` or of
+  either switch's property read directly, makes `StandingChartAlertsTest.theStandingEntryGatesOnTheSharedTogglePredicate`
+  fail, each on the spelling it forbids. Against the test's strings before this change, which name the master switch
+  and the `validateAnswers` property through chartsearchai's classes, all four pass: the move would have left it
+  forbidding nothing.
+
+### Not yet
+
+The side's settings keep chartsearchai's names until the move. How the two path settings are resolved, against the
+application data directory and guarded against leaving it, is still chartsearchai's `resolveModelPath`, which goes with
+the helpers. The guard's list holds what is left to cut: chartsearchai's record vocabulary, `RecordMapping` and the
+serializer's other members, the helpers of `ChartSearchAiUtils`, `DateFormatUtil` and `DrugClassMembersStatement`, the
+question vocabulary `DrugClassTerms` and `DrugReferenceService` still read, the injector's `pairsOf`, the widest
+`validate`'s construction of the question request, and the validator's import of `QueryScopeRouter`, which only its
+javadoc links use. Through that request a setting of chartsearchai's still reaches the screen:
+`QuestionSafetyCheckRequest.screensHerOrders`, chartsearchai's reading of whether a question asks for her orders to be
+screened, reads `answerFromFindings`, and goes with the request's construction. Decision 827's Not yet says which of
+`DrugClassTerms` and `SafetyWarning` belong on chartsearchai's side.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.

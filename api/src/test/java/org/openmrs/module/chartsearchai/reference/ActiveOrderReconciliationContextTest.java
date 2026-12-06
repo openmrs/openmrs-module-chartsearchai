@@ -70,7 +70,7 @@ public class ActiveOrderReconciliationContextTest extends BaseModuleContextSensi
 	@BeforeEach
 	public void setUp() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		// Wired as production wires it, so a finding record would surface here too — a medication-list
 		// question names no drug, so the only records injected must be the active orders.
 		injector = DrugReferenceTestSupport

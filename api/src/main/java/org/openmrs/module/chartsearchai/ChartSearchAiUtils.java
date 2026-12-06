@@ -1238,8 +1238,9 @@ public class ChartSearchAiUtils {
 	 * Reads a boolean global property, failing safe to {@code defaultValue} when
 	 * the value is unset/blank or no admin service is available (e.g. context not
 	 * started, or a unit test). Mirrors {@link #isGroundingEnabled()} but
-	 * parameterized so the drug-reference feature's several toggles share one
-	 * reader instead of copy-pasting the try/catch each time.
+	 * parameterized so chartsearchai's several toggles share one reader instead
+	 * of copy-pasting the try/catch each time. The drug-safety side reads its own
+	 * settings through the copy in {@code DrugSafetySettings} (ADR Decision 828).
 	 */
 	public static boolean getBooleanGlobalProperty(String property, boolean defaultValue) {
 		try {
@@ -1624,16 +1625,6 @@ public class ChartSearchAiUtils {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * @return true when the DrugReference resource type and the post-answer
-	 *         drug-safety validator are enabled (the master switch). Default
-	 *         {@code false} — additive and opt-in.
-	 */
-	public static boolean isDrugReferenceEnabled() {
-		return getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED,
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_ENABLED);
 	}
 
 	private ChartSearchAiUtils() {

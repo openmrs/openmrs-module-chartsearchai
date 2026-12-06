@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,7 +44,7 @@ import org.slf4j.LoggerFactory;
  * loaded alongside this source (ADR Decision 27), not ATC itself. See ADR Decision 24.
  *
  * <p>Unlike {@link JsonDrugReferenceSource} there is no bundled classpath fallback:
- * the operator points {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_DATA_FILE_PATH}
+ * the operator points {@link DrugSafetySettings#GP_DRUG_REFERENCE_DATA_FILE_PATH}
  * at the ATC dataset they obtained. When it is absent or unreadable the source loads
  * empty (fail-safe), so it never breaks the answer path.
  *
@@ -78,8 +77,8 @@ public class AtcDrugReferenceSource implements DrugReferenceSource {
 	@Override
 	public List<DrugReference> load() {
 		ReferenceDataFiles.Loaded<DrugReference> loaded = ReferenceDataFiles.loadOperatorFile(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH,
 				"ATC drug-reference entries", AtcDrugReferenceSource::parse);
 		lastLoadOrigin = loaded.getOrigin();
 		lastLoadFindings = loaded.getValidity().getFindings();
@@ -162,7 +161,7 @@ public class AtcDrugReferenceSource implements DrugReferenceSource {
 			}
 		}
 		if (out.isEmpty()) {
-			validity.noLineYieldedAnEntry(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC, contentLines);
+			validity.noLineYieldedAnEntry(DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC, contentLines);
 		}
 		return out;
 	}

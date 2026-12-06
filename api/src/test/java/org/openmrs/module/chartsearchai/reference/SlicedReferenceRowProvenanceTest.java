@@ -38,7 +38,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -297,7 +296,7 @@ public class SlicedReferenceRowProvenanceTest {
 		assertTrue(derivedOn.contains("ConditionMediatedFindingTest"),
 				"the scan must find the class that turns the tier on, or it passed over nothing: " + derivedOn);
 		assertEquals(Collections.emptyMap(), refused,
-				"each of these test classes turns " + ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS
+				"each of these test classes turns " + DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS
 						+ " on and loads a fixture that is not a listed slice carrying " + DERIVED + " — list the "
 						+ "slice with the shipped rows falling inside it, or load the shipped dataset");
 	}
@@ -380,8 +379,8 @@ public class SlicedReferenceRowProvenanceTest {
 		}
 		for (String text : texts) {
 			if (text.contains("GP_DRUG_SAFETY_DERIVED_FINDINGS")
-					|| text.contains(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)
-					|| reach.namesAConstantValued(text, ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS)) {
+					|| text.contains(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS)
+					|| reach.namesAConstantValued(text, DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS)) {
 				return true;
 			}
 		}
@@ -801,6 +800,6 @@ public class SlicedReferenceRowProvenanceTest {
 	 */
 	private static final class DerivedKeyAlias {
 
-		static final String KEY = ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS;
+		static final String KEY = DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS;
 	}
 }

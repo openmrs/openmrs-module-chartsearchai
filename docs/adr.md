@@ -36703,3 +36703,98 @@ screened, reads `answerFromFindings`, and goes with the request's construction. 
 `DrugClassTerms` and `SafetyWarning` belong on chartsearchai's side.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 829: The drug-safety side reads no question grammar
+
+**Status: Accepted** (December 2026).
+Which drugs, drug classes and groups of her medications a clinician's question names is read on chartsearchai's side
+alone: the drugs by `QuestionSubstanceTerms.findImpliedByQuestion`, and the classes and groups by `DrugClassTerms`. The
+table of drug-class terms, which a recorded allergen is read by as well, is the side's, in `DrugClassNames`. The side
+still takes the question, as Not yet says: the validator's `validate` methods take it, the widest builds chartsearchai's
+request from it, and the side matches her orders and records against that request's own words, `subjectText`, which are
+the question's (Decision 826). It is the fourth step towards the module of Decision 826, after the settings of Decision
+828.
+
+### Context
+
+Decision 826 gave the validator a request to read, so that it never reads the question. Two of the side's other files
+still did. `DrugReferenceService.findImpliedByQuestion` read a question's words through `QuestionSubstanceTerms`, which
+is chartsearchai's, and `DrugReferenceService.namedDrugClass` read a question through `DrugClassTerms.namedIn`. Only
+chartsearchai's injector and `QuestionSafetyCheckRequest` call them. `DrugClassTerms` was a file of the side's, and most
+of it is question readings that only the injector calls, which reach chartsearchai's `QueryScopeRouter` and
+`DrugClassMembersStatement`. The side called two of its methods: `namedIn`, from `namedDrugClass`, and `groupNamedBy`,
+which reads a recorded allergen and which the validator calls. `groupNamedBy` reads the table of drug-class terms that
+`namedIn` and `termsOf` read a question by. The validator also imported `QueryScopeRouter`, which only its javadoc
+links used.
+
+### The decision
+
+- `DrugClassNames`, a class of the side's, holds the table of drug-class terms and `groupNamedBy`, moved from
+  `DrugClassTerms` with their code unchanged, and the table's admission criteria with them. Its `terms()`, which gave
+  the two data guards that bind the table its terms, now gives the table itself, each term with its class, to them and
+  to chartsearchai's readings of a question. Its code names nothing of chartsearchai.
+- `DrugClassTerms` is chartsearchai's, and `CHARTSEARCHAI_SIDE` names it. Its readings reach the table and
+  `groupNamedBy` through `DrugClassNames`. Its ATC groups of a class are keyed by the table's class names, which are
+  now the side's, so `DrugClassQuestionNoteTest.everyClassWithAnAtcGroupIsAClassTheTableNames` holds every class it
+  files under a group, which `classesWithAnAtcGroup` gives it, to a class the table names.
+- `findImpliedByQuestion` is a method of `QuestionSubstanceTerms`, and `namedDrugClass` one of `DrugClassTerms`, each
+  taking the `DrugReferenceService` it reads the knowledge base and the cross-reactivity groups through. Both were public
+  methods of `DrugReferenceService`; nothing in this repository calls them there now, and their new homes are not
+  public, so a module built against them elsewhere has none to call. The one-argument `findImpliedByQuestion`, which
+  nothing called, is gone.
+- The validator's javadoc names the request's methods where it says what the check reads, and names `QueryScopeRouter`
+  as plain code where it recounts how a question was read; the import is gone.
+- The guard's list loses ten entries and gains none. `SafetyCheckRequestBoundaryTest`, which forbade the validator
+  `DrugReferenceService.findImpliedByQuestion`, forbids it `DrugClassTerms` and `QuestionSubstanceTerms` instead: left
+  as it was, it would forbid a method no class declares.
+
+### Rejected
+
+- **Moving the question readings out of `DrugClassTerms` into a file `CHARTSEARCHAI_SIDE` already names**, as Decision
+  827's account put it. They are most of the file, and every call of them is the injector's. Moving the table and
+  `groupNamedBy` out instead leaves each file wholly one side's, which is what that account asks, and leaves the
+  readings' calls as they are.
+- **A copy of the table for chartsearchai.** A class a question names and a class a recorded allergen names must be one
+  class, and two tables could part.
+- **Moving `spellingsOf`, the readings' plural rule for a group's name, to the side beside `groupNamedBy`**, as one rule
+  by which Decision 363 reads a question and Decision 231 a recorded allergen. They are two rules: run on the group
+  *Penicillins*, `groupNamedBy` takes *penicillinss* for it and `spellingsOf` does not, while both take *penicillin*
+  and *penicillins*. Only chartsearchai's readings of a question call `spellingsOf`, so on the side it would be a
+  reading of a question that the side does not make. What the two readings must share is the table, whose classes are
+  what both report.
+- **Keeping `findImpliedByQuestion` and `namedDrugClass` on `DrugReferenceService`.** They read the question, which
+  Decision 826 keeps off the side.
+- **Making public the side's members that the moved readings call, with a guard over what chartsearchai reaches of the
+  side that another package could not.** Read off the compiled classes with javassist, chartsearchai's code reaches 103
+  such members of the side at this commit, against 120 on main: the injector's reach into `DrugClassTerms`, the class
+  and nineteen of its methods, leaves the count, and `DrugClassNames`, the class and its `terms` and `groupNamedBy`,
+  enters it. Which of them the side makes public is its API, which the move chooses when it gives the
+  side a package of its own, where the compiler refuses every one left that is not public.
+
+### Measured
+
+- With the validator calling `QuestionSubstanceTerms.findImpliedByQuestion`,
+  `SafetyCheckRequestBoundaryTest.theCheckReadsNoQuestionGrammar` and
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fail; with
+  `SafetyCheckRequestBoundaryTest` as it was, it passes. With the validator calling `DrugClassTerms.namedIn`, both fail.
+  With `DrugReferenceService` calling it, the ratchet fails.
+- With the table's class `beta blocker` renamed, `everyClassWithAnAtcGroupIsAClassTheTableNames` fails, naming it, and
+  so does `DrugClassProposalTest.fiveMoreClassesProposedStateHerOrdersAndAllergiesInTheirGroups`.
+- The api and omod suites pass with main's totals.
+- On the 8083 standalone, main and this commit gave the same responses, ids and timings aside, to 29 questions, to
+  the standing alerts of three patients, to `/drugreferencestatus` and to two questions asked with a setting flipped.
+  Six of the questions go through what moved: a class the table names, asked of a statin, an NSAID and an oral
+  contraceptive; the blood thinners among her orders; her NSAIDs against her blood thinners; and alcohol, which the
+  question's terms read as ethanol.
+
+### Not yet
+
+What is left to cut is the guard's list: chartsearchai's record vocabulary, `RecordMapping` and the serializer's other
+members, the helpers of `ChartSearchAiUtils` and `DateFormatUtil`, the injector's `pairsOf`, and the widest
+`validate`'s construction of the question request. Decision 827's Not yet says which of `SafetyWarning` belongs on
+chartsearchai's side, and Decision 828's how a setting of chartsearchai's still reaches the screen through that request.
+The table's two data guards are tests of `DrugClassQuestionNoteTest`: the one over its terms reads the side's classes
+alone, and the one over its class names drives chartsearchai's injector, so that what it checks is the note as
+rendered. The move gives the side a guard of its own over the class names.
+
+Pinned by `DrugSafetyBoundaryRatchetTest` and `SafetyCheckRequestBoundaryTest`.

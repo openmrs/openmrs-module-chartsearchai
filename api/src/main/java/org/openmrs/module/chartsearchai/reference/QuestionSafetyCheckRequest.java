@@ -89,7 +89,7 @@ final class QuestionSafetyCheckRequest implements SafetyCheckRequest {
 		this.context = context;
 		// The question's own words too, which no entry carries as a name: "alcohol" (ADR Decision 268).
 		this.questionDrugs = Collections.unmodifiableSet(
-			new LinkedHashSet<DrugReference>(service.findImpliedByQuestion(question, orderEntries)));
+			new LinkedHashSet<DrugReference>(QuestionSubstanceTerms.findImpliedByQuestion(service, question, orderEntries)));
 	}
 
 	@Override

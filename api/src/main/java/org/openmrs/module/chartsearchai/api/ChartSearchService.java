@@ -1481,7 +1481,7 @@ public interface ChartSearchService {
 		 * {@link ChartSearchAiUtils#unresolvedDrugClass}, and sets it on every answer that method
 		 * produces — the ungrounded one included, because the early {@code done} event is emitted from
 		 * that answer and is what the user sees. Re-asking
-		 * {@code DrugReferenceService.namedDrugClass} at a consumer would be a second resolution that
+		 * {@code DrugClassTerms.namedDrugClass} at a consumer would be a second resolution that
 		 * can disagree with the prompt; that argument is at the accessor.
 		 *
 		 * <p><b>Null is the absence of a statement and not a denial.</b> It covers a question naming

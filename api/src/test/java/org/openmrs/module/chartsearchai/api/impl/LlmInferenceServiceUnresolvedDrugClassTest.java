@@ -266,7 +266,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	 * arrangement that can tell those apart: the question names a recognised class, but the chart the
 	 * model was given carries no note — which is what a resolved substance, or a question-driven
 	 * injection that is switched off, actually produces. A consumer re-asking
-	 * {@code DrugReferenceService.namedDrugClass(question)} answers {@code oral contraceptive} here
+	 * {@code DrugClassTerms.namedDrugClass(question, service)} answers {@code oral contraceptive} here
 	 * and states a class the prompt says nothing about.
 	 */
 	@Test

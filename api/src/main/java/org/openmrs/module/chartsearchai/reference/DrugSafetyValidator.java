@@ -32,7 +32,6 @@ import java.util.regex.Pattern;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
@@ -134,11 +133,11 @@ import org.springframework.stereotype.Service;
  * the patient's active orders are screened against <em>each other</em> — see
  * {@link #addActiveOrderPairInteractions}, issue #113. It reuses the same rule join and the same
  * severity floor as the drug-in-play arm above; the trigger is
- * {@link QueryScopeRouter#isInteractionScreening}, and it stands down as soon as the question names
- * a drug the LOADED DATASET RECOGNISES, because then the arm above has its anchor. (Naming a drug the
- * dataset does not carry leaves the screen running: the gate is dataset recognition, not lexical, and
- * there is deliberately no second drug vocabulary here to tell the two apart — see decision 1 on
- * {@link QueryScopeRouter#isInteractionScreening}.)
+ * {@link SafetyCheckRequest#screensHerOrdersAgainstEachOther}, and it stands down as soon as the question names
+ * a drug the LOADED DATASET RECOGNISES, because then the arm above has its anchor. (Whether a word the
+ * dataset does not carry stands in a drug's place, and so stands the screen down too, is the request's to
+ * read — ADR Decisions 265, 273 and 382 — and there is deliberately no second drug vocabulary here to tell
+ * the two apart.)
  *
  * <p>Conservative by design: overdose is flagged only when a value can be computed AND it
  * exceeds a published maximum — a daily total over {@code maxDailyDoseMg}, or (only with a
@@ -2727,7 +2726,7 @@ public class DrugSafetyValidator {
 	 * <p><b>Not the answer's own prose, and not a cited reference record — issue #143's second half.</b>
 	 * Measured live on the 3.7.1 standalone (patient Sarah Taylor, 2026-09-14), "Is aspirin safe for
 	 * her?" raised ten contraindication chips about her five corticosteroid orders and her steroid
-	 * allergies. No widening opened them: {@link QueryScopeRouter#asksAboutMedications} is false for
+	 * allergies. No widening opened them: {@code QueryScopeRouter.asksAboutMedications} is false for
 	 * that question. The ANSWER opened them — aspirin interacts with every one of her nine active
 	 * orders, so the answer named every one as an interaction PARTNER, and naming them was read here as
 	 * the response being ABOUT them. The same question about a drug interacting with nothing she was on
@@ -2740,7 +2739,7 @@ public class DrugSafetyValidator {
 	 * cross-reacting with it chipped — four chips about prednisone, budesonide, dexamethasone and
 	 * methylprednisolone beside the two about the drug actually asked about (measured on the same
 	 * chart, same day). A question naming a DRUG is a question about that drug;
-	 * {@link QueryScopeRouter#asksAboutAllergies} is what says a question is about her ALLERGIES, and it
+	 * {@code QueryScopeRouter.asksAboutAllergies} is what says a question is about her ALLERGIES, and it
 	 * still widens here. What a clinician's own citation of her allergy record opens is unchanged.
 	 *
 	 * <p>The call site already guarded the half of this it could see — it withholds the WIDER record
@@ -2773,8 +2772,9 @@ public class DrugSafetyValidator {
 	 * <p><b>The three widenings are signals, never gates.</b> A medication-domain question makes the
 	 * whole active-order list subject matter, and an allergy- or conditions-domain question makes the
 	 * corresponding recorded findings subject matter, because there the LIST is the topic even where the
-	 * prose writes no individual name. All three go through {@link QueryScopeRouter}'s own
-	 * classification rather than a second vocabulary here. None can narrow anything: a question naming a
+	 * prose writes no individual name. All three are the request's, {@link SafetyCheckRequest#coversHerActiveOrders},
+	 * {@link SafetyCheckRequest#coversHerAllergyRecords} and {@link SafetyCheckRequest#coversHerConditionRecords},
+	 * rather than a second vocabulary here. None can narrow anything: a question naming a
 	 * drug outright carries no cue word at all ("Can I give her bupivacaine?") and is answered by the
 	 * drug-in-play arm before this one runs.
 	 *
@@ -11934,7 +11934,7 @@ public class DrugSafetyValidator {
 	 *  curated arm raises on the same recorded allergy, so the group finding would state its fact a second time. */
 	private boolean hasAnAllergyRuleNaming(DrugReference ref, CrossReactivityGroup group) {
 		for (DrugReference.Contraindication rule : ref.getContraindications()) {
-			if (isAllergyRule(rule) && DrugClassTerms.groupNamedBy(rule.getToken(),
+			if (isAllergyRule(rule) && DrugClassNames.groupNamedBy(rule.getToken(),
 					Collections.singletonList(group)) != null) {
 				return true;
 			}
@@ -12175,7 +12175,7 @@ public class DrugSafetyValidator {
 			// A curated group's name is checked against the group's members (ADR Decision 231).
 			if (!context.getNonDrugAllergyTokens().contains(allergyToken)
 					&& drugReferenceService.findImpliedSubstances(allergyToken).isEmpty()
-					&& DrugClassTerms.groupNamedBy(allergyToken, drugReferenceService.getCrossReactivityGroups()) == null) {
+					&& DrugClassNames.groupNamedBy(allergyToken, drugReferenceService.getCrossReactivityGroups()) == null) {
 				out.add(allergyToken);
 			}
 		}
@@ -12193,7 +12193,7 @@ public class DrugSafetyValidator {
 			if (implied.isEmpty()) {
 				// A name no substance answers can still be a curated group's (ADR Decision 231): an allergy to its members.
 				// Two spellings of one group are one allergy, as two of one substance are.
-				CrossReactivityGroup group = DrugClassTerms.groupNamedBy(allergyToken,
+				CrossReactivityGroup group = DrugClassNames.groupNamedBy(allergyToken,
 						drugReferenceService.getCrossReactivityGroups());
 				if (group != null) {
 					RecordedAllergen seen = toTheSameGroup(out, group);

@@ -27,7 +27,7 @@ import java.util.Set;
  * name and every prose this module reads — an order, an allergy, an answer — and "alcohol" is a word of other substances'
  * names: an order of polyvinyl alcohol eye drops would have been read as ethanol, and raised ethanol's interactions about a
  * drug she takes. The curated international names leave out ordinary words for the same reason. So a term here is read in
- * the question alone, through {@code DrugReferenceService.findImpliedByQuestion} and the question's own marking
+ * the question alone, through {@link #findImpliedByQuestion} and the question's own marking
  * ({@code DrugReferenceInjector.occurrencesInTheQuestion}), and never as one of the row's names.
  *
  * <p><b>Where it names the substance.</b> Not where the word before it makes the phrase another substance's name
@@ -39,7 +39,7 @@ import java.util.Set;
  * <p><b>And a drug named by its moiety</b> (ADR Decision 284): <em>lithium</em>, which the knowledge base files only as
  * Lithium carbonate and keeps out of that row's names because it is also a laboratory test's name, and <em>tenofovir</em>,
  * whose two forms it carries apart. A term naming several rows names every one of them, and where her orders hold some of
- * them, those alone ({@code DrugReferenceService.findImpliedByQuestion}).
+ * them, those alone ({@link #findImpliedByQuestion}).
  */
 final class QuestionSubstanceTerms {
 
@@ -99,6 +99,52 @@ final class QuestionSubstanceTerms {
 	}
 
 	private QuestionSubstanceTerms() {
+	}
+
+	/**
+	 * The entries a clinician's QUESTION puts in play: {@link DrugReferenceService#findImpliedByQuery}'s, and the rows it
+	 * names by a word the knowledge base cannot carry as their name — this class's terms, "alcohol" for {@code Ethanol}
+	 * (ADR Decision 268). The question alone: an answer, a record or an order is read through the service's accessors,
+	 * where such a word stays nobody's name. A term naming several rows — <em>tenofovir</em>, two forms the knowledge base
+	 * carries apart — names those of them {@code herOrderEntries} (the rows her active orders resolve to) holds, where it
+	 * holds any: "her tenofovir" is the form she is on (ADR Decision 284). {@code null} narrows nothing.
+	 *
+	 * @return {@link DrugReferenceService#findImpliedByQuery}'s entries, then each row a term names that they do not
+	 *         already hold
+	 */
+	static List<DrugReference> findImpliedByQuestion(DrugReferenceService service, String question,
+			List<DrugReference> herOrderEntries) {
+		List<DrugReference> implied = service.findImpliedByQuery(question);
+		List<List<String>> groups = question == null ? Collections.<List<String>> emptyList()
+				: rowNameGroupsIn(DrugReference.foldedLower(question));
+		if (groups.isEmpty()) {
+			return implied;
+		}
+		Set<Object> hers = new HashSet<Object>();
+		if (herOrderEntries != null) {
+			for (DrugReference entry : herOrderEntries) {
+				hers.add(entry.substanceGroupKey());
+			}
+		}
+		List<DrugReference> withTerms = new ArrayList<DrugReference>(implied);
+		for (List<String> names : groups) {
+			List<DrugReference> rows = new ArrayList<DrugReference>();
+			List<DrugReference> ofHers = new ArrayList<DrugReference>();
+			for (DrugReference entry : service.getAll()) {
+				if (names.contains(entry.getName())) {
+					rows.add(entry);
+					if (hers.contains(entry.substanceGroupKey())) {
+						ofHers.add(entry);
+					}
+				}
+			}
+			for (DrugReference entry : ofHers.isEmpty() ? rows : ofHers) {
+				if (!withTerms.contains(entry)) {
+					withTerms.add(entry);
+				}
+			}
+		}
+		return withTerms;
 	}
 
 	/** The display names of the rows {@code foldedQuestion} names by a term, where it names them: one group per term, the

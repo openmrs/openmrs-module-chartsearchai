@@ -188,8 +188,9 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * the statements the module writes into an answer.
 	 */
 	static final Set<String> CHARTSEARCHAI_SIDE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList(
-		"ChartReadStatus", "ConflictingOrderStatement", "DrugReferenceInjector", "ModuleAnswerStatement",
-		"QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs", "UnrecognisedDrugName")));
+		"ChartReadStatus", "ConflictingOrderStatement", "DrugClassTerms", "DrugReferenceInjector",
+		"ModuleAnswerStatement", "QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs",
+		"UnrecognisedDrugName")));
 
 	/**
 	 * Every reference the drug-safety side makes into the rest of chartsearchai, as {@code source -> target}: the
@@ -204,15 +205,6 @@ public class DrugSafetyBoundaryRatchetTest {
 	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
 		"CrossReactivityGroupsLoader -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
 		"CrossReactivityGroupsLoader -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement.filedUnder(java.util.Collection,java.lang.String)",
-		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement.groupPhrase(java.lang.String)",
-		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter.namesAMedicationGroup(java.lang.String)",
-		"DrugClassTerms -> org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter.namesEveryMedicationSheTakes(java.lang.String)",
-		"DrugClassTerms -> type org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement",
-		"DrugClassTerms -> type org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter",
-		"DrugReferenceService -> org.openmrs.module.chartsearchai.reference.QuestionSubstanceTerms.rowNameGroupsIn(java.lang.String)",
-		"DrugReferenceService -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"DrugReferenceService -> type org.openmrs.module.chartsearchai.reference.QuestionSubstanceTerms",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_BOUNDARY",
@@ -234,7 +226,6 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.DrugReferenceInjector",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",

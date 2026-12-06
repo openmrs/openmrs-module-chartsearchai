@@ -34,8 +34,9 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * The drug-safety check reads what it is asked through a {@link SafetyCheckRequest}, and never the
  * clinician's question (ADR Decision 826).
  *
- * <p>The question's grammar is chartsearchai's: {@code QueryScopeRouter}, {@code UnrecognisedDrugName}
- * and the question readers of {@code DrugReferenceInjector}. The check is to be usable by a caller that
+ * <p>The question's grammar is chartsearchai's: {@code QueryScopeRouter}, {@code UnrecognisedDrugName},
+ * {@code DrugClassTerms}, {@code QuestionSubstanceTerms} and the question readers of
+ * {@code DrugReferenceInjector} (ADR Decision 829). The check is to be usable by a caller that
  * has no question — the O3 order basket first — so it may not read one. Its one reading of a question
  * is {@link QuestionSafetyCheckRequest}, built from the question and the orders the check has resolved,
  * which {@code DrugSafetyValidator} constructs and passes on.
@@ -57,6 +58,10 @@ public class SafetyCheckRequestBoundaryTest {
 	private static final String ROUTER = "org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter";
 
 	private static final String UNRECOGNISED_NAME = PACKAGE + "UnrecognisedDrugName";
+
+	private static final String CLASS_TERMS = PACKAGE + "DrugClassTerms";
+
+	private static final String SUBSTANCE_TERMS = PACKAGE + "QuestionSubstanceTerms";
 
 	private static final String INJECTOR = PACKAGE + "DrugReferenceInjector";
 
@@ -88,14 +93,13 @@ public class SafetyCheckRequestBoundaryTest {
 						? reference.substring(0, reference.lastIndexOf('.'))
 						: reference.substring("class ".length());
 				String where = file.getFileName() + ": " + reference;
-				if (isTypeOrNested(owner, ROUTER) || isTypeOrNested(owner, UNRECOGNISED_NAME)) {
+				if (isTypeOrNested(owner, ROUTER) || isTypeOrNested(owner, UNRECOGNISED_NAME)
+						|| isTypeOrNested(owner, CLASS_TERMS) || isTypeOrNested(owner, SUBSTANCE_TERMS)) {
 					violations.add(where);
 				} else if (isTypeOrNested(owner, INJECTOR) && !reference.startsWith("class ")
 						&& !INJECTOR_MEMBERS_THE_CHECK_MAY_REACH.contains(reference)) {
 					violations.add(where);
 				} else if (reference.startsWith("class " + INJECTOR + "$")) {
-					violations.add(where);
-				} else if ((PACKAGE + "DrugReferenceService.findImpliedByQuestion").equals(reference)) {
 					violations.add(where);
 				} else if (isTypeOrNested(owner, QUESTION_REQUEST) && !reference.startsWith("class ")
 						&& !(QUESTION_REQUEST + ".<init>").equals(reference)) {

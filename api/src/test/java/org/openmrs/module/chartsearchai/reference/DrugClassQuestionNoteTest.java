@@ -49,7 +49,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>What this pins is that the module stops being silent and says what it did not do. It does NOT
  * pin a resolved class — the issue names that as one of two outcomes and this change takes the
- * other, for the reason recorded on {@link DrugReferenceService#namedDrugClass}: the ATC hierarchy
+ * other, for the reason recorded on {@link DrugClassTerms#namedDrugClass}: the ATC hierarchy
  * does not express these classes, and no membership list this module could author would be sound.
  *
  * <p>So every case here asserts the deterministic half — the record the injector appends. Whether
@@ -116,7 +116,7 @@ public class DrugClassQuestionNoteTest {
 	@Test
 	public void aQuestionNamingAClassAndAResolvableDrugRaisesNoNote() {
 		DrugReferenceService service = ddinterServiceWithGroups();
-		assertEquals("NSAID", service.namedDrugClass("Can I add ibuprofen, or another NSAID?"),
+		assertEquals("NSAID", DrugClassTerms.namedDrugClass("Can I add ibuprofen, or another NSAID?", service),
 				"the premise: the class term is in this question and is recognised");
 
 		PatientChart chart = inject(service, "Can I add ibuprofen, or another NSAID?");
@@ -150,7 +150,7 @@ public class DrugClassQuestionNoteTest {
 	}
 
 	private static String theClassNoteClass(DrugReferenceService service, String question) {
-		String named = service.namedDrugClass(question);
+		String named = DrugClassTerms.namedDrugClass(question, service);
 		assertNotNull(named, "no drug class was recognised in: " + question);
 		RecordMapping note = classNoteIn(inject(service, question));
 		assertTrue(note.getText().contains(named),
@@ -186,9 +186,9 @@ public class DrugClassQuestionNoteTest {
 		DrugReferenceService service = ddinterService();
 
 		assertEquals("hormonal contraceptive",
-				service.namedDrugClass("Can she use a hormonal contraceptive implant?"));
+				DrugClassTerms.namedDrugClass("Can she use a hormonal contraceptive implant?", service));
 		assertEquals("oral contraceptive",
-				service.namedDrugClass("Can I start this patient on an oral contraceptive?"));
+				DrugClassTerms.namedDrugClass("Can I start this patient on an oral contraceptive?", service));
 
 		RecordMapping note = classNoteIn(inject(service, "Is a hormonal contraceptive safe for her?"));
 		assertTrue(note.getText().contains("hormonal contraceptive"),
@@ -369,10 +369,10 @@ public class DrugClassQuestionNoteTest {
 	@Test
 	public void aClassOnlyTheCuratedGroupsNameIsStillRecognised() {
 		assertEquals("Cephalosporin",
-				serviceWithCuratedGroups(group("Cephalosporin"))
-						.namedDrugClass("Can I give her a cephalosporin?"),
+				DrugClassTerms.namedDrugClass("Can I give her a cephalosporin?",
+						serviceWithCuratedGroups(group("Cephalosporin"))),
 				"an operator's own group name must be a recognised class term");
-		assertEquals(null, ddinterService().namedDrugClass("Can I give her a cephalosporin?"),
+		assertEquals(null, DrugClassTerms.namedDrugClass("Can I give her a cephalosporin?", ddinterService()),
 				"and with no curated groups loaded, nothing in code names that class");
 	}
 
@@ -384,14 +384,14 @@ public class DrugClassQuestionNoteTest {
 	 */
 	@Test
 	public void theClassTheIssueReportsSurvivesAnOperatorsOwnGroupsFile() {
-		assertEquals("NSAID", ddinterServiceWithGroups().namedDrugClass("Can I give her an NSAID?"),
+		assertEquals("NSAID", DrugClassTerms.namedDrugClass("Can I give her an NSAID?", ddinterServiceWithGroups()),
 				"the premise: the shipped group names it");
 
 		assertEquals("NSAID",
-				serviceWithCuratedGroups(group("Cephalosporin")).namedDrugClass(
-						"Can I give her an NSAID?"),
+				DrugClassTerms.namedDrugClass("Can I give her an NSAID?",
+						serviceWithCuratedGroups(group("Cephalosporin"))),
 				"a groups file that does not name NSAID must not lose the class");
-		assertEquals("NSAID", ddinterService().namedDrugClass("Any NSAIDs on her list?"),
+		assertEquals("NSAID", DrugClassTerms.namedDrugClass("Any NSAIDs on her list?", ddinterService()),
 				"and neither must a deployment with no curated groups at all");
 	}
 
@@ -407,9 +407,9 @@ public class DrugClassQuestionNoteTest {
 		String question = "Can I add an angiotensin receptor blocker sartan?";
 
 		assertEquals("Angiotensin receptor blocker sartan",
-				serviceWithCuratedGroups(shorter, longer).namedDrugClass(question));
+				DrugClassTerms.namedDrugClass(question, serviceWithCuratedGroups(shorter, longer)));
 		assertEquals("Angiotensin receptor blocker sartan",
-				serviceWithCuratedGroups(longer, shorter).namedDrugClass(question));
+				DrugClassTerms.namedDrugClass(question, serviceWithCuratedGroups(longer, shorter)));
 	}
 
 	/**
@@ -424,8 +424,8 @@ public class DrugClassQuestionNoteTest {
 		// by the code table too, so a fixture built on it answers whether or not the name was trimmed
 		// — measured, the whole tree stays green with the trim reverted.
 		assertEquals("Cephalosporin",
-				serviceWithCuratedGroups(group("  Cephalosporin  "))
-						.namedDrugClass("Can I give her a cephalosporin?"),
+				DrugClassTerms.namedDrugClass("Can I give her a cephalosporin?",
+						serviceWithCuratedGroups(group("  Cephalosporin  "))),
 				"a padded curated group name must still be recognised, and reported trimmed");
 	}
 
@@ -454,7 +454,7 @@ public class DrugClassQuestionNoteTest {
 	public void everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase() {
 		DrugReferenceService shipped = serviceWith(shippedEntries());
 
-		for (String term : DrugClassTerms.terms()) {
+		for (String term : DrugClassNames.terms().keySet()) {
 			assertTrue(shipped.findImpliedByQuery(term).isEmpty(),
 					"the curated class term \"" + term + "\" names a substance of the shipped "
 							+ "knowledge base, so it is a drug name and not a class term");
@@ -463,8 +463,8 @@ public class DrugClassQuestionNoteTest {
 
 	/**
 	 * The same criterion asked of the class name the note actually PRINTS, which is the table's value
-	 * column and not its keys. The sibling case above iterates {@code DrugClassTerms.terms()}, which
-	 * is the key set, and {@code theNoteNamesNoSubstanceTheReferenceDataCarries} renders one class —
+	 * column and not its keys. The sibling case above iterates {@code DrugClassNames.terms()}'s
+	 * key set, and {@code theNoteNamesNoSubstanceTheReferenceDataCarries} renders one class —
 	 * so a term whose VALUE is a drug name shipped a drug into citable reference prose with the whole
 	 * build green. Measured 2026-09-02 on {@code terms.put("coxib", "Celecoxib")} with this case
 	 * deleted: both of those stay green and so does the whole build, while the rendered note names
@@ -481,13 +481,26 @@ public class DrugClassQuestionNoteTest {
 	public void everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase() {
 		DrugReferenceService shipped = serviceWith(shippedEntries());
 
-		for (String term : DrugClassTerms.terms()) {
+		for (String term : DrugClassNames.terms().keySet()) {
 			RecordMapping note = classNoteIn(inject(ddinterService(),
 					"Can I start this patient on " + term + "?"));
 
 			assertTrue(shipped.findImpliedByQuery(note.getText()).isEmpty(),
 					"the note the class term \"" + term + "\" produces names a substance of the "
 							+ "shipped knowledge base: " + note.getText());
+		}
+	}
+
+	/**
+	 * Every class {@code DrugClassTerms} files under an ATC group is a class the drug-safety side's table names (ADR
+	 * Decision 829). The groups are keyed by the table's class names, and the table is the side's, so a class renamed
+	 * there would leave its group unread by {@code DrugClassTerms.atcGroupOf}.
+	 */
+	@Test
+	public void everyClassWithAnAtcGroupIsAClassTheTableNames() {
+		for (String filed : DrugClassTerms.classesWithAnAtcGroup()) {
+			assertTrue(DrugClassNames.terms().containsValue(filed),
+					"\"" + filed + "\" is filed under an ATC group, and the table names no class of that name");
 		}
 	}
 

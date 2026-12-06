@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       llama_cpp_version:
-        description: 'llama.cpp release tag (e.g. b8850)'
+        description: 'llama.cpp release tag (e.g. v1.1.0)'
         required: true
-        default: 'b8850'
+        default: 'v1.1.0'
 
 env:
   LLAMA_VERSION: ${{ github.event.inputs.llama_cpp_version }}
@@ -20,19 +20,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             platform: Mac
             arch: aarch64
             binary: llama-server
             # Disable native auto-detect and pin a baseline so the binary runs on
             # older M-series chips and on virtualised ARM CPUs (e.g. Docker on Mac
             # doesn't expose every extension the runner's M-series supports).
-            cmake_extra: '-DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a -DLLAMA_OPENSSL=OFF'
-          - os: macos-14
+            # CMAKE_OSX_DEPLOYMENT_TARGET: a macos-15 runner otherwise stamps the binary for macOS 15
+            # (minos 15.0), which dyld refuses on the macOS 14 the README supports; checked below.
+            cmake_extra: '-DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a -DLLAMA_OPENSSL=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0'
+          - os: macos-15
             platform: Mac
             arch: x86_64
             binary: llama-server
-            cmake_extra: '-DCMAKE_OSX_ARCHITECTURES=x86_64 -DGGML_NATIVE=OFF -DLLAMA_OPENSSL=OFF'
+            cmake_extra: '-DCMAKE_OSX_ARCHITECTURES=x86_64 -DGGML_NATIVE=OFF -DLLAMA_OPENSSL=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0'
           - os: ubuntu-22.04
             platform: Linux
             arch: x86_64
@@ -173,6 +175,21 @@ jobs:
             exit 1
           fi
           echo "OK: $BIN is self-contained (no OpenSSL / MSVC-runtime / OpenMP)."
+
+      # The README supports macOS 14, and the runner's SDK sets the minimum macOS a binary declares unless
+      # CMAKE_OSX_DEPLOYMENT_TARGET says otherwise: built on macos-15 without it, both Mac binaries declared
+      # minos 15.0, which dyld refuses to load on macOS 14.
+      - name: Verify the Mac binary loads on macOS 14
+        if: ${{ matrix.platform == 'Mac' }}
+        shell: bash
+        run: |
+          MINOS=$(otool -l "$VERIFIED_BIN" | awk '/LC_BUILD_VERSION/ { found = 1 } found && $1 == "minos" { print $2; exit }')
+          [ -n "$MINOS" ] || { echo "ERROR: no LC_BUILD_VERSION minos in $VERIFIED_BIN"; exit 1; }
+          if [ "$(printf '%s\n14.0\n' "$MINOS" | sort -V | tail -1)" != "14.0" ]; then
+            echo "ERROR: $VERIFIED_BIN declares minos $MINOS; macOS 14 would refuse it. Set CMAKE_OSX_DEPLOYMENT_TARGET=14.0."
+            exit 1
+          fi
+          echo "OK: $VERIFIED_BIN declares minos $MINOS."
 
       # Runtime proof of the same claim the static check above makes from the import
       # table: execute the binary on a GENUINELY clean Windows that ships no VC++

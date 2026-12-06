@@ -1,0 +1,36 @@
+# The sha256 of every llama-server binary in the llama-server-natives jars published to the OpenMRS Maven
+# repository before this module recorded what it extracts: org.openmrs.module:llama-server-natives:1.0.0-SNAPSHOT,
+# builds 1 to 23 (2026-04-20 to 2026-06-15), all llama.cpp b8850, each jar checked against the repository's sha256.
+# A binary at <appdata>/chartsearchai/bin with one of these digests was extracted by this module, so
+# LlamaServerBinary replaces it when the bundled build differs; a binary with none of them is kept as an operator's.
+# One line per binary: its sha256, its path in the jar and the builds that carried it. ADR Decision 827.
+d2ad360e838b70e8591498fd685db0f78787a16cb695fc48479ccd56ec9a3866  llama-server/Linux/aarch64/llama-server  builds 2,6,7,8,14
+70e7b1250275ba593031f95f445c6eff1b6d0484149140e8c5d1dede50d56f2f  llama-server/Linux/aarch64/llama-server  builds 15
+c2333d9ea1432be2cdbcc3a0ff26ecf90bfe0a671d6e31f2517b4c166392407a  llama-server/Linux/aarch64/llama-server  builds 16,17,18,19,20
+7afc82692b25dcdd83d559c72bd4a8ecd20d707acef7eeb0f18b5de7b7b6d391  llama-server/Linux/aarch64/llama-server  builds 21,22,23
+92a839a7cadc0e52249e5006c256e71712546d61adb38977ce5206142b8049f9  llama-server/Linux/x86_64/llama-server  builds 2,6,7,9,14
+ecbac7343969189821c90e6516ccfa4cf81bb98bdddd634e9a947cf796f436f6  llama-server/Linux/x86_64/llama-server  builds 15,16,18,19
+9c150cde38aeb1bc691e449c0e08d2c5b5caf6124482ee748ccce7437ea82439  llama-server/Linux/x86_64/llama-server  builds 17
+97ca73f2d1acfd4f3e915b2f199c12faadd11359ce76002320c8597cdcab2802  llama-server/Linux/x86_64/llama-server  builds 20
+873661e9514b04c20e14a2eb4b9d3f8503bd1516d8e70c4578e4b28df6bec4ff  llama-server/Linux/x86_64/llama-server  builds 21,22,23
+869968b167080a0e331fa763a28d7a5099aa0c9cc74ebb118caf8a8dfdd99e2a  llama-server/Mac/aarch64/llama-server  builds 2,6,7,10,14
+e75fe480b686d2a89fbd27a1d9c7990ef36749bee0eeb8b6b7d01bcc60f9b000  llama-server/Mac/aarch64/llama-server  builds 15,16,17,18,19,20
+e1db3178388499bdc5c915234f81d8a35a74a3501d0acfe08807043cfd7cbfb5  llama-server/Mac/aarch64/llama-server  builds 21,22,23
+a8e07a77abdbac821cb71917c5f203ee2021e99ae4fb72f8f81fc88ca70ce2e7  llama-server/Mac/x86_64/llama-server  builds 2,6,7,11,14
+c7331301db78c22a08d544a9883e72a212a4ff2327c4cc400f032c767ea6eb8b  llama-server/Mac/x86_64/llama-server  builds 15,16,17,18,19,20,21,22,23
+c26956d2ed0375a0221abfb6d7d45d976b689cacd0a907f6374bea3188109c0a  llama-server/Windows/aarch64/llama-server.exe  builds 2,6,7,12,14
+02faf08928476f05557d23333601c8559722ad05309621ce3eeb2c8c6261ff18  llama-server/Windows/aarch64/llama-server.exe  builds 19
+8222329819bb9331b23a4f463222765be56d736583fada666cfc876c7210f291  llama-server/Windows/aarch64/llama-server.exe  builds 20
+d37da4d9fa5908f4a6b77443b155a5d16c9eff20f24fb690d557044e1e06125a  llama-server/Windows/aarch64/llama-server.exe  builds 21
+5bdddce291c4bbbedc0f0154091c0dc107cac87d68f33643d29d787cca36b07c  llama-server/Windows/aarch64/llama-server.exe  builds 22
+96a0a31340e541ad4333f2ecb20160e098432bcc831c44be1190fb896ae095a9  llama-server/Windows/aarch64/llama-server.exe  builds 23
+8f1f5a8a72f8d135126573f08e28d6101483a1f62716807c43197626cc506cc5  llama-server/Windows/x86_64/llama-server.exe  builds 2,6,7,13,14
+5c3490774c6f32a9b5ac7ee8115ed4b962c22acc9a65d1d37909f0fc22be6f3e  llama-server/Windows/x86_64/llama-server.exe  builds 15
+b10f491d2ed4fde494623667878f0f64a468ddf63f135d86404165f91a35a365  llama-server/Windows/x86_64/llama-server.exe  builds 16
+7800a911dc5f79e4013a8c6fe36eb87b78cbed5ff637d6377f1bb398511478ee  llama-server/Windows/x86_64/llama-server.exe  builds 17
+aa4d36f4748b451f77d67a0e2b2e7a008036aab44b767f25c633ccbfe1f653b4  llama-server/Windows/x86_64/llama-server.exe  builds 18
+3f10a55d10f7c3cd1b209c2099362eee1271ec20e6c9ecfd1ef35479c4887bd0  llama-server/Windows/x86_64/llama-server.exe  builds 19
+a74d238c6c513449311da2d334f37b112c39cfbcf6bdce552edc16bbaee6741a  llama-server/Windows/x86_64/llama-server.exe  builds 20
+1663648518596b9b9b94aa270816ada95f6e1b677a5b451a1b21859b76ffacd2  llama-server/Windows/x86_64/llama-server.exe  builds 21
+4f7da2e5986329309f88196f56c65233605c43962529d0a941e1d426ced23673  llama-server/Windows/x86_64/llama-server.exe  builds 22
+e5f798dadfd2f28f0ac57b1c33285b6ebec6e32cc66fa31a1d8a5c79f3db3afb  llama-server/Windows/x86_64/llama-server.exe  builds 23

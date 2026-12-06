@@ -945,6 +945,79 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * A saved KV entry is keyed to the llama-server build that saved it, at every site that keys one:
+	 * a slot one build saved fails to restore on another (b8850 and v1.1.0, both directions, HTTP 400
+	 * "invalid slot save file"), and a failed restore leaves the chart unprimed for good, the entry
+	 * still being on disk. Both sites read {@code kvDiscriminator()}, which carries the build, and
+	 * none may key from the loaded model alone.
+	 *
+	 * <p>The residue: text cannot see that {@code kvDiscriminator()} is what reaches
+	 * {@code kvCacheKey}; {@code LocalLlmEngineTest.kvDiscriminator_carriesTheBuildOfTheServerThatWasLaunched}
+	 * pins what it returns.
+	 */
+	@Test
+	public void everySavedKvEntryIsKeyedToTheServerBuildThatSavedIt() throws IOException {
+		String source = String.join("\n", getSourceCache().get("LocalLlmEngine.java"));
+		List<String> violations = new ArrayList<>();
+		if (Pattern.compile("\\bmodelDiscriminator\\s*\\(\\s*loadedModelPath\\s*,\\s*loadedContextSize\\s*\\)")
+				.matcher(source).find()) {
+			violations.add("a KV key is built from modelDiscriminator(loadedModelPath, loadedContextSize), which"
+					+ " leaves out the server build; read kvDiscriminator() instead");
+		}
+		// Each call that makes a key: its discriminator argument is kvDiscriminator() itself, or a local whose
+		// nearest assignment before the call is exactly that. Read with comments dropped, so a javadoc
+		// mention is not a call; the stripping keeps one line per line, so the line numbers hold.
+		String code = withoutCommentsOrLiterals(source);
+		int sites = 0;
+		for (Matcher call = Pattern.compile("(?<!static String )\\bkvCacheKey\\s*\\(").matcher(code); call.find();) {
+			sites++;
+			String discriminator = lastArgument(code, call.end());
+			int line = code.substring(0, call.start()).split("\n", -1).length;
+			if (discriminator.matches("kvDiscriminator\\s*\\(\\s*\\)")) {
+				continue;
+			}
+			String assigned = null;
+			if (discriminator.matches("[A-Za-z_]\\w*")) {
+				for (Matcher a = Pattern.compile("\\b" + discriminator + "\\s*=(?!=)\\s*([^;]+);")
+						.matcher(code.substring(0, call.start())); a.find();) {
+					assigned = a.group(1).trim();
+				}
+			}
+			if (assigned == null || !assigned.matches("kvDiscriminator\\s*\\(\\s*\\)")) {
+				violations.add("LocalLlmEngine.java:" + line + " makes a KV key from '" + discriminator + "'"
+						+ (assigned == null ? "" : " (= " + assigned + ")")
+						+ ", which is not kvDiscriminator(): a slot saved by one llama-server build would be handed"
+						+ " to another, which refuses it");
+			}
+		}
+		if (sites < 2) {
+			violations.add("found " + sites + " kvCacheKey(...) call(s) in LocalLlmEngine.java, expected the query's and"
+					+ " the warmup's: a guard that reads nothing reports no violations");
+		}
+		assertNoViolations(violations);
+	}
+
+	/** The last top-level argument of the call whose argument list opens just before {@code from}. */
+	private static String lastArgument(String source, int from) {
+		int depth = 0;
+		int argumentStart = from;
+		for (int i = from; i < source.length(); i++) {
+			char c = source.charAt(i);
+			if (c == '(') {
+				depth++;
+			} else if (c == ')') {
+				if (depth == 0) {
+					return source.substring(argumentStart, i).trim();
+				}
+				depth--;
+			} else if (c == ',' && depth == 0) {
+				argumentStart = i + 1;
+			}
+		}
+		return "";
+	}
+
+	/**
 	 * ADR Decision 174: {@code chartsearchai.llm.threads} reaches llama-server only through the command
 	 * {@code startServer} builds, and nothing behavioural sees that command — the subprocess cannot be
 	 * launched in a test, and {@code LocalLlmThreadsContextTest} calls {@code currentServerCommand} and

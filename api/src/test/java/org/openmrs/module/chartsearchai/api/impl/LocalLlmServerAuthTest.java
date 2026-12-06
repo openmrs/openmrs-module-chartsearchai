@@ -198,7 +198,7 @@ public class LocalLlmServerAuthTest {
 		assertTrue(cmd.contains("--no-webui"),
 				"the Web UI is enabled by default and its root is served outside the API-key "
 				+ "middleware; it is not the only route answering an unauthenticated caller "
-				+ "(/health and /v1/models are public by design) but it is the only one this "
+				+ "(/health is public by design, and /v1/models was until llama.cpp v1.1.0) but it is the only one this "
 				+ "module can close and does not use");
 	}
 

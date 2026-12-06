@@ -92,7 +92,7 @@ loaded dataset can serve.
 
 ## Step 1 — Does the question name a drug?
 
-`DrugReferenceService.findImpliedByQuestion(question, orderEntries)` scans the question against every
+`QuestionSubstanceTerms.findImpliedByQuestion(service, question, orderEntries)` scans the question against every
 knowledge-base entry's names. When one name belongs to more than one substance, it keeps only the
 substances the name actually denotes (issue #209). It also reads words no entry carries as a name,
 such as "alcohol", which is checked as the knowledge base's Ethanol
@@ -398,7 +398,7 @@ checks.
 
 | Concern | Entry point |
 |---|---|
-| Which drugs a question names | `DrugReferenceService.findImpliedByQuestion` |
+| Which drugs a question names | `QuestionSubstanceTerms.findImpliedByQuestion` |
 | Whether a drug-free question screens her orders | `QuestionSafetyCheckRequest.screensHerOrders`, `QueryScopeRouter.isInteractionScreening` |
 | The cue vocabularies | `QueryScopeRouter.INTERACTION_CUES`, `MEDICATION_SAFETY_CUES`, `MEDICATIONS_CUES` |
 | The model's reading of a question | `LlmInferenceService.readForDrugSafety`, `LlmProvider.readMedicationSafetyQuestion` |

@@ -24,20 +24,21 @@ import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
 
 /**
  * Which drug CLASS a question names, when it names one — the vocabulary behind
- * {@link DrugReferenceService#namedDrugClass}, and nothing else (issue #354) — save that it also reads which groups of
+ * {@link #namedDrugClass}, and nothing else (issue #354) — save that it also reads which groups of
  * HER medications a question names and which of her orders' codes are in one ({@link #herMedicationGroupsNamed}, {@link
  * #membersOf}; ADR Decisions 275, 630, 631): her orders sorted by their own codes, never substances put in play.
  *
  * <p>It classifies a STRING, not a substance: the answer is a class NAME and never a member set.
  * That boundary is the whole of the issue's design decision and is argued at
- * {@link DrugReferenceService#namedDrugClass}; read it there rather than here.
+ * {@link #namedDrugClass}; read it there rather than here.
  *
  * <p><b>Two sources, and each is here because the other cannot serve its case.</b> A class the
  * curated cross-reactivity groups already name is read from THAT data — it is a curated,
  * operator-extensible class-name table with its own load-validity channel
  * ({@code CrossReactivityGroupsLoad.getFindings()}, issue #266), and the shipped seed's one group is
- * named {@code NSAID}, which is one of the two classes this issue reports. The table below carries
- * what that file cannot: a class it does not name at all, and a further SPELLING of one it does.
+ * named {@code NSAID}, which is one of the two classes this issue reports. The code table, {@link
+ * DrugClassNames#terms}, carries what that file cannot: a class it does not name at all, and a further
+ * SPELLING of one it does.
  *
  * <p><b>Why a class it does not name cannot simply be added to it.</b> A group is not a label. Its
  * {@code atcPrefixes} drive clinical claims — cross-reactivity contraindication chips and
@@ -45,10 +46,10 @@ import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
  * {@link CrossReactivityGroup#sharedGroup} — so adding a group to make a word recognisable asserts
  * pharmacological cross-reactivity across those prefixes. And for the issue's headline class there
  * is no honest prefix set to add at all; the measurement that establishes it is at
- * {@link DrugReferenceService#namedDrugClass}, and is not repeated here.
+ * {@link #namedDrugClass}, and is not repeated here.
  *
  * <p><b>The two sources are independent, and neither is subordinate to the other.</b> Each names the
- * classes it names; the answer is the union. In particular the table below names {@code NSAID}
+ * classes it names; the answer is the union. In particular the code table names {@code NSAID}
  * OUTRIGHT rather than as a spelling of the shipped group, and that is a decision with a measured
  * reason: {@code chartsearchai.drugReference.crossReactivityGroupsFilePath} is a supported
  * configuration, so making the class conditional on some loaded group publishing that exact name
@@ -59,29 +60,10 @@ import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
  * <p>What the boundary rule forces either way is that a class needs its SPELLINGS enumerated:
  * {@link DrugReference#containsWord}'s prose allowance is zero trailing letters, so {@code NSAIDs} is
  * not the term {@code NSAID}, and a group publishes one {@code name}. A class an operator's file
- * names is therefore recognised in that one spelling; one named here is recognised in as many as are
- * written out.
+ * names is therefore recognised in that one spelling; one the code table names is recognised in as many
+ * as are written out.
  *
- * <p><b>What may be admitted, stated so it can be re-applied.</b> A term is admitted only when
- * <ol>
- * <li>it designates a drug CLASS — a pharmacological, chemical or therapeutic grouping — rather than
- * the name of any single substance;</li>
- * <li>it resolves to no entry of the shipped knowledge base, which is a DATA GUARD
- * ({@code DrugClassQuestionNoteTest.everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase},
- * through {@link DrugReferenceService#findImpliedByQuery}) and not a claim made here. It binds BOTH
- * columns: the term is what a question is matched against, and the class name beside it is what the
- * record PRINTS, so the second is guarded by
- * {@code DrugClassQuestionNoteTest.everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase},
- * which drives a question per term through the injector and puts the rendered note back through the
- * same accessor. Guarding the keys alone left the value column unguarded: measured 2026-09-02 with
- * that case deleted, a term whose value is a drug name ships with the whole build green;</li>
- * <li>where a curated cross-reactivity group already publishes the same class, the duplication is
- * DELIBERATE rather than forbidden — see the paragraph above on why {@code NSAID} is named here
- * outright.</li>
- * </ol>
- * Incompleteness is MONOTONE and that is what makes a partial vocabulary safe: an unrecognised class
- * term leaves the module exactly as silent as it is today, while a wrongly admitted one would have
- * the module call a drug a class — which is what (2) exists to prevent.
+ * <p>The code table, and what a term must be to be admitted to it, are {@link DrugClassNames}'s.
  *
  * <p><b>Residue, stated rather than claimed away.</b> {@link DrugReference#containsWord} does not
  * collapse whitespace ({@code boundedTokenIndex} is an {@code indexOf} over folded operands), so a
@@ -90,83 +72,6 @@ import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
  * one its own would be a caller choosing an allowance of its own.
  */
 final class DrugClassTerms {
-
-	/**
-	 * Term → the class name a note reports it as, which is the class the QUESTION named and never a
-	 * wider or narrower one: {@code hormonal contraceptive} is not a spelling of {@code oral
-	 * contraceptive} but a different class, so it reports itself. The value column exists for the
-	 * genuine spellings beside it. Insertion-ordered; where two terms of the same length are both
-	 * carried the order does decide, which is the residue {@link #namedIn} states.
-	 *
-	 * <p>Six classes. Two are the issue's — {@code oral contraceptive}, which no ATC subtree
-	 * expresses, and {@code NSAID}, which the shipped curated group also names, deliberately both for
-	 * the reason the class javadoc gives. The third, {@code hormonal contraceptive}, is not the
-	 * issue's: it is here because reporting a hormonal question as the narrower oral class would state
-	 * something false about the question in a record the answer may cite. {@code statin}, {@code ACE
-	 * inhibitor} and {@code proton pump inhibitor} are ADR Decision 262's, classes a clinician names in
-	 * place of a drug ("Is it safe to give her a statin?").
-	 *
-	 * <p>Lower-cased at the source rather than at the scan: {@link DrugReference#containsWord} folds
-	 * and lower-cases both operands for itself, so these are written in the form a reader compares
-	 * against the question, not in a form this class has to normalise.
-	 */
-	private static final Map<String, String> TERMS;
-
-	static {
-		Map<String, String> terms = new LinkedHashMap<String, String>();
-		terms.put("oral contraceptive", "oral contraceptive");
-		terms.put("oral contraceptives", "oral contraceptive");
-		terms.put("contraceptive pill", "oral contraceptive");
-		terms.put("contraceptive pills", "oral contraceptive");
-		terms.put("birth control pill", "oral contraceptive");
-		terms.put("birth control pills", "oral contraceptive");
-		terms.put("hormonal contraceptive", "hormonal contraceptive");
-		terms.put("hormonal contraceptives", "hormonal contraceptive");
-		terms.put("nsaid", "NSAID");
-		terms.put("nsaids", "NSAID");
-		terms.put("non-steroidal anti-inflammatory", "NSAID");
-		terms.put("nonsteroidal anti-inflammatory", "NSAID");
-		// ADR Decision 262: "Is it safe to give her a statin?" was told only "The records do not address …".
-		terms.put("statin", "statin");
-		terms.put("statins", "statin");
-		terms.put("ace inhibitor", "ACE inhibitor");
-		terms.put("ace inhibitors", "ACE inhibitor");
-		terms.put("ppi", "proton pump inhibitor");
-		terms.put("ppis", "proton pump inhibitor");
-		terms.put("proton pump inhibitor", "proton pump inhibitor");
-		terms.put("proton pump inhibitors", "proton pump inhibitor");
-		// ADR Decision 368: "Is she on any blood thinners?" told a patient on heparin that none is recorded.
-		terms.put("blood thinner", "blood thinner");
-		terms.put("blood thinners", "blood thinner");
-		terms.put("antithrombotic", "blood thinner");
-		terms.put("antithrombotics", "blood thinner");
-		// ADR Decision 379: "Can I give her a fluoroquinolone?" and "Is she on more than one steroid?" went to the model.
-		terms.put("fluoroquinolone", "fluoroquinolone");
-		terms.put("fluoroquinolones", "fluoroquinolone");
-		terms.put("steroid", "steroid");
-		terms.put("steroids", "steroid");
-		terms.put("corticosteroid", "corticosteroid");
-		terms.put("corticosteroids", "corticosteroid");
-		// ADR Decision 385: "Can I give her a live vaccine?" went to the model. The data carries some live vaccines by name and
-		// under no ATC code, so the class has no group: the answer asks for the vaccine by name, which is checked.
-		terms.put("live vaccine", "live vaccine");
-		terms.put("live vaccines", "live vaccine");
-		// ADR Decision 407: "Can I give her a macrolide?", "… an opioid?", "… a beta blocker?" went to the model. Not "antibiotic",
-		// which a question asking the module to choose one names (ADR Decision 293).
-		terms.put("macrolide", "macrolide");
-		terms.put("macrolides", "macrolide");
-		terms.put("benzodiazepine", "benzodiazepine");
-		terms.put("benzodiazepines", "benzodiazepine");
-		terms.put("opioid", "opioid");
-		terms.put("opioids", "opioid");
-		terms.put("beta blocker", "beta blocker");
-		terms.put("beta blockers", "beta blocker");
-		terms.put("beta-blocker", "beta blocker");
-		terms.put("beta-blockers", "beta blocker");
-		terms.put("antifungal", "antifungal");
-		terms.put("antifungals", "antifungal");
-		TERMS = Collections.unmodifiableMap(terms);
-	}
 
 	/**
 	 * The WHO ATC group a class named here IS, by its own name — the one exception to the rule that a class is never
@@ -332,10 +237,11 @@ final class DrugClassTerms {
 	/**
 	 * What each thing a question names as hers is, in the order it names them (ADR Decisions 630, 631) — after a possessive,
 	 * or joined to one by "and": one of {@link #ATC_GROUP_OF_HER_MEDICATIONS}' groups by its words; a drug class this module
-	 * resolves to the drug data's codes, by a term of {@link #TERMS} or a curated group's name — "his antifungals", "his
-	 * statins", "his NSAIDs"; her medications as a whole; a group of her medications by a noun of medication that nothing
-	 * here resolves — "his BP meds", "his antihypertensives", or a class whose members no code names, "her oral
-	 * contraceptives"; or something else, "her diet". Never after "her" given something: "give her statins".
+	 * resolves to the drug data's codes, by a term of {@link DrugClassNames#terms} or a curated group's name — "his
+	 * antifungals", "his statins", "his NSAIDs"; her medications as a whole; a group of her medications by a noun of
+	 * medication that nothing here resolves — "his BP meds", "his antihypertensives", or a class whose members no code
+	 * names, "her oral contraceptives"; or something else, "her diet". Never after "her" given something: "give her
+	 * statins".
 	 */
 	private static List<ThingOfHers> thingsOfHers(String question, List<CrossReactivityGroup> groups) {
 		List<ThingOfHers> things = new ArrayList<ThingOfHers>();
@@ -646,7 +552,7 @@ final class DrugClassTerms {
 		if (herGroup != null) {
 			return codes -> DrugClassMembersStatement.filedUnder(codes, herGroup);
 		}
-		CrossReactivityGroup carried = groupNamedBy(group, groups);
+		CrossReactivityGroup carried = DrugClassNames.groupNamedBy(group, groups);
 		if (carried != null) {
 			return carried::containsAnyCodeForDuplicateTherapy;
 		}
@@ -742,7 +648,8 @@ final class DrugClassTerms {
 	 * true as said (ADR Decisions 275, 631); empty for her groups and for a curated group.
 	 */
 	static String readAs(String group, List<CrossReactivityGroup> groups) {
-		if (group == null || ATC_GROUP_OF_HER_MEDICATIONS.containsKey(group) || groupNamedBy(group, groups) != null
+		if (group == null || ATC_GROUP_OF_HER_MEDICATIONS.containsKey(group)
+				|| DrugClassNames.groupNamedBy(group, groups) != null
 				|| atcGroupOf(group) == null) {
 			return "";
 		}
@@ -785,7 +692,7 @@ final class DrugClassTerms {
 		if (className == null) {
 			return out;
 		}
-		for (Map.Entry<String, String> term : TERMS.entrySet()) {
+		for (Map.Entry<String, String> term : DrugClassNames.terms().entrySet()) {
 			if (term.getValue().equals(className)) {
 				out.add(term.getKey());
 			}
@@ -804,8 +711,9 @@ final class DrugClassTerms {
 		return out;
 	}
 
-	/** A group's name as a question may spell it: the name, and it with or without a closing plural "s" — the rule {@link
-	 *  #groupNamedBy} reads an allergen by (ADR Decision 363). Empty for no name. */
+	/** A group's name as a question may spell it: the name, and it with or without a closing plural "s" (ADR Decision
+	 *  363). Empty for no name. {@link DrugClassNames#groupNamedBy} reads an allergen's whole name by a rule of its own,
+	 *  which also takes the name with an "s" added where it already ends in one. */
 	private static List<String> spellingsOf(String name) {
 		List<String> out = new ArrayList<String>();
 		if (name == null || name.isEmpty()) {
@@ -821,13 +729,62 @@ final class DrugClassTerms {
 		return className == null ? null : ATC_GROUP_OF_CLASS.get(className);
 	}
 
-	/** The code table's terms, for the two data guards that enforce admission criterion (2) — one
-	 *  putting the term itself to the dataset, the other the note the term makes the injector render,
-	 *  which is how the class NAME each term reports is reached (every value has a key). It is the
-	 *  code table alone: a group's name comes from operator data, which no test in this module can
-	 *  speak for. */
-	static Set<String> terms() {
-		return TERMS.keySet();
+	/** The classes {@link #ATC_GROUP_OF_CLASS} files under a group, for the guard that holds them to the class names of
+	 *  {@link DrugClassNames}' table, by which they are keyed (ADR Decision 829). */
+	static Set<String> classesWithAnAtcGroup() {
+		return ATC_GROUP_OF_CLASS.keySet();
+	}
+
+	/**
+	 * Which drug CLASS this question names, when it names one — {@code "oral contraceptive"},
+	 * {@code "NSAID"} — or {@code null} where it names none (issue #354). The vocabulary and its two
+	 * sources, the curated groups' names and {@link DrugClassNames}' code table, are this class's account
+	 * above; what belongs HERE is what the answer may and may not be used for.
+	 *
+	 * <p><b>It asks nothing of the dataset's ENTRIES, so it is not self-gating.</b> A question naming
+	 * both a class and a drug this dataset resolves answers with the class, and the caller is what
+	 * decides whether that matters: {@code DrugReferenceInjector.injectRecords} raises its note only
+	 * where {@code findImpliedByQuery} came back empty. A second caller written as though this method
+	 * had asked that question would report a class over a drug the module did resolve —
+	 * {@code DrugClassQuestionNoteTest.aQuestionNamingAClassAndAResolvableDrugRaisesNoNote} is that
+	 * case, and it drives the injector rather than this method for exactly that reason.
+	 *
+	 * <p><b>And a CONSUMER of the response never asks it.</b> What the {@code unresolvedDrugClass}
+	 * response key states is read off the injected chart by
+	 * {@link org.openmrs.module.chartsearchai.ChartSearchAiUtils#unresolvedDrugClass}, precisely
+	 * because this method is not self-gating and knows nothing of {@code injectFromQuery}: asking it
+	 * again at the wire would publish a class for a question the module did resolve a substance for,
+	 * and would be a second resolution of one question that can disagree with the prompt (issue
+	 * #151's shape). The sole production caller stays {@code DrugReferenceInjector.injectRecords}.
+	 *
+	 * <p><b>It answers with a class NAME and never a member set, deliberately.</b> A caller may report
+	 * that the question named a class; it may NOT read the answer as putting substances in play. The
+	 * candidate-set accessors are {@link DrugReferenceService#findImpliedByQuery} and
+	 * {@link DrugReferenceService#findImpliedByDrugName} and
+	 * this is not a third one — it resolves nothing, so a chip arm handed its answer has no subject,
+	 * no severity and no partner.
+	 *
+	 * <p><b>Why the class is not resolved to its members, which is the whole of issue #354's design
+	 * decision.</b> The ATC hierarchy the issue proposes does not express these classes — measured in
+	 * both directions on the shipped knowledge base, and recorded ONCE, with its figures and its date,
+	 * in ADR Decision 67 rather than restated here. A class resolved that way would put a substance's
+	 * own label into a {@code safety_finding} that {@code DrugReferenceInjector.renderFinding} copies
+	 * verbatim into citable evidence carrying {@code STRENGTH_WITHHOLD}, asserting a class membership
+	 * false of the drug named — the shape CLAUDE.md records as reverted in issue #339's rounds 5-6.
+	 * The sound alternative, a hand-curated clinical MEMBERSHIP list, is a knowledge-base deliverable
+	 * rather than a module one, and CLAUDE.md's ATC-subgroup bullet records what hand-picking one cost
+	 * last time.
+	 *
+	 * <p><b>Why it is not {@code QueryScopeRouter}'s.</b> That class owns enumeration INTENT and forbids a
+	 * second drug vocabulary for it. This is not intent: what a question's drug words denote is resolved by
+	 * {@link DrugReferenceService#findImpliedByQuery}, and this is that same question asked one rung wider — the
+	 * rung at which the answer is a class rather than a substance, which is this class's vocabulary.
+	 *
+	 * @param question the clinician's query; {@code null} or blank names no class
+	 * @param service the service whose curated cross-reactivity groups, the ones in force, are the first source
+	 */
+	static String namedDrugClass(String question, DrugReferenceService service) {
+		return namedIn(question, service.getCrossReactivityGroups());
 	}
 
 	/**
@@ -839,7 +796,7 @@ final class DrugClassTerms {
 	 *
 	 *         <p>The residue, named rather than claimed away: the comparison is strict, so two terms
 	 *         of EQUAL length that a question carries at once are still decided by order — the curated
-	 *         groups ahead of the table below, and within the groups the order the operator's file
+	 *         groups ahead of the code table, and within the groups the order the operator's file
 	 *         lists them in. Nothing pins that, because nothing distinguishes the two answers on any
 	 *         ground this method has: both are class names the question really does carry.
 	 *
@@ -863,8 +820,8 @@ final class DrugClassTerms {
 				// reader — this one and the chip arms that PRINT the name — sees one spelling. A trim
 				// at this reader alone named one family two ways in one response.
 				String name = group == null ? null : group.getName();
-				// Its name with or without a closing plural "s", as groupNamedBy reads an allergen: "penicillin" names the
-				// Penicillins group (ADR Decision 363).
+				// Its name with or without a closing plural "s", as DrugClassNames.groupNamedBy reads an allergen: "penicillin"
+				// names the Penicillins group (ADR Decision 363).
 				for (String spelled : spellingsOf(name)) {
 					if (longerThan(spelled, bestTerm) && DrugReference.containsWord(prose, spelled)) {
 						bestTerm = spelled;
@@ -873,44 +830,13 @@ final class DrugClassTerms {
 				}
 			}
 		}
-		for (Map.Entry<String, String> term : TERMS.entrySet()) {
+		for (Map.Entry<String, String> term : DrugClassNames.terms().entrySet()) {
 			if (longerThan(term.getKey(), bestTerm) && DrugReference.containsWord(prose, term.getKey())) {
 				bestTerm = term.getKey();
 				bestClass = term.getValue();
 			}
 		}
 		return bestClass;
-	}
-
-	/**
-	 * The curated group a recorded allergen's WHOLE name names, or {@code null} (ADR Decision 231): the group's own name,
-	 * that name with or without a closing plural "s" ("Penicillin" for "Penicillins"), or a term of the code table above
-	 * whose class is that name ("NSAIDs" for the group "NSAID"). The whole name and never a word inside it, so an allergen
-	 * says nothing of a group unless it is that group — what {@link #namedIn} looks for in a question would put "NSAID
-	 * eye drops" in the NSAID group. A class the table names that no curated group carries has no members, so names none.
-	 *
-	 * @param allergen a recorded allergen, as the patient's context holds it; {@code null} names nothing
-	 * @param groups the curated cross-reactivity groups; {@code null} names nothing
-	 */
-	static CrossReactivityGroup groupNamedBy(String allergen, List<CrossReactivityGroup> groups) {
-		// DrugReference.normalizeName: the one identity normalisation, which the context's tokens are already in.
-		String name = DrugReference.normalizeName(allergen);
-		if (name == null || groups == null) {
-			return null;
-		}
-		String tableClass = DrugReference.normalizeName(TERMS.get(name));
-		for (CrossReactivityGroup group : groups) {
-			String groupName = group == null ? null : DrugReference.normalizeName(group.getName());
-			if (groupName == null) {
-				continue;
-			}
-			if (name.equals(groupName) || name.equals(groupName + "s")
-					|| groupName.endsWith("s") && name.equals(groupName.substring(0, groupName.length() - 1))
-					|| groupName.equals(tableClass)) {
-				return group;
-			}
-		}
-		return null;
 	}
 
 	/** Whether {@code candidate} is longer than the term already matched, {@code null} counting as no

@@ -22,7 +22,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -349,57 +348,6 @@ public class DrugReferenceService {
 			kept.add(ref);
 		}
 		return kept;
-	}
-
-	/**
-	 * The entries a clinician's QUESTION puts in play: {@link #findImpliedByQuery}'s, and the rows it names by a word
-	 * the knowledge base cannot carry as their name — {@link QuestionSubstanceTerms}, "alcohol" for {@code Ethanol} (ADR
-	 * Decision 268). The question alone: an answer, a record or an order is read through the accessors above, where such a
-	 * word stays nobody's name.
-	 *
-	 * @return {@link #findImpliedByQuery}'s entries, then each row a term names that they do not already hold
-	 */
-	public List<DrugReference> findImpliedByQuestion(String question) {
-		return findImpliedByQuestion(question, null);
-	}
-
-	/**
-	 * As {@link #findImpliedByQuestion(String)}, a term naming several rows — <em>tenofovir</em>, two forms the knowledge
-	 * base carries apart — naming those of them {@code herOrderEntries} (the rows her active orders resolve to) holds,
-	 * where it holds any: "her tenofovir" is the form she is on (ADR Decision 284). {@code null} narrows nothing.
-	 */
-	public List<DrugReference> findImpliedByQuestion(String question, List<DrugReference> herOrderEntries) {
-		List<DrugReference> implied = findImpliedByQuery(question);
-		List<List<String>> groups = question == null ? Collections.<List<String>> emptyList()
-				: QuestionSubstanceTerms.rowNameGroupsIn(DrugReference.foldedLower(question));
-		if (groups.isEmpty()) {
-			return implied;
-		}
-		Set<Object> hers = new HashSet<Object>();
-		if (herOrderEntries != null) {
-			for (DrugReference entry : herOrderEntries) {
-				hers.add(entry.substanceGroupKey());
-			}
-		}
-		List<DrugReference> withTerms = new ArrayList<DrugReference>(implied);
-		for (List<String> names : groups) {
-			List<DrugReference> rows = new ArrayList<DrugReference>();
-			List<DrugReference> ofHers = new ArrayList<DrugReference>();
-			for (DrugReference entry : getAll()) {
-				if (names.contains(entry.getName())) {
-					rows.add(entry);
-					if (hers.contains(entry.substanceGroupKey())) {
-						ofHers.add(entry);
-					}
-				}
-			}
-			for (DrugReference entry : ofHers.isEmpty() ? rows : ofHers) {
-				if (!withTerms.contains(entry)) {
-					withTerms.add(entry);
-				}
-			}
-		}
-		return withTerms;
 	}
 
 	/**
@@ -1626,56 +1574,6 @@ public class DrugReferenceService {
 	 */
 	public List<CrossReactivityGroup> getCrossReactivityGroups() {
 		return ensureGroupsLoaded().groups;
-	}
-
-	/**
-	 * Which drug CLASS this question names, when it names one — {@code "oral contraceptive"},
-	 * {@code "NSAID"} — or {@code null} where it names none (issue #354). The vocabulary and the two
-	 * sources behind it are {@link DrugClassTerms}; what belongs HERE is what the answer may and may
-	 * not be used for.
-	 *
-	 * <p><b>It asks nothing of the dataset's ENTRIES, so it is not self-gating.</b> A question naming
-	 * both a class and a drug this dataset resolves answers with the class, and the caller is what
-	 * decides whether that matters: {@code DrugReferenceInjector.injectRecords} raises its note only
-	 * where {@code findImpliedByQuery} came back empty. A second caller written as though this method
-	 * had asked that question would report a class over a drug the module did resolve —
-	 * {@code DrugClassQuestionNoteTest.aQuestionNamingAClassAndAResolvableDrugRaisesNoNote} is that
-	 * case, and it drives the injector rather than this method for exactly that reason.
-	 *
-	 * <p><b>And a CONSUMER of the response never asks it.</b> What the {@code unresolvedDrugClass}
-	 * response key states is read off the injected chart by
-	 * {@link org.openmrs.module.chartsearchai.ChartSearchAiUtils#unresolvedDrugClass}, precisely
-	 * because this method is not self-gating and knows nothing of {@code injectFromQuery}: asking it
-	 * again at the wire would publish a class for a question the module did resolve a substance for,
-	 * and would be a second resolution of one question that can disagree with the prompt (issue
-	 * #151's shape). The sole production caller stays {@code DrugReferenceInjector.injectRecords}.
-	 *
-	 * <p><b>It answers with a class NAME and never a member set, deliberately.</b> A caller may report
-	 * that the question named a class; it may NOT read the answer as putting substances in play. The
-	 * candidate-set accessors are {@link #findImpliedByQuery} and {@link #findImpliedByDrugName} and
-	 * this is not a third one — it resolves nothing, so a chip arm handed its answer has no subject,
-	 * no severity and no partner.
-	 *
-	 * <p><b>Why the class is not resolved to its members, which is the whole of issue #354's design
-	 * decision.</b> The ATC hierarchy the issue proposes does not express these classes — measured in
-	 * both directions on the shipped knowledge base, and recorded ONCE, with its figures and its date,
-	 * in ADR Decision 67 rather than restated here. A class resolved that way would put a substance's
-	 * own label into a {@code safety_finding} that {@code DrugReferenceInjector.renderFinding} copies
-	 * verbatim into citable evidence carrying {@code STRENGTH_WITHHOLD}, asserting a class membership
-	 * false of the drug named — the shape CLAUDE.md records as reverted in issue #339's rounds 5-6.
-	 * The sound alternative, a hand-curated clinical MEMBERSHIP list, is a knowledge-base deliverable
-	 * rather than a module one, and CLAUDE.md's ATC-subgroup bullet records what hand-picking one cost
-	 * last time.
-	 *
-	 * <p><b>Why it lives here and not in {@code QueryScopeRouter}.</b> That class owns enumeration
-	 * INTENT and forbids a second drug vocabulary for it. This is not intent: what a question's drug
-	 * words denote is already resolved here, by {@link #findImpliedByQuery}, and this is that same
-	 * question asked one rung wider — the rung at which the answer is a class rather than a substance.
-	 *
-	 * @param question the clinician's query; {@code null} or blank names no class
-	 */
-	public String namedDrugClass(String question) {
-		return DrugClassTerms.namedIn(question, getCrossReactivityGroups());
 	}
 
 	/**

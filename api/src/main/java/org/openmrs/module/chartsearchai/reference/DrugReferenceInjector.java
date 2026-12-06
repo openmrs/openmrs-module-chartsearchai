@@ -720,14 +720,16 @@ public class DrugReferenceInjector {
 		// A statement about her opening the question is no part of what the check weighs: the question after it is answered,
 		// closing that the check weighs only her chart (ADR Decision 419). Not a statement naming a drug, which lists it (#515).
 		QueryScopeRouter.LeadingStatement opening = QueryScopeRouter.leadingStatement(question);
-		if (opening != null && drugReferenceService.findImpliedByQuestion(opening.statement, orderEntries).isEmpty()) {
+		if (opening != null && QuestionSubstanceTerms.findImpliedByQuestion(drugReferenceService, opening.statement,
+				orderEntries).isEmpty()) {
 			PatientChart asked = injectRecords(chart, rawContext, opening.question, orderHistory);
 			if (asked.getModuleAnswer() != null) {
 				asked.markModuleAnswer(asked.getModuleAnswer() + "\n" + STATEMENT_NOT_WEIGHED_OPENING + opening.statement + ").");
 			}
 			return asked;
 		}
-		List<DrugReference> questionDrugs = drugReferenceService.findImpliedByQuestion(question, orderEntries);
+		List<DrugReference> questionDrugs = QuestionSubstanceTerms.findImpliedByQuestion(drugReferenceService, question,
+				orderEntries);
 		// Her orders the question names by their own names beside a drug the data names, each one drug asked about (ADR
 		// Decision 583).
 		List<AskedDrug> ownNamed = herOrdersAskedByTheirOwnNames(question, questionDrugs, orderEntries, context);
@@ -754,7 +756,7 @@ public class DrugReferenceInjector {
 		// resolving nothing collects nothing on either leg, relatedToAny being false for an empty
 		// list), so nothing observes the difference today and a third collecting leg would end that.
 		String namedClass = fromQuery && questionDrugs.isEmpty()
-				? drugReferenceService.namedDrugClass(question)
+				? DrugClassTerms.namedDrugClass(question, drugReferenceService)
 				: null;
 		// Handed the resolution above rather than left to derive it again (issue #255): validate used to
 		// resolve the same orders again, and this method already holds that answer.
@@ -1623,7 +1625,7 @@ public class DrugReferenceInjector {
 		// The class a question names, where it is a drug group this module carries (ADR Decision 298) or an ATC group (ADR
 		// Decision 368), and how a sentence names it.
 		CrossReactivityGroup askedGroup = namedClass == null ? null
-				: DrugClassTerms.groupNamedBy(namedClass, drugReferenceService.getCrossReactivityGroups());
+				: DrugClassNames.groupNamedBy(namedClass, drugReferenceService.getCrossReactivityGroups());
 		String askedAtcGroup = namedClass == null ? null : DrugClassTerms.atcGroupOf(namedClass);
 		Predicate<Set<String>> askedClass = askedGroup != null ? askedGroup::containsAnyCodeForDuplicateTherapy
 				: askedAtcGroup != null ? codes -> DrugClassMembersStatement.filedUnder(codes, askedAtcGroup) : null;
@@ -1803,7 +1805,7 @@ public class DrugReferenceInjector {
 				chipsFollowTheAnswer = true;
 				// The word names a group this module carries — "penicillin", as Decision 363 reads it — so her recorded drug
 				// allergies in it are stated, as the question naming the group alone states them (ADR Decision 599).
-				CrossReactivityGroup group = DrugClassTerms.groupNamedBy(beside.word(),
+				CrossReactivityGroup group = DrugClassNames.groupNamedBy(beside.word(),
 					drugReferenceService.getCrossReactivityGroups());
 				String allergies = group == null || context == null || !context.contraindicationRecordsRead() ? null
 						: composeClassProposal(group.getName(), group, orderEntries, context, true);
@@ -9852,7 +9854,7 @@ public class DrugReferenceInjector {
 		if (words == null || words.trim().isEmpty()) {
 			return false;
 		}
-		List<DrugReference> resolved = drugReferenceService.findImpliedByQuestion(words, orderEntries);
+		List<DrugReference> resolved = QuestionSubstanceTerms.findImpliedByQuestion(drugReferenceService, words, orderEntries);
 		return !resolved.isEmpty() && drugs.containsAll(resolved);
 	}
 
@@ -11616,7 +11618,7 @@ public class DrugReferenceInjector {
 			List<DrugReference> implied = drugReferenceService.findImpliedSubstances(token);
 			// An allergy recorded by the group's own name is to its members (ADR Decision 231).
 			boolean in = implied.isEmpty() && group != null
-					&& DrugClassTerms.groupNamedBy(token, drugReferenceService.getCrossReactivityGroups()) == group;
+					&& DrugClassNames.groupNamedBy(token, drugReferenceService.getCrossReactivityGroups()) == group;
 			for (DrugReference row : implied) {
 				in |= allergenInIt.test(row.normalizedAtcCodes());
 			}
@@ -12309,7 +12311,7 @@ public class DrugReferenceInjector {
 	 * <p><b>It names the class and no member of it.</b> That is the constraint the whole issue turns
 	 * on, and it is not caution: this text is reference material an answer may cite and reproduce, so
 	 * a member named here would be a class-membership claim about a drug — and no membership list
-	 * this module can author is sound, for the reason {@link DrugReferenceService#namedDrugClass}
+	 * this module can author is sound, for the reason {@link DrugClassTerms#namedDrugClass}
 	 * records. {@code DrugClassQuestionNoteTest.theNoteNamesNoSubstanceTheReferenceDataCarries} puts
 	 * the rendered text back through {@link DrugReferenceService#findImpliedByQuery} over the SHIPPED
 	 * knowledge base and fails if it names one.
@@ -12369,7 +12371,7 @@ public class DrugReferenceInjector {
 	 * non-null exactly when this record is in the prompt. Do not restate the class in a second
 	 * mapping field or a second key to serve it.
 	 *
-	 * @param drugClass the class name {@link DrugReferenceService#namedDrugClass} answered with
+	 * @param drugClass the class name {@link DrugClassTerms#namedDrugClass} answered with
 	 */
 	private static String renderDrugClassNote(String drugClass) {
 		return REFERENCE_PREFIX + "drug class \"" + drugClass + "\". " + DRUG_CLASS_NOTE_BODY;

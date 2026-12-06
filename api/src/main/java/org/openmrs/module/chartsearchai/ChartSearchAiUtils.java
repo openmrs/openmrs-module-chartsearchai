@@ -557,7 +557,7 @@ public class ChartSearchAiUtils {
 	 *
 	 * <p><b>Why the chart is asked rather than the question.</b> The statement and the injected
 	 * {@link ChartSearchAiConstants#RESOURCE_TYPE_DRUG_CLASS_NOTE} record must never disagree, and a
-	 * consumer that re-asked {@code DrugReferenceService.namedDrugClass} would be a second resolution
+	 * consumer that re-asked {@code DrugClassTerms.namedDrugClass} would be a second resolution
 	 * of one question — the shape issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/151">#151</a> records as
 	 * having let two layers disagree about the patient's own orders, silently and in one direction.

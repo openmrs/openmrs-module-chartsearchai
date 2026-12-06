@@ -4806,7 +4806,7 @@ public final class QueryScopeRouter {
 	/**
 	 * Whether a question asks whether she takes any drug of a CLASS, and nothing else — <em>"Is she on any NSAIDs?"</em>,
 	 * <em>"Does she take any NSAIDs?"</em> (ADR Decision 298). The class is not read here: the caller asks
-	 * {@code DrugReferenceService.namedDrugClass} which class the question names, and answers only for a group it carries.
+	 * {@code DrugClassTerms.namedDrugClass} which class the question names, and answers only for a group it carries.
 	 */
 	public static boolean asksWhetherSheIsOnADrugClass(String question) {
 		return question != null && question.indexOf('?') == question.lastIndexOf('?')

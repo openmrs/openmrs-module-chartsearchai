@@ -109,7 +109,7 @@ public class OrdersSharingASubstanceModuleAnswerContextTest extends BaseModuleCo
 		// The pairs of theSharedSubstanceFollowsARatedMajorAndPrecedesACaution, with the cap at one: the screen
 		// relates two pairs and reports the Major alone. A lead counting the one line it lists would tell a
 		// clinician this patient has one interaction when the module found two.
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "1");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "1");
 		PatientChart chart = screen(
 			DrugReferenceTestSupport.activeOrder("order-rhz", "Isoniazid / pyrazinamide / rifampin"),
 			DrugReferenceTestSupport.activeOrder("order-rif", "Rifampicin 150mg"));

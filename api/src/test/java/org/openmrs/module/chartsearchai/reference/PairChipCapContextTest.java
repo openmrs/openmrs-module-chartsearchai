@@ -20,7 +20,6 @@ import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -69,7 +68,7 @@ public class PairChipCapContextTest extends BaseModuleContextSensitiveTest {
 	/** Writes the GP the way an implementation would. */
 	private void configureCap(String value) {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, value);
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, value);
 	}
 
 	/** The question-pair arm on a patient taking nothing, so only that arm can chip. The empty answer
@@ -105,7 +104,7 @@ public class PairChipCapContextTest extends BaseModuleContextSensitiveTest {
 		// both arms were hardcoded to, so registering the property changes no deployment's behaviour.
 		List<SafetyWarning> defaulted = questionPairChips();
 
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS, defaulted.size(),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS, defaulted.size(),
 				"with no GP row the cap must be the documented default, was: " + defaulted.size());
 		// Precondition, asserted rather than assumed: this question really does outrun that default, so
 		// the cases below are measuring a cap and not an empty candidate list.
@@ -146,18 +145,18 @@ public class PairChipCapContextTest extends BaseModuleContextSensitiveTest {
 		// disabled safety net) and it must not mean "no cap" (an unbounded, question-controlled prompt
 		// expansion — the 42,708-character shape). It means "the operator typed something unusable".
 		configureCap("0");
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
 				questionPairChips().size(), "a zero cap must fall back to the default");
 
 		configureCap("-5");
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
 				questionPairChips().size(), "a negative cap must fall back to the default");
 	}
 
 	@Test
 	public void anUnparseableCapFallsBackToTheDefault() {
 		configureCap("ten");
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS,
 				questionPairChips().size(), "an unparseable cap must fall back to the default");
 	}
 

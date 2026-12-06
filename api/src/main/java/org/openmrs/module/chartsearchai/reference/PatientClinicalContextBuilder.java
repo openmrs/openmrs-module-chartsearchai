@@ -33,7 +33,6 @@ import org.openmrs.Patient;
 import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.db.hibernate.HibernateUtil;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.util.OpenmrsUtil;
 import org.openmrs.util.PrivilegeConstants;
@@ -602,10 +601,10 @@ final class PatientClinicalContextBuilder {
 	 * 12-arg overload is not worth its API-surface risk (measured 2026-07-10, threshold 50 ms).
 	 */
 	private static Double latestWeightKg(Patient patient) {
-		String conceptUuid = ChartSearchAiUtils.getStringGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_CONCEPT_UUID).trim();
-		if (ChartSearchAiConstants.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED.equalsIgnoreCase(conceptUuid)) {
+		String conceptUuid = DrugSafetySettings.getStringGlobalProperty(
+				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_WEIGHT_CONCEPT_UUID).trim();
+		if (DrugSafetySettings.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED.equalsIgnoreCase(conceptUuid)) {
 			return null;
 		}
 		Concept weightConcept = Context.getConceptService().getConceptByUuid(conceptUuid);
@@ -620,10 +619,10 @@ final class PatientClinicalContextBuilder {
 	/** @return the weight-freshness window in days; an unparseable or non-positive GP value falls
 	 *          back to the default rather than silently admitting stale weights. */
 	private static long maxWeightAgeDays() {
-		int parsed = ChartSearchAiUtils.getIntGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS);
-		return parsed > 0 ? parsed : ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS;
+		int parsed = DrugSafetySettings.getIntGlobalProperty(
+				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS);
+		return parsed > 0 ? parsed : DrugSafetySettings.DEFAULT_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS;
 	}
 
 	/**

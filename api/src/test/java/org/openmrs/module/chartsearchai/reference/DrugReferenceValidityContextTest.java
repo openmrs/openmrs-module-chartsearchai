@@ -27,7 +27,6 @@ import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -127,11 +126,11 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 			throws IOException {
 		String path = DrugReferenceTestSupport.copyDatasetToAppData(classpathFixture, asName, created);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, sourceFormat);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, sourceFormat);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
 		return new DrugReferenceService();
 	}
 
@@ -165,7 +164,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aBlankAliasIsDroppedAtLoadSoTheEntryStopsMatchingEveryAllergen() throws IOException {
 		DrugReferenceService service = loading(BLANK_ALIAS_FIXTURE, "h150-blank-alias.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -228,7 +227,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aNullElementInAnEntrysOwnListIsDroppedSoNoConsumerCanThrowOnIt() throws IOException {
 		DrugReferenceService service = loading(NULL_LIST_ELEMENT_FIXTURE, "h288-null-element.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -284,7 +283,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aNullInTheOtherFourListsIsDroppedAsWell() throws IOException {
 		DrugReferenceService service = loading(NULL_INTERACTION_AND_ALIAS_FIXTURE,
-				"h288-null-interaction.json", ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				"h288-null-interaction.json", DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -346,7 +345,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void theNullDropRunsBeforeTheRulesThatReadTheListsItCleans() throws IOException {
 		DrugReferenceService service = loading(NULL_INTERACTION_AND_ALIAS_FIXTURE,
-				"h288-null-drop-order.json", ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				"h288-null-drop-order.json", DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status = service.getLoadStatus();
 
@@ -386,7 +385,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aNameThatNamesNothingIsNotPutBackAsAnAlias() throws IOException {
 		DrugReferenceService service = loading(MARKS_ONLY_NAME_FIXTURE, "h296-marks-only.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 		DrugReferenceLoad status = service.getLoadStatus();
 
 		DrugReference marks = null;
@@ -441,7 +440,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void anEntryWhoseAliasesOmitItsOwnNameIsGivenItAtLoad() throws IOException {
 		DrugReferenceService service = loading(NAME_NOT_ITS_OWN_ALIAS_FIXTURE, "h211-stem-only.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -487,7 +486,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void rulesOnRowsThatDoNotDeclareTheirSubstanceAreReportedAsUnreachable() throws IOException {
 		DrugReferenceService service = loading(NAME_NOT_ITS_OWN_ALIAS_FIXTURE, "h211-undeclared.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status = service.getLoadStatus();
 
@@ -523,7 +522,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void declaringTheSubstanceKeepsEveryRuleBearingRowAndSilencesTheFinding() throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_DECLARED_FIXTURE, "h211-declared.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -558,7 +557,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	public void aPublishedNameDenotingADifferentSubstanceIsReportedAndTheDataIsLeftAlone()
 			throws IOException {
 		DrugReferenceService service = loading(ALIAS_NAMES_ANOTHER_SUBSTANCE_FIXTURE, "h196-slice.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -614,7 +613,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	public void aDerivativeMergedIntoItsParentSubstanceIsReportedAndTheDataIsLeftAlone()
 			throws IOException {
 		DrugReferenceService service = loading(DERIVATIVE_MERGED_FIXTURE, "h196-item4-slice.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -720,7 +719,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void theRuleHoldsAtItsThreeEdges() throws IOException {
 		DrugReferenceService service = loading(DERIVATIVE_RULE_EDGES_FIXTURE, "h196-item4-edges.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -773,7 +772,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	public void aSubstanceNameTheDatasetsOwnBridgeContradictsIsReportedAndTheDataIsLeftAlone()
 			throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_NAME_CONTRADICTED_FIXTURE, "h476-slice.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -820,7 +819,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void theLabelOfARowWhoseSubstanceNameTheBridgeContradictsDoesNotPrintThatName() throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_NAME_CONTRADICTED_FIXTURE, "h476-slice.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		List<DrugReference> all = service.getAll();
 		DrugReference sulfamethoxazole = DrugReferenceTestSupport.row(all, "Sulfamethoxazole");
@@ -841,7 +840,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aRowWhoseNameExtendsItsSubstanceNameByAWordIsNotReported() throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_NAME_CONTRADICTED_EDGES_FIXTURE, "h476-edges.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceValidity.Finding found = finding(service.getLoadStatus(),
 				DrugReferenceValidity.SUBSTANCE_NAME_CONTRADICTED_BY_THE_BRIDGE);
@@ -873,7 +872,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	public void aTrailingQualifierOnEitherSideDoesNotHideASubstanceNameTheBridgeContradicts()
 			throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_NAME_CONTRADICTED_QUALIFIER_FIXTURE,
-				"h476-qualifier-edges.json", ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				"h476-qualifier-edges.json", DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceValidity.Finding found = finding(service.getLoadStatus(),
 				DrugReferenceValidity.SUBSTANCE_NAME_CONTRADICTED_BY_THE_BRIDGE);
@@ -911,7 +910,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void rowsPairingASubstanceWithItselfAreDroppedAndReportedWithTheirCount() throws IOException {
 		DrugReferenceService service = loading(DrugReferenceTestSupport.DDI_SELF_INTERACTION,
-				"h152-self-paired.json", ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				"h152-self-paired.json", DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -947,14 +946,14 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void anExplicitDataFilePathThatCouldNotBeReadIsReportedLoudly() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		// Named rather than left to the default, so the classpath fallback this case asserts on is the
 		// curated parser's own and stays that whatever the default format is (it moved once, in ADR Decision 36).
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT,
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				"chartsearchai/h156-absent-drug-reference.json");
 
 		DrugReferenceLoad status;
@@ -987,12 +986,12 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aFallbackFromTheUntouchedDefaultPathIsNotReportedAtAll() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 
 		for (String untouched : new String[] {
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, "" }) {
+				DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, "" }) {
 			Context.getAdministrationService().setGlobalProperty(
-					ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, untouched);
+					DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, untouched);
 
 			DrugReferenceLoad status;
 			try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -1032,7 +1031,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 							+ capture.describeAll());
 		}
 
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON,
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON,
 				status.getSourceFormat(), "the curated parser is what actually ran");
 		assertTrue(status.getEntryCount() > 0, "and it could read the file, so the load looks healthy");
 		DrugReferenceValidity.Finding found = finding(status,
@@ -1074,7 +1073,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	 */
 	@Test
 	public void anUnsetOrCorrectSourceFormatIsNotAFinding() throws IOException {
-		for (String honoured : new String[] { "", ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON,
+		for (String honoured : new String[] { "", DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON,
 				"DDINTER" }) {
 			DrugReferenceService service = loading(ALIAS_NAMES_ANOTHER_SUBSTANCE_FIXTURE,
 					"h156-honoured.json", honoured);
@@ -1108,7 +1107,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 			throws IOException {
 		DrugReferenceService service = loading(DrugReferenceTestSupport.DDI_NO_INTERACTIONS_TABLE,
 				"h242-no-table.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -1165,7 +1164,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 			throws IOException {
 		DrugReferenceService service = loading(DrugReferenceTestSupport.DDI_EMPTY_INTERACTIONS_TABLE,
 				"h242-empty-table.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -1198,7 +1197,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void aCuratedDocumentReadByTheDdinterParserNamesBothTablesItOmits() throws IOException {
 		DrugReferenceService service = loading(SUBSTANCE_DECLARED_FIXTURE, "h242-wrong-parser.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -1241,7 +1240,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	public void aDdinterDocumentReadByTheCuratedParserIsReportedTheSameWay() throws IOException {
 		DrugReferenceService service = loading(DrugReferenceTestSupport.DDI_EMPTY_INTERACTIONS_TABLE,
 				"h242-curated-parser.json",
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -1403,7 +1402,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	 */
 	@Test
 	public void everyDatasetTheModuleAuthorsSatisfiesEveryRule() throws IOException {
-		DrugReferenceLoad status = shippedLoadOf(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON);
+		DrugReferenceLoad status = shippedLoadOf(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
 
 		assertTrue(status.getEntryCount() > 0, "the bundled curated dataset loads");
 		assertTrue(status.getFindings().isEmpty(),
@@ -1441,7 +1440,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	@Test
 	public void theDatasetTheModuleRedistributesReportsOnlyFindingsItsOwnProvenanceExplains()
 			throws IOException {
-		DrugReferenceLoad status = shippedLoadOf(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+		DrugReferenceLoad status = shippedLoadOf(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 
 		assertTrue(status.getEntryCount() > 0, "the bundled DDInter knowledge base loads");
 		assertFalse(status.isInert());
@@ -1461,11 +1460,11 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	 *  fallback is what the real load resolves to. */
 	private DrugReferenceLoad shippedLoadOf(String format) {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, format);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, format);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
 		return new DrugReferenceService().getLoadStatus();
 	}
 }

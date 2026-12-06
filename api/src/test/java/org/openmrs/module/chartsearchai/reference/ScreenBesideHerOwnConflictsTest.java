@@ -143,7 +143,7 @@ public class ScreenBesideHerOwnConflictsTest extends BaseModuleContextSensitiveT
 	/** With the interaction checks off no screen ran, so the module states none. */
 	@Test
 	public void aScreenWithTheInteractionChecksOffKeepsTheModelCall() {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
 			"false");
 		assertNull(screen("Are his medications safe to take together?", "dexamethasone",
 			DrugReferenceTestSupport.activeOrder("order-dex", "Dexamethasone", "Dexamethasone"),

@@ -19,7 +19,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
 
@@ -49,7 +48,7 @@ public class StandingChartAlertsToggleContextTest extends BaseModuleContextSensi
 
 	/** Writes the GP the way an implementation would. */
 	private void configureContraindicationWarnings(String value) {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, value);
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, value);
 	}
 
 	private void configure(String property, String value) {
@@ -60,9 +59,9 @@ public class StandingChartAlertsToggleContextTest extends BaseModuleContextSensi
 	 *  surface on its own — written out here rather than read from the production predicate, which is
 	 *  what this class is measuring. */
 	private static final String[] GATES = {
-			ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED,
-			ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
-			ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS };
+			DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED,
+			DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
+			DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS };
 
 	/**
 	 * The standing surface's own shape, on the bundled curated dataset: a patient prescribed ibuprofen

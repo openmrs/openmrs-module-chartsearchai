@@ -447,10 +447,7 @@ public class DrugSafetyValidator {
 	public List<SafetyWarning> validate(String answer, String question, Patient patient,
 			List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
 		try {
-			if (!ChartSearchAiUtils.isDrugReferenceEnabled()
-					|| !ChartSearchAiUtils.getBooleanGlobalProperty(
-							ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
-							ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_VALIDATE_ANSWERS)) {
+			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
 				return new ArrayList<SafetyWarning>();
 			}
 			PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
@@ -472,10 +469,7 @@ public class DrugSafetyValidator {
 	public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
 			List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
 		try {
-			if (!ChartSearchAiUtils.isDrugReferenceEnabled()
-					|| !ChartSearchAiUtils.getBooleanGlobalProperty(
-							ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
-							ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_VALIDATE_ANSWERS)) {
+			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, new ArrayList<SafetyWarning>(),
 						java.util.Collections.singletonList("check_disabled"));
 			}
@@ -781,7 +775,7 @@ public class DrugSafetyValidator {
 	 *         {@code GET /chartsearchai/drugreferencestatus}, and not whether any order was resolvable.
 	 */
 	boolean reportsStandingChartAlerts() {
-		return ChartSearchAiUtils.isDrugReferenceEnabled() && reportsContraindications();
+		return DrugSafetySettings.isDrugReferenceEnabled() && reportsContraindications();
 	}
 
 	/**
@@ -1010,12 +1004,11 @@ public class DrugSafetyValidator {
 		// downstream of this line.
 		BridgedOrders bridgedOrders = BridgedOrders.of(drugReferenceService, context);
 
-		boolean warnDose = toggle(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_DOSE_EXCESS);
-		boolean warnInteractions = toggle(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_INTERACTIONS);
-		boolean warnContra = toggle(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS);
+		boolean warnDose = toggle(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_WARN_ON_DOSE_EXCESS);
+		boolean warnInteractions = DrugSafetySettings.warnsOnInteractions();
+		boolean warnContra = toggle(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS);
 		// The derived tier's own switch, read once per pass beside the toggles it sits under: it runs only
 		// where warnOnInteractions does, and turns off without taking the pairwise chips with it.
 		boolean derivedFindings = statesDerivedFindings();
@@ -1778,7 +1771,7 @@ public class DrugSafetyValidator {
 	 * own spelling that this module does not recognise, so such a rating is left alone by the same
 	 * arm that leaves a curated rule alone. And {@code unknown} has a word that says nothing: DDInter
 	 * rates 14% of its links that way and those rows carry no mechanism text at all, which is why
-	 * {@link ChartSearchAiConstants#DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY} filters them out of
+	 * {@link DrugSafetySettings#DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY} filters them out of
 	 * findings entirely. They become reachable exactly where the property's own documentation points
 	 * an operator — lowering the floor to audit the knowledge base — and requiring an answer to write
 	 * the word "Unknown" there would accuse a large share of that operator's findings of dropping a
@@ -1879,7 +1872,7 @@ public class DrugSafetyValidator {
 	private static int floorRank(String gpValue) {
 		int rank = severityRank(gpValue);
 		return rank >= 0 ? rank
-				: severityRank(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY);
+				: severityRank(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY);
 	}
 
 	/**
@@ -1889,9 +1882,9 @@ public class DrugSafetyValidator {
 	 * prompt text and the chips cannot disagree about which rules count.
 	 */
 	static int configuredSeverityFloor() {
-		return floorRank(ChartSearchAiUtils.getStringGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY));
+		return floorRank(DrugSafetySettings.getStringGlobalProperty(
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY));
 	}
 
 	/**
@@ -1903,9 +1896,9 @@ public class DrugSafetyValidator {
 	 * common co-prescription (the decision carries it).
 	 */
 	static boolean statesDerivedFindings() {
-		return ChartSearchAiConstants.DERIVED_FINDINGS_MAJOR.equalsIgnoreCase(ChartSearchAiUtils.getStringGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS));
+		return DrugSafetySettings.DERIVED_FINDINGS_MAJOR.equalsIgnoreCase(DrugSafetySettings.getStringGlobalProperty(
+				DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS));
 	}
 
 	/**
@@ -2014,14 +2007,14 @@ public class DrugSafetyValidator {
 	 * a reason to leave the work unbounded. → ADR Decision 104, which carries the before/after table
 	 * and is the one home for its figures.
 	 *
-	 * @return the configured cap, or {@link ChartSearchAiConstants#DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS}
+	 * @return the configured cap, or {@link DrugSafetySettings#DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS}
 	 *         when the GP is absent, unparseable or non-positive
 	 */
 	static int maxPairChips() {
-		int configured = ChartSearchAiUtils.getIntGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS);
-		return configured > 0 ? configured : ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS;
+		int configured = DrugSafetySettings.getIntGlobalProperty(
+				DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
+				DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS);
+		return configured > 0 ? configured : DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS;
 	}
 
 	/**
@@ -4863,10 +4856,9 @@ public class DrugSafetyValidator {
 	 *         the two. The injector reads {@code drugReference.enabled} for itself before any of this.
 	 */
 	static boolean reportsContraindications() {
-		return toggle(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_VALIDATE_ANSWERS)
-				&& toggle(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS,
-						ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS);
+		return DrugSafetySettings.validatesAnswers()
+				&& toggle(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS,
+						DrugSafetySettings.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS);
 	}
 
 	/**
@@ -15975,6 +15967,6 @@ public class DrugSafetyValidator {
 	}
 
 	private static boolean toggle(String property, boolean defaultValue) {
-		return ChartSearchAiUtils.getBooleanGlobalProperty(property, defaultValue);
+		return DrugSafetySettings.getBooleanGlobalProperty(property, defaultValue);
 	}
 }

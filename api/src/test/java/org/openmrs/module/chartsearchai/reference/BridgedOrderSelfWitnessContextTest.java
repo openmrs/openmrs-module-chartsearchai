@@ -21,7 +21,6 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -67,7 +66,7 @@ public class BridgedOrderSelfWitnessContextTest extends BaseModuleContextSensiti
 		// Unknown is what DDInter rates two constituents of one tablet against each other, so nothing
 		// below this floor can show either suppression at all.
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
+			DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
 		service = DrugReferenceTestSupport
 				.ddiFixtureService(DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN);
 	}

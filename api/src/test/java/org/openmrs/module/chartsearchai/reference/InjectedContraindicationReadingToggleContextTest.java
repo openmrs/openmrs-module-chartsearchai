@@ -18,7 +18,6 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -89,14 +88,14 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 
 	@Test
 	public void theReadingStandsDownWhenAnswerValidationIsOff() {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		assertReadingRendered(false);
 	}
 
 	@Test
 	public void theReadingStandsDownWhenContraindicationWarningsAreOff() {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		assertReadingRendered(false);
 	}
@@ -105,8 +104,8 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 	public void theSameArrangementReadsWhenBothSwitchesAreOn() {
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertReadingRendered(true);
 	}
@@ -124,14 +123,14 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 		// hold here as well. A de-duplication gated on DrugSafetyValidator.reportsContraindications()
 		// rather than on the composed boolean is invisible to every contextless case, which runs with
 		// both switches absent and so true; this is the case that reddens on it.
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		InjectedContraindicationClauseTest.assertSharedNoteListedOnceWithNoReading(sharedNoteCodeineRecord());
 	}
 
 	@Test
 	public void aSharedNoteIsListedOnceWhenContraindicationWarningsAreOff() throws Exception {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		InjectedContraindicationClauseTest.assertSharedNoteListedOnceWithNoReading(sharedNoteCodeineRecord());
 	}
@@ -140,8 +139,8 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 	public void theSharedNoteArrangementReadsWhenBothSwitchesAreOn() throws Exception {
 		// The discriminator for the two cases above: the same record states a reading once the switches
 		// are on, so their "no reading" premise is the switch's doing and not the arrangement's.
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		String record = sharedNoteCodeineRecord();
 		assertEquals("opioid reaction",

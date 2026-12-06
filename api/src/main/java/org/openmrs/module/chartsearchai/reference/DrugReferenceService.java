@@ -22,7 +22,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,11 +30,11 @@ import org.springframework.stereotype.Service;
 /**
  * Loads and indexes the drug-reference dataset. The data <em>layer</em> is
  * pluggable: the active {@link DrugReferenceSource} is selected by
- * {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_SOURCE_FORMAT}
+ * {@link DrugSafetySettings#GP_DRUG_REFERENCE_SOURCE_FORMAT}
  * ({@code json} = the curated {@link JsonDrugReferenceSource}, {@code atc} = the
  * authoritative {@link AtcDrugReferenceSource}, {@code ddinter} = the DDInter-backed
  * {@link DdiDrugReferenceSource}); each resolves its file from
- * {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_DATA_FILE_PATH} through
+ * {@link DrugSafetySettings#GP_DRUG_REFERENCE_DATA_FILE_PATH} through
  * {@link ReferenceDataFiles} — the {@code json} and {@code ddinter} formats with a bundled classpath
  * default behind it, {@code atc} with none, so that format runs on the operator's own export or runs
  * empty. This lets the
@@ -202,7 +201,7 @@ public class DrugReferenceService {
 		if (current != null) {
 			return current.load;
 		}
-		if (!ChartSearchAiUtils.isDrugReferenceEnabled()) {
+		if (!DrugSafetySettings.isDrugReferenceEnabled()) {
 			return DrugReferenceLoad.notLoaded();
 		}
 		return ensureLoaded().load;
@@ -1698,7 +1697,7 @@ public class DrugReferenceService {
 		if (current != null) {
 			return current.load;
 		}
-		if (!ChartSearchAiUtils.isDrugReferenceEnabled()) {
+		if (!DrugSafetySettings.isDrugReferenceEnabled()) {
 			return CrossReactivityGroupsLoad.notLoaded();
 		}
 		return ensureGroupsLoaded().load;
@@ -1749,12 +1748,12 @@ public class DrugReferenceService {
 			if (dataset != null) {
 				return dataset;
 			}
-			String configuredFormat = ChartSearchAiUtils.getStringGlobalProperty(
-					ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT,
-					ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT);
+			String configuredFormat = DrugSafetySettings.getStringGlobalProperty(
+					DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+					DrugSafetySettings.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT);
 			String effectiveFormat = effectiveFormat(configuredFormat);
-			String configuredPath = ChartSearchAiUtils.getStringGlobalProperty(
-					ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
+			String configuredPath = DrugSafetySettings.getStringGlobalProperty(
+					DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
 			// One instance, so the origin read below belongs to the load performed here.
 			DrugReferenceSource active = source != null ? source : sourceFor(effectiveFormat);
 			List<DrugReference> loaded = active.load();
@@ -1804,8 +1803,8 @@ public class DrugReferenceService {
 						+ "{}={} (parser in use: {}), {}={}, read from {}. The usual cause is a "
 						+ "format/path mismatch: each source format parses only its own shape and "
 						+ "returns nothing — without failing — for another's.",
-						ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, configuredFormat,
-						effectiveFormat, ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+						DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, configuredFormat,
+						effectiveFormat, DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 						outcome.getConfiguredDataFilePath(), outcome.getOrigin());
 			}
 			// One write, so the entries and the outcome describing them are published together or not at
@@ -1824,7 +1823,7 @@ public class DrugReferenceService {
 	 *         deployment ends up parsing a dataset with the wrong parser and loading nothing.
 	 *
 	 *         <p><b>The unset case no longer arrives here as a typo.</b> The caller reads the global
-	 *         property with {@link ChartSearchAiConstants#DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT} as its
+	 *         property with {@link DrugSafetySettings#DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT} as its
 	 *         default, and since ADR Decision 36 that is {@code ddinter} — so an install that configured
 	 *         nothing, and a unit test with no context, both reach this method with {@code ddinter} and
 	 *         match above. What still lands on the fall-through is a value that matches no adapter, and
@@ -1839,13 +1838,13 @@ public class DrugReferenceService {
 	 *         however the default moves.
 	 */
 	private static String effectiveFormat(String configuredFormat) {
-		if (ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC.equalsIgnoreCase(configuredFormat)) {
-			return ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC;
+		if (DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC.equalsIgnoreCase(configuredFormat)) {
+			return DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC;
 		}
-		if (ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER.equalsIgnoreCase(configuredFormat)) {
-			return ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER;
+		if (DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER.equalsIgnoreCase(configuredFormat)) {
+			return DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER;
 		}
-		return ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON;
+		return DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON;
 	}
 
 	/**
@@ -1854,10 +1853,10 @@ public class DrugReferenceService {
 	 *         the curated {@link JsonDrugReferenceSource}.
 	 */
 	private static DrugReferenceSource sourceFor(String effectiveFormat) {
-		if (ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC.equals(effectiveFormat)) {
+		if (DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC.equals(effectiveFormat)) {
 			return new AtcDrugReferenceSource();
 		}
-		if (ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER.equals(effectiveFormat)) {
+		if (DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER.equals(effectiveFormat)) {
 			return new DdiDrugReferenceSource();
 		}
 		return new JsonDrugReferenceSource();

@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * {@link DrugReferenceSource} for the chartsearchai-native JSON format
  * ({@code drug-reference.json}). Resolves the dataset from the path in
- * {@link ChartSearchAiConstants#GP_DRUG_REFERENCE_DATA_FILE_PATH} (relative to the
+ * {@link DrugSafetySettings#GP_DRUG_REFERENCE_DATA_FILE_PATH} (relative to the
  * OpenMRS application data directory); when that file is absent or unreadable —
  * including when no OpenMRS context is available — it falls back to the dataset
  * bundled on the module classpath at {@code /chartsearchai/drug-reference.json},
@@ -57,8 +56,8 @@ public class JsonDrugReferenceSource implements DrugReferenceSource {
 	@Override
 	public List<DrugReference> load() {
 		ReferenceDataFiles.Loaded<DrugReference> loaded = ReferenceDataFiles.loadWithClasspathFallback(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
-				ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, CLASSPATH_DEFAULT,
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH, CLASSPATH_DEFAULT,
 				"drug-reference entries", JsonDrugReferenceSource::parse);
 		lastLoadOrigin = loaded.getOrigin();
 		lastLoadFindings = loaded.getValidity().getFindings();
@@ -109,7 +108,7 @@ public class JsonDrugReferenceSource implements DrugReferenceSource {
 		if (dataset == null || dataset.entries == null) {
 			// The format's NAME, not "whatever the default is" — those are equal today and mean
 			// different things, and only one of them stays right if the default moves.
-			validity.datasetMissingARequiredTable(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_JSON,
+			validity.datasetMissingARequiredTable(DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON,
 					Collections.singletonList("entries"), "entries", 0);
 			return Collections.emptyList();
 		}

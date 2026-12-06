@@ -21,7 +21,6 @@ import org.openmrs.Concept;
 import org.openmrs.Obs;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -54,9 +53,9 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 	@BeforeEach
 	public void setUp() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, WEIGHT_CONCEPT_UUID);
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, WEIGHT_CONCEPT_UUID);
 		validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 		patient = Context.getPatientService().getPatient(7);
 	}
@@ -120,7 +119,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 	private void saveWeightObsOnDefaultCielConcept() {
 		Concept std = Context.getConceptService().getConcept(5089);
 		org.openmrs.ConceptNumeric ciel = new org.openmrs.ConceptNumeric();
-		ciel.setUuid(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WEIGHT_CONCEPT_UUID);
+		ciel.setUuid(DrugSafetySettings.DEFAULT_DRUG_SAFETY_WEIGHT_CONCEPT_UUID);
 		ciel.addName(new org.openmrs.ConceptName("WEIGHT CIEL TEST", java.util.Locale.ENGLISH));
 		ciel.setDatatype(std.getDatatype());
 		ciel.setConceptClass(std.getConceptClass());
@@ -138,7 +137,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		// exists — absence means "default", not "disabled". setUp seeds the GP for the other
 		// tests, so make it genuinely absent by purging the row.
 		org.openmrs.GlobalProperty seeded = Context.getAdministrationService()
-				.getGlobalPropertyObject(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID);
+				.getGlobalPropertyObject(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID);
 		if (seeded != null) {
 			Context.getAdministrationService().purgeGlobalProperty(seeded);
 		}
@@ -157,8 +156,8 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		// therefore falls back to the default — pinned by the mustFallBackToTheDefault test below.
 		saveWeightObsOnDefaultCielConcept();
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID,
-				ChartSearchAiConstants.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
+				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID,
+				DrugSafetySettings.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
 		List<SafetyWarning> warnings = validator.validate(ANSWER, QUESTION, patient);
 		assertEquals(0, overdoseCount(warnings),
 				"the none sentinel is the operator opt-out for the weight-aware arm; got: " + warnings);
@@ -170,7 +169,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		// disable the arm (pins equalsIgnoreCase + trim against a future equals() regression).
 		saveWeightObsOnDefaultCielConcept();
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, " NoNe ");
+				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, " NoNe ");
 		List<SafetyWarning> warnings = validator.validate(ANSWER, QUESTION, patient);
 		assertEquals(0, overdoseCount(warnings),
 				"the none sentinel must disable the arm regardless of case/padding; got: " + warnings);
@@ -181,7 +180,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		// config.xml/README state the weight-aware arm requires warnOnDoseExcess — with the toggle
 		// off, a per-dose excess (600 mg > 10 mg/kg x 50 kg) must raise nothing.
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "false");
+				DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "false");
 		saveWeightObs(50.0, new Date());
 		List<SafetyWarning> warnings = validator.validate(ANSWER, QUESTION, patient);
 		assertEquals(0, overdoseCount(warnings),
@@ -195,7 +194,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		// chartsearchai GP, and must NOT silently disable a safety arm.
 		saveWeightObsOnDefaultCielConcept();
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, "");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, "");
 		List<SafetyWarning> warnings = validator.validate(ANSWER, QUESTION, patient);
 		assertEquals(1, overdoseCount(warnings),
 				"a blanked GP reads back as null and must fall back to the default; got: " + warnings);
@@ -233,7 +232,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 	@Test
 	public void unparseableFreshnessGpFallsBackToTheDefaultWindow() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS, "not-a-number");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS, "not-a-number");
 		saveWeightObs(50.0, daysAgo(10));
 		assertEquals(1, overdoseCount(validator.validate(ANSWER, QUESTION, patient)),
 				"an unparseable freshness GP must fall back to the 90-day default, not disable the arm");
@@ -242,7 +241,7 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 	@Test
 	public void featureOffMasterGateProducesNoWarnings() {
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "false");
 		saveWeightObs(50.0, new Date());
 		assertTrue(validator.validate(ANSWER, QUESTION, patient).isEmpty(),
 				"with the master switch off the production entry must return no warnings at all");

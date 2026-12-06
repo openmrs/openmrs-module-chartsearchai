@@ -18,7 +18,6 @@ import java.util.List;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -58,16 +57,16 @@ public class ShippedDrugReferenceDefaultTest extends BaseModuleContextSensitiveT
 	/**
 	 * Enables the feature and spells BOTH dataset global properties as untouched, which is the state
 	 * this test is about. Blank is how a fresh context spells unset, and
-	 * {@code ChartSearchAiUtils.getStringGlobalProperty} resolves it to the declared default — so
+	 * {@code DrugSafetySettings.getStringGlobalProperty} resolves it to the declared default — so
 	 * setting them blank exercises the shipped defaults rather than bypassing them.
 	 */
 	private void enableWithNothingElseConfigured() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT, "");
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, "");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
 	}
 
 	@Test
@@ -77,7 +76,7 @@ public class ShippedDrugReferenceDefaultTest extends BaseModuleContextSensitiveT
 		DrugReferenceService service = new DrugReferenceService();
 		DrugReferenceLoad status = service.getLoadStatus();
 
-		assertEquals(ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat(),
+		assertEquals(DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER, status.getSourceFormat(),
 				"an install that configures nothing must run the DDInter parser");
 		assertEquals(ReferenceDataFiles.CLASSPATH_ORIGIN_PREFIX + DdiDrugReferenceSource.CLASSPATH_DEFAULT,
 				status.getOrigin(),
@@ -99,7 +98,7 @@ public class ShippedDrugReferenceDefaultTest extends BaseModuleContextSensitiveT
 
 	/**
 	 * The bound the class javadoc pins is stated in prose in several places — {@code config.xml}'s
-	 * property description, {@link ChartSearchAiConstants#GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS}'s javadoc,
+	 * property description, {@link DrugSafetySettings#GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS}'s javadoc,
 	 * the validator's, the README, ADR Decision 36 — and none of them can speak about a dataset an
 	 * operator configured for themselves (issue #285). This asserts that the load status answers it per
 	 * arm, from the entries actually loaded.

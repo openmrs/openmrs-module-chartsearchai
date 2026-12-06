@@ -24,7 +24,6 @@ import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -72,7 +71,7 @@ public class DrugReferenceFindingLoudnessTest extends BaseModuleContextSensitive
 
 	private void enable() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	private static List<String> rulesOf(DrugReferenceLoad status) {
@@ -121,10 +120,10 @@ public class DrugReferenceFindingLoudnessTest extends BaseModuleContextSensitive
 		enable();
 		String path = copyToAppData(DEFECTIVE_FIXTURE, "loudness-operator.json");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT,
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
 
 		DrugReferenceLoad status;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER)) {
@@ -176,7 +175,7 @@ public class DrugReferenceFindingLoudnessTest extends BaseModuleContextSensitive
 		// own lazy load, so the second is a real second resolution.
 		String path = copyToAppData(DdiDrugReferenceSource.CLASSPATH_DEFAULT, "loudness-same-file.json");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
 		DrugReferenceLoad operators = new DrugReferenceService().getLoadStatus();
 
 		assertTrue(bundled.getOrigin().startsWith(ReferenceDataFiles.CLASSPATH_ORIGIN_PREFIX)
@@ -214,7 +213,7 @@ public class DrugReferenceFindingLoudnessTest extends BaseModuleContextSensitive
 	public void aConfigurationFindingIsLoudEvenThoughTheBundledDatasetWasRead() {
 		enable();
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
 				"chartsearchai/loudness-no-such-file.json");
 
 		DrugReferenceLoad status;

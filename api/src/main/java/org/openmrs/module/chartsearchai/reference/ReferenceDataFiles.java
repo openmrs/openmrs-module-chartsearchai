@@ -187,7 +187,7 @@ final class ReferenceDataFiles {
 	static <T> Loaded<T> loadWithClasspathFallback(String pathGlobalProperty, String declaredDefaultPath,
 			String classpathDefault, String datasetLabel, DatasetParser<T> parser) {
 		// Fail-safe read returns "" when unset/blank or no context is available -> classpath default.
-		String configuredPath = ChartSearchAiUtils.getStringGlobalProperty(pathGlobalProperty, "");
+		String configuredPath = DrugSafetySettings.getStringGlobalProperty(pathGlobalProperty, "");
 		DrugReferenceValidity validity = new DrugReferenceValidity();
 
 		// One collector spans this attempt and the fallback below, and a parser writes to it, so a
@@ -268,7 +268,7 @@ final class ReferenceDataFiles {
 	static <T> Loaded<T> loadOperatorFile(String pathGlobalProperty, String declaredDefaultPath,
 			String datasetLabel, DatasetParser<T> parser) {
 		// Fail-safe read returns "" when unset/blank or no context is available -> run empty.
-		String configuredPath = ChartSearchAiUtils.getStringGlobalProperty(pathGlobalProperty, "");
+		String configuredPath = DrugSafetySettings.getStringGlobalProperty(pathGlobalProperty, "");
 		DrugReferenceValidity validity = new DrugReferenceValidity();
 
 		if (configuredPath.isEmpty()) {

@@ -45,7 +45,7 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	/** The shipped dataset as production loads it, so its load status is the demo's: no drug-condition rule. */
@@ -151,7 +151,7 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aScreenSaysOnlyItsRatedPairsAreBelowTheFloor() {
 		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
+			DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "moderate");
 
 		String answer = screen(INTERACTIONS, "Abacavir", "Amoxicillin", "Isoniazid");
 

@@ -21,7 +21,6 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceValidity.Finding;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -61,12 +60,12 @@ public class AtcLoadValidityChannelTest extends BaseModuleContextSensitiveTest {
 
 	private void configure(String dataFilePath) {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+				DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT,
-				ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_ATC);
+				DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+				DrugSafetySettings.DRUG_REFERENCE_SOURCE_ATC);
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, dataFilePath);
+				DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, dataFilePath);
 	}
 
 	private String copyToAppData(String classpathResource, String asName) throws IOException {
@@ -258,7 +257,7 @@ public class AtcLoadValidityChannelTest extends BaseModuleContextSensitiveTest {
 	 */
 	@Test
 	public void anUntouchedDataFilePathIsNotReportedAsAFileTheOperatorNamed() {
-		configure(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH);
+		configure(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH);
 
 		DrugReferenceLoad status = new DrugReferenceService().getLoadStatus();
 

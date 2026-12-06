@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -58,9 +57,9 @@ public class ConditionRuleCoverageGateContextTest extends BaseModuleContextSensi
 	 */
 	@Test
 	public void theVerdictIsStatedEvenWhereTheContraindicationArmsAreSwitchedOff() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		// ONE service, and the premise asserted off THAT one: `dataset` is a per-instance field, so a
 		// second service parses the file again and the premise would be about a different load than
@@ -99,9 +98,9 @@ public class ConditionRuleCoverageGateContextTest extends BaseModuleContextSensi
 	 */
 	@Test
 	public void nobodyLookedIsStatedEvenWithTheArmsOffAsWell() {
-		set(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
-		set(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		set(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		set(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(new DrugReferenceService());
 

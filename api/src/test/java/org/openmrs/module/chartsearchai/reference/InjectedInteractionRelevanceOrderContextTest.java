@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -49,7 +48,7 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		// the rating instead of asking DrugSafetyValidator.configuredSeverityFloor, promotes both here
 		// and gives Ibuprofen its mechanism paragraph.
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
 		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
 				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
@@ -83,7 +82,7 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		// dataset order and severity order disagree about which of them comes first. Sertraline leads
 		// and therefore carries the full note; a severity re-sort would hand both to Digoxin.
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
 		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
 				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
@@ -116,7 +115,7 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		// against. Raised to `major` both are filtered, so they are the record's middle segment, and
 		// two members is what makes first-full-rest-compact visible at all.
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
+				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
 		PatientChart chart = DrugReferenceTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())

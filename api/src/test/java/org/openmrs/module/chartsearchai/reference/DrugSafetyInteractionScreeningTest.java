@@ -705,7 +705,7 @@ public class DrugSafetyInteractionScreeningTest {
 		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
 				DrugReferenceTestSupport.screenedSixOrderChart());
 
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS, warnings.size(),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS, warnings.size(),
 				"the screening arm must cap the chips it raises, was: " + warnings.size());
 		for (SafetyWarning warning : warnings) {
 			assertTrue(warning.getDetail().contains("— Major."),

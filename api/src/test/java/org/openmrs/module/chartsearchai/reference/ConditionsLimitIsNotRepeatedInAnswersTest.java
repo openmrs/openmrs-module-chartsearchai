@@ -41,7 +41,7 @@ public class ConditionsLimitIsNotRepeatedInAnswersTest extends BaseModuleContext
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	/** The demo's "Is it safe to start her on clarithromycin?": its caution, its finding, and nothing about the data. */

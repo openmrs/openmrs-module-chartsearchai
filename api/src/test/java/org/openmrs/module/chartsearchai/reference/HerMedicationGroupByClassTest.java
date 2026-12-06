@@ -39,7 +39,7 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 	public void answerFromFindings() {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 	}
 
 	@Test
@@ -279,8 +279,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			String[] answers = new String[2];
 			Object[] chips = new Object[2];
 			for (int i = 0; i < 2; i++) {
-				Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
-					i == 0 ? String.valueOf(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS) : "100");
+				Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
+					i == 0 ? String.valueOf(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS) : "100");
 				PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
 					DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 						Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Rifampicin", "Isoniazid", "Fluconazole",

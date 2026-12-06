@@ -17,7 +17,6 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -79,7 +78,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 
 	@Test
 	public void theUncorroboratedSectionStandsDownWhenAnswerValidationIsOff() throws IOException {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 
 		assertSectionRendered(false);
 	}
@@ -87,7 +86,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	@Test
 	public void theUncorroboratedSectionStandsDownWhenContraindicationWarningsAreOff()
 			throws IOException {
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 
 		assertSectionRendered(false);
 	}
@@ -96,8 +95,8 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	public void theSameArrangementRendersItWhenBothSwitchesAreOn() throws IOException {
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		configure(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertSectionRendered(true);
 	}

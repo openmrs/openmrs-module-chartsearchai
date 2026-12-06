@@ -21,6 +21,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 
 /**
  * The global-property defaults a constant asserts and {@code config.xml} declares have to be the same
@@ -47,16 +48,16 @@ public class GlobalPropertyDefaultsTest {
 	public void everyDefaultTheValidityCheckComparesAgainstIsTheOneConfigXmlDeclares() throws Exception {
 		Map<String, String> declared = declaredDefaults();
 
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH,
-				declared.get(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH,
+				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH),
 				"DrugReferenceValidity treats this value as 'the operator changed nothing', so a drift "
 						+ "here makes every install warn about its own default");
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
-				declared.get(ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
+				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH),
 				"and the groups dataset is the case that was confirmed live on issue #156: the module "
 						+ "never creates this file, so every untouched install falls back");
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT,
-				declared.get(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT,
+				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT),
 				"the format default is the same comparison, and is also what an unrecognised value "
 						+ "falls back to");
 	}
@@ -90,8 +91,8 @@ public class GlobalPropertyDefaultsTest {
 	 */
 	@Test
 	public void theDerivedFindingsSwitchShipsTheDefaultItsConstantAsserts() throws Exception {
-		assertEquals(ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS,
-				declaredDefaults().get(ChartSearchAiConstants.GP_DRUG_SAFETY_DERIVED_FINDINGS),
+		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS,
+				declaredDefaults().get(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS),
 				"the derived tier is off until an install asks for it");
 	}
 

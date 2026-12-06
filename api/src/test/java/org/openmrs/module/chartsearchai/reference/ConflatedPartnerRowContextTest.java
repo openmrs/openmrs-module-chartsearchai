@@ -23,7 +23,6 @@ import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -84,10 +83,10 @@ public class ConflatedPartnerRowContextTest extends BaseModuleContextSensitiveTe
 
 	private DrugSafetyValidator loaded() throws IOException {
 		String path = DrugReferenceTestSupport.copyDatasetToAppData(FIXTURE, "omeprazole-conflated.json", created);
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED, "true");
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_SOURCE_FORMAT,
-			ChartSearchAiConstants.DRUG_REFERENCE_SOURCE_DDINTER);
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+			DrugSafetySettings.DRUG_REFERENCE_SOURCE_DDINTER);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, path);
 		return DrugReferenceTestSupport.validator(new DrugReferenceService());
 	}
 

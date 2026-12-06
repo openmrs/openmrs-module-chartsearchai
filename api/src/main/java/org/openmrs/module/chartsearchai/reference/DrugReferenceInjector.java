@@ -527,9 +527,7 @@ public class DrugReferenceInjector {
 		// while findings kept flowing into the prompt — the answer asserting "not safe due to a Major
 		// interaction [232]" with no chip beside it. That is precisely the chip-versus-prose divergence
 		// this whole change exists to remove, reappearing silently and only under a non-default config.
-		if (drugSafetyValidator == null || !ChartSearchAiUtils.getBooleanGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_VALIDATE_ANSWERS)) {
+		if (drugSafetyValidator == null || !DrugSafetySettings.validatesAnswers()) {
 			return Collections.emptyList();
 		}
 		return drugSafetyValidator.validate("", question, context, chartMappings, orderEntries, pairExtentSink,
@@ -609,7 +607,7 @@ public class DrugReferenceInjector {
 	public PatientChart injectKeepingWhatBearsOn(PatientChart chart, Patient patient, String question,
 			ChartReadStatus readStatus, FindingRelevance relevance) {
 		try {
-			if (chart == null || !ChartSearchAiUtils.isDrugReferenceEnabled()) {
+			if (chart == null || !DrugSafetySettings.isDrugReferenceEnabled()) {
 				return chart;
 			}
 			PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
@@ -6255,8 +6253,7 @@ public class DrugReferenceInjector {
 
 	/** Whether the interaction checks are on, so a screen ran. */
 	private static boolean warnsOnInteractions() {
-		return ChartSearchAiUtils.getBooleanGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS,
-				ChartSearchAiConstants.DEFAULT_DRUG_SAFETY_WARN_ON_INTERACTIONS);
+		return DrugSafetySettings.warnsOnInteractions();
 	}
 
 	/**

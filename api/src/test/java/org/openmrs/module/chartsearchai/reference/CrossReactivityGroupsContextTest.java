@@ -20,7 +20,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.OpenmrsUtil;
 
@@ -45,7 +44,7 @@ public class CrossReactivityGroupsContextTest extends BaseModuleContextSensitive
 	@Test
 	public void missingConfiguredFileFallsBackToTheBundledGroups() {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
+				DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
 				"chartsearchai/nonexistent-groups.json");
 		List<CrossReactivityGroup> groups = new DrugReferenceService().getCrossReactivityGroups();
 		assertTrue(hasGroup(groups, "NSAID"),
@@ -62,7 +61,7 @@ public class CrossReactivityGroupsContextTest extends BaseModuleContextSensitive
 					("{\"groups\":[{\"name\":\"TESTFAM\",\"note\":\"test family\","
 							+ "\"atcPrefixes\":[\"J01CA\",\"J01GB\"]}]}").getBytes(StandardCharsets.UTF_8));
 			Context.getAdministrationService().setGlobalProperty(
-					ChartSearchAiConstants.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
+					DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
 					"chartsearchai/test-cross-reactivity-groups.json");
 
 			List<CrossReactivityGroup> groups = new DrugReferenceService().getCrossReactivityGroups();

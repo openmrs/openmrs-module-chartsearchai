@@ -76,7 +76,7 @@ public class ScreenSharedMechanismContextTest extends BaseModuleContextSensitive
 
 	@Test
 	public void theCapCountsLinesSoAScreenThatFitsWithholdsNothing() throws IOException {
-		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "3");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "3");
 
 		String answer = screen().getModuleAnswer();
 

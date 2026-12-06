@@ -18,7 +18,6 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -90,7 +89,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 		// Both switches on (the shipped default, written explicitly so the case does not rest on it):
 		// the record carries the clause AND the patient reading.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 		String reporting = ceftriaxoneRecord();
 		assertNotNull(reporting, "precondition: the record must be injected");
 		assertTrue(reporting.contains("Recorded for this patient: documented cephalosporin allergy"),
@@ -102,7 +101,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 				"precondition: and the other-rows dosing section, was: " + reporting);
 
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		String silent = ceftriaxoneRecord();
 
 		assertNotNull(silent, "the record is still injected — it is gated on drugReference.enabled");
@@ -124,7 +123,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 		// reads drugReference.enabled for itself — so its ceiling still reaches the model, and the
 		// sentence that scopes that ceiling to one row must still be beside it.
 		Context.getAdministrationService()
-				.setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
 		String silent = ceftriaxoneRecord();
 
 		assertNotNull(silent, "the record is still injected");

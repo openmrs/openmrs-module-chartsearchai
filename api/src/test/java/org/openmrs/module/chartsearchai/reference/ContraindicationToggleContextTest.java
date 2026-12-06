@@ -16,7 +16,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -60,7 +59,7 @@ public class ContraindicationToggleContextTest extends BaseModuleContextSensitiv
 	/** Writes the GP the way an implementation would. */
 	private void configureContraindicationWarnings(String value) {
 		Context.getAdministrationService().setGlobalProperty(
-				ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, value);
+				DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, value);
 	}
 
 	/**

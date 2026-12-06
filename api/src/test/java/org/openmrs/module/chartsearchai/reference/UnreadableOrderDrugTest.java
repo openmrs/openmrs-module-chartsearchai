@@ -35,7 +35,6 @@ import org.openmrs.Drug;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.LogCapture;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
 
@@ -191,8 +190,8 @@ public class UnreadableOrderDrugTest extends BaseModuleContextSensitiveTest {
 	 *  mapping both to the property's DEFAULT — which for one of these two is {@code true}, so the
 	 *  point is the equivalence and not the value. {@link #asFound} is what holds those two
 	 *  spellings together, on both sides of the assertion. */
-	private static final String[] PROPERTIES = { ChartSearchAiConstants.GP_DRUG_REFERENCE_ENABLED,
-			ChartSearchAiConstants.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS };
+	private static final String[] PROPERTIES = { DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED,
+			DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS };
 
 	private final String[] priorPropertyValues = new String[PROPERTIES.length];
 

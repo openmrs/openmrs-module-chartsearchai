@@ -265,7 +265,7 @@ public class HostDiagnosticsTest {
 
 	/**
 	 * Whether llama-server's weights stay in RAM: what it holds resident and locked, and how many pages it
-	 * has had to read back from disk. {@code --mlock} only locks what the locked-memory limit allows, and on
+	 * has had to read back from disk. The memory lock only locks what the locked-memory limit allows, and on
 	 * a host without swap a weight page that is not locked is page cache the kernel may drop and fault back
 	 * in mid-answer.
 	 */
@@ -284,7 +284,7 @@ public class HostDiagnosticsTest {
 			Map<?, ?> llama = (Map<?, ?>) HostDiagnostics.read(root, child.toHandle()).get("llamaServer");
 
 			assertEquals(3412220L, llama.get("rssKb"));
-			assertEquals(64L, llama.get("lockedKb"), "VmLck: what --mlock actually locked");
+			assertEquals(64L, llama.get("lockedKb"), "VmLck: what the memory lock actually locked");
 			assertEquals(5821L, llama.get("majorFaults"), "majflt, the tenth field after the command name");
 		}
 		finally {

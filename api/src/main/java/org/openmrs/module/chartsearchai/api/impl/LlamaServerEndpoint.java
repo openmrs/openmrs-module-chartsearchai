@@ -196,8 +196,9 @@ final class LlamaServerEndpoint {
 	 * <p>It deliberately probes {@code /v1/chat/completions} rather than a cheaper protected
 	 * endpoint: a future {@code llama-server} that reclassified THIS route as public is exactly one
 	 * that would leave this module's own prompts unauthenticated, so a probe that reddens there is
-	 * reporting the thing worth failing over. {@code /health} and {@code /v1/models} cannot serve
-	 * as the control — they are public by design and answer 200 with no credential.
+	 * reporting the thing worth failing over. {@code /health} cannot serve as the control — it is
+	 * public by design and answers 200 with no credential — and nor can {@code /v1/models}, public
+	 * on b8850 and keyed on v1.1.0.
 	 *
 	 * <p>Fails CLOSED: an I/O error or an interrupt reads as "not refused", because a probe that
 	 * could not establish the refusal has not established it — {@link #refusesCredentials} decides

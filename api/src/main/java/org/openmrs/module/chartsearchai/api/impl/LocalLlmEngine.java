@@ -166,6 +166,9 @@ public class LocalLlmEngine implements LlmEngine {
 	 *  server running without the flag never attempts (and logs) doomed slot calls. */
 	private String loadedSlotSavePath;
 
+	/** The identity of the llama-server binary the running server was launched from; see {@link #kvDiscriminator()}. */
+	private String loadedServerBuild;
+
 	private int serverPort;
 
 	/** How the running server is addressed and authenticated: the loopback URLs plus the secret
@@ -270,8 +273,7 @@ public class LocalLlmEngine implements LlmEngine {
 		// slot that has just been primed is itself a different path from one restored from disk.
 		String cacheDir = loadedSlotSavePath;
 		String cacheKey = (cacheDir != null && cacheSeed != null)
-				? kvCacheKey(cacheScope, systemPrompt, cacheSeed,
-						modelDiscriminator(loadedModelPath, loadedContextSize))
+				? kvCacheKey(cacheScope, systemPrompt, cacheSeed, kvDiscriminator())
 				: null;
 		KvQueryAction action = kvQueryAction(cacheKey != null,
 				cacheKey != null && new File(cacheDir, cacheKey).isFile());
@@ -513,11 +515,12 @@ public class LocalLlmEngine implements LlmEngine {
 		// and then save, so the next visit (or the next process lifetime) is fast — and the save
 		// replaces this patient's previous entry so a changed chart leaves no orphan.
 		String cacheDir = loadedSlotSavePath;
-		// Bind the key to the model + context the server is actually running (set by
-		// ensureServerRunning above), so a KV saved under one model is never restored under
+		// Bind the key to the model, context and llama-server build the server is actually running
+		// (set by ensureServerRunning above), so a KV saved under one model is never restored under
 		// another — including a model file replaced in place at the same path (a redeploy that
-		// ships a newer gguf into the preserved volume), which the path alone would not catch.
-		String discriminator = modelDiscriminator(loadedModelPath, loadedContextSize);
+		// ships a newer gguf into the preserved volume), which the path alone would not catch — and
+		// a slot saved by one build is never handed to another, which refuses it.
+		String discriminator = kvDiscriminator();
 		String cacheKey = cacheDir != null
 				? kvCacheKey(cacheScope, systemPrompt, userMessage, discriminator) : null;
 		if (cacheKey != null && new File(cacheDir, cacheKey).isFile()
@@ -608,6 +611,28 @@ public class LocalLlmEngine implements LlmEngine {
 			lastModified = modelFile.lastModified();
 		}
 		return modelPath + " " + contextSize + " " + length + " " + lastModified;
+	}
+
+	/**
+	 * As {@link #modelDiscriminator(String, int)}, followed by the identity of the llama-server build that
+	 * saves and restores the entry. A slot one build saved does not restore on another: b8850 and v1.1.0
+	 * each refuse the other's file with HTTP 400 ("invalid slot save file"), in both directions, measured
+	 * 2026-12-06. A refused restore leaves the chart unprimed for good, the entry still being on disk, so
+	 * the build is part of the key and an entry from another build is a miss, which re-primes it.
+	 * ADR Decision 827.
+	 */
+	static String modelDiscriminator(String modelPath, int contextSize, String serverBuild) {
+		return modelDiscriminator(modelPath, contextSize) + " " + serverBuild;
+	}
+
+	/** The discriminator every KV key this engine makes is bound to: the running model, context and server build. */
+	String kvDiscriminator() {
+		return modelDiscriminator(loadedModelPath, loadedContextSize, loadedServerBuild);
+	}
+
+	/** Records the identity of the llama-server binary just launched; see {@link #modelDiscriminator(String, int, String)}. */
+	void recordServerBuild(String serverBuild) {
+		loadedServerBuild = serverBuild;
 	}
 
 	/**
@@ -983,9 +1008,10 @@ public class LocalLlmEngine implements LlmEngine {
 	 *       (#445). The first pins the bind rather than resting on llama.cpp's default, which reads
 	 *       {@code LLAMA_ARG_HOST} from the environment the child inherits from this JVM; the
 	 *       second closes the Web UI root. It is not the only route that answers a caller with no
-	 *       credential — {@code /health} and {@code /v1/models} are public by design, which is
-	 *       measured in ADR Decision 107 row 5 and which the readiness probe depends on — it is
-	 *       the only one this module can close, and it needs none of it. Both flags are pinned in
+	 *       credential — {@code /health} is public by design, which is measured in ADR Decision 107
+	 *       row 5 and which the readiness probe depends on, and so was {@code /v1/models} on b8850
+	 *       (v1.1.0 asks the key for it) — it is the only one this module can close, and it needs
+	 *       none of it. Both flags are pinned in
 	 *       {@code LocalLlmServerAuthTest}; read the nested {@code CLAUDE.md} in this package
 	 *       before changing either.</li>
 	 *   <li>{@code -ngl 99} — offload all layers to GPU when a GPU build is in use; no-op on CPU build.</li>
@@ -993,8 +1019,10 @@ public class LocalLlmEngine implements LlmEngine {
 	 *   <li>{@code --parallel 1} — single decode slot. Chart-search is one request at a time per
 	 *       process; the default 4 slots add LRU eviction noise that interferes with prefix-cache
 	 *       reuse for no benefit.</li>
-	 *   <li>{@code --mlock} — pin model weights in RAM so the OS cannot page them out under
-	 *       memory pressure, avoiding multi-second stalls on a busy host.</li>
+	 *   <li>No memory-lock flag: the weights are pinned in RAM so the OS cannot page them out under
+	 *       memory pressure, but through the child's environment ({@link #applyChildEnvironment}),
+	 *       because b8850 spells it {@code --mlock} and exits on {@code --load-mode}, and v1.1.0
+	 *       spells it {@code --load-mode} and exits on {@code --mlock}.</li>
 	 *   <li>{@code -b 4096 -ub 1024} — large batch sizes for prompt processing. Default 2048/512
 	 *       leaves prompt-processing parallelism on the table for chart-length inputs.</li>
 	 *   <li>{@code --cache-reuse 0} + {@code cache_prompt=true} (in request body) — reuse the
@@ -1082,7 +1110,6 @@ public class LocalLlmEngine implements LlmEngine {
 		cmd.add(String.valueOf(contextSize));
 		cmd.add("--parallel");
 		cmd.add("1");
-		cmd.add("--mlock");
 		cmd.add("-b");
 		cmd.add("4096");
 		cmd.add("-ub");
@@ -1141,6 +1168,39 @@ public class LocalLlmEngine implements LlmEngine {
 		return process == null ? null : process.toHandle();
 	}
 
+	/** llama.cpp b8850's environment form of {@code --mlock}; any of {@code 1/true/on/enabled} turns it on. */
+	static final String MLOCK_ENV = "LLAMA_ARG_MLOCK";
+
+	/** llama.cpp v1.1.0's environment form of {@code --load-mode}, which replaced {@code --mlock}. */
+	static final String LOAD_MODE_ENV = "LLAMA_ARG_LOAD_MODE";
+
+	/** The {@code --load-mode} value that does what b8850's default mmap plus {@code --mlock} did. */
+	static final String LOCKED_LOAD_MODE = "mmap+mlock";
+
+	/**
+	 * The environment {@link #startServer} gives the child before its key is handed over: the
+	 * binary's own directory on the library path, and the weights locked in RAM.
+	 *
+	 * <p>The lock goes in the ENVIRONMENT, set for both llama.cpp builds this module may launch,
+	 * because each refuses the other's flag at startup: b8850 has {@code --mlock} and exits on
+	 * {@code --load-mode}; v1.1.0 replaced {@code --mlock} with {@code --load-mode} and exits on
+	 * {@code --mlock}. Each reads only its own variable, so one module build launches either binary,
+	 * which is what lets the bundled natives move between them without a release in lockstep.
+	 * Measured on macOS arm64 (2026-12-06), wired memory while each served Gemma 4 E4B Q4_K_M:
+	 * +4,847 MB for b8850 with {@code LLAMA_ARG_MLOCK=1}, +4,720 MB for v1.1.0 with
+	 * {@code LLAMA_ARG_LOAD_MODE=mmap+mlock} (+4,780 MB with both set), against -154 MB and -51 MB
+	 * with neither. ADR Decision 827.
+	 */
+	static void applyChildEnvironment(ProcessBuilder pb, String serverBinaryPath) {
+		String binDir = new File(serverBinaryPath).getParent();
+		if (binDir != null) {
+			pb.environment().put("DYLD_LIBRARY_PATH", binDir);
+			pb.environment().put("LD_LIBRARY_PATH", binDir);
+		}
+		pb.environment().put(MLOCK_ENV, "1");
+		pb.environment().put(LOAD_MODE_ENV, LOCKED_LOAD_MODE);
+	}
+
 	private void startServer(String modelPath) {
 		// A child this engine could not confirm dead still holds the port, and the port check
 		// below would blame it on a stranger. Try once more before probing.
@@ -1148,6 +1208,7 @@ public class LocalLlmEngine implements LlmEngine {
 		java.util.Deque<String> startOutput = beginServerOutputCapture();
 
 		String serverBinaryPath = LlamaServerBinary.resolve();
+		recordServerBuild(LlamaServerBinary.buildIdentity(new File(serverBinaryPath)));
 		serverPort = getServerPort();
 
 		// The intended (configured) directory drives the restart decision; the effective path is
@@ -1181,11 +1242,7 @@ public class LocalLlmEngine implements LlmEngine {
 		try {
 			ProcessBuilder pb = new ProcessBuilder(command);
 			pb.redirectErrorStream(true);
-			String binDir = new File(serverBinaryPath).getParent();
-			if (binDir != null) {
-				pb.environment().put("DYLD_LIBRARY_PATH", binDir);
-				pb.environment().put("LD_LIBRARY_PATH", binDir);
-			}
+			applyChildEnvironment(pb, serverBinaryPath);
 			// The key goes into the child's environment, never onto its command line, which is
 			// world-readable through ps. Before start(), so the child parses it at launch.
 			endpoint.handOverTo(pb);
@@ -1663,6 +1720,32 @@ public class LocalLlmEngine implements LlmEngine {
 	}
 
 	/**
+	 * How many tokens DRY scans for repeats: the context of the server the request goes to, which is
+	 * the {@code -c} it was launched with ({@link #recordLaunch}); before any launch, the configured
+	 * {@link #getContextSize()}, or the default where that cannot be read. Never 0, which turns DRY off.
+	 *
+	 * <p>Not {@code -1}. b8850's server reads {@code -1} as its slot's context ({@code n_ctx_slot} in
+	 * {@code server-task.cpp}: the {@code -c} rounded up to a multiple of 256), and v1.1.0 refuses it
+	 * with HTTP 400 ("Field 'dry_penalty_last_n': Value must be between 0 <= value <= 2147483647, but
+	 * got -1"). The launched {@code -c} scans the same tokens {@code -1} did, because DRY never scans
+	 * past the tokens in the sequence and no answer's sequence outgrows {@code -c}:
+	 * {@link LocalLlamaTokenCounter} refuses a prompt longer than the context less
+	 * {@link ChartSearchAiConstants#DEFAULT_LLM_MAX_OUTPUT_TOKENS}, the most an answer may generate.
+	 * ADR Decision 827.
+	 */
+	int resolveDryPenaltyLastN() {
+		if (loadedContextSize > 0) {
+			return loadedContextSize;
+		}
+		try {
+			return getContextSize();
+		}
+		catch (RuntimeException e) {
+			return ChartSearchAiConstants.DEFAULT_LLM_CONTEXT_SIZE;
+		}
+	}
+
+	/**
 	 * As {@link #buildRequestBody(String, String, boolean, int)} but with a caller-supplied
 	 * {@code response_format} (e.g. the verdict-only {@link EntailmentBatchResponseFormat}) in
 	 * place of the default chart-answer schema. Every other field — temperature, the pinned
@@ -1740,7 +1823,7 @@ public class LocalLlmEngine implements LlmEngine {
 			root.put("dry_multiplier", 0.8);
 			root.put("dry_base", 1.75);
 			root.put("dry_allowed_length", 8);
-			root.put("dry_penalty_last_n", -1);
+			root.put("dry_penalty_last_n", resolveDryPenaltyLastN());
 		}
 		// llama.cpp-specific extension. Without it, each request reprocesses the
 		// whole prompt from scratch, so successive queries on the same patient

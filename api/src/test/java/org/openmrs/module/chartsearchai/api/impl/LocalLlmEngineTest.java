@@ -29,6 +29,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.APIException;
+import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 
 /**
  * Unit tests for {@link LocalLlmEngine} request building.
@@ -223,10 +224,46 @@ public class LocalLlmEngineTest {
 				+ "like \"on 2023-05-04 [\" alone. Lower values (e.g. 4) penalize the "
 				+ "model for emitting dates that appear repeatedly in chart context, "
 				+ "causing digit drift (2023-05-04 -> 2023-05-03) and script-switching");
-		assertEquals(-1, root.get("dry_penalty_last_n").asInt(),
-				"dry_penalty_last_n=-1 looks at the full sequence for repeats, so a loop "
-				+ "started near the prompt end is still caught after generation grows past "
-				+ "the default window");
+		assertEquals(ChartSearchAiConstants.DEFAULT_LLM_CONTEXT_SIZE, root.get("dry_penalty_last_n").asInt(),
+				"with no server launched and no global property readable, dry_penalty_last_n falls back to the "
+				+ "default context, so a loop started near the prompt end is still caught after generation grows "
+				+ "past the default window. It is a size and not -1: llama.cpp v1.1.0 refuses -1 with HTTP 400 "
+				+ "(\"Value must be between 0 <= value <= 2147483647\")");
+	}
+
+	@Test
+	public void buildRequestBody_scansTheConfiguredContextForRepeats_beforeAnyServerIsLaunched() throws IOException {
+		LocalLlmEngine small = new LocalLlmEngine() {
+
+			@Override
+			int getContextSize() {
+				return 8192;
+			}
+		};
+
+		JsonNode root = MAPPER.readTree(small.buildRequestBody("sys", "usr", false));
+
+		assertEquals(8192, root.get("dry_penalty_last_n").asInt(),
+				"before a launch the DRY window is the configured context, the size the next launch will use");
+	}
+
+	@Test
+	public void buildRequestBody_scansTheLaunchedContextForRepeats_notAConfigurationChangedSince() throws IOException {
+		LocalLlmEngine launched = new LocalLlmEngine() {
+
+			@Override
+			int getContextSize() {
+				return 8192;
+			}
+		};
+		launched.recordLaunch("/data/model.gguf", null, null,
+			LocalLlmEngine.buildServerCommand("/bin/llama-server", "/data/model.gguf", 9999, 16384));
+
+		JsonNode root = MAPPER.readTree(launched.buildRequestBody("sys", "usr", false));
+
+		assertEquals(16384, root.get("dry_penalty_last_n").asInt(),
+				"the DRY window is the -c of the server the request goes to: b8850 read -1 as that slot's "
+				+ "context, and a global property changed since the launch does not resize the running slot");
 	}
 
 	@Test
@@ -886,12 +923,57 @@ public class LocalLlmEngineTest {
 	}
 
 	@Test
-	public void buildServerCommand_shouldMlockModelWeights() {
+	public void modelDiscriminator_separatesServerBuilds_whoseSavedSlotsTheOtherCannotRestore() {
+		String b8850 = LocalLlmEngine.modelDiscriminator("/data/model.gguf", 32768, "build-a");
+		String v110 = LocalLlmEngine.modelDiscriminator("/data/model.gguf", 32768, "build-b");
+
+		assertFalse(b8850.equals(v110),
+				"a slot b8850 saved fails to restore on v1.1.0 (HTTP 400 \"invalid slot save file\"), and the reverse;"
+				+ " an entry saved under one build must be a miss under the other, which re-primes it, never a"
+				+ " failed restore that leaves the chart unprimed for good");
+		assertEquals(b8850, LocalLlmEngine.modelDiscriminator("/data/model.gguf", 32768, "build-a"));
+		assertTrue(b8850.startsWith(LocalLlmEngine.modelDiscriminator("/data/model.gguf", 32768)),
+				"the model's own identity still separates entries as before");
+	}
+
+	@Test
+	public void kvDiscriminator_carriesTheBuildOfTheServerThatWasLaunched() {
+		LocalLlmEngine launched = new LocalLlmEngine();
+		launched.recordLaunch("/data/model.gguf", null, null,
+				LocalLlmEngine.buildServerCommand("/bin/llama-server", "/data/model.gguf", 9999, 32768));
+		launched.recordServerBuild("build-a");
+		String first = launched.kvDiscriminator();
+
+		launched.recordServerBuild("build-b");
+
+		assertEquals(LocalLlmEngine.modelDiscriminator("/data/model.gguf", 32768, "build-a"), first);
+		assertFalse(first.equals(launched.kvDiscriminator()), "a relaunch on another build keys its entries apart");
+	}
+
+	@Test
+	public void buildServerCommand_passesNoMemoryLockFlag_sinceEachSupportedBuildRefusesTheOthers() {
 		List<String> cmd = LocalLlmEngine.buildServerCommand(
 				"/bin/llama-server", "/data/model.gguf", 9999, 32768);
 
-		assertTrue(cmd.contains("--mlock"),
-				"--mlock pins model weights in RAM so the OS cannot page them out under memory "
-				+ "pressure, avoiding multi-second stalls when other processes touch RAM");
+		assertFalse(cmd.contains("--mlock"),
+				"llama.cpp v1.1.0 replaced --mlock with --load-mode and exits on it: \"error: invalid argument: --mlock\"");
+		assertFalse(cmd.contains("--load-mode"),
+				"llama.cpp b8850 has no --load-mode and exits on it: \"error: invalid argument: --load-mode\"");
+	}
+
+	@Test
+	public void applyChildEnvironment_asksEitherSupportedBuildToLockTheWeightsInRam() {
+		ProcessBuilder pb = new ProcessBuilder(LocalLlmEngine.buildServerCommand(
+				"/opt/llama/llama-server", "/data/model.gguf", 9999, 32768));
+
+		LocalLlmEngine.applyChildEnvironment(pb, "/opt/llama/llama-server");
+
+		assertEquals("1", pb.environment().get("LLAMA_ARG_MLOCK"),
+				"b8850 reads --mlock from LLAMA_ARG_MLOCK; it pins the weights so the OS cannot page them out");
+		assertEquals("mmap+mlock", pb.environment().get("LLAMA_ARG_LOAD_MODE"),
+				"v1.1.0 reads --load-mode from LLAMA_ARG_LOAD_MODE; mmap+mlock is what --mlock did on b8850");
+		assertEquals("/opt/llama", pb.environment().get("LD_LIBRARY_PATH"),
+				"the binary's sibling libraries still load from its own directory");
+		assertEquals("/opt/llama", pb.environment().get("DYLD_LIBRARY_PATH"));
 	}
 }

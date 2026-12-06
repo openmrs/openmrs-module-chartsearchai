@@ -9615,7 +9615,7 @@ one is present, so these are properties of *a* build and are re-checkable by the
 | 2 | may the key go on the command line? | no — an argument vector is world-readable; with the key supplied out of band, `ps -ww -o args=` on the child contains no occurrence of it |
 | 3 | does the environment work? | yes — `LLAMA_API_KEY` alone, with no `--api-key`/`--api-key-file` argument, gives exactly row 1's behaviour |
 | 4 | does `--host` beat the inherited environment? | yes — `--host 127.0.0.1` with `LLAMA_ARG_HOST=0.0.0.0` set: `lsof` showed the listener on `127.0.0.1` |
-| 5 | which routes are public? | `/health` and `/v1/models` answer 200 with no credential; `/props` and `GET /slots` answer 401 |
+| 5 | which routes are public? | `/health` and `/v1/models` answer 200 with no credential; `/props` and `GET /slots` answer 401 (on b8850; v1.1.0 asks the key at `/v1/models` as well, [Decision 827](#decision-827-the-bundled-llamacpp-moves-from-b8850-to-v110-which-reads-a-chart-twice-as-fast-on-the-demos-cpu)) |
 | 6 | is the Web UI a surface? | yes — at its default, `GET /` answers 200 with no credential; hence `--no-webui` |
 | 7 | how long is the bind window? | a prober attempting `bind` every 5 ms first failed **0.138 s** after exec, launching an 8.0 GB model at `-c 32768`; the port is taken long before the model is loaded |
 | 8 | does the probe cost inference? | no — the key middleware answers before the body is validated, so even an unauthenticated `POST` of `{}` is 401 rather than 400. The probe nonetheless sends a VALID one-token body carrying no patient text, so that a build validating in the other order is refused only for what it does with the credential |
@@ -35933,3 +35933,229 @@ chartsearchai's settings and its `RecordMapping`. It still lives in chartsearcha
 the same plan.
 
 Pinned by `SafetyCheckRequestBoundaryTest`.
+
+## Decision 827: The bundled llama.cpp moves from b8850 to v1.1.0, which reads a chart twice as fast on the demo's CPU
+
+**Status: Accepted** (December 2026) — implemented, no issue. `LocalLlmEngine.buildServerCommand` passes no
+memory-lock flag and `LocalLlmEngine.applyChildEnvironment` asks for the lock through the environment;
+`LocalLlmEngine.resolveDryPenaltyLastN` replaces the `-1` DRY window; `LocalLlmEngine.kvDiscriminator` keys a saved
+chart to the llama-server build; `LlamaServerBinary.resolve` extracts the bundled build into a folder of its own,
+leaving `chartsearchai/bin/llama-server` to an operator or to the earlier version that extracted it there;
+`publish-natives.yml` builds v1.1.0 and runs its Mac legs on `macos-15` for macOS 14.
+
+### Context
+
+On the demo (8 vCPU AMD EPYC-Milan, AVX2, no GPU, Gemma 4 E4B Q4_K_M, `chartMode=fullChart`), a first question on a
+long chart waits for llama-server to read the whole chart: 360 s for dd55b664 (13,796 chart tokens) and 530 s for
+dd923e9c (19,396), measured 2026-12-03 through `/chat/stream`: 37 to 38 chart tokens a second. Answering takes
+another 30 to 60 s.
+
+llama.cpp v1.1.0 (2026-11-26) against b8850 (2026-04-19), both built with this repository's Linux x86_64 natives
+flags, on the pinned E4B file, `llama-bench -t 4 -fa 1 -b 4096 -ub 1024 -p 1024 -n 16 -d 0,8192 -r 2`, tokens a
+second on 4-vCPU GitHub runners (dkayiwa/openmrs-module-chartsearchai run 47570723235, 2026-12-05):
+
+| CPU | prompt, empty context | prompt at depth 8192 | generation |
+| --- | --- | --- | --- |
+| AMD EPYC 7763 (Zen 3, the demo's generation), job 1 | 19.53 → 38.58 (+97%) | 15.71 → 32.26 (+105%) | 9.20 → 9.14 |
+| AMD EPYC 7763, job 2 | 19.60 → 38.64 (+97%) | 15.76 → 32.48 (+106%) | 9.13 → 9.15 |
+| AMD EPYC 9V74 (Zen 4) | 22.93 → 45.93 (+100%) | 18.46 → 36.71 (+99%) | 10.27 → 10.21 |
+| AMD EPYC 9V45 (Zen 5), two jobs | +102%, +114% | +99%, +102% | −6% to +14% |
+
+### What v1.1.0 changed that this module depends on
+
+Measured on macOS arm64 builds of both tags (2026-12-06):
+
+- **`--mlock` is gone**, replaced by `--load-mode`. v1.1.0 exits on the old flag (`error: invalid argument:
+  --mlock`, which is how `LocalEngineAnswerHistoryIndependenceTest` failed on it), and b8850 exits on the new one.
+  Each reads its own environment variable and ignores the other's, so `applyChildEnvironment` sets both:
+  `LLAMA_ARG_MLOCK=1` and `LLAMA_ARG_LOAD_MODE=mmap+mlock`. Wired memory while each served the E4B file: b8850
+  +4,847 MB with its variable and −154 MB without; v1.1.0 +4,720 MB with its variable, +4,780 MB with both set and
+  −51 MB with neither. One module build therefore launches either binary, which is what lets the natives move
+  without a release in lockstep.
+- **`dry_penalty_last_n: -1` is refused** with HTTP 400 (*"Field 'dry_penalty_last_n': Value must be between 0 <=
+  value <= 2147483647, but got -1"*); every prime and answer failed on it. The window is now the `-c` the server was
+  launched with. b8850's server read `-1` as its slot's context (`n_ctx_slot` in `server-task.cpp`), which is that
+  `-c` rounded up to a multiple of 256. DRY never scans past the tokens in the sequence, and no answer's sequence
+  outgrows `-c`: `LocalLlamaTokenCounter` refuses a prompt longer than the context less the 4,096 tokens an answer
+  may generate. On b8850, the 55 replayed answers were byte-identical with `-1` and with the context size.
+- **`/v1/models` asks the key** (Decision 107, row 5). Nothing in this module calls it. The rest of Decision 107's
+  table that depends on llama-server re-measured unchanged on v1.1.0, launched as the engine launches it, with b8850
+  as the control:
+  - rows 1 and 3: chat 401/401/200 and slot save 401/200 without a key, with a wrong one and with `LLAMA_API_KEY`'s;
+  - row 2: the key in no argument;
+  - row 4: the listener on `127.0.0.1` with `LLAMA_ARG_HOST=0.0.0.0` inherited;
+  - row 5: `/health` public, `/props` and `GET /slots` 401;
+  - row 6: `GET /` 404 under `--no-webui`;
+  - row 7: the port accepting connections 0.06 s after exec, as b8850's 0.059 s;
+  - row 8: an unauthenticated `POST {}` 401, the key's 400;
+  - row 9: launched onto a taken port, exit 1 after 0.06 s with `--log-disable`, against b8850's 0.55 s;
+  - row 12: an unrecognised argument still announced past `--log-disable`.
+
+  Rows 10, 11, 12b and 13 are properties of the OS and the JVM, not of the llama.cpp build.
+
+With the two changes, `LocalEngineAnswerHistoryIndependenceTest` and
+`LocalLlamaTokenCounterTest.realEngineCountMatchesInferenceUsageAndArmsIdleUnload` pass on both binaries.
+
+### Answers on v1.1.0
+
+v1.1.0 changes what the model writes. The grammar it derives from a JSON schema (`common/json-schema-to-grammar.cpp`)
+allows whitespace only after `{`, `[` and `,` and before a closing bracket, where b8850 allowed it after every
+value, so Gemma's `"…"\n  ,"citations"` and its newline after the final brace are gone. Its CPU and Metal kernels
+also compute differently. What a clinician sees is the answer and the references
+`LlmInferenceService.extractCitedReferences` resolves, mostly from the answer's own markers (Decision 185), so that
+is what was compared, through the module's own path (`QueryStoreChartBuilder`, `LlmProvider.buildUserMessage`,
+`LocalLlmEngine.buildRequestBody`, `LlmProvider.extractResponse`, `readAgainstTheChart`, `extractCitedReferences`).
+The set was 11 demo charts, each asked 10 questions: medications, latest vitals, allergies, latest CD4, diagnoses
+with dates, last viral load, programme enrolment, weight trend, systolic readings and visit count. Each build ran
+with the module's flags. The comparison was checked on a run against itself (0 changed) and on two planted changes
+(2 found).
+
+| Arms | Where | Shown answer or references changed |
+| --- | --- | --- |
+| b8850, run twice | Metal | 0 / 110 |
+| b8850 against v1.1.0 | Metal | 8 / 110 |
+| b8850 (natives build 23), run twice on different runners | x86-64 AVX2, GitHub runners | 0 / 110 |
+| b8850 against b8850 with `-fa off` | x86-64 AVX2 | 73 / 110 |
+| b8850 against v1.1.0 (the natives `publish-natives.yml` builds) | x86-64 AVX2 | 76 / 110 |
+
+On x86, the demo's kind of CPU, E4B's greedy answers to these long charts move with any change in arithmetic:
+switching flash attention off in the same build changes two thirds of them. So the bar is whether answers got worse,
+not whether they changed. Each changed answer was judged against its chart with the build hidden, sides shuffled per
+answer. The criteria were correct values and dates, the most recent record where the question asks for it, a
+complete list, citations that support the text, and nothing invented. The pass rule was written before any run:
+v1.1.0 may be worse more often than better by at most 2.
+
+- **x86:** four blind judges over the 76 changes found v1.1.0 better in 27, b8850 in 17, and 32 equal (each side
+  was chosen 22 times). Scored mechanically against the chart where that is possible (latest vitals, CD4, viral load,
+  programme, visit count), v1.1.0 was better in 5 and worse in 3.
+- **Metal:** read blind here, the 8 changes were b8850 better in 3 (one marginally), v1.1.0 in 1, and 4 equal. An
+  independent blind judge found 2 each and 4 equal.
+
+Both pass. The changes are in long lists and counts that E4B gets partly wrong on either build, such as a
+40-reading blood-pressure list or a visit count. Answers cut off at the token cap (4 and 3 on Metal, 2 and 4 on x86)
+and answers citing nothing (13 and 12, 17 and 16) are as common on either build.
+
+### Reaching an install that already extracted b8850
+
+`LlamaServerBinary.resolve` reused any executable already at `<appdata>/chartsearchai/bin/llama-server`, and the
+natives move under an unchanged module version, so an install kept running the first build it ever extracted; on
+the demo that file lives in the persistent `openmrs-data` volume. That path cannot simply be overwritten. An
+operator may have put their own build there (Decision 107 calls it operator-supplied). And every earlier version of
+the module runs whatever it finds there: rolled back to after v1.1.0 had replaced its b8850, it would launch v1.1.0
+with `--mlock` and never start (`error: invalid argument: --mlock`), and its `dry_penalty_last_n: -1` would be
+refused.
+
+So the module no longer writes there. It extracts its bundled build into
+`chartsearchai/bin/bundled/<the first 16 hex digits of its sha256>/`, checks that file against the bundled bytes at
+every start, so a file damaged or cut short is extracted again (each file is written beside its target and moved
+over it in one step), and removes the folders of other bundled builds once it uses this one. What is at
+`chartsearchai/bin/llama-server` decides whether it uses that folder:
+
+- nothing, or the bundled build itself: the bundled build;
+- a binary none of the natives published: an operator's, used as it is, as before;
+- a published build with a `llama-server.keep` file beside it: an operator's pin, used as it is;
+- any other published build: an earlier version's extraction, left where it is for that version, and the bundled
+  build is used instead.
+
+`chartsearchai/llama-server-published-builds.sha256` lists the sha256 of all 80 binaries in the 23
+`llama-server-natives` jars the OpenMRS repository holds (builds 1 to 23, 2026-04-20 to 2026-06-15, all b8850;
+30 distinct digests, each jar checked against the repository's own sha256). An operator's own build matches none of
+them. Driven through `resolve` with the real file, build 15's macOS arm64 binary at that path was left
+byte-identical while the bundled build was extracted into its own folder, checked and used.
+
+While an earlier version's extraction is there to fall back on, the bundled build must first answer `--version`
+with exit 0 within 120 s (a Mac build compiles its Metal library first; 16 s measured), once, recorded by a
+`.started` file in its folder. A build the host cannot run, such as a Mac binary declaring a newer macOS than the
+host's, which dyld refuses, leaves the earlier extraction in use, with a warning, and is checked again at the next
+start; so does a bundled build that cannot be written. A fresh install, with nothing to fall back to, is not
+checked.
+
+So an install that extracted any published b8850 build moves to v1.1.0 at its first start on a build carrying this
+change and the new natives, in whatever order the two arrive, and a rollback to an earlier version finds its own
+b8850 where it left it.
+
+The order still matters for builds. The natives are a SNAPSHOT published under the module's own version
+(`api/pom.xml`), so once v1.1.0 is published, every build at that version bundles it, including a build of a commit
+before this change, such as a stale branch's. On a fresh install, or one whose data directory was wiped, such a
+build extracts v1.1.0 where it looks and passes `--mlock`, so its server never starts; an install that already has
+its b8850 keeps running it. So `publish-natives.yml` is dispatched from `main` after this change is merged, and a
+branch that runs the real engine needs this change merged in before it is built against the new natives.
+
+### A saved chart is keyed to the build that saved it
+
+A slot one build saved does not restore on the other. Primed on one and restored on the other (same model, same
+flags, 2,886 tokens), b8850 to v1.1.0 and v1.1.0 to b8850 both answered HTTP 400, *"Unable to restore slot: No
+available space in KV cache or invalid slot save file"*. Each build restored its own file (200), and v1.1.0's file
+for those tokens is 452,392 bytes larger. The module keyed an entry to the model, the context and the chart, not
+to the build, and on a refused restore it logs and answers from whatever the slot held: the file is still on disk,
+so nothing primes the chart again. Every chart saved before the upgrade would have been read from scratch on every
+question until evicted, and a pinned corpus never is. `LocalLlmEngine.kvDiscriminator`, read by both the query and
+the warmup key, now adds the sha256 of the binary the server was launched from, so another build's entry is a miss
+and the chart is primed and saved once. The key changes when this change deploys, even on b8850, and again when
+the natives move, so each saved chart is re-primed once per change, as
+[Decision 122](#decision-122-every-record-of-the-whole-chart-carries-its-own-date)'s deploy note describes for a
+chart-bytes change, and once in all when both reach an install in the same deploy. The key covers the bytes of the
+file launched, so behind an operator's wrapper script a change of the binary it runs keys nothing apart, as before
+this change, and a rebuild of the same tag re-primes once too: builds 15 to 23 published four different Linux x86_64
+binaries of b8850. Purging an entry the server refuses and priming it again would heal any incompatibility without
+predicting it, but Decision 157 leaves a failed restore to proceed from whatever the slot holds, and a timeout on a
+good file fails the same way; changing that is its own decision.
+
+Under `chartsearchai.prewarm.enabled` with `chartsearchai.llm.kvCache.maxPinnedEntries` set, the old build's pins
+still count toward that cap until each patient is pinned again, so a sweep restarted after the move can stop at the
+cap having pinned nothing usable (`PrewarmBootstrapService.runSweep`). A change of model or context does the same
+today. Both settings are off by default, and the demo's committed configuration sets neither; an install that uses
+them clears the old pins (or the whole `kvcache` directory) when the natives move.
+
+### The natives
+
+`publish-natives.yml` defaults to v1.1.0. GitHub no longer runs `macos-14` (*"The configuration
+'macos-14-arm64-us-default' is not supported"*), so both Mac legs were cancelled before their first step, and the
+publish job, which needs every leg, could not have run at any version. On `macos-15`, all six legs built v1.1.0
+green, including the self-contained checks and the clean Windows Server Core launch (fork run 47578001258; its
+publish job skipped off `main`).
+
+Built there, though, both Mac binaries declared `minos 15.0` (`otool -l`), which dyld refuses on the macOS 14 the
+README supports; the published b8850 ones, built on `macos-14`, declare `minos 14.0`. A macOS 14 install would
+have moved to a binary it cannot load, kept off it only by the launch check above. Both Mac legs now pass
+`CMAKE_OSX_DEPLOYMENT_TARGET=14.0`, and a step fails a leg whose binary declares a newer minimum. Run on those four
+binaries, the step passed the two declaring 14.0 and failed the two declaring 15.0. With it, all six legs built
+v1.1.0 green again and both Mac binaries declare `minos 14.0` (`sdk 15.5`; fork run 47593324833). Whether v1.1.0
+runs on a macOS 14 host is not measured: GitHub no longer offers one and none was at hand. The launch check above
+keeps such a host on its working b8850 if `--version` fails there.
+
+### Not taken
+
+Measured 2026-12-03 to 2026-12-06 against the same long charts:
+
+- **A `(same date)` label on same-date follow-ons** (Decision 122 left a distinguishable form open). It saved 18.5%
+  of the prompt tokens over 11 demo charts, but Gemma 4 E4B's answers to the temporal probe's cells, plus two
+  measured-date cells, fell from 54/55 to 45/55, and to 41/55 with a system-prompt sentence explaining the label.
+- **Re-storing the file's 42 Q6_K tensors as Q8_0** (AVX2 repacks Q4_K, not Q6_K, in both tags). Answers held
+  (54/55), but prompt speed rose only 7.1% at depth 8192 on Zen 3, and it needs a file the project would host.
+- **A q8_0 K cache.** −17% at depth 8192 on x86, since the tiled CPU flash-attention path takes F16/F32 K and V only.
+- **`-ub 512` or `-ub 2048`.** No change; `-fa off` was 2–4% slower.
+- **Pinning threads** (Decision 174's open measurement), on the demo: auto (8) 360 s, 6 threads 474 s, 4 threads
+  626 s.
+- **MTP speculative decoding**, which v1.1.0 adds (b8850 ignores MTP tensors). It speeds generation, not reading,
+  and is not enabled here.
+- **Publishing the natives under a version of their own**, pinned in `api/pom.xml`, so that each commit bundles
+  the build it was written for. `publish-natives.yml` deploys only from `main`, so a version not yet published fails
+  every build of the change that pins it: two changes and a publish between them, to protect builds of commits older
+  than this one, when the module has no release (its GitHub releases are demo-data pre-releases).
+- **Taking an unrecorded binary for an earlier extraction when its `--version` names b8850.** An operator's own
+  build of that tag reports the same version and commit, and replacing it would silently take its GPU away. The
+  published digests tell the two apart exactly.
+- **Replacing the binary at `chartsearchai/bin/llama-server` in place**, with a record beside it of what was
+  extracted (this change's first form). Every earlier version runs whatever it finds there, so a rollback after the
+  replacement launched v1.1.0 with `--mlock` and never started; and the record only reached installs that started
+  on this change while the natives were still b8850.
+
+Pinned by `LocalLlmEngineTest.buildServerCommand_passesNoMemoryLockFlag_sinceEachSupportedBuildRefusesTheOthers`,
+`LocalLlmEngineTest.applyChildEnvironment_asksEitherSupportedBuildToLockTheWeightsInRam`,
+`LocalLlmEngineTest.buildRequestBody_scansTheLaunchedContextForRepeats_notAConfigurationChangedSince`,
+`LocalLlmEngineTest.buildRequestBody_scansTheConfiguredContextForRepeats_beforeAnyServerIsLaunched`,
+`LocalLlmEngineTest.modelDiscriminator_separatesServerBuilds_whoseSavedSlotsTheOtherCannotRestore`,
+`LocalLlmEngineTest.kvDiscriminator_carriesTheBuildOfTheServerThatWasLaunched`,
+`ArchitectureGuardTest.everySavedKvEntryIsKeyedToTheServerBuildThatSavedIt` (each `kvCacheKey` call's
+discriminator) and `LlamaServerBinaryTest`.

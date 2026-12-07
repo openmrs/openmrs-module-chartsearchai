@@ -415,7 +415,8 @@ public class ArchitectureGuardTest {
 	 * guards the date's FIRST carrier, {@code SerializedRecord}. What is published is read off the
 	 * SECOND, {@code RecordMapping.getOrderStopDate()}: {@code ChartSearchAiUtils.orderStopDates}
 	 * publishes it for any cited record carrying one, gated on the stamp and never on a resource type,
-	 * and {@code DrugSafetyValidator} reads it for a chip's {@code endedOrderStopDate} (issue #472).
+	 * and {@code DrugSafetyValidator} reads it, through {@code ChartRecord}, for a chip's
+	 * {@code endedOrderStopDate} (issue #472).
 	 * Before this case the injector could fill that slot on the {@code active_drug_order} record it
 	 * appends for an order still in force, with every guard and the whole suite green, as the issue
 	 * measured — and the response would then publish a stop date beside a citation of that order. The
@@ -614,6 +615,62 @@ public class ArchitectureGuardTest {
 		return mappingType.equals(pool.getMethodrefClassName(ref))
 				&& "<init>".equals(pool.getMethodrefName(ref))
 				&& carrying.contains(pool.getMethodrefType(ref));
+	}
+
+	/**
+	 * {@code RecordMapping} is the one class of the API module that is a {@code ChartRecord}, the drug-safety side's
+	 * interface the validator reads the chart's records through (ADR Decision 834). The validator reads a record's
+	 * in-force stamp and its stop date through that interface, and a chip publishes the date as
+	 * {@code endedOrderStopDate}. The cases above hold the stamp and the date to one writer each, and both read
+	 * {@code RecordMapping} alone: another class that is a {@code ChartRecord}, implementing it, extending an
+	 * interface that does, or extending {@code RecordMapping}, could hand the validator a stamp and a date of its own
+	 * past them. Read from the compiled classes' declared supertypes, followed within the module, since nothing
+	 * outside it is a {@code ChartRecord}; and the walk must find {@code RecordMapping}, or it read no supertypes.
+	 */
+	@Test
+	public void recordMappingIsTheOneClassThatIsAChartRecord() throws IOException {
+		Path classes = apiClassesDirectory();
+		java.util.Map<String, List<String>> supertypes = new java.util.HashMap<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.collect(java.util.stream.Collectors.toList())) {
+				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+					javassist.bytecode.ClassFile type = new javassist.bytecode.ClassFile(in);
+					List<String> declared = new ArrayList<>(java.util.Arrays.asList(type.getInterfaces()));
+					declared.add(type.getSuperclass());
+					supertypes.put(type.getName(), declared);
+				}
+			}
+		}
+		String chartRecord = org.openmrs.module.chartsearchai.reference.ChartRecord.class.getName();
+		List<String> found = new ArrayList<>();
+		for (String type : supertypes.keySet()) {
+			if (!type.equals(chartRecord) && reaches(type, chartRecord, supertypes, new java.util.HashSet<>())) {
+				found.add(type);
+			}
+		}
+		java.util.Collections.sort(found);
+		assertEquals(java.util.Collections.singletonList(binaryName(RECORD_MAPPING_CLASS_FILE)), found,
+				"RecordMapping must be the one class that is a ChartRecord: another hands the validator a stamp and "
+						+ "a stop date no single-writer case reads — see this test's javadoc.");
+	}
+
+	/** Whether {@code type}'s declared supertypes, followed through {@code supertypes}, reach {@code target}. */
+	private static boolean reaches(String type, String target, java.util.Map<String, List<String>> supertypes,
+			java.util.Set<String> seen) {
+		if (!seen.add(type)) {
+			return false;
+		}
+		List<String> declared = supertypes.get(type);
+		if (declared == null) {
+			return false;
+		}
+		for (String supertype : declared) {
+			if (target.equals(supertype) || reaches(supertype, target, supertypes, seen)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The binary name of the type a class file relative to {@code target/classes} holds. */

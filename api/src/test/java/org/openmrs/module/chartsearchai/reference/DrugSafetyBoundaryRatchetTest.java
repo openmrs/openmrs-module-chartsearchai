@@ -203,23 +203,12 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * one still to cut, so this list may only shrink, but for an entry that moves with its binding.
 	 */
 	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_BOUNDARY",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_TERMINATORS",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.citedIndexes(java.lang.String)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.referenceGroup(java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getIndex()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderActive()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderStopDate()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getResourceType()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getText()",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping");
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest");
 
 	@Test
 	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {

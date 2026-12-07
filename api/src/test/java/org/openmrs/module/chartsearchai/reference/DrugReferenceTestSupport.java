@@ -780,9 +780,9 @@ public final class DrugReferenceTestSupport {
 	 * {@link #injectedReferences} is empty there whatever findings the pre-answer pass rendered.
 	 *
 	 * <p>Selected by the production classifier ({@code ChartSearchAiUtils.referenceGroup} against
-	 * {@code REFERENCE_GROUP_REFERENCE}) rather than by naming the two types, which is the same
-	 * question {@code DrugSafetyValidator.isRecitableReferenceMaterial} asks and is why a reference
-	 * type added later is carried here without this method changing.
+	 * {@code REFERENCE_GROUP_REFERENCE}) rather than by naming the two types, the comparison
+	 * {@code RecordMapping.isRecitableReferenceMaterial} answers the drug-safety check's question with,
+	 * and why a reference type added later is carried here without this method changing.
 	 */
 	static List<RecordMapping> injectedReferenceGroupRecords(PatientChart chart) {
 		return chart.getMappings().stream()
@@ -2258,7 +2258,7 @@ public final class DrugReferenceTestSupport {
 
 			@Override
 			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-					List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+					List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, chips);
 			}
 		};
@@ -2477,6 +2477,17 @@ public final class DrugReferenceTestSupport {
 	public static RecordMapping obsRecord(int index, String text) {
 		return new RecordMapping(index, ChartSearchAiConstants.RESOURCE_TYPE_OBS, "obs-uuid-" + index,
 				null, text);
+	}
+
+	/**
+	 * {@code record}'s index, uuid, text and in-force stamp on a record that is not a drug order, an obs. No chart
+	 * this module assembles holds one stamped, since its chart builder stamps drug orders alone, so it stands for a
+	 * record another caller's chart could hold (ADR Decision 834). Public for {@link #obsRecord}'s cross-package
+	 * reason.
+	 */
+	public static RecordMapping filedAsObs(RecordMapping record) {
+		return new RecordMapping(record.getIndex(), ChartSearchAiConstants.RESOURCE_TYPE_OBS, record.getResourceUuid(),
+				null, record.getText(), null, 0, record.getOrderActive());
 	}
 
 	static boolean has(List<SafetyWarning> warnings, String type, String drugContains) {

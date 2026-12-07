@@ -36,6 +36,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.InteractionClaimP
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
+import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
@@ -1932,7 +1933,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
 			public SafetyCheckResult validateWithStatus(String answer, String q, Patient patient,
-					List<PatientChartSerializer.RecordMapping> mappings,
+					List<? extends ChartRecord> mappings,
 					PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, chips.apply(answer),
 						java.util.Collections.singletonList("patient_context_unavailable"));

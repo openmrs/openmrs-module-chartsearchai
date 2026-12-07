@@ -361,6 +361,21 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	}
 
 	/**
+	 * The record and stamp that keep Stavudine out of the sentence above, filed as an obs: a record that is not
+	 * one of the patient's drug orders is none, however it is stamped (ADR Decision 834), so Stavudine is named
+	 * with the rest.
+	 */
+	@Test
+	public void aListedDrugOnlyARecordThatIsNotADrugOrderNamesIsNamed() throws IOException {
+		Recorder recorder = serviceAnswering(AMLODIPINE_CAUTION_LEAD, obs(), DrugReferenceTestSupport.filedAsObs(
+			DrugReferenceTestSupport.drugOrderRecord(2, "Stavudine 30mg", Boolean.FALSE, null)));
+		ChartAnswer answer = recorder.service.search(patient, AMLODIPINE_QUESTION);
+
+		assertEquals(AMLODIPINE_CAUTION_LEAD + ownOrderMajor(recorder.prompt, answer, "Amlodipine") + NONE_OF_THE_LIST,
+				answer.getAnswer());
+	}
+
+	/**
 	 * A list question whose drugs raise no finding and inject no record still gets the sentence: the
 	 * injector rebuilds the chart to carry it rather than returning the chart it was handed. Patient 6
 	 * holds no active order, and every pair among these three drugs is rated Unknown, below the floor.
@@ -969,6 +984,20 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 						Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 		assertEquals(Collections.emptyList(), answer.getUnsupportedEndedOrderClaims());
+	}
+
+	/**
+	 * The record and stamp that support the claim above, filed as an obs: a record that is not one of the
+	 * patient's drug orders states no order ended, however it is stamped (ADR Decision 834), so the claim is
+	 * reported.
+	 */
+	@Test
+	public void anEndedOrderOnlyARecordThatIsNotADrugOrderStatesIsReported() throws IOException {
+		ChartAnswer answer = serviceAnswering(INVENTED_ENDED_ORDER, obs(), DrugReferenceTestSupport.filedAsObs(
+			DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null))).service.search(
+					Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
+
+		assertEquals(Collections.singletonList("Nevirapine"), answer.getUnsupportedEndedOrderClaims());
 	}
 
 	/** A record naming the drug whose order is IN FORCE, or whose state the module cannot say, supports nothing. */

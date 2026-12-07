@@ -281,7 +281,7 @@ public class CoMedicationResolutionPerPassTest {
 	 */
 	private static final String VALIDATE =
 			"screen(String answer, SafetyCheckRequest request, PatientClinicalContext context,\n"
-					+ "\t\t\tList<RecordMapping> mappings, List<DrugReference> orderEntries,\n"
+					+ "\t\t\tList<? extends ChartRecord> mappings, List<DrugReference> orderEntries,\n"
 					+ "\t\t\tPairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,\n"
 					+ "\t\t\tListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {";
 

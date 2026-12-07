@@ -30,9 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.openmrs.Patient;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -425,7 +423,7 @@ public class DrugSafetyValidator {
 	 * does).
 	 */
 	public List<SafetyWarning> validate(String answer, String question, Patient patient,
-			List<RecordMapping> mappings) {
+			List<? extends ChartRecord> mappings) {
 		return validate(answer, question, patient, mappings, null);
 	}
 
@@ -443,7 +441,7 @@ public class DrugSafetyValidator {
 	 *        that threw states nothing rather than stating a complete screen.
 	 */
 	public List<SafetyWarning> validate(String answer, String question, Patient patient,
-			List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+			List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 		try {
 			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
 				return new ArrayList<SafetyWarning>();
@@ -465,7 +463,7 @@ public class DrugSafetyValidator {
 	 * that publishes no status does not pay for them.
 	 */
 	public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
-			List<RecordMapping> mappings, PairChipExtent.Sink pairExtentSink) {
+			List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 		try {
 			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, new ArrayList<SafetyWarning>(),
@@ -817,7 +815,7 @@ public class DrugSafetyValidator {
 	 * is that a sweep of the tree found two stubs already caught by it.
 	 */
 	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-			List<RecordMapping> mappings) {
+			List<? extends ChartRecord> mappings) {
 		return validate(answer, question, rawContext, mappings, null);
 	}
 
@@ -827,7 +825,7 @@ public class DrugSafetyValidator {
 	 * findings go to the PROMPT rather than to a response. See the widest arity for both parameters.
 	 */
 	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-			List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries) {
+			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries) {
 		return validate(answer, question, rawContext, mappings, resolvedOrderEntries, null);
 	}
 
@@ -863,7 +861,7 @@ public class DrugSafetyValidator {
 	 * every parameter.
 	 */
 	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-			List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,
+			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink) {
 		return validate(answer, question, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
 			SubjectMatterScope.OF_THE_RESPONSE, null);
@@ -871,7 +869,7 @@ public class DrugSafetyValidator {
 
 
 	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-			List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,
+			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink) {
 		return validate(answer, question, rawContext, mappings, resolvedOrderEntries,
@@ -943,7 +941,7 @@ public class DrugSafetyValidator {
 	 *        pre-answer pass, which holds her orders resolved and stamps the answer on its chart.
 	 */
 	private List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-			List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,
+			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {
 		// The patient's active orders resolved to their reference entries — at most ONE dataset sweep
@@ -989,7 +987,7 @@ public class DrugSafetyValidator {
 	 * needles if this declaration changes.
 	 */
 	private List<SafetyWarning> screen(String answer, SafetyCheckRequest request, PatientClinicalContext context,
-			List<RecordMapping> mappings, List<DrugReference> orderEntries,
+			List<? extends ChartRecord> mappings, List<DrugReference> orderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {
 		List<SafetyWarning> warnings = new ArrayList<SafetyWarning>();
@@ -2147,7 +2145,7 @@ public class DrugSafetyValidator {
 	 * @param answer the model's answer, whose inline markers scope the cited half
 	 * @param mappings the assembled chart's mappings, may be null or empty
 	 */
-	private static AttributionTexts attributionTexts(String answer, List<RecordMapping> mappings) {
+	private static AttributionTexts attributionTexts(String answer, List<? extends ChartRecord> mappings) {
 		List<String> citedChartRecords = new ArrayList<String>();
 		List<String> attributable = new ArrayList<String>();
 		List<String> referenceMaterial = new ArrayList<String>();
@@ -2155,11 +2153,11 @@ public class DrugSafetyValidator {
 			return new AttributionTexts(citedChartRecords, attributable, referenceMaterial);
 		}
 		Set<Integer> citedIndexes = ChartSearchAiUtils.citedIndexes(answer);
-		for (RecordMapping mapping : mappings) {
+		for (ChartRecord mapping : mappings) {
 			if (mapping.getText() == null) {
 				continue;
 			}
-			boolean isReferenceMaterial = isRecitableReferenceMaterial(mapping.getResourceType());
+			boolean isReferenceMaterial = isRecitableReferenceMaterial(mapping);
 			boolean isCited = citedIndexes.contains(Integer.valueOf(mapping.getIndex()));
 			if (!isCited && !isReferenceMaterial) {
 				continue;
@@ -2176,14 +2174,14 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * @return whether a record of this type is reference material the answer could be RECITING —
+	 * @return whether this record is reference material the answer could be RECITING —
 	 *         prose this module rendered into the prompt rather than a record about this patient.
 	 *         Named for the question the corpus asks rather than for the group, because the two are
 	 *         the same set only until someone has a reason to separate them, and one such reason was
-	 *         tried here and measured wrong — the {@code safety_finding} subtraction this javadoc
-	 *         records. Group membership is the classifier's answer and
-	 *         never a type name, so a reference type added later is admitted without this class
-	 *         changing.
+	 *         tried and measured wrong — the {@code safety_finding} subtraction this javadoc
+	 *         records. Which records are such material is the chart's own answer,
+	 *         {@link ChartRecord#isRecitableReferenceMaterial}, and never a type name read here, so a
+	 *         reference type added later is admitted without this class changing.
 	 *
 	 *         <p><b>A {@code safety_finding} is included, and subtracting it was tried and measured
 	 *         wrong.</b> It is this validator's own conclusion about this patient, so admitting it
@@ -2207,16 +2205,16 @@ public class DrugSafetyValidator {
 	 *         {@code DrugSafetyValidatorEchoScopingTest
 	 *         .anUncitedRecitationOfAnInjectedSafetyFindingIsNotValidatedAsAProposalEither} drives the
 	 *         real injector and this {@code validate} over that same arrangement — write the
-	 *         subtraction into this body and read its failure.
+	 *         subtraction into the chart's answer to {@link ChartRecord#isRecitableReferenceMaterial}
+	 *         and read its failure.
 	 *
 	 *         <p>Named for what it asks rather than after {@code ChartSearchAiUtils}' own private
 	 *         {@code isReferenceMaterial} — see
 	 *         {@code ReferenceProseFidelityCheck.isModuleSuppliedReferenceProse}, which records the
 	 *         argument for not borrowing that one.
 	 */
-	private static boolean isRecitableReferenceMaterial(String resourceType) {
-		return ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE.equals(
-				ChartSearchAiUtils.referenceGroup(resourceType));
+	private static boolean isRecitableReferenceMaterial(ChartRecord record) {
+		return record.isRecitableReferenceMaterial();
 	}
 
 	/**
@@ -2430,7 +2428,8 @@ public class DrugSafetyValidator {
 	 *
 	 * @return the drugs, possibly empty; {@code null} where no dataset is wired, which names no drug at all
 	 */
-	public List<String> endedOrderClaimsNoRecordStates(String answer, String phrase, List<RecordMapping> mappings) {
+	public List<String> endedOrderClaimsNoRecordStates(String answer, String phrase,
+			List<? extends ChartRecord> mappings) {
 		if (drugReferenceService == null) {
 			return null;
 		}
@@ -2439,8 +2438,8 @@ public class DrugSafetyValidator {
 			return claimed;
 		}
 		String foldedPhrase = DrugReference.foldedLower(phrase);
-		List<RecordMapping> ended = new ArrayList<RecordMapping>();
-		EndedOrders.partitionOrderRecords(mappings, ended, new ArrayList<RecordMapping>());
+		List<ChartRecord> ended = new ArrayList<ChartRecord>();
+		EndedOrders.partitionOrderRecords(mappings, ended, new ArrayList<ChartRecord>());
 		List<String> endedTexts = EndedOrders.lowered(ended);
 		for (String sentence : ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer)) {
 			String folded = DrugReference.foldedLower(sentence);
@@ -3555,10 +3554,10 @@ public class DrugSafetyValidator {
 	 * where the question-pair arm emits its chips ({@link #addQuestionPairInteractions}, on the chip's
 	 * subject), so the chip and the injected record the model reads state the same referent.
 	 *
-	 * <p><b>The in-force question is the chart builder's, never re-derived here</b>: a record is ENDED
-	 * where {@code RecordMapping.getOrderActive()} is {@code FALSE} and IN FORCE where it is
-	 * {@code TRUE}, and {@code null} — the module cannot say — is neither (root {@code CLAUDE.md}: that
-	 * stamp is written in one place). The identity question is {@link #namesAnyOf}, the prose predicate
+	 * <p><b>The in-force question is the chart builder's, never re-derived here</b>: a drug-order record
+	 * ({@link ChartRecord#isDrugOrder}) is ENDED where {@code ChartRecord.getOrderActive()} is
+	 * {@code FALSE} and IN FORCE where it is {@code TRUE}, and {@code null} — the module cannot say — is
+	 * neither: the stamp is the chart's assembler's to write. The identity question is {@link #namesAnyOf}, the prose predicate
 	 * the echo test asks of a chart record's text, over every row of the substance.
 	 *
 	 * <p>A substance qualifies only where no active order {@code findForActiveOrders} resolved is of it,
@@ -3588,7 +3587,7 @@ public class DrugSafetyValidator {
 
 		/**
 		 * The substance group keys this pass holds as recorded only in ended orders, each to the LATEST
-		 * {@code RecordMapping.getOrderStopDate()} among the ended records naming it — {@code null}
+		 * {@code ChartRecord.getOrderStopDate()} among the ended records naming it — {@code null}
 		 * where none of them carries one, which that stamp's own javadoc says a record marked not in
 		 * force may do.
 		 */
@@ -3652,7 +3651,7 @@ public class DrugSafetyValidator {
 		 */
 		static EndedOrders of(Set<DrugReference> inPlay, Set<DrugReference> questionDrugs,
 				boolean proposesTheNamedDrugs, Map<Object, List<DrugReference>> resolvedRows, List<DrugReference> orderEntries,
-				List<RecordMapping> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
+				List<? extends ChartRecord> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
 				Set<Object> proposed) {
 			Set<Object> questionSubstances = new HashSet<Object>();
 			for (DrugReference drug : questionDrugs) {
@@ -3661,11 +3660,11 @@ public class DrugSafetyValidator {
 			if (context == null || mappings == null || mappings.isEmpty() || inPlay.isEmpty()) {
 				return none(resolvedRows, proposed, questionSubstances);
 			}
-			// ENDED is the chart builder's stamp saying FALSE — never re-derived, and never a type name,
-			// the stamp being FALSE only for a drug-order record. Everything else a drug-order record can
-			// be, in force or unstamped ("the module cannot say"), may be an order she is on.
-			List<RecordMapping> ended = new ArrayList<RecordMapping>();
-			List<RecordMapping> notEnded = new ArrayList<RecordMapping>();
+			// ENDED is a drug-order record the chart builder's stamp calls FALSE — never re-derived, and
+			// never a type name. Everything else a drug-order record can be, in force or unstamped ("the
+			// module cannot say"), may be an order she is on.
+			List<ChartRecord> ended = new ArrayList<ChartRecord>();
+			List<ChartRecord> notEnded = new ArrayList<ChartRecord>();
 			partitionOrderRecords(mappings, ended, notEnded);
 			if (ended.isEmpty()) {
 				return none(resolvedRows, proposed, questionSubstances);
@@ -3719,31 +3718,32 @@ public class DrugSafetyValidator {
 		}
 
 		/**
-		 * The chart's records this class reads as ORDERS, split into those the stamp calls ENDED and every
-		 * other drug-order record — in force, or unstamped, which may be an order she is on. ENDED is the
-		 * chart builder's stamp saying FALSE, never re-derived and never a type name. The one reading, for
-		 * {@link #of} and {@link DrugSafetyValidator#listedWithNoActiveOrder} (issue #515).
+		 * The chart's records this class reads as ORDERS, its drug-order records
+		 * ({@link ChartRecord#isDrugOrder}) and no other record however it is stamped, split into those the
+		 * stamp calls ENDED and the rest — in force, or unstamped, which may be an order she is on. ENDED is
+		 * the chart builder's stamp saying FALSE, never re-derived and never a type name. The one reading,
+		 * for {@link #of} and {@link DrugSafetyValidator#listedWithNoActiveOrder} (issue #515).
 		 */
-		static void partitionOrderRecords(List<RecordMapping> mappings, List<RecordMapping> ended,
-				List<RecordMapping> notEnded) {
+		static void partitionOrderRecords(List<? extends ChartRecord> mappings, List<ChartRecord> ended,
+				List<ChartRecord> notEnded) {
 			if (mappings == null) {
 				return;
 			}
-			for (RecordMapping mapping : mappings) {
-				if (mapping.getText() == null) {
+			for (ChartRecord mapping : mappings) {
+				if (mapping.getText() == null || !mapping.isDrugOrder()) {
 					continue;
 				}
 				if (Boolean.FALSE.equals(mapping.getOrderActive())) {
 					ended.add(mapping);
-				} else if (ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER.equals(mapping.getResourceType())) {
+				} else {
 					notEnded.add(mapping);
 				}
 			}
 		}
 
-		private static List<String> lowered(List<RecordMapping> records) {
+		private static List<String> lowered(List<? extends ChartRecord> records) {
 			List<String> out = new ArrayList<String>(records.size());
-			for (RecordMapping record : records) {
+			for (ChartRecord record : records) {
 				out.add(record.getText().toLowerCase(Locale.ROOT));
 			}
 			return out;
@@ -3863,14 +3863,14 @@ public class DrugSafetyValidator {
 	 */
 	private static List<String> listedWithNoActiveOrder(List<DrugReference> listed,
 			Map<Object, List<DrugReference>> resolvedRows, List<DrugReference> orderEntries,
-			List<RecordMapping> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
+			List<? extends ChartRecord> mappings, BridgedOrders bridgedOrders, PatientClinicalContext context,
 			SubstanceSubjects subjects) {
 		if (listed.isEmpty() || context == null || !context.activeDrugOrdersRead()
 				|| !everyActiveOrderResolves(context, orderEntries, bridgedOrders)) {
 			return Collections.emptyList();
 		}
 		Set<Object> active = substancesOf(orderEntries);
-		List<RecordMapping> orderRecords = new ArrayList<RecordMapping>();
+		List<ChartRecord> orderRecords = new ArrayList<ChartRecord>();
 		EndedOrders.partitionOrderRecords(mappings, orderRecords, orderRecords);
 		List<String> orderTexts = EndedOrders.lowered(orderRecords);
 		Set<Object> seen = new HashSet<Object>();

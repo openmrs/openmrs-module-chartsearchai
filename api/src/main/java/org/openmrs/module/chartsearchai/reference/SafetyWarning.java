@@ -2069,7 +2069,7 @@ public class SafetyWarning {
 	/**
 	 * The date the ended order behind {@link #isAboutAnEndedOrder()} stopped being in force, spelled as
 	 * {@code DateFormatUtil.formatDate} spells every date this module publishes ({@code yyyy-MM-dd},
-	 * in the server's zone), or {@code null} (issue #472). The latest {@code RecordMapping.getOrderStopDate()} among the
+	 * in the server's zone), or {@code null} (issue #472). The latest {@code ChartRecord.getOrderStopDate()} among the
 	 * ended records naming the drug, read off the chart and never off a record's text; {@code null} on
 	 * every chip that is not about an ended order, and on one whose ended records carry no date, which
 	 * {@code SerializedRecord.orderStopDate}'s javadoc says a record not in force may do. Held as the

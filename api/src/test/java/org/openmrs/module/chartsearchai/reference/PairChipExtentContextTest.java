@@ -24,7 +24,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -309,7 +308,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 
 			@Override
 			List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
-					List<RecordMapping> mappings, List<DrugReference> resolvedOrderEntries,
+					List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 					PairChipExtent.Sink pairExtentSink) {
 				handedDown.add(pairExtentSink);
 				return super.validate(answer, question, rawContext, mappings, resolvedOrderEntries,

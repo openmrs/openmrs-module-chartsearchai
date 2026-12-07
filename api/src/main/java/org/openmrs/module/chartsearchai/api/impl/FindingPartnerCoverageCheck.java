@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.api.impl;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,8 +25,8 @@ import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingPartnerCoverage;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -168,10 +169,10 @@ public final class FindingPartnerCoverageCheck {
 	 * because these are the module's own words; a partner no stamp reaches keeps "active order" (ADR
 	 * Decision 126's residues).
 	 */
-	private static String partnerWords(String partner, String scheduledStart) {
+	private static String partnerWords(String partner, Date scheduledStart) {
 		return scheduledStart == null ? DrugSafetyValidator.ACTIVE_ORDER_NOUN + " " + partner
 				: DrugSafetyValidator.SCHEDULED_ORDER_NOUN + " " + partner + " ("
-						+ PatientChartSerializer.SCHEDULED_TO_START_WORDS + scheduledStart + ")";
+						+ OrderStart.scheduledToStart(scheduledStart) + ")";
 	}
 
 	private static String withNamed(String answer, List<String> unstated) {

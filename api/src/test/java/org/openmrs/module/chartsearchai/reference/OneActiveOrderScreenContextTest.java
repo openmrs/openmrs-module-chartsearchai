@@ -64,7 +64,7 @@ public class OneActiveOrderScreenContextTest extends BaseModuleContextSensitiveT
 				DrugReferenceTestSupport.set("Rifampicin 150mg", "Rifampicin"), null, null, null, start));
 
 		assertEquals("This patient has one medication order, Rifampicin 150mg ("
-				+ PatientChartSerializer.scheduledToStart(start)
+				+ OrderStart.scheduledToStart(start)
 				+ "), so there is no other active medication to check it against.", chart.getModuleAnswer(),
 			chart.getText());
 	}

@@ -23,8 +23,9 @@ import java.util.regex.Pattern;
 
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
+import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
+import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.util.ConceptNameUtil;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
 import org.springframework.stereotype.Component;
 
 /**
@@ -138,7 +139,7 @@ public class PatientChartSerializer {
 	 * <p>Three things it says on purpose. It reports {@code Order.isActive()} and nothing more — the
 	 * module's own authoritative predicate, and the same question the drug-safety layer asks of the
 	 * same data — except for an order that has not started, which since issue #553 carries
-	 * {@link #SCHEDULED_ORDER_LABEL} instead of either value. Not, however, through the same call: the safety layer screens on
+	 * {@link #scheduledOrderStatus} instead of either value. Not, however, through the same call: the safety layer screens on
 	 * {@code getActiveOrders}, which evaluates the predicate in SQL. They agree on every leg checked
 	 * and differ where {@code Order.isActive()} throws and the SQL answers, which
 	 * {@code QueryStoreChartBuilder.readingOf} handles per order — so "the chart and the chips cannot
@@ -181,36 +182,18 @@ public class PatientChartSerializer {
 	/** The negative half of {@link #ACTIVE_ORDER_LABEL}; see there for the wording's reasons. */
 	public static final String INACTIVE_ORDER_LABEL = ". Order status: not in force";
 
-	/** The words ahead of a not-started order's date, which a safety finding naming it shares with
-	 *  {@link #SCHEDULED_ORDER_LABEL} — see {@link #scheduledToStart} — and which
-	 *  {@code FindingPartnerCoverageCheck} puts before a date a finding carries already spelled. */
-	public static final String SCHEDULED_TO_START_WORDS = "scheduled to start ";
-
 	/**
-	 * The order-status field for an order that has not STARTED, ahead of its date (issue #553). The same
-	 * field in the same idiom as {@link #ACTIVE_ORDER_LABEL}, so it is read as that record's status, and
-	 * neither of that label's two values: "in force" is false of an order due to start next month, and
-	 * "not in force" is the value the system prompt teaches as ended. Spelled through
-	 * {@link #scheduledOrderStatus} and nowhere else.
-	 */
-	public static final String SCHEDULED_ORDER_LABEL = ". Order status: " + SCHEDULED_TO_START_WORDS;
-
-	/**
-	 * @return {@link #SCHEDULED_ORDER_LABEL} and the date — the ONE spelling of a not-started order's
-	 *         status, read by the chart line here and by the stand-in record {@code DrugReferenceInjector}
-	 *         writes for an order the chart has no record of
+	 * The order-status field for an order that has not STARTED, with its date (issue #553): the words and date
+	 * {@link OrderStart#scheduledToStart(Date)} gives, which a safety finding naming the order states too. The same field
+	 * in the same idiom as {@link #ACTIVE_ORDER_LABEL}, so it is read as that record's status, and neither of that
+	 * label's two values: "in force" is false of an order due to start next month, and "not in force" is the value
+	 * the system prompt teaches as ended.
+	 *
+	 * @return that field — the ONE spelling of a not-started order's status, read by the chart line here and by
+	 *         the stand-in record {@code DrugReferenceInjector} writes for an order the chart has no record of
 	 */
 	public static String scheduledOrderStatus(Date startDate) {
-		return SCHEDULED_ORDER_LABEL + DateFormatUtil.formatDate(startDate);
-	}
-
-	/**
-	 * @return {@code "scheduled to start <date>"}, the date spelled as every date this module publishes
-	 *         ({@code DateFormatUtil.formatDate}) — the words the chart line's status field and a safety
-	 *         finding naming a not-started order share (issue #553), so the two cannot come apart
-	 */
-	public static String scheduledToStart(Date startDate) {
-		return SCHEDULED_TO_START_WORDS + DateFormatUtil.formatDate(startDate);
+		return ". Order status: " + OrderStart.scheduledToStart(startDate);
 	}
 
 	/** What {@link #startedOn} opens with. */
@@ -226,7 +209,7 @@ public class PatientChartSerializer {
 	/**
 	 * @return {@code "started <date>"} — {@code "started <date> and <date>"} of several — each date spelled as every date this module publishes
 	 *         ({@code DateFormatUtil.formatDate}) — what a module answer naming a started order as one of her active
-	 *         medications says of it (ADR Decision 621), the counterpart of {@link #scheduledToStart}
+	 *         medications says of it (ADR Decision 621), the counterpart of {@link OrderStart#scheduledToStart(Date)}
 	 */
 	public static String startedOn(List<Date> startDates) {
 		StringBuilder words = new StringBuilder(STARTED_WORDS);
@@ -1365,14 +1348,14 @@ public class PatientChartSerializer {
 
 		/**
 		 * For an injected {@code safety_finding}, each order among {@link #findingPartners} that has not
-		 * started, keyed by that partner's name, mapped to when it is scheduled to start — spelled
-		 * {@code yyyy-MM-dd}, off the finding in hand ({@code SafetyWarning.partnerScheduledStarts}) — and
+		 * started, keyed by that partner's name, mapped to when it is scheduled to start, off the finding in hand
+		 * ({@code SafetyWarning.partnerScheduledStarts}), and
 		 * empty on every other record (issue #553). Per partner, because one finding may name a started
 		 * order and a scheduled one (issue #477's duplicate therapy). Metadata beside the record and not a
 		 * reading of its text, for the reason {@link #findingPartners} is: {@code FindingPartnerCoverageCheck}
 		 * names each such partner as a scheduled order, never as an active one.
 		 */
-		private final Map<String, String> findingPartnerScheduledStarts;
+		private final Map<String, Date> findingPartnerScheduledStarts;
 
 		/**
 		 * The daily dosing ceilings an injected {@code drug_reference} record's own text states for
@@ -1515,7 +1498,7 @@ public class PatientChartSerializer {
 				String source, int withheldInteractions, Boolean orderActive, Date orderStopDate,
 				String findingSeverity, Boolean findingWithholds, Boolean findingUnrated, List<String> findingSubjectRows,
 				List<String> findingPartners, List<String> findingBridgeNames,
-				List<List<String>> findingPartnerRows, Map<String, String> findingPartnerScheduledStarts,
+				List<List<String>> findingPartnerRows, Map<String, Date> findingPartnerScheduledStarts,
 				List<Integer> derivedFrom) {
 			this(index, resourceType, resourceUuid, date, text, source, withheldInteractions, orderActive,
 					orderStopDate, findingSeverity, findingWithholds, findingUnrated, findingSubjectRows, findingPartners,
@@ -1556,12 +1539,12 @@ public class PatientChartSerializer {
 				String source, int withheldInteractions, Boolean orderActive, Date orderStopDate,
 				String findingSeverity, Boolean findingWithholds, Boolean findingUnrated, List<String> findingSubjectRows,
 				List<String> findingPartners, List<String> findingBridgeNames,
-				List<List<String>> findingPartnerRows, Map<String, String> findingPartnerScheduledStarts,
+				List<List<String>> findingPartnerRows, Map<String, Date> findingPartnerScheduledStarts,
 				List<Integer> derivedFrom, List<String> dosingCeilings, Boolean orderDrugNamed) {
 			// Copied and wrapped, and never null, for the reason derivedFrom below is.
 			this.findingPartnerScheduledStarts = findingPartnerScheduledStarts == null
-					|| findingPartnerScheduledStarts.isEmpty() ? Collections.<String, String> emptyMap()
-					: Collections.unmodifiableMap(new LinkedHashMap<String, String>(findingPartnerScheduledStarts));
+					|| findingPartnerScheduledStarts.isEmpty() ? Collections.<String, Date> emptyMap()
+					: Collections.unmodifiableMap(new LinkedHashMap<String, Date>(findingPartnerScheduledStarts));
 			this.index = index;
 			this.resourceType = resourceType;
 			this.resourceUuid = resourceUuid;
@@ -1776,7 +1759,7 @@ public class PatientChartSerializer {
 		}
 
 		/** @return see {@link #findingPartnerScheduledStarts}; never null, and empty on every other record */
-		public Map<String, String> getFindingPartnerScheduledStarts() {
+		public Map<String, Date> getFindingPartnerScheduledStarts() {
 			return findingPartnerScheduledStarts;
 		}
 

@@ -14,10 +14,14 @@ import java.util.Date;
 import org.openmrs.Order;
 
 /**
- * Whether an order has started, and when it will or did, as core decides it: the drug-safety side's rule, which a
- * chart showing the same orders reads too (ADR Decision 830).
+ * Whether an order has started, and when it will or did, as core decides it, and the words that state an order not yet
+ * started with its date: the drug-safety side's rules, which a chart showing the same orders reads too (ADR Decisions
+ * 830 and 832).
  */
 public final class OrderStart {
+
+	/** The words ahead of a not-started order's date, which {@link #scheduledToStart} puts there (issue #553). */
+	private static final String SCHEDULED_TO_START_WORDS = "scheduled to start ";
 
 	private OrderStart() {
 	}
@@ -41,5 +45,14 @@ public final class OrderStart {
 	 */
 	public static Date startedOnOf(Order order) {
 		return order.isStarted() ? order.getEffectiveStartDate() : null;
+	}
+
+	/**
+	 * @return {@code "scheduled to start <date>"}, the date spelled as every date the module publishes
+	 *         ({@link DateFormatUtil#formatDate}) — the words a safety finding naming a not-started order and a
+	 *         chart line stating its status share (issue #553), so the two cannot come apart
+	 */
+	public static String scheduledToStart(Date startDate) {
+		return SCHEDULED_TO_START_WORDS + DateFormatUtil.formatDate(startDate);
 	}
 }

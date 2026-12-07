@@ -215,18 +215,13 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderStopDate()",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getResourceType()",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getText()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
 		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.resolveModelPath(java.lang.String,java.lang.String)",
-		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
-		"SafetyWarning -> org.openmrs.module.chartsearchai.util.DateFormatUtil.formatDate(java.util.Date)",
-		"SafetyWarning -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"SafetyWarning -> type org.openmrs.module.chartsearchai.util.DateFormatUtil");
+		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils");
 
 	@Test
 	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {
@@ -791,7 +786,7 @@ public class DrugSafetyBoundaryRatchetTest {
 
 		/**
 		 * A type's binary name, in full: no two classes javac sees share one, where a part of it could be another's,
-		 * as {@code util.DateFormatUtil} would be the name of a class in a top-level package {@code util}.
+		 * as {@code util.ConceptNameUtil} would be the name of a class in a top-level package {@code util}.
 		 */
 		String name(TypeElement type) {
 			return elements.getBinaryName(type).toString();

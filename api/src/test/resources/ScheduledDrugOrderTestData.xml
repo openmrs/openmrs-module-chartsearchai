@@ -7,7 +7,7 @@
   ORDER 9554 — Rifampicin, urgency ON_SCHEDULED_DATE, activated 2008, scheduled_date 2099-01-01. Core's
   Order.isActive() answers TRUE for it (it reads dateActivated and never scheduledDate), and so does the
   SQL getActiveOrders; Order.isStarted() answers FALSE, and getEffectiveStartDate() is the scheduled date.
-  Noon rather than midnight, so the date the module spells in UTC is 2099-01-01 in any test time zone.
+  Noon rather than midnight, so the date the module spells is 2099-01-01 in any test time zone.
 
   The verbatim slice the tests load (ddi-listed-medications-proposal.json) relates Rifampicin to
   Nevirapine, to Amlodipine and to Fluconazole. Concepts, names and drugs are supplied because the

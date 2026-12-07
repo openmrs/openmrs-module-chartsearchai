@@ -36975,3 +36975,117 @@ clause after the question, which chartsearchai's provider writes, and the javado
 and of the validator's finding, of the injector that reads them.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 832: How a date is spelled is the drug-safety side's
+
+**Status: Accepted** (December 2026).
+`DateFormatUtil`, the one spelling of the dates the module publishes, is a class of the drug-safety side's, and so are
+the words a not-started order's date follows, which `OrderStart` holds; chartsearchai's code reads both there. It is the
+seventh step towards the module of Decision 826, after Decision 831.
+
+### Context
+
+`DateFormatUtil` was chartsearchai's. It spells a date as the calendar day in the server's zone (Decision 563), and it
+spells the dates both sides publish: a chart line's, a citation's on the wire, an ended order's stop date in the wire's
+`orderStopDates`, and the dates a safety finding states, which `SafetyWarning` spells through it, an ended order's stop
+date among them as the chip's `endedOrderStopDate`. `PatientChartSerializer.scheduledToStart` spelled a not-started
+order as "scheduled to start" and its date, "the words the chart line's status field and a safety finding naming a
+not-started order share (issue #553), so the two cannot come apart"; the validator and the warning called it, and so did
+the injector's leads and labels of an order, while its stand-in record went through the chart's status field. Five of
+the references the guard listed after Decision 831 came from the two: the validator's to `scheduledToStart`, and the
+warning's to `scheduledToStart`, `formatDate`, `DateFormatUtil` and the serializer, the last class of chartsearchai's
+the warning reached.
+
+### The decision
+
+- `DateFormatUtil` is a public class of the side's, its two methods unchanged, and so is its test. chartsearchai's
+  serializer, chart builder, injector and REST controller read it there. Its javadoc says it is the side's spelling,
+  which a chart showing the same orders reads too.
+- `OrderStart` holds `scheduledToStart`, with its code unchanged, and the words it puts before a date, now private to
+  it, so the words are put before a date in one place; the javadoc of the two names no class of chartsearchai's.
+  chartsearchai reads the phrase and never the words. The chart's status field,
+  `PatientChartSerializer.scheduledOrderStatus`, states what `scheduledToStart` gives after its label, where it stated a
+  date it spelled after `SCHEDULED_ORDER_LABEL`, which held the words and which nothing else read; that constant is
+  gone. `FindingPartnerCoverageCheck` names a partner with what `scheduledToStart` gives for the date its finding
+  carries, where it wrote the words before a date the finding had spelled: the warning's `partnerScheduledStarts` and
+  the chart's stamp of it, `RecordMapping.getFindingPartnerScheduledStarts`, now carry each date as a `Date`, and so
+  does the warning's `orderScheduledStart`, which its readers only ask is set and which was spelled for none of them.
+  The injector's leads and labels read `scheduledToStart` too.
+- The three, and the label, were public where they were. A module built elsewhere that calls `DateFormatUtil` or
+  `scheduledToStart` by its old name would no longer find it; the words and the label, compile-time constants, are
+  compiled into whatever reads them. Nothing in this repository's code names them there now.
+- The guard's list loses five entries and gains none, and `SafetyWarning` reaches nothing of chartsearchai.
+
+### Rejected
+
+- **A spelling on each side.** The two meet one value: an ended order's stop date is the chip's `endedOrderStopDate`
+  and, where the answer cites that order, an entry of the wire's `orderStopDates`, and a chart line and a finding name
+  the same order's start. Two spellings could part, and the chip would then name another day than the wire gives for
+  the same order; Decision 563 moved every date the module publishes at once by changing the one spelling.
+- **Leaving `toLegacyDate` with chartsearchai, its only caller.** After the move it is a public member of the side's
+  that only chartsearchai reads, which is why two shapes below are rejected; it is kept on the side all the same,
+  because it is the other half of the zone rule `formatDate` keeps, written beside it "so the two methods round-trip a
+  day whatever the zone", and split, the zone would be decided in two places.
+- **The words and `scheduledToStart` on `DateFormatUtil`, beside the spelling of the date they precede.** They say
+  that an order has not started, which `OrderStart` decides (Decision 830); `DateFormatUtil` spells any date.
+- **Moving `startedOn` and its words as well.** Only chartsearchai's module answer says them (Decision 621), and its
+  injector reads them back; nothing on the side does.
+- **Renaming `DateFormatUtil`.** Decision 563 and the decisions after it name it; the move keeps the name and changes
+  the package.
+- **chartsearchai writing the words before a date itself, as the chart's status field and `FindingPartnerCoverageCheck`
+  did.** They read the side's words and spelling either way, but a change to how `scheduledToStart` puts the two
+  together would not have reached them, and the javadoc of the phrase says a chart line and a finding cannot come
+  apart.
+- **`DateFormatUtil` publishing the pattern of its spelling for `PatientChartSerializer.STARTED_ON` to read.** A
+  `String` constant is compiled into whatever reads it, so a side built apart from chartsearchai would leave
+  `STARTED_ON` with the pattern it was compiled against, which is what putting the two side by side was for; read at
+  run time instead, it would be a member the side keeps for chartsearchai alone. `formatDate` is read at run time,
+  and `OrderStartDateInAnswerTest` fails where `STARTED_ON` stops finding the dates it spells.
+- **A second `scheduledToStart` for a date already spelled, as the partner's start reached
+  `FindingPartnerCoverageCheck`.** It would be a public member of the side's that only chartsearchai reads, and one a
+  module of the side's own would have to keep; carried as a `Date`, the start reaches the check in the form
+  `scheduledToStart` takes, and is spelled where it is stated, by the same `formatDate`.
+- **The warning carrying, for each partner that has not started, the phrase where it carries the date.** The chart's
+  stamp would then hold the side's words where it holds when the order starts, put together before any answer names
+  the partner.
+
+### Measured
+
+- With the guard's list as Decision 831 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming the five references
+  as ones the side no longer makes.
+- Read with `javap -c -p`, every class of the api jar holds the same instructions as Decision 831's once the moved names
+  are read as their new ones, constant-pool indexes, line numbers, instruction offsets and source-file names aside, but
+  six: `OrderStart`, which gains the words, private, and `scheduledToStart` with the instructions the serializer had;
+  the serializer, which loses the words, the label and `scheduledToStart`, and whose `scheduledOrderStatus` calls
+  `scheduledToStart` where it called `formatDate`; `FindingPartnerCoverageCheck`, which calls `scheduledToStart` with
+  the partner's date where it put the words before a date already spelled; `SafetyWarning`, which keeps the dates it is
+  handed for its partners and its order where it spelled them; the injector, whose three null checks of
+  `orderScheduledStart` read a `Date`; and `RecordMapping`, whose stamp is declared a map of dates, its instructions as
+  they were. Read with `javap -constants`, the words are as they were.
+- Over 136 cases, eight instants from 1900 to 2099, two of them at the US clock changes of 2026, each read in UTC and in
+  the server's zone, and a null date, in each of eight server zones from UTC-11 to UTC+14, main's `scheduledOrderStatus`
+  and this change's give the same text, and a mutant that adds a word to it is told apart. With the word added,
+  `DrugOrderCurrencyMarkTest` and `LlmInferenceServiceScheduledOrderContextTest` fail; with `STARTED_ON`'s dates spelled
+  day first, `OrderStartDateInAnswerTest.theSummaryInViewKeepsWhenHerOrderStarted` does; and with a word added to
+  `scheduledToStart`, which every statement of the phrase now goes through, `DrugOrderCurrencyMarkTest`,
+  `LlmInferenceServiceScheduledOrderContextTest` and `ScheduledOrderInteractionContextTest` fail, among them
+  `LlmInferenceServiceScheduledOrderContextTest.aScheduledPartnerTheAnswerLeftUnnamedIsNamedByTheModuleAsScheduled`,
+  which reads the partner `FindingPartnerCoverageCheck` names. With the order's start never kept,
+  `LlmInferenceServiceScheduledOrderContextTest.theModulesOwnAnswerNeverSaysSheIsAlreadyTakingHerScheduledOrder` fails.
+- The api and omod suites pass with main's totals.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with, and the fifty citation dates
+  among them are spelled by the moved class. None of the responses states an order not yet started or an ended
+  order's stop date, so the words and the stop dates are measured by the suite's tests instead,
+  `LlmInferenceServiceScheduledOrderContextTest`, `ScheduledOrderInteractionContextTest` and
+  `ChartSearchAiOrderStopDateTest` among them.
+
+### Not yet
+
+What is left to cut is the guard's list, the validator's and `ReferenceDataFiles`' alone: chartsearchai's record
+vocabulary; `RecordMapping`, whose `getOrderStopDate` is a date the validator still reads of chartsearchai; the helpers
+of `ChartSearchAiUtils` the validator reads an answer by; `resolveModelPath`; and the widest `validate`'s construction
+of the question request.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.

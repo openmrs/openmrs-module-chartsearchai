@@ -42,7 +42,6 @@ import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -4232,8 +4231,9 @@ public class DrugReferenceInjector {
 	/**
 	 * Her orders of {@code drug}'s substance that have NOT started, each cited by its record and said to be scheduled
 	 * with its date in the one spelling the chart line and the findings share ({@link
-	 * PatientChartSerializer#scheduledToStart}) — <em>"Rifampicin 150mg [3] is scheduled to start 2026-10-28"</em> — for a
-	 * lead that must not call the drug one of her active medications (ADR Decision 202). Empty where none is.
+	 * OrderStart#scheduledToStart(java.util.Date)}) — <em>"Rifampicin 150mg [3] is scheduled to start
+	 * 2026-10-28"</em> — for a lead that must not call the drug one of her active medications (ADR Decision 202).
+	 * Empty where none is.
 	 */
 	private String herScheduledOrdersOf(DrugReference drug, List<DrugReference> orderEntries,
 			PatientClinicalContext context, Map<String, Integer> herOrderRecords) {
@@ -4246,7 +4246,7 @@ public class DrugReferenceInjector {
 			String display = order.getDisplay().trim();
 			Integer number = herOrderRecords.get(display);
 			String item = display + (number == null ? "" : " [" + number + "]") + " is "
-					+ PatientChartSerializer.scheduledToStart(order.getScheduledStart());
+					+ OrderStart.scheduledToStart(order.getScheduledStart());
 			if (!named.contains(item)) {
 				named.add(item);
 			}
@@ -7281,7 +7281,7 @@ public class DrugReferenceInjector {
 				? "This patient has one active medication order, " + name + (start == null ? "" : " (" + start + ")")
 						+ ", so there is no other active medication to " + verb
 				: "This patient has one medication order, " + name + " ("
-						+ PatientChartSerializer.scheduledToStart(order.getScheduledStart())
+						+ OrderStart.scheduledToStart(order.getScheduledStart())
 						+ "), so there is no other active medication to " + verb;
 	}
 
@@ -10511,7 +10511,7 @@ public class DrugReferenceInjector {
 			String name = DrugSafetyValidator.displayNamesADrug(order) ? display
 					: ("an order recorded only by its codes " + display).trim();
 			if (!order.hasStarted()) {
-				name += " (" + PatientChartSerializer.scheduledToStart(order.getScheduledStart()) + ")";
+				name += " (" + OrderStart.scheduledToStart(order.getScheduledStart()) + ")";
 			}
 			filed.add(name);
 		}

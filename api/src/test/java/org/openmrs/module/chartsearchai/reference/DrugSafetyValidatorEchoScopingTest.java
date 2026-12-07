@@ -132,11 +132,11 @@ public class DrugSafetyValidatorEchoScopingTest {
 	@Test
 	public void anUncitedRecitationOfAnInjectedSafetyFindingIsNotValidatedAsAProposalEither() {
 		// The other half of what "recitable" admits, and the half a type-name narrowing takes away.
-		// isRecitableReferenceMaterial asks the GROUP, so a safety_finding is attributable uncited for
-		// the same reason a drug_reference is — this module rendered it into the prompt. Narrowing the
-		// method to RESOURCE_TYPE_DRUG_REFERENCE.equals(resourceType), the alternative its own javadoc
-		// records as tried and reverted, is invisible in every other case here: mutate that line and
-		// read THIS failure.
+		// RecordMapping answers isRecitableReferenceMaterial by the GROUP, so a safety_finding is
+		// attributable uncited for the same reason a drug_reference is — this module rendered it into the
+		// prompt. Narrowing that answer to RESOURCE_TYPE_DRUG_REFERENCE.equals(getResourceType()), the
+		// alternative the validator's javadoc records as tried and reverted, is invisible in every other
+		// case here: mutate that line and read THIS failure.
 		//
 		// The screening arm is where the narrowing is not marginal but the reported defect itself. A
 		// screening question names no drug, so it injects no drug_reference record at all and every
@@ -414,7 +414,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// patient, so the marker is doing real work there — it is the evidence the answer was REPORTING
 		// the record rather than proposing on its own authority. Widening this half as well would
 		// exempt a genuine proposal whenever her own notes happen to name the drug. Neuter
-		// isRecitableReferenceMaterial to a constant true and read this failure.
+		// RecordMapping.isRecitableReferenceMaterial to a constant true and read this failure.
 		List<RecordMapping> mappings = Arrays.asList(
 				new RecordMapping(230, "allergy", "allergy-uuid-1", null, "Allergy: Aspirin (severity unknown)"));
 		String answer = "The patient has a recorded allergy to Aspirin.";

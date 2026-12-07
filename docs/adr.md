@@ -37179,3 +37179,133 @@ validator reads an answer by; and the widest `validate`'s construction of the qu
 say "Model" of the side's data files too.
 
 Pinned by `DrugSafetyBoundaryRatchetTest` and `DataFilePathGuardContextTest`.
+
+## Decision 834: The drug-safety check reads a chart record through an interface of its own
+
+**Status: Accepted** (December 2026).
+The drug-safety check reads the records of the patient's chart through `ChartRecord`, an interface of the side's: a
+record's index and text, whether the drug order it is of is in force and when it stopped, whether it is one of the
+patient's drug orders, and whether it is reference material an answer could be reciting. chartsearchai's
+`RecordMapping` implements it and answers the last two in its own vocabulary. It is the ninth step towards the module of
+Decision 826, after Decision 833.
+
+### Context
+
+The validator took the chart's records as chartsearchai's `RecordMapping`s and read five of its twenty-one getters:
+`getIndex`, `getText`, `getOrderActive`, `getOrderStopDate` and `getResourceType`. It read the last to ask two things
+of a record in chartsearchai's words: whether it is of a drug order, comparing the type with
+`ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER`, and whether an answer could be reciting it, asking
+`ChartSearchAiUtils.referenceGroup` of the type and comparing the group with `REFERENCE_GROUP_REFERENCE`. Those reads
+were eleven of the seventeen entries the guard's list held.
+
+### The decision
+
+- `ChartRecord`, a public interface of the side's, declares what the check reads of a record: `getIndex`, `getText`,
+  `getOrderActive`, `getOrderStopDate`, `isDrugOrder` and `isRecitableReferenceMaterial`. Each method of the validator
+  that took a `List<RecordMapping>` takes a `List<? extends ChartRecord>`, so chartsearchai's calls hand it the lists
+  they did.
+- `RecordMapping` implements it. Its `isDrugOrder` and `isRecitableReferenceMaterial` read its type through
+  `getResourceType`, as the validator did, and make the validator's two comparisons, with `RESOURCE_TYPE_DRUG_ORDER`
+  and through `referenceGroup`, so what kind a record is stays decided by chartsearchai alone, by its one classifier.
+  The second is named, as the validator's question always was, for what the check asks rather than for the group that
+  answers it today; why the two are not separated stays recorded at the validator's question, and `RecordMapping`'s
+  answer points there.
+- The check reads as orders only the records `isDrugOrder` answers true for, and asks their stamp which of them ended.
+  It read every record stamped `FALSE` as an ended order, whatever else the record was, so it relied on the stamp
+  being written of drug orders alone. chartsearchai's chart builder writes it of no other type and the records the
+  injector adds carry none, so nothing chartsearchai assembles reads differently. A chart another caller assembles can
+  no longer have a record that is not one of the patient's orders read as one by any of the three that read them:
+  stated as an ended order on a finding (`EndedOrders.of`), taken as an order naming a drug the question lists
+  (`listedWithNoActiveOrder`), or taken as stating that an order an answer says ended did
+  (`endedOrderClaimsNoRecordStates`, behind the published `unsupportedEndedOrderClaims`). `isDrugOrder` says what the
+  check asks: one of the patient's drug orders as the chart records it, and not a record written about one, as the
+  `active_drug_order` record the injector writes for an order the retrieved chart leaves out.
+- `ArchitectureGuardTest.recordMappingIsTheOneClassThatIsAChartRecord` holds `RecordMapping` the one class of the API
+  module that is a `ChartRecord`. The validator took `RecordMapping`s alone and now takes any `ChartRecord`, while the
+  cases that hold its in-force stamp and its stop date to one writer each read `RecordMapping` alone: another class
+  implementing the interface, or extending `RecordMapping`, could hand the validator a stamp and a date past them.
+- The guard's list loses those eleven entries and gains none.
+
+### Rejected
+
+- **Moving `RecordMapping` to the side.** The side read five of its twenty-one getters, and the other sixteen,
+  `getResourceUuid`, `getDerivedFrom`, `getDosingCeilings`, the `getFinding…` family and the rest, are read by
+  chartsearchai alone. Its type is a name of chartsearchai's record vocabulary. The side would hold chartsearchai's
+  chart to read five things of it.
+- **A class of the side's, which chartsearchai fills from each `RecordMapping`.** chartsearchai hands the validator its
+  records at five calls, `LlmInferenceService`'s three, `EndedOrderClaimCheck`'s and `DrugReferenceInjector`'s. Each
+  would copy its list first, for nothing the interface does not give: the validator only reads a record.
+- **The side deciding a record's kind from its type, with the type names and `referenceGroup` moved to it**, as
+  Decision 830 moved rules both sides decide. The side would hold the names of chartsearchai's record types, the
+  vocabulary of a chart it does not assemble. With the interface, the side asks the record, so no rule of the side's
+  is left to share: only chartsearchai decides what kind of record it made.
+- **Promising it in `ChartRecord.getOrderActive`'s contract instead.** Every implementer would have to keep the
+  promise, and where one did not, a record that is not an order would be stated as the patient's ended order; the
+  check keeps it itself for one condition.
+- **One four-valued answer in place of `getOrderActive` and `isDrugOrder`**: in force, ended, unknown, not an order.
+  The check reads the stamp only of a drug-order record, so no pair of the two answers can mislead it, and one answer
+  would only spell that rule again as a type of its own.
+- **The texts an answer could be reciting as a parameter of their own**, so that a record carries only facts about
+  the chart. The check already takes the answer and reads the records it cites, so what the answer was written from
+  stays its concern either way, and a caller whose answer was written from no such prose answers the record's
+  question with false.
+- **Naming the question for the group, `isReferenceMaterial`.** It is the name of `ChartSearchAiUtils`' private
+  reading of the group, and the validator's javadoc says its question is named for what it asks instead, since the
+  group and what an answer could be reciting are one set only until someone has a reason to separate them. The
+  `ReferenceProseFidelityCheck` javadoc it points to records why: borrowing a named view of the classification couples
+  a caller to what that view is for.
+- **Doing nothing.** The side could not be built without chartsearchai's chart.
+
+### Measured
+
+- With the guard's list as Decision 833 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming the eleven references
+  as ones the side no longer makes.
+- `isDrugOrder` and `isRecitableReferenceMaterial` call `getResourceType`, as the validator did, so they make its
+  comparisons over the same value, a subclass's override of it included.
+- One case for each of the three readers files the record its neighbouring case reads as the patient's order, stamp
+  and all, as an obs: `EndedOrderFindingReferentTest.aRecordStampedNotInForceThatIsNotADrugOrderLeavesTheProposalCall`,
+  and `LlmInferenceServiceListedMedicationsContextTest`'s `aListedDrugOnlyARecordThatIsNotADrugOrderNamesIsNamed` and
+  `anEndedOrderOnlyARecordThatIsNotADrugOrderStatesIsReported`. With the check's old reading put back, those three
+  fail and no other case of their classes does; they pass as it reads now.
+- With `RecordMapping.isRecitableReferenceMaterial` answering false, cases of
+  `AllergyQuestionConflictingOrderContextTest`, `DrugSafetyValidatorEchoScopingTest`,
+  `LlmInferenceServiceScheduledOrderContextTest` and `SubjectMatterScopedContraindicationTest` fail across the api
+  suite: the cases main fails with the validator's own comparison made to answer false, and no others.
+  `DrugSafetyValidatorEchoScopingTest`'s instructions hold at `RecordMapping`'s answer: narrowed to `drug_reference`,
+  it fails `anUncitedRecitationOfAnInjectedSafetyFindingIsNotValidatedAsAProposalEither`, and made true,
+  `anUncitedChartRecordNamingTheDrugDoesNotExemptIt`.
+- With `isDrugOrder` answering false, the check reads no record as an order, and cases of
+  `EndedOrderFindingReferentTest`, `ConditionMediatedFindingTest`, `LlmInferenceServiceEndedOrderStatementContextTest`
+  and `LlmInferenceServiceListedMedicationsContextTest` fail. Before the check read only drug orders as orders, the
+  same mutation emptied only the orders not ended and failed `EndedOrderFindingReferentTest`'s two cases of a drug the
+  chart records both as an ended order and as one in force or unstamped, the two main fails with its comparison of the
+  type made false. So no test holds what `listedWithNoActiveOrder` reads of an order not ended, on main as here.
+- Compiled, the api module of this change and of main differ in four classes: `ChartRecord`, which is new;
+  `RecordMapping`, by the interface and its two methods; and the validator and its `EndedOrders`, by the types of their
+  parameters, the casts and calls that name `ChartRecord` where they named `RecordMapping`, the two comparisons that
+  are now `RecordMapping`'s, and `partitionOrderRecords`' reading of orders above. Every other class, chartsearchai's
+  five calls of the validator among them, compiles to the same instructions, constant-pool indexes and offsets aside;
+  the line-number tables of the other classes the two changed files hold move with their source.
+- With a class of the API module implementing `ChartRecord`, or one extending `RecordMapping`,
+  `recordMappingIsTheOneClassThatIsAChartRecord` fails, naming it; it passes on this change.
+- Thirty-one stubs of the validator in chartsearchai's tests overrode a method of it taking a `List<RecordMapping>`,
+  which no longer compiles beside a method taking a `List<? extends ChartRecord>`: the two erase alike, and neither
+  overrides the other. Each takes a `List<? extends ChartRecord>`, its body unchanged. Twenty-eight never read their
+  list, `PairChipExtentContextTest`'s hands it on to the validator's own method, and the two of
+  `LlmInferenceServiceCitationWiringTest` keep it, as `ChartRecord`s, for the test to read each one's index, as before.
+  `ChipSubjectOneResolutionTest` and `CoMedicationResolutionPerPassTest` find the validator's `screen` by its
+  declaration's text, fail as they say they must when it changes, and spell the new parameter type.
+- The api and omod suites pass, main's tests all.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with. Twenty-one of their
+  twenty-nine answers cite a record of the reference group, which `isRecitableReferenceMaterial` admits. None publishes
+  when an order stopped, so what `isDrugOrder` separates is held by the suite's cases rather than by these.
+
+### Not yet
+
+What is left to cut is the guard's list, all of it the validator's: the helpers of `ChartSearchAiUtils` it reads an
+answer by, `citedIndexes`, `SENTENCE_BOUNDARY` and `SENTENCE_TERMINATORS`, and the widest `validate`'s construction of
+the question request.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.

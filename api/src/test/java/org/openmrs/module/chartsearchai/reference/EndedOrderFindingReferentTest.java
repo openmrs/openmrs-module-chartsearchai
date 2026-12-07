@@ -149,6 +149,22 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	}
 
 	@Test
+	public void aRecordStampedNotInForceThatIsNotADrugOrderLeavesTheProposalCall() throws IOException {
+		// The check reads only the patient's drug-order records as orders (ChartRecord.isDrugOrder), and
+		// the stamp says which of them ended. chartsearchai's chart builder stamps no other record, but a
+		// chart another caller assembles could, and a record that is not one of the patient's orders is
+		// never an ended order of theirs, whatever it is stamped. The ended order's own record and stamp,
+		// filed as an obs.
+		RecordMapping notAnOrder = DrugReferenceTestSupport.filedAsObs(
+				orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
+		String finding = onlyFinding(ddi(), DrugReferenceTestSupport.chartOf(notAnOrder), onlyOn("Simvastatin"),
+			"Her current medications are simvastatin and clarithromycin. Any interactions?");
+
+		assertTrue(finding.endsWith(WITHHOLD),
+				"a record that is not a drug order is no ended order, whatever it is stamped: " + finding);
+	}
+
+	@Test
 	public void aChartWithNoRecordOfTheDrugLeavesTheProposalCall() throws IOException {
 		String finding = onlyFinding(ddi(), DrugReferenceTestSupport.oneRecordChart(), onlyOn("Simvastatin"),
 			"Her current medications are simvastatin and clarithromycin. Any interactions?");

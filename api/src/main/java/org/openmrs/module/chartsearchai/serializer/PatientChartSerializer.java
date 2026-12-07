@@ -22,7 +22,10 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.openmrs.Patient;
+import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
+import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
 import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.util.ConceptNameUtil;
@@ -1175,7 +1178,7 @@ public class PatientChartSerializer {
 	 * reads them here rather than parsing for them. {@link #getFindingBridgeNames()} (issue #514) is
 	 * carried for the same reason.
 	 */
-	public static class RecordMapping {
+	public static class RecordMapping implements ChartRecord {
 
 		private final int index;
 
@@ -1596,6 +1599,7 @@ public class PatientChartSerializer {
 			this.orderDrugNamed = orderDrugNamed;
 		}
 
+		@Override
 		public int getIndex() {
 			return index;
 		}
@@ -1623,6 +1627,7 @@ public class PatientChartSerializer {
 		 * or a deduped group member, it is a superset of that line. May be
 		 * {@code null} when the mapping was built without text.
 		 */
+		@Override
 		public String getText() {
 			return text;
 		}
@@ -1687,6 +1692,7 @@ public class PatientChartSerializer {
 		 *         prose cannot see an end the prose does not carry, which is exactly the auto-expiry
 		 *         gap issue #317 exists to close.
 		 */
+		@Override
 		public Boolean getOrderActive() {
 			return orderActive;
 		}
@@ -1698,8 +1704,33 @@ public class PatientChartSerializer {
 		 *         #getOrderActive()} is the only thing that answers that — and for why the module
 		 *         does not derive a date core did not give it.
 		 */
+		@Override
 		public Date getOrderStopDate() {
 			return orderStopDate;
+		}
+
+		/**
+		 * A record of {@link ChartSearchAiConstants#RESOURCE_TYPE_DRUG_ORDER}, the chart's own record of an order, and
+		 * never one of {@link ChartSearchAiConstants#RESOURCE_TYPE_ACTIVE_DRUG_ORDER}, which the injector writes for an
+		 * order in force that the retrieved chart has no record of.
+		 */
+		@Override
+		public boolean isDrugOrder() {
+			return ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER.equals(getResourceType());
+		}
+
+		/**
+		 * Every record of a type {@link ChartSearchAiUtils#referenceGroup} files under
+		 * {@link ChartSearchAiConstants#REFERENCE_GROUP_REFERENCE}, the findings this module rendered among them:
+		 * the classifier's answer and never a type name, so a reference type added later is admitted without this
+		 * changing. The group and what an answer could be reciting are the same set until someone has a reason to
+		 * separate them; the one tried, leaving the findings out, the drug-safety check's
+		 * {@code isRecitableReferenceMaterial} records as measured wrong.
+		 */
+		@Override
+		public boolean isRecitableReferenceMaterial() {
+			return ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE
+					.equals(ChartSearchAiUtils.referenceGroup(getResourceType()));
 		}
 
 		/**

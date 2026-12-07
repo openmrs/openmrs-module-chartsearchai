@@ -24,6 +24,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
+import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -81,7 +82,7 @@ public class LlmInferenceServiceCitationWiringTest {
 	private static final class RecordingValidator
 			extends org.openmrs.module.chartsearchai.reference.DrugSafetyValidator {
 
-		java.util.List<RecordMapping> mappingsSeen;
+		java.util.List<? extends ChartRecord> mappingsSeen;
 
 		/** Which overload production reached. The status-carrying entry point also receives the
 		 *  mappings and pair-extent sink, so recording it keeps this seam aligned with the response
@@ -91,7 +92,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		@Override
 		public java.util.List<org.openmrs.module.chartsearchai.reference.SafetyWarning> validate(
 				String answer, String question, org.openmrs.Patient patient,
-				java.util.List<RecordMapping> mappings) {
+				java.util.List<? extends ChartRecord> mappings) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "four-argument";
 			return java.util.Collections.emptyList();
@@ -100,7 +101,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		@Override
 		public SafetyCheckResult validateWithStatus(
 				String answer, String question, org.openmrs.Patient patient,
-				java.util.List<RecordMapping> mappings,
+				java.util.List<? extends ChartRecord> mappings,
 				org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "status-carrying";
@@ -271,7 +272,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		assertTrue(recordingValidator.mappingsSeen != null && !recordingValidator.mappingsSeen.isEmpty(),
 				"the validator must receive the chart's record mappings for echo scoping");
 		boolean found = false;
-		for (RecordMapping mapping : recordingValidator.mappingsSeen) {
+		for (ChartRecord mapping : recordingValidator.mappingsSeen) {
 			if (mapping.getIndex() == index) {
 				found = true;
 			}

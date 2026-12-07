@@ -187,7 +187,7 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * injector that puts the check's findings into the prompt and what the answer path uses beside it, and
 	 * the statements the module writes into an answer.
 	 */
-	static final Set<String> CHARTSEARCHAI_SIDE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList(
+	public static final Set<String> CHARTSEARCHAI_SIDE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList(
 		"ChartReadStatus", "ConflictingOrderStatement", "DrugClassTerms", "DrugReferenceInjector",
 		"ModuleAnswerStatement", "QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs",
 		"UnrecognisedDrugName")));
@@ -203,17 +203,12 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * one still to cut, so this list may only shrink, but for an entry that moves with its binding.
 	 */
 	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
-		"CrossReactivityGroupsLoader -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
-		"CrossReactivityGroupsLoader -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.REFERENCE_GROUP_REFERENCE",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_BOUNDARY",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_TERMINATORS",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.citedIndexes(java.lang.String)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.firstNonBlank(java.lang.String[])",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.referenceGroup(java.lang.String)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.DrugReferenceInjector.pairsOf(org.openmrs.module.chartsearchai.reference.SafetyWarning)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.<init>(java.lang.String,java.util.List,int,int,java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getConsequence()",
@@ -226,16 +221,10 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.DrugReferenceInjector",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
-		"JsonDrugReferenceSource -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.isBlank(java.lang.String)",
-		"JsonDrugReferenceSource -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.scheduledStartOf(org.openmrs.Order)",
-		"PatientClinicalContextBuilder -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.startedOnOf(org.openmrs.Order)",
-		"PatientClinicalContextBuilder -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.resolveModelPath(java.lang.String,java.lang.String)",
 		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getPrescriptionCount()",

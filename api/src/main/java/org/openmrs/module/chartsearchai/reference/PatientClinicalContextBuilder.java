@@ -33,7 +33,6 @@ import org.openmrs.Patient;
 import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.db.hibernate.HibernateUtil;
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.util.OpenmrsUtil;
 import org.openmrs.util.PrivilegeConstants;
 import org.slf4j.Logger;
@@ -402,9 +401,9 @@ final class PatientClinicalContextBuilder {
 		// Whether core calls this order STARTED, and when it will where it has not (issue #553):
 		// getActiveOrders above admits an order on its dateActivated alone, so one scheduled for
 		// next month is on this list. Core's own two calls, never a reading of scheduledDate.
-		Date scheduledStart = ChartSearchAiUtils.scheduledStartOf(drugOrder);
+		Date scheduledStart = OrderStart.scheduledStartOf(drugOrder);
 		// And when one that has started did, which a module answer naming it as hers states (ADR Decision 621).
-		Date startedOn = ChartSearchAiUtils.startedOnOf(drugOrder);
+		Date startedOn = OrderStart.startedOnOf(drugOrder);
 		if (!orderNames.isEmpty()) {
 			// And every name its concept publishes, which a question may name it by — "Rifafour", "RHEZ" — kept apart from
 			// the names above, which decide what the order resolves to (ADR Decision 623).

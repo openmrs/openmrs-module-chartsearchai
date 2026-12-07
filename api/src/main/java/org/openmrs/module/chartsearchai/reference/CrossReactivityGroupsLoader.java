@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -162,7 +161,7 @@ public class CrossReactivityGroupsLoader {
 		List<CrossReactivityGroup> usable = new ArrayList<CrossReactivityGroup>();
 		int dropped = 0;
 		for (CrossReactivityGroup group : dataset.groups) {
-			if (group == null || ChartSearchAiUtils.isBlank(group.getName())
+			if (group == null || DrugSafetyText.isBlank(group.getName())
 					|| group.normalizedAtcPrefixes().isEmpty()) {
 				dropped++;
 				continue;

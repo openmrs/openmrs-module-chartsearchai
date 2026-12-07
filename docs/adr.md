@@ -36798,3 +36798,105 @@ alone, and the one over its class names drives chartsearchai's injector, so that
 rendered. The move gives the side a guard of its own over the class names.
 
 Pinned by `DrugSafetyBoundaryRatchetTest` and `SafetyCheckRequestBoundaryTest`.
+
+## Decision 830: Three rules the drug-safety side shares with chartsearchai are the side's
+
+**Status: Accepted** (December 2026).
+Three rules that chartsearchai and the drug-safety side must decide alike are the side's, and chartsearchai's code
+reads them there: what is blank in the reference data and in what renders it (`DrugSafetyText`), whether and when an
+order starts (`OrderStart`), and how many of her orders a finding is about (`SafetyWarning.pairsOf`). It is the fifth
+step towards the module of Decision 826, after Decision 829.
+
+### Context
+
+Eleven of the references Decision 829's guard listed came from five methods behind those three rules, each written once
+for both sides:
+`ChartSearchAiUtils.isBlank`, "the one blank-string predicate shared by the drug-reference parse boundaries and
+renderers"; its `firstNonBlank`, "the one note-or-token / label coalescer shared by the drug-reference renderer and
+validator so blank-vs-null handling cannot drift between them"; its `scheduledStartOf`, "the one spelling of that
+decision, read by the chart's order read (`QueryStoreChartBuilder`) and the safety layer's
+(`PatientClinicalContextBuilder`), so the chart line and the chips cannot decide it two ways", and `startedOnOf`, "the
+other half" of it; and the injector's
+`pairsOf`, which the injector's summaries of the screen and the validator's cap on its chips both count by.
+chartsearchai's answer checks and services ask `isBlank` of strings of their own as well.
+
+### The decision
+
+- `DrugSafetyText`, a public class of the side's, holds `isBlank` and `firstNonBlank`, their code unchanged. The side's
+  files read them, and so does chartsearchai's code where it asks them of the side's entries and warnings: the
+  injector, which renders the entries, and `EndedOrderStatement`, which reads a warning's drug. Where the injector
+  asked in its own words whether a value of the side's is blank, a severity or an order's display, it asks
+  `DrugSafetyText.isBlank`; the side's own code still asks in its own words in places, its settings readers among them,
+  which is the side's to fold in and no boundary needs. chartsearchai's other
+  code keeps `ChartSearchAiUtils.isBlank`, the same code, for its own strings. Which of the two chartsearchai's code
+  asks is decided by whose value it asks about, which the two javadocs say and no class file shows; the side's code
+  asks its own of whatever it is handed, an answer among them.
+  `ChartSearchAiUtils.firstNonBlank`, which nothing else called, is gone.
+- `OrderStart`, a public class of the side's, holds `scheduledStartOf` and `startedOnOf`, their code unchanged.
+  `PatientClinicalContextBuilder` reads both and chartsearchai's `QueryStoreChartBuilder` reads `scheduledStartOf`, and
+  `ChartSearchAiUtils` no longer declares them. Two guards hold the API module's calls of core's `isStarted()` and
+  `getEffectiveStartDate()` of an order to `OrderStart`, so that the chart line and the chips cannot decide it two
+  ways, each with the classes it will stay with: `OrderStartGuardTest` the side's, the `reference` package less
+  `DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE`, and
+  `ArchitectureGuardTest.noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted` every other class, chartsearchai's in
+  that package among them.
+- `SafetyWarning.pairsOf`, public and static, is the injector's `pairsOf` with its code unchanged, and the injector and
+  the validator call it. `SafetyCheckRequestBoundaryTest`, which allowed the
+  validator the injector's `pairsOf` and nothing else of the injector, now allows it nothing of the injector.
+- The members this decision gives chartsearchai to call are public: they are made for chartsearchai to call. The
+  three methods `ChartSearchAiUtils` no longer declares were public; nothing in this repository calls them there now.
+- The guard's list loses eleven entries and gains none.
+
+### Rejected
+
+- **A copy of each rule on each side.** Each was written once so that the two sides could not decide it two ways, and
+  two copies could part. Blankness is not such a rule where the two `isBlank`s meet one value: the validator and
+  chartsearchai's checks each ask it of an answer only to skip work of their own, and nothing either states depends on
+  the other's reading.
+- **chartsearchai's `isBlank` reading the side's for every caller.** chartsearchai's answer checks and services ask it
+  of an answer, a sentence or a chart record of their own, which the side has no part in; reading the side's would let
+  the side change what chartsearchai takes for blank in an answer.
+- **One library predicate on both sides, Java 11's `String.isBlank` or commons-lang's `StringUtils.isBlank`.** It
+  changes what is blank, in operator-edited data: run on both, U+0001 is blank to `trim()` and not to
+  `String.isBlank`, and U+2003, the em space, the other way, while a space and `x` read alike.
+- **The injector's labels of an order by its display asking `DrugSafetyValidator.displayNamesADrug`.** The drug-safety
+  instructions say to ask it before letting a display displace a name another source supplied, "never before merely
+  labelling something that has no other name", which those labels are; they keep their own test, and ask the side only
+  whether the display is blank.
+- **A guard on which `isBlank` chartsearchai's code calls.** Which one a call should ask depends on whose value it asks
+  about, which a class file does not say: one forbidding chartsearchai's in the injector would forbid it of a question,
+  which is chartsearchai's.
+- **Rules for the three in the instruction files.** The root file is at 24,999 bytes of its 25,000-byte budget and the
+  drug-safety file at 77,495 of its 77,500; guards hold the order-start rule, and the javadoc of each predicate says
+  which it is for.
+- **`pairsOf` as a method of the warning it counts, `pairCount()`.**
+  `ChartSearchAiSafetyWarningSeverityWireTest.everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire` holds every
+  public method of a warning that takes no argument to a key the wire carries, and the count is no key: with it, that
+  test fails.
+
+### Measured
+
+- With `JsonDrugReferenceSource` reading `ChartSearchAiUtils.isBlank` again,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming it. With the injector
+  given a `pairsOf` again and the validator calling it, `SafetyCheckRequestBoundaryTest.theCheckReadsNoQuestionGrammar`
+  fails; as it was before this change, it passes. With `QueryStoreChartBuilder` or the injector asking core itself
+  whether an order has started, `noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted` fails, naming it, and with
+  `PatientClinicalContextBuilder` doing so, `OrderStartGuardTest` does.
+- The api and omod suites pass, main's tests and the new guards. On the 8083 standalone, main and this change gave the
+  same responses, ids and timings aside, to the questions, standing alerts, `/drugreferencestatus` and flipped settings
+  Decision 829 measured with.
+
+### Not yet
+
+What is left to cut is the guard's list: chartsearchai's record vocabulary; `RecordMapping` and the serializer's other
+members, with `DateFormatUtil.formatDate`, which spells the dates they spell; the helpers of `ChartSearchAiUtils` the
+validator reads an answer by, its sentences and its citations; `resolveModelPath`, by which `ReferenceDataFiles`
+resolves its data files; and the widest `validate`'s construction of the question request. Whether a severity states
+no rating is still decided more than one way: the injector's summaries count a blank one and `unknown` as unrated
+while its `carriesNoRating` counts a missing one alone, and the validator labels a blank one `unrated` and prints
+`unknown` as it stands. And the validator asks whether a rule's note is empty without trimming it, so a note of spaces
+prints where `DrugSafetyText.isBlank` would call it blank. Making either one rule changes what a chip or a summary says,
+which is a decision of its own.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`, `SafetyCheckRequestBoundaryTest`, `OrderStartGuardTest` and
+`ArchitectureGuardTest.noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted`.

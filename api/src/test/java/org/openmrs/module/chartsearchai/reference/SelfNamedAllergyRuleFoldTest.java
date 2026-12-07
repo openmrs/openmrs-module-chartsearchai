@@ -53,7 +53,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * containment can reach a record about something else entirely, and a rule standing on that must not
  * speak in the identity chip's place; see {@link SelfNamedAllergyRuleRankTest}); with a blank note it
  * renders its own token back
- * ({@code ChartSearchAiUtils.firstNonBlank}) and says strictly less than the identity sentence, so it
+ * ({@code DrugSafetyText.firstNonBlank}) and says strictly less than the identity sentence, so it
  * ranks below and the identity wording survives instead.
  *
  * <p>Every case drives the real {@code validate} (and, for the prompt half, the real injector wired to
@@ -202,7 +202,7 @@ public class SelfNamedAllergyRuleFoldTest {
 	@Test
 	public void aSelfNamedRuleWithNoNoteFallsBackToTheIdentityWording() throws IOException {
 		// The other direction of "whichever chip carries content wins". With a blank note the curated
-		// sentence renders the rule's own TOKEN back (ChartSearchAiUtils.firstNonBlank), i.e.
+		// sentence renders the rule's own TOKEN back (DrugSafetyText.firstNonBlank), i.e.
 		// "Ibuprofen is contraindicated by an active allergy: ibuprofen" — strictly less than the
 		// identity sentence says. So the fold must keep identity here, not the rule.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixtureService())

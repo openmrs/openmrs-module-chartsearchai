@@ -2942,7 +2942,7 @@ public class DrugReferenceInjector {
 		Set<String> ambiguous = new HashSet<String>();
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			String display = order.getDisplay() == null ? null : order.getDisplay().trim();
-			if (ChartSearchAiUtils.isBlank(display)) {
+			if (DrugSafetyText.isBlank(display)) {
 				continue;
 			}
 			Integer number = records.citableNumberFor(order, claimedByUuid, contested);
@@ -4541,7 +4541,7 @@ public class DrugReferenceInjector {
 			BelowFloorRows rows = new BelowFloorRows();
 			for (PairChipExtent.BelowFloorPair pair : extent.getBelowFloor()) {
 				if (!scheduledToo && !pair.onStartedOrdersOnly() || pair.herOrders().isEmpty()
-						|| ChartSearchAiUtils.isBlank(pair.getSeverity())) {
+						|| DrugSafetyText.isBlank(pair.getSeverity())) {
 					return null;
 				}
 				String severity = pair.getSeverity().trim();
@@ -4609,7 +4609,7 @@ public class DrugReferenceInjector {
 			return "";
 		}
 		for (String display : displays) {
-			if (ChartSearchAiUtils.isBlank(display)) {
+			if (DrugSafetyText.isBlank(display)) {
 				return "";
 			}
 			for (PatientClinicalContext.ActiveDrugOrder order : context == null
@@ -6528,7 +6528,7 @@ public class DrugReferenceInjector {
 		int cautions = 0;
 		int chains = 0;
 		for (SafetyWarning finding : findings) {
-			int pairs = pairsOf(finding);
+			int pairs = SafetyWarning.pairsOf(finding);
 			String clause = moduleClause(finding);
 			if (isAChain(finding)) {
 				// A chain rates no pair, so it is counted by chain and by its own name, as a proposal's lead counts it (ADR
@@ -6610,7 +6610,7 @@ public class DrugReferenceInjector {
 		List<PairChipExtent.BelowFloorPair> below = screen == null || screen.getBelowFloor() == null
 				? Collections.<PairChipExtent.BelowFloorPair> emptyList() : screen.getBelowFloor();
 		for (PairChipExtent.BelowFloorPair pair : below) {
-			String severity = pair.getSeverity() == null ? "" : pair.getSeverity().trim();
+			String severity = DrugSafetyText.isBlank(pair.getSeverity()) ? "" : pair.getSeverity().trim();
 			if (!severity.isEmpty() && !"unknown".equalsIgnoreCase(severity)) {
 				return "No interaction at or above the configured severity level";
 			}
@@ -6649,14 +6649,14 @@ public class DrugReferenceInjector {
 		}
 		int count = 0;
 		for (SafetyWarning finding : cautions) {
-			count += pairsOf(finding);
+			count += SafetyWarning.pairsOf(finding);
 		}
 		StringBuilder summary = new StringBuilder().append(count)
 				.append(count == 1 ? " interaction caution for " : " interaction cautions for ").append(drug).append(" — ");
 		if (cautions.size() == 1) {
 			SafetyWarning finding = cautions.get(0);
 			String severity = finding.getSeverity();
-			summary.append(severity == null || severity.trim().isEmpty() || "unknown".equalsIgnoreCase(severity.trim())
+			summary.append(DrugSafetyText.isBlank(severity) || "unknown".equalsIgnoreCase(severity.trim())
 					? "no severity rated" : severity.trim());
 			if (!finding.namedPartners().isEmpty()) {
 				summary.append(", with ").append(joinedAsAList(new ArrayList<String>(finding.namedPartners())));
@@ -6665,10 +6665,10 @@ public class DrugReferenceInjector {
 			Map<String, Integer> byRating = new LinkedHashMap<String, Integer>();
 			for (SafetyWarning finding : cautions) {
 				String severity = finding.getSeverity();
-				String rating = severity == null || severity.trim().isEmpty() || "unknown".equalsIgnoreCase(severity.trim())
+				String rating = DrugSafetyText.isBlank(severity) || "unknown".equalsIgnoreCase(severity.trim())
 						? "with no severity rated" : severity.trim();
 				Integer seen = byRating.get(rating);
-				byRating.put(rating, (seen == null ? 0 : seen) + pairsOf(finding));
+				byRating.put(rating, (seen == null ? 0 : seen) + SafetyWarning.pairsOf(finding));
 			}
 			List<String> ratings = new ArrayList<String>();
 			for (Map.Entry<String, Integer> rating : byRating.entrySet()) {
@@ -6682,16 +6682,6 @@ public class DrugReferenceInjector {
 					.append(", with no severity of ").append(chains.size() == 1 ? "its own" : "their own");
 		}
 		return summary.append('.').toString();
-	}
-
-	/** How many of her orders {@code finding} relates the drug to — each order a chip names, or the one pair a chip
-	 *  naming none states; what {@link #screenSummary}, {@link #cautionSummary}, the warnings line and the screen's
-	 *  chip cap ({@code DrugSafetyValidator}) all count. A chip collapsing two substances of ONE combination order names
-	 *  both and is one caution about one order: {@link SafetyWarning#namedOrderCount()} says so (ADR Decision 676). */
-	static int pairsOf(SafetyWarning finding) {
-		int named = finding.namedPartners().size();
-		int orders = finding.namedOrderCount();
-		return Math.max(1, orders > 0 ? Math.min(orders, named) : named);
 	}
 
 	/**
@@ -7178,11 +7168,11 @@ public class DrugReferenceInjector {
 		for (Integer i : cautions) {
 			SafetyWarning finding = findings.get(i);
 			partnersOf.computeIfAbsent(finding.getDrug(), d -> new LinkedHashSet<String>()).addAll(finding.namedPartners());
-			int pairs = pairsOf(finding);
+			int pairs = SafetyWarning.pairsOf(finding);
 			count += pairs;
 			allInteractions &= SafetyWarning.TYPE_INTERACTION.equals(finding.getType());
 			String severity = finding.getSeverity();
-			String rating = severity == null || severity.trim().isEmpty() || "unknown".equalsIgnoreCase(severity.trim())
+			String rating = DrugSafetyText.isBlank(severity) || "unknown".equalsIgnoreCase(severity.trim())
 					? "with no severity rated" : severity.trim();
 			Integer seen = byRating.get(rating);
 			byRating.put(rating, (seen == null ? 0 : seen) + pairs);
@@ -7281,7 +7271,7 @@ public class DrugReferenceInjector {
 	private static String oneMedicationOpening(List<PatientClinicalContext.ActiveDrugOrder> orders, String verb) {
 		PatientClinicalContext.ActiveDrugOrder order = orders.get(0);
 		String display = order.getDisplay();
-		String name = order.hasKnownName() && display != null && !display.trim().isEmpty() ? display.trim()
+		String name = order.hasKnownName() && !DrugSafetyText.isBlank(display) ? display.trim()
 				: "recorded only by its codes";
 		// A started order says when, so one left unstopped for years is not read as taken today (ADR Decision 621).
 		String start = whenTheyStarted(orders);
@@ -7495,7 +7485,7 @@ public class DrugReferenceInjector {
 		Map<String, Integer> byName = new LinkedHashMap<String, Integer>();
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			String display = order.getDisplay();
-			String name = order.hasKnownName() && display != null && !display.trim().isEmpty() ? display.trim()
+			String name = order.hasKnownName() && !DrugSafetyText.isBlank(display) ? display.trim()
 					: "an order recorded only by its codes";
 			Integer seen = byName.get(name);
 			byName.put(name, seen == null ? 1 : seen + 1);
@@ -7828,7 +7818,7 @@ public class DrugReferenceInjector {
 			if (finding.statesOrdersSharingASubstance() || namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				sharing++;
 			} else if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType())) {
-				interactions += pairsOf(finding);
+				interactions += SafetyWarning.pairsOf(finding);
 			} else {
 				contraindications++;
 			}
@@ -7850,7 +7840,7 @@ public class DrugReferenceInjector {
 			SafetyWarning finding = findings.get(i);
 			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
 					&& !namesOnlyItsOwnOrders(finding, itsOwnOrders) && statesNoSeverity(finding)) {
-				unrated += pairsOf(finding);
+				unrated += SafetyWarning.pairsOf(finding);
 			}
 		}
 		boolean unratedSaidOnce = unrated > 0;
@@ -8563,7 +8553,7 @@ public class DrugReferenceInjector {
 		boolean allUnknown = true;
 		boolean noMechanism = true;
 		for (DrugReference.Interaction rule : listed) {
-			String severity = ChartSearchAiUtils.isBlank(rule.getSeverity()) ? "Unknown" : rule.getSeverity().trim();
+			String severity = DrugSafetyText.isBlank(rule.getSeverity()) ? "Unknown" : rule.getSeverity().trim();
 			ratings.add(severity);
 			allUnknown &= "unknown".equalsIgnoreCase(severity);
 			noMechanism &= Boolean.FALSE.equals(rule.mechanismOnFile());
@@ -11145,7 +11135,7 @@ public class DrugReferenceInjector {
 		if (orders.size() == 1) {
 			PatientClinicalContext.ActiveDrugOrder order = orders.get(0);
 			String display = order.getDisplay();
-			String name = order.hasKnownName() && display != null && !display.trim().isEmpty() ? display.trim()
+			String name = order.hasKnownName() && !DrugSafetyText.isBlank(display) ? display.trim()
 					: "recorded only by its codes";
 			String start = whenTheyStarted(orders);
 			return "This patient has one active medication order, " + name + (start == null ? "" : " (" + start + ")")
@@ -12557,7 +12547,7 @@ public class DrugReferenceInjector {
 		int unrated = 0;
 		boolean noMechanism = true;
 		for (PairChipExtent.BelowFloorPair pair : below) {
-			String severity = pair.getSeverity() == null ? "" : pair.getSeverity().trim();
+			String severity = DrugSafetyText.isBlank(pair.getSeverity()) ? "" : pair.getSeverity().trim();
 			if (severity.isEmpty() || "unknown".equalsIgnoreCase(severity)) {
 				unrated++;
 				noMechanism &= Boolean.FALSE.equals(pair.mechanismOnFile());
@@ -12923,12 +12913,12 @@ public class DrugReferenceInjector {
 		int floor = DrugSafetyValidator.configuredSeverityFloor();
 		for (DrugReference.Interaction i : onePerPartner(ref, context, floor, orderEntries)) {
 			String label = reconciledPartnerNoteName(findings, context, i);
-			String note = ChartSearchAiUtils.firstNonBlank(i.getNote());
+			String note = DrugSafetyText.firstNonBlank(i.getNote());
 			// Kept identical to the previous rendering: a labelless rule still contributes its bare
 			// note, and a null/blank pair contributes nothing (addIfPresent drops it) — the dataset
 			// is operator-editable and must degrade, never throw or emit a literal "null".
 			String rendered = label != null ? (note != null ? label + " (" + note + ")" : label) : note;
-			if (ChartSearchAiUtils.isBlank(rendered)) {
+			if (DrugSafetyText.isBlank(rendered)) {
 				continue;
 			}
 			// Trim before the length comparison below, not after: comparing untrimmed and storing
@@ -12950,7 +12940,7 @@ public class DrugReferenceInjector {
 			// budget is left. So do not assume reaching this form means the budget ran out: it also
 			// means "breadth is all this partner is here for", and "the source's sentence about this
 			// partner has already been stated once".
-			String severity = ChartSearchAiUtils.firstNonBlank(i.getSeverity());
+			String severity = DrugSafetyText.firstNonBlank(i.getSeverity());
 			String compact = (label == null ? rendered
 					: (severity != null ? label + " (" + severity + ")" : label)).trim();
 			// A row carrying a severity but no mechanism text renders full as just the label, which
@@ -14117,7 +14107,7 @@ public class DrugReferenceInjector {
 		// being appended here: everything in this string is quotable, and the model quoted both into
 		// clinician-facing answers (issue #117). Trimmed and blank-coalesced for the same reason the
 		// sections above are — the dataset is operator-editable.
-		String source = ChartSearchAiUtils.firstNonBlank(ref.getSource());
+		String source = DrugSafetyText.firstNonBlank(ref.getSource());
 		return new RenderedReference(sb.toString(), source != null ? source.trim() : null, withheld,
 				new ArrayList<String>(ceilings.values()));
 	}
@@ -14327,7 +14317,7 @@ public class DrugReferenceInjector {
 			// this age the null check above drops it. It is kept as the loop's own statement of what
 			// "other rows" means rather than as insurance the suite checks — a future edit to that
 			// difference test would otherwise decide, silently, whether a record can name itself.
-			if (row == ref || ChartSearchAiUtils.isBlank(row.getName())) {
+			if (row == ref || DrugSafetyText.isBlank(row.getName())) {
 				continue;
 			}
 			DrugReference.AgeBand other = row.bandForAge(age);
@@ -14799,7 +14789,7 @@ public class DrugReferenceInjector {
 
 	/** Adds {@code value} to {@code out} only when it is non-null and non-blank. */
 	private static void addIfPresent(List<String> out, String value) {
-		if (!ChartSearchAiUtils.isBlank(value)) {
+		if (!DrugSafetyText.isBlank(value)) {
 			out.add(value.trim());
 		}
 	}

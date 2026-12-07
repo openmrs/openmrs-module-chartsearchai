@@ -2389,7 +2389,7 @@ public class DrugSafetyValidator {
 	 * this one (nothing appended). The drug named after the phrase is asked only where none is named before.
 	 */
 	public boolean isAboutTheEndedOrderDrug(String sentence, String phrase, SafetyWarning chip) {
-		if (ChartSearchAiUtils.isBlank(phrase) || !namesTheEndedOrderDrug(sentence, chip)) {
+		if (DrugSafetyText.isBlank(phrase) || !namesTheEndedOrderDrug(sentence, chip)) {
 			return false;
 		}
 		String folded = DrugReference.foldedLower(sentence);
@@ -2436,7 +2436,7 @@ public class DrugSafetyValidator {
 			return null;
 		}
 		List<String> claimed = new ArrayList<String>();
-		if (ChartSearchAiUtils.isBlank(answer) || ChartSearchAiUtils.isBlank(phrase)) {
+		if (DrugSafetyText.isBlank(answer) || DrugSafetyText.isBlank(phrase)) {
 			return claimed;
 		}
 		String foldedPhrase = DrugReference.foldedLower(phrase);
@@ -2585,7 +2585,7 @@ public class DrugSafetyValidator {
 	 * {@code CautionLeadTailParityTest} holds the two tails to one pattern.
 	 */
 	public CautionLead cautionLead(String answer) {
-		if (ChartSearchAiUtils.isBlank(answer) || drugReferenceService == null) {
+		if (DrugSafetyText.isBlank(answer) || drugReferenceService == null) {
 			return null;
 		}
 		// The whole answer, as that scorer matches it: the tail bounds itself at the sentence's end, and a cut
@@ -3964,7 +3964,7 @@ public class DrugSafetyValidator {
 	 * space it is ranked by what it ADDS, not by which arm produced it — issue #88's finding that "arm X
 	 * yields to arm Y" is the wrong dedup whenever the yielding arm can be the one carrying the content.
 	 * A rule with a note of its own says the identity fact in the deployment's own words and outranks it;
-	 * a rule with none renders its own token back ({@link ChartSearchAiUtils#firstNonBlank}, "…:
+	 * a rule with none renders its own token back ({@link DrugSafetyText#firstNonBlank}, "…:
 	 * ibuprofen") and is outranked, so it survives only where the allergen arm resolved nothing to this
 	 * SAME substance — a class or group chip about a DIFFERENT allergen is a different key and stands
 	 * beside it. Since issue #223 a note is necessary and not sufficient: the allergy RECORD the rule
@@ -4512,7 +4512,7 @@ public class DrugSafetyValidator {
 			//
 			// RENORMALISING the second conjunct is a separate mutation from removing it, and it reddens
 			// that same case: replace contraindicationClause(c) with the expression the sentence below is
-			// built from — the untrimmed ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken()) — and
+			// built from — the untrimmed DrugSafetyText.firstNonBlank(c.getNote(), c.getToken()) — and
 			// a matched rule whose curated note carries surrounding whitespace hedges the very words the
 			// record beside it states as this chart's reading. That case's fixture authors such a note for
 			// exactly this; measured with the whitespace taken off, the replacement moved no case's colour.
@@ -4538,7 +4538,7 @@ public class DrugSafetyValidator {
 			chips.add(subject, key, contraindicationRank(ref, c, context),
 					SafetyWarning.contraindication(subject.displayLabel(),
 							subject.displayLabel() + " is contraindicated by an " + recorded + ": "
-									+ ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken()),
+									+ DrugSafetyText.firstNonBlank(c.getNote(), c.getToken()),
 							uncorroborated, subjectIsACurrentMedication,
 							matchedContraindicationRecords(c, context)));
 		}
@@ -4558,7 +4558,7 @@ public class DrugSafetyValidator {
 	 *
 	 *         <ul>
 	 *         <li><b>Does it have anything of its own to say?</b> A blank note renders the rule's own
-	 *         token back and says strictly less than identity ({@link ChartSearchAiUtils#firstNonBlank}).
+	 *         token back and says strictly less than identity ({@link DrugSafetyText#firstNonBlank}).
 	 *         <li><b>Is the record it fired on one the chart reads as this drug?</b> (Issue #223.) The
 	 *         fold's premise is that such a rule reports {@link #addAllergyContraindications}'s fact, and
 	 *         the match that put it there is {@link PatientClinicalContext#hasAllergyToken}'s bare
@@ -4614,7 +4614,7 @@ public class DrugSafetyValidator {
 		if (!selfNamedAllergyRule(ref, c)) {
 			return ContraindicationChips.CURATED_RULE;
 		}
-		if (ChartSearchAiUtils.isBlank(c.getNote())) {
+		if (DrugSafetyText.isBlank(c.getNote())) {
 			return ContraindicationChips.SELF_NAMED_RULE_WITHOUT_A_NOTE;
 		}
 		return aMatchedRecordNamesTheEntry(ref, c, context) ? ContraindicationChips.SELF_NAMED_RULE
@@ -5066,7 +5066,7 @@ public class DrugSafetyValidator {
 
 	/**
 	 * @return the clause {@code c} contributes to a record about its entry — its note, else its own
-	 *         token rendered back ({@link ChartSearchAiUtils#firstNonBlank}), trimmed — or {@code null}
+	 *         token rendered back ({@link DrugSafetyText#firstNonBlank}), trimmed — or {@code null}
 	 *         where the rule states neither. A rule stating neither reaches no channel at all: it
 	 *         cannot match ({@link PatientClinicalContext#matchableToken} refuses a blank token) and
 	 *         {@link #contraindicationClauses} gives it no clause to be listed under.
@@ -5079,7 +5079,7 @@ public class DrugSafetyValidator {
 	 *         {@code UncorroboratedFindingProvenanceTest.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded}
 	 *         is what holds it: that case's fixture authors the matched rule's note padded, so replacing
 	 *         this call at that site with the untrimmed
-	 *         {@code ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken())} reddens it. Measured
+	 *         {@code DrugSafetyText.firstNonBlank(c.getNote(), c.getToken())} reddens it. Measured
 	 *         with the padding taken off, the same replacement moved no case's colour in the api suite —
 	 *         so it is the fixture's whitespace and not the case's shape that pins the normalisation. It
 	 *         is not
@@ -5087,8 +5087,8 @@ public class DrugSafetyValidator {
 	 *         rules saying different things; both are asked there, and the walk says why.
 	 */
 	static String contraindicationClause(DrugReference.Contraindication c) {
-		String clause = ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken());
-		return ChartSearchAiUtils.isBlank(clause) ? null : clause.trim();
+		String clause = DrugSafetyText.firstNonBlank(c.getNote(), c.getToken());
+		return DrugSafetyText.isBlank(clause) ? null : clause.trim();
 	}
 
 	/**
@@ -6928,7 +6928,7 @@ public class DrugSafetyValidator {
 	static String partnerLabel(DrugReference.Interaction interaction) {
 		// The printed name first: a token the load's check reports as another substance's name for the very row the rule
 		// names is never shown (ADR Decision 234). Every rule naming that row prints it alike, so the key stays one key.
-		String label = ChartSearchAiUtils.firstNonBlank(interaction.printedName(), interaction.getToken(),
+		String label = DrugSafetyText.firstNonBlank(interaction.printedName(), interaction.getToken(),
 				interaction.getAtc());
 		return label == null ? null : label.trim();
 	}
@@ -7119,7 +7119,7 @@ public class DrugSafetyValidator {
 			// The RECORD's name here is that same token, which is what it already printed: the ladder
 			// holds no name, so the dataset has none to offer this note (issue #297). The chip prints it
 			// as every chip prints a rule's token (ADR Decision 276).
-			if (ChartSearchAiUtils.isBlank(rule.getToken())) {
+			if (DrugSafetyText.isBlank(rule.getToken())) {
 				return null;
 			}
 			return new ReconciledPartner(printedPartnerLabel(rule), partnerLabel(rule));
@@ -7232,7 +7232,7 @@ public class DrugSafetyValidator {
 			}
 			named = partner.labelEntry;
 		}
-		String datasetName = ChartSearchAiUtils.firstNonBlank(named.getName());
+		String datasetName = DrugSafetyText.firstNonBlank(named.getName());
 		return new ReconciledPartner(named.displayLabel(),
 			datasetName != null ? datasetName.trim() : partnerLabel(rule));
 	}
@@ -7496,7 +7496,7 @@ public class DrugSafetyValidator {
 	 */
 	private static boolean namesNamingOrder(DrugReference.Interaction rule,
 			PatientClinicalContext.ActiveDrugOrder order) {
-		if (ChartSearchAiUtils.isBlank(rule.getToken())) {
+		if (DrugSafetyText.isBlank(rule.getToken())) {
 			return false;
 		}
 		String token = PatientClinicalContext.normalizedToken(rule.getToken());
@@ -7880,7 +7880,7 @@ public class DrugSafetyValidator {
 				}
 			}
 			PairChipExtent.BelowFloorPair stated = new PairChipExtent.BelowFloorPair(drug, partnerLabel(i),
-					ChartSearchAiUtils.firstNonBlank(i.getSeverity()), herOrders, started && !herOrders.isEmpty(),
+					DrugSafetyText.firstNonBlank(i.getSeverity()), herOrders, started && !herOrders.isEmpty(),
 					i.mechanismOnFile());
 			// On a screen, the displays of her orders carrying the partner, so the answer cites them (ADR Decision 589) —
 			// over her whole list, {@code context} here being the orders other than the subject reduced to what they name.
@@ -8459,7 +8459,7 @@ public class DrugSafetyValidator {
 		// rule, so no active-order chip fires from either side — and stating the patient's
 		// medications wrongly is the defect in #86.
 		String detail = subject.displayLabel() + " interacts with "
-				+ ChartSearchAiUtils.firstNonBlank(partner.displayLabel(), rule.getToken(), rule.getAtc())
+				+ DrugSafetyText.firstNonBlank(partner.displayLabel(), rule.getToken(), rule.getAtc())
 				+ ALSO_NAMED_IN_THE_QUESTION;
 		if (rule.getNote() != null && !rule.getNote().isEmpty()) {
 			detail += " — " + rule.getNote();
@@ -8938,7 +8938,7 @@ public class DrugSafetyValidator {
 				}
 			}
 			if (name == null) {
-				name = ChartSearchAiUtils.firstNonBlank(drug.getGenericName(), drug.displayLabel());
+				name = DrugSafetyText.firstNonBlank(drug.getGenericName(), drug.displayLabel());
 			}
 			names.put(drug, name == null ? "" : name.trim().toLowerCase(Locale.ROOT));
 		}
@@ -9856,7 +9856,7 @@ public class DrugSafetyValidator {
 			List<DrugReference> rows, String printedName,
 			PatientClinicalContext.ActiveDrugOrder order, BridgedOrders bridged, List<DrugReference> orderEntries,
 			SubstanceSubjects subjects, MatchedOrders matchedNames) {
-		if (ChartSearchAiUtils.isBlank(printedName) || !displayNamesADrug(order)
+		if (DrugSafetyText.isBlank(printedName) || !displayNamesADrug(order)
 				|| !resolvesFromAny(rows, order, bridged)) {
 			return false;
 		}
@@ -9902,7 +9902,7 @@ public class DrugSafetyValidator {
 		for (DrugReference entry : orderEntries) {
 			if (resolvesFrom(entry, order, bridged)) {
 				String label = subjects.subjectOf(entry).displayLabel();
-				if (!ChartSearchAiUtils.isBlank(label)) {
+				if (!DrugSafetyText.isBlank(label)) {
 					names.add(label.trim());
 				}
 			}
@@ -10632,8 +10632,8 @@ public class DrugSafetyValidator {
 				}
 				for (SafetyWarning chip : collapseSharedMechanisms(subjects.subjectOf(ref), statements, true, subjectStart)) {
 					pairs.add(new ScreenedPair(chip, severityPriority(chip.getSeverity()),
-							ChartSearchAiUtils.firstNonBlank(chip.getSeverity(), "unrated"),
-							DrugReferenceInjector.pairsOf(chip)));
+							DrugSafetyText.firstNonBlank(chip.getSeverity(), "unrated"),
+							SafetyWarning.pairsOf(chip)));
 				}
 			}
 		}
@@ -13351,7 +13351,7 @@ public class DrugSafetyValidator {
 		 */
 		private OrderPartner(PatientClinicalContext.ActiveDrugOrder order, String orderCode) {
 			this.label = order != null
-					? ChartSearchAiUtils.firstNonBlank(order.getDisplay(), orderCode)
+					? DrugSafetyText.firstNonBlank(order.getDisplay(), orderCode)
 					: orderCode;
 			this.labelEntry = null;
 			recordNameSource(order, displayNamesADrug(order));
@@ -14150,7 +14150,7 @@ public class DrugSafetyValidator {
 	 *         pinned.
 	 */
 	static boolean displayNamesADrug(PatientClinicalContext.ActiveDrugOrder order) {
-		return order != null && order.hasKnownName() && !ChartSearchAiUtils.isBlank(order.getDisplay());
+		return order != null && order.hasKnownName() && !DrugSafetyText.isBlank(order.getDisplay());
 	}
 
 	/**
@@ -15364,7 +15364,7 @@ public class DrugSafetyValidator {
 	 *         label skips its element rather than emitting a literal {@code null}.
 	 */
 	static boolean worthNamingApart(String published, String named) {
-		return !ChartSearchAiUtils.isBlank(published) && !ChartSearchAiUtils.isBlank(named)
+		return !DrugSafetyText.isBlank(published) && !DrugSafetyText.isBlank(named)
 				&& !DrugReference.normalizeName(published).equals(DrugReference.normalizeName(named));
 	}
 

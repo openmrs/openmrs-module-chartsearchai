@@ -29,6 +29,7 @@ import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
 import org.openmrs.module.chartsearchai.api.IncompleteChartException;
 import org.openmrs.module.chartsearchai.api.scope.QueryScopeContributor;
+import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
@@ -1034,7 +1035,7 @@ class QueryStoreChartBuilder {
 				// Whether an order core calls active has STARTED is core's own Order.isStarted() — its
 				// effective start date against now — and never a reading of scheduledDate here (issue
 				// #553). Held before the uuid is recorded as known, for the reason isActive() is.
-				Date scheduledStart = isActive ? ChartSearchAiUtils.scheduledStartOf(order) : null;
+				Date scheduledStart = isActive ? OrderStart.scheduledStartOf(order) : null;
 				known.add(order.getUuid());
 				if (scheduledStart != null) {
 					scheduledStarts.put(order.getUuid(), scheduledStart);

@@ -19,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -67,14 +66,6 @@ public class SafetyCheckRequestBoundaryTest {
 
 	private static final String QUESTION_REQUEST = PACKAGE + "QuestionSafetyCheckRequest";
 
-	/**
-	 * The members of {@code DrugReferenceInjector} the check may still reach, and nothing else of that
-	 * class. The injector is chartsearchai's: it puts the check's findings into the prompt. So this list
-	 * may only shrink.
-	 */
-	private static final List<String> INJECTOR_MEMBERS_THE_CHECK_MAY_REACH = Collections.singletonList(
-		INJECTOR + ".pairsOf");
-
 	@Test
 	public void theCheckReadsNoQuestionGrammar() throws IOException {
 		List<Path> family = validatorFamily();
@@ -96,8 +87,7 @@ public class SafetyCheckRequestBoundaryTest {
 				if (isTypeOrNested(owner, ROUTER) || isTypeOrNested(owner, UNRECOGNISED_NAME)
 						|| isTypeOrNested(owner, CLASS_TERMS) || isTypeOrNested(owner, SUBSTANCE_TERMS)) {
 					violations.add(where);
-				} else if (isTypeOrNested(owner, INJECTOR) && !reference.startsWith("class ")
-						&& !INJECTOR_MEMBERS_THE_CHECK_MAY_REACH.contains(reference)) {
+				} else if (isTypeOrNested(owner, INJECTOR) && !reference.startsWith("class ")) {
 					violations.add(where);
 				} else if (reference.startsWith("class " + INJECTOR + "$")) {
 					violations.add(where);

@@ -1064,7 +1064,7 @@ public class DrugReferenceInjectorTest {
 	/** Which of {@link #FIELD_STATES} {@code value} is, through the production blank test rather than
 	 *  a local one. */
 	private static String fieldState(String value) {
-		return value == null ? "absent" : ChartSearchAiUtils.isBlank(value) ? "blank" : "non-blank";
+		return value == null ? "absent" : DrugSafetyText.isBlank(value) ? "blank" : "non-blank";
 	}
 
 	/** The probe row of a {@link #NAME_SHAPES_FIXTURE} entry — the one interaction whose token/atc

@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -115,8 +114,8 @@ public class JsonDrugReferenceSource implements DrugReferenceSource {
 		List<DrugReference> usable = new ArrayList<DrugReference>();
 		int dropped = 0;
 		for (DrugReference entry : dataset.entries) {
-			if (entry == null || ChartSearchAiUtils.isBlank(entry.getId())
-					|| ChartSearchAiUtils.isBlank(entry.getName())) {
+			if (entry == null || DrugSafetyText.isBlank(entry.getId())
+					|| DrugSafetyText.isBlank(entry.getName())) {
 				dropped++;
 				continue;
 			}

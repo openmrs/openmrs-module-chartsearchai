@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 
@@ -74,7 +75,7 @@ public final class EndedOrderStatement {
 		String[] sentences = ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer);
 		Set<String> seen = new LinkedHashSet<String>();
 		for (SafetyWarning warning : warnings) {
-			if (!warning.isAboutAnEndedOrder() || ChartSearchAiUtils.isBlank(warning.getDrug())) {
+			if (!warning.isAboutAnEndedOrder() || DrugSafetyText.isBlank(warning.getDrug())) {
 				continue;
 			}
 			if (seen.add(warning.getDrug().toLowerCase(Locale.ROOT))

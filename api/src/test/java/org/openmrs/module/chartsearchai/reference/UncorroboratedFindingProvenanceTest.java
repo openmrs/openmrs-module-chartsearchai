@@ -540,7 +540,7 @@ public class UncorroboratedFindingProvenanceTest {
 		// The cross-key precedence has to be asked of the string the FINDING prints, and that is not
 		// always the string its KEY renders. contraindicationClauses JOINS the distinct notes of the
 		// rules a key collapses ("A — B"), while the ledger's sentence prints the winning rule's own
-		// note alone (ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken())). So as soon as a
+		// note alone (DrugSafetyText.firstNonBlank(c.getNote(), c.getToken())). So as soon as a
 		// collapsed key carries a second rule with a different note, a guard asked only of the joined
 		// clause cannot see that another key of the same entry states the finding's own words as this
 		// chart's reading.
@@ -562,7 +562,7 @@ public class UncorroboratedFindingProvenanceTest {
 		// (contraindicationClauses, through contraindicationClause) while the sentence the ledger builds
 		// prints the note as authored, so the guard has to ask contraindicationClause(c) and not the
 		// expression that sentence is built from. Replace that call with
-		// ChartSearchAiUtils.firstNonBlank(c.getNote(), c.getToken()) and read the failure: the record
+		// DrugSafetyText.firstNonBlank(c.getNote(), c.getToken()) and read the failure: the record
 		// states `opioid reaction` as this chart's reading while the finding beside it hedges
 		// `  opioid reaction`. Measured with the whitespace taken off, that same replacement moved no
 		// case's colour in the api suite — so the padding is what holds it, and taking it off would leave

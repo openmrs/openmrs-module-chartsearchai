@@ -1380,7 +1380,7 @@ public class PatientClinicalContext {
 		 * @return when this order started, for an order that HAS — core's {@code Order.getEffectiveStartDate()},
 		 *         where core's {@code Order.isStarted()} answers true — or {@code null} for one that has not, or
 		 *         whose start this context was not given (ADR Decision 621). Written in one place,
-		 *         {@link PatientClinicalContextBuilder}, off {@code ChartSearchAiUtils.startedOnOf}. A module answer
+		 *         {@link PatientClinicalContextBuilder}, off {@code OrderStart.startedOnOf}. A module answer
 		 *         naming the order as one of her active medications states it, so an order left unstopped for years
 		 *         is not read as one she takes today.
 		 */

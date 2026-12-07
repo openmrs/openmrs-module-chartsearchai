@@ -689,6 +689,56 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * Whether and when an order starts is the drug-safety side's {@code OrderStart} to decide (ADR Decision 830), so that
+	 * the chart line and the chips cannot decide it two ways: no class of chartsearchai's asks core's {@code isStarted()}
+	 * or {@code getEffectiveStartDate()} of an order — every class of the API module but the side's, which is the
+	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, chartsearchai's classes in
+	 * that package among them. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
+	 * alone. Read from the compiled classes, so a call in any spelling is one and a comment is none; and the walk must
+	 * find {@code QueryStoreChartBuilder} asking core for an order's effective stop date, or it read no order's calls.
+	 */
+	@Test
+	public void noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted() throws IOException {
+		Path classes = apiClassesDirectory();
+		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
+				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
+					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.Set<String> asking = new java.util.TreeSet<>();
+		java.util.Set<String> askingTheStopDate = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(theSides.negate())
+					.collect(java.util.stream.Collectors.toList())) {
+				javassist.bytecode.ClassFile classFile;
+				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+					classFile = new javassist.bytecode.ClassFile(in);
+				}
+				javassist.bytecode.ConstPool pool = classFile.getConstPool();
+				for (int i = 1; i < pool.getSize(); i++) {
+					if (pool.getTag(i) != javassist.bytecode.ConstPool.CONST_Methodref
+							|| !pool.getMethodrefClassName(i).matches("org\\.openmrs\\.\\w*Order")) {
+						continue;
+					}
+					String name = pool.getMethodrefName(i);
+					if (name.equals("isStarted") || name.equals("getEffectiveStartDate")) {
+						asking.add(classFile.getName());
+					}
+					if (name.equals("getEffectiveStopDate")) {
+						askingTheStopDate.add(classFile.getName());
+					}
+				}
+			}
+		}
+		assertTrue(askingTheStopDate.contains("org.openmrs.module.chartsearchai.api.impl.QueryStoreChartBuilder"),
+				"the walk found no class asking core for an order's effective stop date, so it read no order's calls: "
+						+ askingTheStopDate);
+		assertEquals(java.util.Collections.emptySet(), asking,
+				"whether and when an order starts is the drug-safety side's OrderStart to read, so that the chart line and "
+						+ "the chips cannot decide it two ways (ADR Decision 830). Call OrderStart.scheduledStartOf or "
+						+ "startedOnOf instead.");
+	}
+
+	/**
 	 * No file outside ChartSearchAiConstants should call getEmbeddingPrefix().
 	 * It is private, so the compiler enforces this for production code, but
 	 * this test catches reflection hacks or accidental visibility changes.

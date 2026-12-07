@@ -1427,6 +1427,17 @@ public class SafetyWarning {
 		return namedOrderCount;
 	}
 
+	/** How many of her orders {@code finding} relates the drug to — each order a chip names, or the one pair a chip
+	 *  naming none states: what a summary of the screen or of its cautions, the warnings line and the screen's chip cap
+	 *  all count, so that they cannot count it two ways (ADR Decision 830). A chip collapsing two substances of ONE
+	 *  combination order names both and is one caution about one order: {@link #namedOrderCount()} says so (ADR
+	 *  Decision 676). */
+	public static int pairsOf(SafetyWarning finding) {
+		int named = finding.namedPartners().size();
+		int orders = finding.namedOrderCount();
+		return Math.max(1, orders > 0 ? Math.min(orders, named) : named);
+	}
+
 	/** This warning, carrying {@code count} — see {@link #namedOrderCount()}. */
 	SafetyWarning withNamedOrderCount(int count) {
 		if (count == namedOrderCount) {

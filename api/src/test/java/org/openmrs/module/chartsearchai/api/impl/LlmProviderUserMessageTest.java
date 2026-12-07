@@ -19,7 +19,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
+import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 
 /**
  * TWO INDEPENDENT PROPERTIES of the user message, and the nested instruction file points here for

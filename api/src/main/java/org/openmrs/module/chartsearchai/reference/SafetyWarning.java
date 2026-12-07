@@ -177,7 +177,7 @@ public class SafetyWarning {
 	private final boolean statedInTheAnswer;
 
 	/** @see #alreadyOrdered() */
-	private final PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered;
+	private final AlreadyOrderedDrug alreadyOrdered;
 
 	/** @see #isAboutAnotherOfHerMedications() */
 	private final boolean aboutAnotherOfHerMedications;
@@ -429,7 +429,7 @@ public class SafetyWarning {
 	 *        as the detail names them — {@link #alreadyOrdered()} (issue #548); otherwise null
 	 */
 	static SafetyWarning substanceInSeveralActiveOrders(String drug, String detail, List<String> orders,
-			boolean aboutACurrentMedication, PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered) {
+			boolean aboutACurrentMedication, AlreadyOrderedDrug alreadyOrdered) {
 		return new SafetyWarning(TYPE_INTERACTION, drug, detail, null, FoldedRelationship.NONE, false, null, null,
 				Collections.<ChartOrderBridge> emptyList(), aboutACurrentMedication, null, false, orders, false,
 				null, null, false, null, null, null, null, false, null, null, null, alreadyOrdered, false, false, null,
@@ -535,7 +535,7 @@ public class SafetyWarning {
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
 			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
 			Map<String, String> partnerScheduledStarts, String orderScheduledStart,
-			PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
+			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
 			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
 			boolean crossReactivityBesideHerStatedConflicts, Map<String, Integer> partnerOrderCounts,
 			Map<String, Integer> partnerOrdersUnderOtherNames) {
@@ -560,7 +560,7 @@ public class SafetyWarning {
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
 			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
 			Map<String, String> partnerScheduledStarts, String orderScheduledStart,
-			PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
+			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
 			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
 			boolean crossReactivityBesideHerStatedConflicts, Map<String, Integer> partnerOrderCounts,
 			Map<String, Integer> partnerOrdersUnderOtherNames, List<DrugReference> classPartnerRows,
@@ -2046,7 +2046,7 @@ public class SafetyWarning {
 	 * sentence is, so what {@code DrugReferenceInjector} stamps on the chart cannot count the orders
 	 * another way than the finding does. Package-private, so it reaches no wire.
 	 */
-	PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered() {
+	AlreadyOrderedDrug alreadyOrdered() {
 		return alreadyOrdered;
 	}
 

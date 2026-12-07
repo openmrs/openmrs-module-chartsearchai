@@ -28,7 +28,6 @@ import java.util.function.Consumer;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.api.provider.CancellationSignal;
 import org.openmrs.module.chartsearchai.api.provider.TurnCancellation;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.AlreadyOrderedDrug;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.OpenmrsUtil;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -36,6 +35,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 
 /**
  * The counting cases that run without a server override the engine's I/O methods only

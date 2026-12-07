@@ -36900,3 +36900,78 @@ which is a decision of its own.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`, `SafetyCheckRequestBoundaryTest`, `OrderStartGuardTest` and
 `ArchitectureGuardTest.noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted`.
+
+## Decision 831: `AlreadyOrderedDrug` is the drug-safety side's
+
+**Status: Accepted** (December 2026).
+`AlreadyOrderedDrug`, what a drug-safety finding says of a drug the question proposes that is already in her active
+orders (issue #548), is a class of the side's, and chartsearchai's code reads it there. It is the sixth step towards
+the module of Decision 826, after Decision 830.
+
+### Context
+
+`AlreadyOrderedDrug` was a class nested in chartsearchai's `PatientChartSerializer`. The validator builds one where a
+drug the question proposes is hers: the drug, the orders of hers that carry it, how many orders and how many
+prescriptions those are, and what adding it would duplicate. It reads the prescription count to tell a finding that
+rests on the proposal alone (Decision 663), whose sentence ends with that consequence, and the warning holds it,
+`SafetyWarning.alreadyOrdered()`, and reads the count as well. chartsearchai reads it off the warnings: the injector
+and `ModuleAnswerStatement` ask whether a finding carries one, the injector marks the chart with them,
+`LlmProvider.buildUserMessage` states each after the question with the same consequence, and the token counters count
+that clause. Six of the references the guard listed after Decision 830 were to it: the validator's to its constructor,
+`getConsequence`, `getPrescriptionCount` and the class, and the warning's to `getPrescriptionCount` and the class.
+
+### The decision
+
+- `AlreadyOrderedDrug` is a public class of the side's, with its code unchanged, and `PatientChartSerializer` no longer
+  declares it. chartsearchai's code names it there, its chart, injector, inference service, provider and token
+  counters, and so do the tests. Its javadoc no longer links the chart's getter, which is chartsearchai's.
+- It was public where it was, and chartsearchai's public `TokenCounter.countPrompt` and `LlmProvider` search methods
+  take a list of it. A module built elsewhere that names the class would no longer find it there; one that only calls
+  or overrides those methods still links, their erased descriptors being unchanged. Nothing in this repository names
+  it there now.
+- The guard's list loses six entries and gains none.
+
+### Rejected
+
+- **A class of chartsearchai's beside the side's, the injector copying each finding's into it.** The clause after the
+  question and the finding's sentence state one consequence because both read the one the validator wrote (review
+  round 3 of PR #554). A copy is a second place to keep it, and the two could part, which is why Decision 830
+  rejected a copy of each rule it moved.
+- **The warning carrying the five values, and chartsearchai building its own class from them.** That is the copy
+  above, built in chartsearchai, and it gives the warning five accessors for chartsearchai to reach where
+  `alreadyOrdered()` is one.
+- **Dropping `statesAProposedDrugIsAlreadyOrdered()`, which answers whether `alreadyOrdered()` is set, so that
+  chartsearchai reads a finding's drug already ordered through one method of the warning rather than two.** Which of
+  the warning's methods chartsearchai reads, and which the side makes public for it, is for the move that gives the
+  side a package of its own to decide (Decision 829); this step moves a class and leaves the warning's methods as they
+  are.
+
+### Measured
+
+- With the guard's list as on main, `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi`
+  fails, naming the six references as ones the side no longer makes.
+- Read with `javap -c -p`, every class of the api jar holds the same code as main's once the moved class's old name is
+  read as its new one, constant-pool indexes and source-file names aside; read without that, the classes whose compiled
+  code names it differ, and no others. Read with `javap -s`, `TokenCounter.countPrompt` and the search methods of
+  `LlmProvider` have main's descriptors, and only their generic signatures name the class's new package.
+- The api and omod suites pass with main's totals.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with. Two of the questions reach
+  the class, whether aspirin/dipyridamole and whether ibuprofen/famotidine is safe with her medications: she is on
+  aspirin and on ibuprofen, and each response carries the finding that says so.
+
+### Not yet
+
+What is left to cut is the guard's list: chartsearchai's record vocabulary; `RecordMapping` and the serializer's
+`scheduledToStart`, with `DateFormatUtil.formatDate`, which spells the dates they spell; the helpers of
+`ChartSearchAiUtils` the validator reads an answer by; `resolveModelPath`; and the widest `validate`'s construction of
+the question request. chartsearchai reads a warning's `AlreadyOrderedDrug` through `alreadyOrdered()` and
+`statesAProposedDrugIsAlreadyOrdered()`, both package-private: `ChartSearchAiSafetyWarningSeverityWireTest` holds every
+public method of a warning that takes no argument to a key the wire carries, and the wire carries neither, so how
+chartsearchai reads it once the side has a package of its own is for that move to decide. So is what of the class the
+side's API keeps: `getOrderCount()`, which nothing calls, and the four-argument constructor, which only tests call,
+moved with it unchanged. And prose that no guard reads still speaks of chartsearchai: the class's own javadoc of the
+clause after the question, which chartsearchai's provider writes, and the javadoc of the warning's `alreadyOrdered()`
+and of the validator's finding, of the injector that reads them.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.

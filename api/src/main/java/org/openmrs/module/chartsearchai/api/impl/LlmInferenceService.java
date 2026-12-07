@@ -30,6 +30,7 @@ import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.provider.CancellationSignal;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
+import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ConflictingOrderStatement;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
@@ -39,7 +40,6 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
@@ -1280,7 +1280,7 @@ public class LlmInferenceService implements ChartSearchService {
 				// counted only where a rebuild needs it.
 				slice = composed <= budget || !built.isQueryScoped() || assembly == MAX_SLICE_ASSEMBLIES ? 0
 						: tokenCounter.countPrompt(chartTextOrPlaceholder(built), Collections.<Integer>emptyList(),
-								question, false, Collections.<PatientChartSerializer.AlreadyOrderedDrug>emptyList());
+								question, false, Collections.<AlreadyOrderedDrug>emptyList());
 			}
 			catch (RuntimeException e) {
 				// A count the engine could not answer is no count, as an unavailable counter is
@@ -1743,8 +1743,8 @@ public class LlmInferenceService implements ChartSearchService {
 	 * asks a question of its own about the findings the answer left out, and the clause is about the
 	 * clinician's question.
 	 */
-	private static List<PatientChartSerializer.AlreadyOrderedDrug> noDrugsAlreadyOrdered() {
-		return Collections.<PatientChartSerializer.AlreadyOrderedDrug> emptyList();
+	private static List<AlreadyOrderedDrug> noDrugsAlreadyOrdered() {
+		return Collections.<AlreadyOrderedDrug> emptyList();
 	}
 
 	/**

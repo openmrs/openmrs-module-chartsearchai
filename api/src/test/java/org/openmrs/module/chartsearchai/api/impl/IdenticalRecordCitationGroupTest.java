@@ -23,6 +23,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
+import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
@@ -240,7 +241,7 @@ public class IdenticalRecordCitationGroupTest extends BaseModuleContextSensitive
 		public LlmResponse search(String numberedRecords, List<Integer> focusIndices, String question,
 				String cacheScope, String cacheSeedRecords, boolean enumerateFindings,
 				LlmEngine.ReferenceRecords referenceRecords,
-				List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+				List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 			return LlmAnswerExtractor.extractResponse(rawModelOutput);
 		}
 
@@ -248,7 +249,7 @@ public class IdenticalRecordCitationGroupTest extends BaseModuleContextSensitive
 		public LlmResponse searchStreaming(String numberedRecords, List<Integer> focusIndices, String question,
 				Consumer<String> tokenConsumer, Consumer<String> reasoningConsumer, String cacheScope,
 				String cacheSeedRecords, boolean enumerateFindings, LlmEngine.ReferenceRecords referenceRecords,
-				List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered) {
+				List<AlreadyOrderedDrug> drugsAlreadyOrdered) {
 			return LlmAnswerExtractor.extractResponse(rawModelOutput);
 		}
 	}

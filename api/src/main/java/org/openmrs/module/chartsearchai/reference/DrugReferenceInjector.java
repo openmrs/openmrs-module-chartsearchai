@@ -5727,10 +5727,8 @@ public class DrugReferenceInjector {
 	 * {@link PatientChart#getDrugsAlreadyOrdered()} states (issue #548). Each is the finding's own
 	 * {@link SafetyWarning#alreadyOrdered()}, written where its sentence is.
 	 */
-	private static List<PatientChartSerializer.AlreadyOrderedDrug> drugsAlreadyOrdered(
-			List<SafetyWarning> findings) {
-		List<PatientChartSerializer.AlreadyOrderedDrug> drugs =
-				new ArrayList<PatientChartSerializer.AlreadyOrderedDrug>();
+	private static List<AlreadyOrderedDrug> drugsAlreadyOrdered(List<SafetyWarning> findings) {
+		List<AlreadyOrderedDrug> drugs = new ArrayList<AlreadyOrderedDrug>();
 		for (SafetyWarning finding : findings) {
 			if (finding.statesAProposedDrugIsAlreadyOrdered()) {
 				drugs.add(finding.alreadyOrdered());

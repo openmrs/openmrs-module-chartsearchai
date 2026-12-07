@@ -210,9 +210,6 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.citedIndexes(java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.referenceGroup(java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.<init>(java.lang.String,java.util.List,int,int,java.lang.String)",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getConsequence()",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getPrescriptionCount()",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getIndex()",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderActive()",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getOrderStopDate()",
@@ -223,15 +220,12 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
 		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.resolveModelPath(java.lang.String,java.lang.String)",
 		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
-		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug.getPrescriptionCount()",
 		"SafetyWarning -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.scheduledToStart(java.util.Date)",
 		"SafetyWarning -> org.openmrs.module.chartsearchai.util.DateFormatUtil.formatDate(java.util.Date)",
 		"SafetyWarning -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"SafetyWarning -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$AlreadyOrderedDrug",
 		"SafetyWarning -> type org.openmrs.module.chartsearchai.util.DateFormatUtil");
 
 	@Test

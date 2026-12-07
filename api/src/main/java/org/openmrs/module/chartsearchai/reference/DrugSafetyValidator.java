@@ -5821,8 +5821,8 @@ public class DrugSafetyValidator {
 			}
 		}
 		Map<String, Integer> ordersByDisplay = ordersByDisplay(carriers);
-		PatientChartSerializer.AlreadyOrderedDrug alreadyOrdered = proposedHerOwn != null
-				? new PatientChartSerializer.AlreadyOrderedDrug(ref.displayLabel(), orderLabels(ordersByDisplay, null),
+		AlreadyOrderedDrug alreadyOrdered = proposedHerOwn != null
+				? new AlreadyOrderedDrug(ref.displayLabel(), orderLabels(ordersByDisplay, null),
 					carriers.size(), prescriptionCount(carriers), consequenceOfAdding(ref.displayLabel(), carriers.size(),
 						anOrderMayCarryAnotherSubstance(carriers, ref.substanceGroupKey(), coMedications)))
 				: null;
@@ -5899,7 +5899,7 @@ public class DrugSafetyValidator {
 	/**
 	 * What adding a proposed drug her {@code orderCount} orders already carry would duplicate, stated once
 	 * for the one-order finding's sentence and the clause after the question
-	 * ({@code PatientChartSerializer.AlreadyOrderedDrug.getConsequence()}). Where an order may carry another
+	 * ({@code AlreadyOrderedDrug.getConsequence()}). Where an order may carry another
 	 * substance beside the drug ({@link #anOrderMayCarryAnotherSubstance}) — a combination,
 	 * {@code Lisinopril/hydrochlorothiazide 20/12.5} for hydrochlorothiazide — adding the drug duplicates the
 	 * drug that order carries and not the order, so it says so (review round 3 of PR #554): "adding it would duplicate that order" states a second

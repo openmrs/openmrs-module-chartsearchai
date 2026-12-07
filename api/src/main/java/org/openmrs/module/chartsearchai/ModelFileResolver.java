@@ -13,15 +13,16 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 
-import org.openmrs.util.OpenmrsUtil;
+import org.openmrs.module.chartsearchai.reference.ApplicationDataFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Resolves a configured model-file path against the OpenMRS application
- * data directory, with path-traversal protection (rejects {@code ..},
- * confirms the resolved path stays within the data directory) and
- * existence verification. Also strips the macOS {@code com.apple.quarantine}
+ * data directory through the guard the drug-safety side reads its own data
+ * files by, {@link ApplicationDataFile#resolve}: it rejects {@code ..},
+ * confirms the resolved path stays within the data directory and that the
+ * file exists (ADR Decision 833). Also strips the macOS {@code com.apple.quarantine}
  * extended attribute when present so that ONNX/llama.cpp native loaders
  * can open downloaded model files without a Gatekeeper block.
  */
@@ -33,9 +34,10 @@ final class ModelFileResolver {
 	private static final Logger log = LoggerFactory.getLogger(ModelFileResolver.class);
 
 	/**
-	 * Resolves a model path relative to the OpenMRS application data directory.
-	 * Rejects paths containing ".." to prevent path traversal and verifies the
-	 * resolved path stays within the application data directory.
+	 * Resolves a model path relative to the OpenMRS application data directory
+	 * with {@link ApplicationDataFile#resolve}, which rejects paths containing ".."
+	 * to prevent path traversal and verifies the resolved path stays within the
+	 * application data directory, then strips the quarantine attribute.
 	 *
 	 * @param relativePath the relative path from the global property (e.g. "chartsearchai/model.gguf")
 	 * @param globalPropertyName the global property name, used in error messages
@@ -44,38 +46,7 @@ final class ModelFileResolver {
 	 *         or the file does not exist
 	 */
 	static String resolveModelPath(String relativePath, String globalPropertyName) {
-		if (relativePath == null || relativePath.trim().isEmpty()) {
-			throw new IllegalStateException(
-					"Model path is not configured: " + globalPropertyName);
-		}
-		if (relativePath.contains("..")) {
-			throw new IllegalStateException(
-					"Model path must not contain '..': " + globalPropertyName);
-		}
-
-		File appDataDir = new File(OpenmrsUtil.getApplicationDataDirectory());
-		File modelFile = new File(appDataDir, relativePath);
-
-		try {
-			String canonicalPath = modelFile.getCanonicalPath();
-			String canonicalDataDir = appDataDir.getCanonicalPath();
-			if (!canonicalPath.startsWith(canonicalDataDir + File.separator)) {
-				throw new IllegalStateException(
-						"Model path must resolve to within the OpenMRS application data directory: "
-								+ globalPropertyName);
-			}
-		}
-		catch (IOException e) {
-			throw new IllegalStateException(
-					"Failed to resolve model path for " + globalPropertyName, e);
-		}
-
-		if (!modelFile.exists()) {
-			throw new IllegalStateException(
-					"Model file not found: " + modelFile.getAbsolutePath()
-							+ ". Set the correct relative path in " + globalPropertyName);
-		}
-
+		File modelFile = ApplicationDataFile.resolve(relativePath, globalPropertyName);
 		removeQuarantineAttribute(modelFile.toPath());
 
 		return modelFile.getAbsolutePath();

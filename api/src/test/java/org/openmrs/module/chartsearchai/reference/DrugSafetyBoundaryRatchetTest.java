@@ -219,9 +219,7 @@ public class DrugSafetyBoundaryRatchetTest {
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
-		"ReferenceDataFiles -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.resolveModelPath(java.lang.String,java.lang.String)",
-		"ReferenceDataFiles -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils");
+		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping");
 
 	@Test
 	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {

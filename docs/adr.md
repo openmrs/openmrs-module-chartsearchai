@@ -37089,3 +37089,93 @@ of `ChartSearchAiUtils` the validator reads an answer by; `resolveModelPath`; an
 of the question request.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 833: The guard on a configured file's path is the drug-safety side's
+
+**Status: Accepted** (December 2026).
+The guard that holds a file an operator names to a path inside the OpenMRS application data directory is the
+drug-safety side's, `ApplicationDataFile.resolve`: the side reads its data files through it, and chartsearchai's
+`ModelFileResolver` reads it for its models before it removes the macOS quarantine attribute. It is the eighth step
+towards the module of Decision 826, after Decision 832.
+
+### Context
+
+`ReferenceDataFiles` reads every data file the side takes from an operator, the drug reference, the interactions, the
+cross-reactivity groups and an ATC export, through one attempt, `readOperatorFile`. It resolved the configured path with
+`ChartSearchAiUtils.resolveModelPath`, chartsearchai's resolver of its model files, `ModelFileResolver`: it refuses a
+blank path, one containing `..`, one that lands outside the directory and one naming nothing that is there, and on macOS
+then removes the quarantine attribute from the file, so that a native loader may open a model downloaded through a
+browser. Those were the two last references of the guard's list that were not the validator's. No test held the side's
+files to the guard, and `ChartSearchAiUtilsTest`, which holds `resolveModelPath` to it with model paths, asserts that a
+path is refused rather than which check refuses it: with the check of where a path lands weakened to compare text
+without the separator, it passes, while a link to a directory beside the data directory whose name begins with its name
+is read.
+
+### The decision
+
+- `ApplicationDataFile.resolve`, in a public class of the side's, is the guard `ModelFileResolver.resolveModelPath`
+  held, its code unchanged: it refuses a blank path, one containing `..`, one that lands outside the directory once its
+  links are followed and one naming nothing that is there, with the messages it always gave, "Model" and all, since both
+  of its readers log them.
+- `ReferenceDataFiles` reads the side's data files through it, and `ModelFileResolver.resolveModelPath` reads it for
+  chartsearchai's models and then removes the quarantine attribute, as before; that step stays chartsearchai's.
+- `DataFilePathGuardContextTest` drives the side's load with four cases, each refused by one check alone: a path that
+  climbs with `..` to a file inside, a path a link leads out of the directory, a path a link leads to a directory beside
+  it whose name begins with the directory's, and a path naming no file; each refusal is held to the line an operator has
+  always read for it, beside a control that reads the same file named plainly. The side never hands the guard a blank
+  path, trimming and skipping one first, so no case of its own reaches that check; `ApplicationDataFileTest` holds the
+  guard to it, a null, empty or blank path refused as not configured, naming the setting. chartsearchai hands the guard
+  a model path never set, and `BundledClinicalAnswerProviderTest` fails without the check, though it holds no word of
+  the refusal, which that provider logs only to debug.
+- The guard's list loses its two `ReferenceDataFiles` entries and gains none; all it holds now is the validator's.
+
+### Rejected
+
+- **A copy of the guard on each side.** Two copies of the check that keeps a setting from pointing a reader at any
+  file the server can open could part, and a fix to one would not reach the other: the separator gap above went
+  unpinned in the one copy there was. Decision 830 kept two `isBlank`s because no rule of theirs had to be decided
+  alike; this one has to be.
+- **Moving `ModelFileResolver` whole to the side.** It removes the quarantine attribute so that chartsearchai's native
+  loaders can open a model, which is chartsearchai's concern; the side reads its JSON through `FileInputStream`, which
+  a quarantined file does not stop.
+- **A noun for the guard's messages, which each reader passes.** The side would pass "Model" for its own files, to
+  keep the lines an operator reads, so the word would stay in the side's code, at its call.
+- **Messages that name a data file rather than a model.** Both readers log them, so an operator would read other
+  lines; that is the side's to decide.
+
+### Measured
+
+- With the guard's list as Decision 832 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming the two references
+  as ones the side no longer makes.
+- The guard's code is `ModelFileResolver.resolveModelPath`'s, character for character, from its check of a blank path
+  to its check that a file is there.
+- `DataFilePathGuardContextTest` passes on the code before this change and on it. With the `..` check removed, its case
+  that climbs fails; with the check of where a path lands removed, its two cases through a link do; with that check's
+  separator dropped, its case beside the directory alone does; and with the check that something is there removed, its
+  case naming no file does, as do `ChartSearchAiUtilsTest`'s cases of a missing file and an absolute path. With the
+  message of the `..` check changed, its case that climbs fails, and with that of the check of where a path lands, its
+  two cases through a link. With the check of a blank path removed, `BundledClinicalAnswerProviderTest` fails, handing
+  the guard a model path never set; with it narrowed to a null path, `ApplicationDataFileTest` does; and with the
+  setting dropped from the messages, so do `ApplicationDataFileTest` and the four refusal cases of
+  `DataFilePathGuardContextTest`.
+- Read through `FileInputStream`, a JSON file carrying macOS's quarantine attribute gives the same bytes as one without
+  it, and a file that cannot be read throws. So what changes is on macOS alone, for a data file of the side's that is
+  there: no `xattr` process is started for it, so it keeps its quarantine attribute, neither
+  `Removed macOS quarantine attribute from …` nor, where starting or waiting on `xattr` throws,
+  `Failed to remove macOS quarantine attribute from …` is logged for it, an interrupt of the loading thread is no
+  longer swallowed by that process's wait, and an `xattr` that hangs can no longer hold the load.
+- The api and omod suites pass, main's tests, the five of `DataFilePathGuardContextTest` and `ApplicationDataFileTest`'s.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with. Its groups file is
+  configured at the default path, which names no file in its data directory, so the guard refuses it and the
+  bundled groups load, as before.
+
+### Not yet
+
+What is left to cut is the guard's list, all of it the validator's: chartsearchai's record vocabulary; `RecordMapping`,
+whose `getOrderStopDate` is a date the validator still reads of chartsearchai; the helpers of `ChartSearchAiUtils` the
+validator reads an answer by; and the widest `validate`'s construction of the question request. The guard's messages
+say "Model" of the side's data files too.
+
+Pinned by `DrugSafetyBoundaryRatchetTest` and `DataFilePathGuardContextTest`.

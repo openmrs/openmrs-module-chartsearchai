@@ -21,10 +21,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
+import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
 
 /**
  * Pure unit tests for {@link PatientChartSerializer}. Patient is passed as

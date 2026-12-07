@@ -22,9 +22,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
-import org.openmrs.module.chartsearchai.util.DateFormatUtil;
-
 /**
  * A non-blocking advisory raised by {@link DrugSafetyValidator} after the LLM
  * answers. A warning <em>annotates</em> the answer — it never rewrites or
@@ -216,7 +213,7 @@ public class SafetyWarning {
 	}
 
 	/** @see #partnerScheduledStarts() */
-	private final Map<String, String> partnerScheduledStarts;
+	private final Map<String, Date> partnerScheduledStarts;
 
 	/** @see #partnerOrderCounts() */
 	private final Map<String, Integer> partnerOrderCounts;
@@ -238,7 +235,7 @@ public class SafetyWarning {
 	private final Map<String, Integer> partnerOrdersUnderOtherNames;
 
 	/** @see #orderScheduledStart() */
-	private final String orderScheduledStart;
+	private final Date orderScheduledStart;
 
 	/** @see #rowsOfPartner(String) */
 	private final Map<String, List<DrugReference>> partnerRows;
@@ -534,7 +531,7 @@ public class SafetyWarning {
 			Collection<String> matchedOrderNames, List<DrugReference> subjectRows,
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
 			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
-			Map<String, String> partnerScheduledStarts, String orderScheduledStart,
+			Map<String, Date> partnerScheduledStarts, Date orderScheduledStart,
 			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
 			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
 			boolean crossReactivityBesideHerStatedConflicts, Map<String, Integer> partnerOrderCounts,
@@ -559,7 +556,7 @@ public class SafetyWarning {
 			Collection<String> matchedOrderNames, List<DrugReference> subjectRows,
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
 			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
-			Map<String, String> partnerScheduledStarts, String orderScheduledStart,
+			Map<String, Date> partnerScheduledStarts, Date orderScheduledStart,
 			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
 			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
 			boolean crossReactivityBesideHerStatedConflicts, Map<String, Integer> partnerOrderCounts,
@@ -590,8 +587,8 @@ public class SafetyWarning {
 		this.aboutAnotherOfHerMedications = aboutAnotherOfHerMedications;
 		// Copied and wrapped for the reason chartOrderBridges is; never null.
 		this.partnerScheduledStarts = partnerScheduledStarts == null || partnerScheduledStarts.isEmpty()
-				? Collections.<String, String> emptyMap()
-				: Collections.unmodifiableMap(new LinkedHashMap<String, String>(partnerScheduledStarts));
+				? Collections.<String, Date> emptyMap()
+				: Collections.unmodifiableMap(new LinkedHashMap<String, Date>(partnerScheduledStarts));
 		this.orderScheduledStart = orderScheduledStart;
 		// Copied and wrapped for the reason chartOrderBridges is; never null. Not de-duplicated: the stamp's
 		// one writer lists each order once, and two prescriptions under one display are two entries.
@@ -1554,29 +1551,22 @@ public class SafetyWarning {
 		if ((starts == null || starts.isEmpty()) && partnerScheduledStarts.isEmpty()) {
 			return this;
 		}
-		Map<String, String> spelled = new LinkedHashMap<String, String>();
-		if (starts != null) {
-			for (Map.Entry<String, Date> start : starts.entrySet()) {
-				spelled.put(start.getKey(), DateFormatUtil.formatDate(start.getValue()));
-			}
-		}
 		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, spelled, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				currentOrderDisplays, statedInTheAnswer, partnerRows, starts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
 				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, crossReactivityBesideHerStatedConflicts, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
 	 * For each partner this chip names ({@link #namedPartners()}) that has not started, keyed by that
-	 * name, when it is scheduled to start, spelled as {@code DateFormatUtil.formatDate} spells every date
-	 * this module publishes; a partner that has started is not a key, and a chip naming no such partner
+	 * name, when it is scheduled to start; a partner that has started is not a key, and a chip naming no such partner
 	 * maps nothing (issue #553). Never null. {@code DrugSafetyValidator.collapseSharedMechanisms} reads it
 	 * to keep such a chip out of a merge. Package-private and not a getter, so it reaches no wire;
 	 * {@code DrugReferenceInjector} carries it onto the finding's record for {@code FindingPartnerCoverageCheck}.
 	 */
-	Map<String, String> partnerScheduledStarts() {
+	Map<String, Date> partnerScheduledStarts() {
 		return partnerScheduledStarts;
 	}
 
@@ -1665,35 +1655,35 @@ public class SafetyWarning {
 	}
 
 	/**
-	 * When the order this CONTRAINDICATION is about is scheduled to start, spelled as
-	 * {@link #partnerScheduledStarts()} does — set by {@link #statingItsOrderHasNotStarted} alone, in the
+	 * When the order this CONTRAINDICATION is about is scheduled to start — set by
+	 * {@link #statingItsOrderHasNotStarted} alone, in the
 	 * step that writes the detail's "has not started" sentence, and {@code null} on every chip that step
 	 * did not build (issue #553, review round 2 of PR #559). Package-private and not a getter, so it
 	 * reaches no wire: {@code DrugReferenceInjector.composeFromFindings} reads it to leave out the
 	 * referent that says she is already taking the drug, a sentence the detail's own "has not started"
 	 * contradicts.
 	 */
-	String orderScheduledStart() {
+	Date orderScheduledStart() {
 		return orderScheduledStart;
 	}
 
 	/**
 	 * This contraindication about a medication she already takes, its detail ending with the sentence that
 	 * the order it is about has not started and is scheduled to start on {@code start} (issue #553, review
-	 * round 1 of PR #559) — in the words {@code PatientChartSerializer.scheduledToStart} gives the order's
+	 * round 1 of PR #559) — in the words {@code OrderStart.scheduledToStart} gives the order's
 	 * own chart record. Package-private: written only by {@code DrugSafetyValidator.ContraindicationChips},
 	 * for a substance she holds only as orders that have not started. Changes the detail and {@link
 	 * #orderScheduledStart()}, and nothing else.
 	 */
 	SafetyWarning statingItsOrderHasNotStarted(Date start) {
 		String stated = DrugSafetyValidator.endSentence(detail.trim()) + " Her order for " + drug
-				+ " has not started: it is " + PatientChartSerializer.scheduledToStart(start) + ".";
+				+ " has not started: it is " + OrderStart.scheduledToStart(start) + ".";
 		return new SafetyWarning(type, drug, stated, severity, unratedRelationship, uncorroboratedChartMatch,
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
 				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts,
-				DateFormatUtil.formatDate(start), alreadyOrdered, aboutAnotherOfHerMedications,
+				start, alreadyOrdered, aboutAnotherOfHerMedications,
 				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, crossReactivityBesideHerStatedConflicts, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
@@ -2079,7 +2069,7 @@ public class SafetyWarning {
 	/**
 	 * The date the ended order behind {@link #isAboutAnEndedOrder()} stopped being in force, spelled as
 	 * {@code DateFormatUtil.formatDate} spells every date this module publishes ({@code yyyy-MM-dd},
-	 * UTC), or {@code null} (issue #472). The latest {@code RecordMapping.getOrderStopDate()} among the
+	 * in the server's zone), or {@code null} (issue #472). The latest {@code RecordMapping.getOrderStopDate()} among the
 	 * ended records naming the drug, read off the chart and never off a record's text; {@code null} on
 	 * every chip that is not about an ended order, and on one whose ended records carry no date, which
 	 * {@code SerializedRecord.orderStopDate}'s javadoc says a record not in force may do. Held as the

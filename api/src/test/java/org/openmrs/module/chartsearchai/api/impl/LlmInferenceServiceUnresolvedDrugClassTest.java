@@ -37,9 +37,9 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -162,7 +162,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 			DrugReferenceTestSupport.namedOrder("order-0", "Lisinopril 10mg"),
 			DrugReferenceTestSupport.notStartedOrder("order-1", "Simvastatin 20mg", start)))).search(patient(), question);
 		assertTrue(scheduled.getAnswer().endsWith(" Already among this patient's active medication orders in that class (ATC "
-				+ "group C10AA): Simvastatin 20mg (" + PatientChartSerializer.scheduledToStart(start) + ")."),
+				+ "group C10AA): Simvastatin 20mg (" + OrderStart.scheduledToStart(start) + ")."),
 			scheduled.getAnswer());
 	}
 

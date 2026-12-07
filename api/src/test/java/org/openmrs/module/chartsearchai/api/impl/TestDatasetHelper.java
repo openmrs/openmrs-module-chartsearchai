@@ -793,7 +793,8 @@ final class TestDatasetHelper {
 	 * parser at once and this is the package's helper home. It parses in the DEFAULT zone, which is
 	 * what {@code Order}'s own date fields are loaded in, so a value parsed here compares equal to
 	 * one dbunit inserted from the same literal — do not reach for it to assert a date the wire
-	 * published, which {@code ChartSearchAiRestController.formatDate} renders in UTC.
+	 * published, which {@code ChartSearchAiRestController.formatDate} renders as text, in the server's zone since ADR
+	 * Decision 563.
 	 */
 	static java.util.Date on(String yyyyMmDd) {
 		try {

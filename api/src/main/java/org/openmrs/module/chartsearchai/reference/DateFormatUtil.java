@@ -7,7 +7,7 @@
  * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
  * graphic logo is a trademark of OpenMRS Inc.
  */
-package org.openmrs.module.chartsearchai.util;
+package org.openmrs.module.chartsearchai.reference;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -15,11 +15,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 /**
- * Shared date formatting utility for clinical text serializers: a clinical date is the calendar day in the server's
- * zone. OpenMRS stores a date and time without an offset, in the zone the server runs in, and a day entered as a date is
- * stored at that zone's midnight; spelled in UTC, every such day read one earlier on a server east of UTC (the demo
- * replica runs at +03:00) than the chart shows it. A {@code LocalDate} becomes a {@code Date} at the same zone's midnight,
- * so the two methods round-trip a day whatever the zone.
+ * Shared date formatting utility for clinical text: a clinical date is the calendar day in the server's zone. OpenMRS
+ * stores a date and time without an offset, in the zone the server runs in, and a day entered as a date is stored at
+ * that zone's midnight; spelled in UTC, every such day read one earlier on a server east of UTC (one at +03:00, for
+ * instance) than the chart shows it. A {@code LocalDate} becomes a {@code Date} at the same zone's midnight, so the
+ * two methods round-trip a day whatever the zone. It is the drug-safety side's spelling, which a chart showing the
+ * same orders reads too, so that a finding and the chart spell an order's dates alike (ADR Decision 832).
  */
 public final class DateFormatUtil {
 

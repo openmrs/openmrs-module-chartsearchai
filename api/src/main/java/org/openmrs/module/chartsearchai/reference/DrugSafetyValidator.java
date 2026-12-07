@@ -32,7 +32,6 @@ import java.util.regex.Pattern;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -292,7 +291,7 @@ public class DrugSafetyValidator {
 	 * What an interaction chip puts between its subject and the order it names where that order has NOT
 	 * started (issue #553): core calls an order scheduled for next month active, and "active order"
 	 * reads as a medication she is already taking. Followed by the order's name and
-	 * {@code PatientChartSerializer.scheduledToStart}, the words the order's own chart record states.
+	 * {@code OrderStart.scheduledToStart}, the words the order's own chart record states.
 	 *
 	 * <p>No answer-side recogniser keys on it: {@code ActiveOrderCitationFidelityCheck} and
 	 * {@code InteractionClaimPairFidelityCheck} read {@link #ACTIVE_ORDER_NOUN}, so a claim an answer
@@ -6013,7 +6012,7 @@ public class DrugSafetyValidator {
 				notes.add(display.getValue() + " orders");
 			}
 			if (startByDisplay != null) {
-				notes.add(PatientChartSerializer.scheduledToStart(startByDisplay.get(display.getKey())));
+				notes.add(OrderStart.scheduledToStart(startByDisplay.get(display.getKey())));
 			}
 			labels.add(notes.isEmpty() ? display.getKey() : display.getKey() + " (" + String.join(", ", notes) + ")");
 		}
@@ -9048,13 +9047,13 @@ public class DrugSafetyValidator {
 		// Two statements rather than one ternary, so the active phrase is still read by concatenation at
 		// exactly one line (ActiveOrderInteractionPhraseTest).
 		String subject = subjectStart == null ? ref.displayLabel()
-				: ref.displayLabel() + ", " + PatientChartSerializer.scheduledToStart(subjectStart) + ",";
+				: ref.displayLabel() + ", " + OrderStart.scheduledToStart(subjectStart) + ",";
 		String detail;
 		if (partnerStart == null) {
 			detail = subject + ACTIVE_ORDER_INTERACTION_PHRASE + partnerName;
 		} else {
 			detail = subject + SCHEDULED_ORDER_INTERACTION_PHRASE + partnerName + ", "
-					+ PatientChartSerializer.scheduledToStart(partnerStart);
+					+ OrderStart.scheduledToStart(partnerStart);
 		}
 		if (i.getNote() != null && !i.getNote().isEmpty()) {
 			detail += " — " + i.getNote();
@@ -11320,7 +11319,7 @@ public class DrugSafetyValidator {
 				// does not read as a drug she is taking (issue #553). The wire list above keeps the order's
 				// own display: its start is not a name.
 				displays.putIfAbsent(order.hasStarted() ? display
-						: display + " (" + PatientChartSerializer.scheduledToStart(order.getScheduledStart()) + ")", display);
+						: display + " (" + OrderStart.scheduledToStart(order.getScheduledStart()) + ")", display);
 			}
 		}
 		return chip.withCurrentMedicationOrders(published, displays);
@@ -12955,7 +12954,7 @@ public class DrugSafetyValidator {
 			return subject.displayLabel() + " is in the same " + shared + " as "
 					+ (partnerStart == null ? "active order " + partnerName
 							: SCHEDULED_ORDER_NOUN + " " + partnerName + ", "
-									+ PatientChartSerializer.scheduledToStart(partnerStart))
+									+ OrderStart.scheduledToStart(partnerStart))
 					+ " — " + consequence;
 		}
 	}

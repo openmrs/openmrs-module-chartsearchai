@@ -16,7 +16,6 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,7 +57,7 @@ final class ReferenceDataFiles {
 	 * the core {@code Get Global Properties} privilege, which the {@code Authenticated} role holds by
 	 * default. Such a caller can already read the path global property itself, but not the server's
 	 * absolute layout: core keeps its own disclosure of the application data directory behind
-	 * {@code View Administration Functions}. Nothing is lost — {@code ChartSearchAiUtils.resolveModelPath}
+	 * {@code View Administration Functions}. Nothing is lost — {@link ApplicationDataFile#resolve}
 	 * rejects {@code ..} and confirms the file resolves inside that directory, so this form names the
 	 * file exactly, and the absolute path is still logged at INFO — by
 	 * {@link #loadWithClasspathFallback} or by {@link #loadOperatorFile}, whichever resolution the
@@ -298,7 +297,7 @@ final class ReferenceDataFiles {
 	 *
 	 * <p>Shared because the two public methods differ in exactly one thing — what happens NEXT when the
 	 * configured file is not what was read — and everything before that has to be identical: the same
-	 * {@code resolveModelPath} guard, the same {@link #APPDATA_ORIGIN_PREFIX} origin form (whose javadoc
+	 * {@link ApplicationDataFile#resolve} guard, the same {@link #APPDATA_ORIGIN_PREFIX} origin form (whose javadoc
 	 * records a deliberate privilege decision about relative-versus-absolute paths), and the same two
 	 * catches degrading to no exception. Two copies of that is how the exception contract diverges
 	 * silently, which is the drift this class's javadoc says it exists to prevent. The collector is the
@@ -338,7 +337,7 @@ final class ReferenceDataFiles {
 			return null;
 		}
 		try {
-			String resolved = ChartSearchAiUtils.resolveModelPath(configuredPath, pathGlobalProperty);
+			String resolved = ApplicationDataFile.resolve(configuredPath, pathGlobalProperty).getAbsolutePath();
 			try (InputStream in = new FileInputStream(new File(resolved))) {
 				List<T> loaded = parser.parse(in, validity);
 				log.info("Loaded {} {} from {}", loaded.size(), datasetLabel, resolved);

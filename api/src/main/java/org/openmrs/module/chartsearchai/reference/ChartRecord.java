@@ -12,14 +12,17 @@ package org.openmrs.module.chartsearchai.reference;
 import java.util.Date;
 
 /**
- * A record of the patient's chart as the drug-safety check reads one: a record an answer may cite by its index and may
- * be reciting, and the drug order it may be of. Whoever assembles the chart implements it, and decides with its own
- * vocabulary what kind of record each one is (ADR Decision 834).
+ * A record of the patient's chart as the drug-safety check reads one: a record an answer may cite and may be reciting,
+ * and the drug order it may be of. Whoever assembles the chart implements it, and decides with its own vocabulary what
+ * kind of record each one is (ADR Decision 834) and whether an answer cites it (ADR Decision 835).
  */
 public interface ChartRecord {
 
-	/** @return the index an answer cites this record by */
-	int getIndex();
+	/**
+	 * @param answer the answer the chart was read for, or {@code null}
+	 * @return whether {@code answer} cites this record, by whatever marker the answer was asked to cite records with
+	 */
+	boolean isCitedBy(String answer);
 
 	/** @return the record's text, or {@code null} where it has none */
 	String getText();

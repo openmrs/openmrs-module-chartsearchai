@@ -53,8 +53,8 @@ public class ChartSearchAiUtils {
 	 * decode step rather than the words. The
 	 * single source of truth for citation-marker parsing, shared by every consumer
 	 * {@link #citedIndexes} names — citation extraction ({@code LlmInferenceService}),
-	 * grounding ({@code CitationGroundingVerifier}), safety echo-scoping
-	 * ({@code DrugSafetyValidator}), the class-code parenthetical check
+	 * grounding ({@code CitationGroundingVerifier}), safety echo-scoping ({@code RecordMapping.isCitedBy},
+	 * which {@code DrugSafetyValidator} asks), the class-code parenthetical check
 	 * ({@code ClassCodeFidelityCheck}) and the active-order citation check
 	 * ({@code ActiveOrderCitationFidelityCheck}) — so they cannot drift apart.
 	 *
@@ -231,7 +231,8 @@ public class ChartSearchAiUtils {
 	 * Decodes every inline {@code [N]} citation marker in {@code text} to its record index,
 	 * in first-appearance order. The shared decode step over {@link #INLINE_CITATION} for
 	 * citation extraction ({@code LlmInferenceService}), grounding
-	 * ({@code CitationGroundingVerifier}), safety echo-scoping ({@code DrugSafetyValidator}) and —
+	 * ({@code CitationGroundingVerifier}), safety echo-scoping ({@code RecordMapping.isCitedBy}, which
+	 * {@code DrugSafetyValidator} asks) and —
 	 * since issue #338 — the check that asks whether a marker sits INSIDE a class-code parenthetical
 	 * ({@code ClassCodeFidelityCheck}) and — since issue #377 — the active-order citation check
 	 * ({@code ActiveOrderCitationFidelityCheck}) and — since issue #409 — the finding-citation extent

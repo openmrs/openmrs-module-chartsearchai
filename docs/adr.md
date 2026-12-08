@@ -37182,7 +37182,8 @@ Pinned by `DrugSafetyBoundaryRatchetTest` and `DataFilePathGuardContextTest`.
 
 ## Decision 834: The drug-safety check reads a chart record through an interface of its own
 
-**Status: Accepted** (December 2026).
+**Status: Accepted** (December 2026). **Amended by Decision 835**, which replaces `ChartRecord.getIndex` with
+`isCitedBy`.
 The drug-safety check reads the records of the patient's chart through `ChartRecord`, an interface of the side's: a
 record's index and text, whether the drug order it is of is in force and when it stopped, whether it is one of the
 patient's drug orders, and whether it is reference material an answer could be reciting. chartsearchai's
@@ -37307,5 +37308,105 @@ were eleven of the seventeen entries the guard's list held.
 What is left to cut is the guard's list, all of it the validator's: the helpers of `ChartSearchAiUtils` it reads an
 answer by, `citedIndexes`, `SENTENCE_BOUNDARY` and `SENTENCE_TERMINATORS`, and the widest `validate`'s construction of
 the question request.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 835: The drug-safety check asks a record whether an answer cites it
+
+**Status: Accepted** (December 2026).
+The drug-safety check asks each record of the patient's chart whether the answer cites it, `ChartRecord.isCitedBy`,
+where it decoded the answer's citation markers itself, with chartsearchai's `ChartSearchAiUtils.citedIndexes`, and
+matched each record by its index. chartsearchai's `RecordMapping` answers with that decode, so how an answer cites a
+record stays chartsearchai's to say, and the interface loses `getIndex`, which the check read for nothing else. It is
+the tenth step towards the module of Decision 826, after Decision 834.
+
+### Context
+
+The validator reads which records an answer cites to build its echo test's corpus, where a drug the answer names out of
+a record it cites, or out of the module's own reference material, is attributed to that record rather than read as a
+proposal (issues #105 and #360), and the subject matter its order-driven arm is scoped to. It found them by decoding the
+answer's `[N]` markers with `ChartSearchAiUtils.citedIndexes`, the one decode every consumer of an answer shares, and
+keeping each record whose `ChartRecord.getIndex` was among them. The marker is chartsearchai's: its prompt numbers the
+records and asks the model to cite them by number, its injector writes such numbers into the findings it renders, and
+every other consumer of the decode is chartsearchai's. The read was one of the six entries the guard's list held.
+
+### The decision
+
+- `ChartRecord.isCitedBy(String answer)` replaces `getIndex`: whether the answer cites the record, by whatever marker
+  the answer was asked to cite records with.
+- `RecordMapping.isCitedBy` answers with `ChartSearchAiUtils.citedIndexes`, the one decode, and its own index, which
+  stays `RecordMapping`'s. It reads the marker alone, as the check always did, and not whether the answer's own
+  resolution admitted it, which a citation chartsearchai publishes must also be (root `CLAUDE.md`).
+  `ArchitectureGuardTest.noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt` holds the asking to the side in the
+  API module, as its siblings read it. `isCitedBy` answers the side's question under the side's contract, which the
+  side may change; chartsearchai decodes a marker itself where its question is about an answer's text, as
+  `DrugReferenceInjector` does of a finding the answer already cites, and asks the answer's resolution where it
+  publishes a citation. The omod module holds no such call.
+- No release carries `ChartRecord`, which came with Decision 834, so dropping `getIndex` breaks no published API.
+  Code compiled against that decision's interface that calls `getIndex` no longer links, and an implementer of it
+  fails when the check asks it whether an answer cites it.
+- The validator's `attributionTexts` asks each record with text, so the check holds the records an answer cites as it
+  did, and reads no marker.
+- The guard's list loses that entry and gains none.
+
+### Rejected
+
+- **Moving the marker and its decode to the side**, as Decision 830 moved rules both sides decide. The marker is the
+  syntax of a prompt chartsearchai writes: the side would hold it, and every other consumer of the decode would read
+  it of the side. With the question asked of the record, only chartsearchai decodes a marker.
+- **The records an answer cites as a parameter of `validate`.** Every overload chartsearchai calls, and every stub of
+  the validator in its tests, would change, for a question each record can answer.
+- **A decoder handed to the validator once, which the check would ask.** A validator built without one would need a
+  default, and either is wrong: reading every answer as citing nothing narrows the echo test silently, and a syntax of
+  the side's own is the marker moved.
+- **Keeping `getIndex` beside `isCitedBy`.** The check read it for nothing else.
+- **A cache of the last answer decoded, inside `RecordMapping`**, to decode once again. It would hold shared mutable
+  state to save the milliseconds measured below.
+- **Naming the question for what it reads, a marker**, as `carriesMarkerIn`. The side's interface would name
+  chartsearchai's syntax, which the side does not know; whether an answer cites a record is the side's question, and
+  how it cites one is left to whoever wrote the prompt.
+- **An instruction naming the rule.** The root `CLAUDE.md` stands at 24,999 of its 25,000 bytes and the reference
+  package's at 77,495 of 77,500; the guard's failure says what to do instead.
+
+### Measured
+
+- With the guard's list as Decision 834 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming
+  `ChartSearchAiUtils.citedIndexes` as a reference the side no longer makes.
+- Each record decodes the answer for itself, where the check decoded it once. Driving the real `citedIndexes` on
+  2026-12-08 over a 2,045-character answer built of sentences that each end in a marker, one decode took 0.011 ms and
+  one decode a record 0.55 ms for 50 records; for 500 records, 0.013 ms and 5.7 ms; for 2,000, 0.016 ms and 22 ms; and
+  for 5,000, 0.024 ms and 56 ms. Both found the same 26 records cited. The whole chart, the default since 2026-10, is
+  the large case, and `ChartSearchAiConstants`' account of that mode puts its first query at tens of seconds to
+  minutes on a host without a GPU; the default context of 32,768 tokens bounds the records a prompt carries.
+- With `RecordMapping.isCitedBy` answering false,
+  `DrugSafetyValidatorEchoScopingTest.allergyEchoedOffTheChartDoesNotChipItself` and
+  `SubjectMatterScopedContraindicationTest.anAllergyTheResponseCitesReachesADrugItCrossReactsWith` fail, as both did on
+  main on 2026-12-08 with its validator's check, `citedIndexes.contains(Integer.valueOf(mapping.getIndex()))`, made to
+  answer false.
+- Compiled, the api module of this change and of main differ in three classes: `ChartRecord`, by `isCitedBy` in place
+  of `getIndex`; `RecordMapping`, by `isCitedBy`; and the validator, in `attributionTexts`. Every other class compiles
+  to the same instructions, constant-pool indexes and offsets aside; line-number tables move with the source where
+  javadoc changed.
+- With a class of chartsearchai's asking `isCitedBy` through `ChartRecord`, holding a method handle on
+  `RecordMapping.isCitedBy`, or extending `RecordMapping` and asking it through its own type,
+  `noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt` fails, naming it; it passes on this change. It reads its
+  owners off `ChartRecord`'s subtypes in the module, as `recordMappingIsTheOneClassThatIsAChartRecord` does.
+- `LlmInferenceServiceCitationWiringTest` reads the index of each record its stub was handed as `RecordMapping`'s,
+  the interface no longer carrying it.
+- The api and omod suites pass, main's tests all.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with. Twenty-two of their
+  twenty-nine answers cite a record of the chart themselves, by the `references` each publishes.
+
+### Not yet
+
+What is left to cut is the guard's list, all of it the validator's: the sentence rules of `ChartSearchAiUtils`,
+`SENTENCE_BOUNDARY` and `SENTENCE_TERMINATORS`, and the widest `validate`'s construction of the question request.
+Beside it, the side's `SafetyWarning` still carries `findingCitation`, the number chartsearchai's prompt gives the
+record a finding was rendered into, which chartsearchai's injector joins and its wire publishes; the guard cannot see
+it, since the side names nothing of chartsearchai's to hold it. And the side's own tests still build chartsearchai's
+`RecordMapping`s, and some decode an answer's markers with `citedIndexes`, `DrugSafetyValidatorEchoScopingTest` among
+them to check its preconditions.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.

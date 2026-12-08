@@ -2115,16 +2115,17 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * Builds both corpora in one sweep. Called at most once per {@code validate()} — one citation
-	 * decode, one mapping sweep, one lowercase copy per admitted record — no matter how many
-	 * answer-named drugs are checked or which of the two consumers asks first.
+	 * Builds both corpora in one sweep. Called at most once per {@code validate()} — one mapping
+	 * sweep, each record with text asked once whether the answer cites it, one lowercase copy per
+	 * admitted record — no matter how many answer-named drugs are checked or which of the two
+	 * consumers asks first.
 	 *
 	 * <p>Null/empty mappings (the mappings-less overloads) yield two empty corpora, so no drug is ever
 	 * exempted there — the conservative direction, and the one
 	 * {@code DrugSafetyValidatorEchoScopingTest.withoutMappingsEveryAnswerMentionIsValidated} pins.
 	 *
 	 * <p><b>An uncited answer no longer empties the echo corpus, which is issue #360.</b> This used to
-	 * return nothing the moment {@link ChartSearchAiUtils#citedIndexes} was empty, so the whole of
+	 * return nothing the moment the answer cited no record, so the whole of
 	 * issue #105's echo scoping was skipped for an answer that emitted no bracket: every partner the
 	 * answer recited out of an injected record joined the drugs-in-play set and every one with an
 	 * above-floor row against an active order raised its own chip. Measured live on one
@@ -2142,7 +2143,8 @@ public class DrugSafetyValidator {
 	 * notes happen to name the drug, which is the "stop reading the answer" direction issue #360
 	 * forbids.
 	 *
-	 * @param answer the model's answer, whose inline markers scope the cited half
+	 * @param answer the model's answer, the records it cites ({@link ChartRecord#isCitedBy}) scoping the
+	 *            cited half
 	 * @param mappings the assembled chart's mappings, may be null or empty
 	 */
 	private static AttributionTexts attributionTexts(String answer, List<? extends ChartRecord> mappings) {
@@ -2152,13 +2154,12 @@ public class DrugSafetyValidator {
 		if (mappings == null || mappings.isEmpty()) {
 			return new AttributionTexts(citedChartRecords, attributable, referenceMaterial);
 		}
-		Set<Integer> citedIndexes = ChartSearchAiUtils.citedIndexes(answer);
 		for (ChartRecord mapping : mappings) {
 			if (mapping.getText() == null) {
 				continue;
 			}
 			boolean isReferenceMaterial = isRecitableReferenceMaterial(mapping);
-			boolean isCited = citedIndexes.contains(Integer.valueOf(mapping.getIndex()));
+			boolean isCited = mapping.isCitedBy(answer);
 			if (!isCited && !isReferenceMaterial) {
 				continue;
 			}

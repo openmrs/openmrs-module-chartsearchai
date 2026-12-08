@@ -1599,7 +1599,6 @@ public class PatientChartSerializer {
 			this.orderDrugNamed = orderDrugNamed;
 		}
 
-		@Override
 		public int getIndex() {
 			return index;
 		}
@@ -1707,6 +1706,19 @@ public class PatientChartSerializer {
 		@Override
 		public Date getOrderStopDate() {
 			return orderStopDate;
+		}
+
+		/**
+		 * Whether {@code answer} carries a marker {@link ChartSearchAiUtils#citedIndexes} decodes to this record's
+		 * index: the drug-safety check's question, decoded as every consumer of an answer decodes a marker. It reads
+		 * the marker alone, as that check always has, and not whether the answer's own resolution admitted it, which a
+		 * citation chartsearchai publishes must also be (root {@code CLAUDE.md}). It answers the drug-safety side,
+		 * under that side's contract: a check of chartsearchai's decodes a marker or asks the resolution itself, and
+		 * never asks this.
+		 */
+		@Override
+		public boolean isCitedBy(String answer) {
+			return ChartSearchAiUtils.citedIndexes(answer).contains(Integer.valueOf(getIndex()));
 		}
 
 		/**

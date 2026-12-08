@@ -205,7 +205,6 @@ public class DrugSafetyBoundaryRatchetTest {
 	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_BOUNDARY",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.SENTENCE_TERMINATORS",
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.ChartSearchAiUtils.citedIndexes(java.lang.String)",
 		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.ChartSearchAiUtils",
 		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest");

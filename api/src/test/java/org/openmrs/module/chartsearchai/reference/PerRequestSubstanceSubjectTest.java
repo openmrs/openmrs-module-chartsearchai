@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -168,7 +169,7 @@ public class PerRequestSubstanceSubjectTest {
 						+ "case asserts nothing: " + injected.getText());
 
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate(ANSWER, QUESTION, context);
+				.validate(ANSWER, reading(QUESTION), context);
 		assertEquals(1, chips.size(),
 				"precondition: the chips pass must raise exactly one chip: "
 						+ DrugReferenceTestSupport.details(chips));
@@ -196,7 +197,7 @@ public class PerRequestSubstanceSubjectTest {
 		List<SafetyWarning> preAnswer = DrugReferenceTestSupport.injectorWithSafety(service)
 				.preAnswerFindings(context, QUESTION);
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate(ANSWER, QUESTION, context);
+				.validate(ANSWER, reading(QUESTION), context);
 
 		assertEquals(1, preAnswer.size(), "precondition: one pre-answer finding: "
 				+ DrugReferenceTestSupport.details(preAnswer));
@@ -236,7 +237,7 @@ public class PerRequestSubstanceSubjectTest {
 				"precondition: and the question must not name this substance, or it has a naming group");
 
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate(answer, QUESTION, context);
+				.validate(answer, reading(QUESTION), context);
 		List<String> named = new ArrayList<String>();
 		for (SafetyWarning chip : chips) {
 			if (chip.getDrug().startsWith("Norethisterone")) {
@@ -282,7 +283,7 @@ public class PerRequestSubstanceSubjectTest {
 		List<SafetyWarning> preAnswer = DrugReferenceTestSupport.injectorWithSafety(service)
 				.preAnswerFindings(context, question);
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate(answer, question, context);
+				.validate(answer, reading(question), context);
 
 		SafetyWarning preAnswerPair =
 				DrugReferenceTestSupport.onlyOfType(preAnswer, SafetyWarning.TYPE_INTERACTION);
@@ -309,7 +310,7 @@ public class PerRequestSubstanceSubjectTest {
 		PatientClinicalContext context = onWarfarin(service);
 
 		SafetyWarning dose = DrugReferenceTestSupport.onlyOfType(DrugReferenceTestSupport.validator(service)
-				.validate("Estrone sulfate 4000 mg daily is fine.", QUESTION, context),
+				.validate("Estrone sulfate 4000 mg daily is fine.", reading(QUESTION), context),
 				SafetyWarning.TYPE_OVERDOSE);
 
 		assertEquals(QUALIFIED, dose.getDrug(),
@@ -334,7 +335,7 @@ public class PerRequestSubstanceSubjectTest {
 		PatientClinicalContext context = onWarfarin(service);
 
 		SafetyWarning dose = DrugReferenceTestSupport.onlyOfType(DrugReferenceTestSupport.validator(service)
-				.validate("Estrone sulfate 2500 mg daily is fine.", QUESTION, context),
+				.validate("Estrone sulfate 2500 mg daily is fine.", reading(QUESTION), context),
 				SafetyWarning.TYPE_OVERDOSE);
 
 		assertEquals(QUALIFIED, dose.getDrug(),

@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -76,7 +77,7 @@ public class ScreeningSubjectLabelTest {
 		// arm that can raise this chip. That isolation is the point: the cross-arm ledger cannot mask
 		// the label here, because there is no other arm.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", SCREENING_QUESTION, context);
+				.validate("", reading(SCREENING_QUESTION), context);
 
 		assertEquals(1, warnings.size(),
 				"precondition: the screen must reach the one pair among these orders, was: " + warnings);
@@ -103,7 +104,7 @@ public class ScreeningSubjectLabelTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null, null, null);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Does chloroprocaine interact with lidocaine?", context);
+				.validate("", reading("Does chloroprocaine interact with lidocaine?"), context);
 
 		assertEquals(1, warnings.size(),
 				"precondition: the question pair must chip exactly once, was: " + warnings);
@@ -127,8 +128,8 @@ public class ScreeningSubjectLabelTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(service);
 		PatientClinicalContext context = bothOrders();
 
-		List<SafetyWarning> screened = validator.validate("", SCREENING_QUESTION, context);
-		List<SafetyWarning> named = validator.validate("", "Is it safe to give her chloroprocaine?",
+		List<SafetyWarning> screened = validator.validate("", reading(SCREENING_QUESTION), context);
+		List<SafetyWarning> named = validator.validate("", reading("Is it safe to give her chloroprocaine?"),
 				context);
 
 		assertEquals(1, screened.size(), "precondition: the screen must chip, was: " + screened);

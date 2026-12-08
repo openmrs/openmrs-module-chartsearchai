@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -111,7 +112,7 @@ public class OwnCombinationConstituentTest extends BaseModuleContextSensitiveTes
 	}
 
 	private static List<SafetyWarning> chips(String question, PatientClinicalContext.ActiveDrugOrder... orders) {
-		return DrugReferenceTestSupport.validator(new DrugReferenceService()).validate("", question, context(orders));
+		return DrugReferenceTestSupport.validator(new DrugReferenceService()).validate("", reading(question), context(orders));
 	}
 
 	private static String answer(String question, PatientClinicalContext.ActiveDrugOrder... orders) {

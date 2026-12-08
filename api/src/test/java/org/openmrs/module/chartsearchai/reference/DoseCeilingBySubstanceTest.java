@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -124,7 +125,7 @@ public class DoseCeilingBySubstanceTest {
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(CHARTED_ROW_FIXTURE);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service(entries)).validate(
-				"Give amoxicillin 1250 mg twice daily.", QUESTION, onTheSuspension());
+				"Give amoxicillin 1250 mg twice daily.", reading(QUESTION), onTheSuspension());
 
 		assertEquals(1, DrugReferenceTestSupport.overdoseCount(warnings, "Amoxicillin (suspension)"),
 				"a dose over a ceiling this dataset publishes for the substance must warn, was: "
@@ -143,7 +144,7 @@ public class DoseCeilingBySubstanceTest {
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(CHARTED_ROW_FIXTURE);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service(entries)).validate(
-				"Give amoxicillin 1250 mg twice daily.", QUESTION, onTheSuspension());
+				"Give amoxicillin 1250 mg twice daily.", reading(QUESTION), onTheSuspension());
 
 		// Through the shared selector rather than a local last-match-wins loop, which could not see a
 		// DUPLICATE warning of either type — the shape issues #162/#173/#206 keep removing, and the
@@ -168,7 +169,7 @@ public class DoseCeilingBySubstanceTest {
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(CHARTED_ROW_FIXTURE);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service(entries)).validate(
-				"Give amoxicillin 750 mg twice daily.", QUESTION, onTheSuspension());
+				"Give amoxicillin 750 mg twice daily.", reading(QUESTION), onTheSuspension());
 
 		assertEquals(0, DrugReferenceTestSupport.overdoseCount(warnings, "Amoxicillin (suspension)"),
 				"a dose within every ceiling the dataset publishes must warn about nothing, was: "
@@ -208,7 +209,7 @@ public class DoseCeilingBySubstanceTest {
 		assertNotNull(paediatric.bandForAge(6), "precondition: while its sibling does");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service(entries)).validate(
-				"Give cefalexin 550 mg twice daily.", "What dose of cefalexin?",
+				"Give cefalexin 550 mg twice daily.", reading("What dose of cefalexin?"),
 				DrugReferenceTestSupport.ctx(6, null, null, null, null, null));
 
 		assertEquals(1, DrugReferenceTestSupport.overdoseCount(warnings, "Cefalexin"),
@@ -238,7 +239,7 @@ public class DoseCeilingBySubstanceTest {
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(CHARTED_ROW_FIXTURE);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service(entries)).validate(
-				"Give warfarin 2500 mg twice daily with amoxicillin.", QUESTION, onTheSuspension());
+				"Give warfarin 2500 mg twice daily with amoxicillin.", reading(QUESTION), onTheSuspension());
 
 		assertEquals(0, DrugReferenceTestSupport.overdoseCount(warnings, "Amoxicillin (suspension)"),
 				"another drug's dose is not this substance's, was: " + warnings);

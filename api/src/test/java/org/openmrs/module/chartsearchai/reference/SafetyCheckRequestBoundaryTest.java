@@ -36,9 +36,9 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * <p>The question's grammar is chartsearchai's: {@code QueryScopeRouter}, {@code UnrecognisedDrugName},
  * {@code DrugClassTerms}, {@code QuestionSubstanceTerms} and the question readers of
  * {@code DrugReferenceInjector} (ADR Decision 829). The check is to be usable by a caller that
- * has no question — the O3 order basket first — so it may not read one. Its one reading of a question
- * is {@link QuestionSafetyCheckRequest}, built from the question and the orders the check has resolved,
- * which {@code DrugSafetyValidator} constructs and passes on.
+ * has no question — the O3 order basket first — so it may not read one, nor name chartsearchai's reading of
+ * one, {@link QuestionSafetyCheckRequest}: a caller hands the check that reading through a
+ * {@link SafetyCheckRequest.Maker}, which the check asks once it has resolved her orders (ADR Decision 837).
  *
  * <p><b>Read from the compiled class files, never the source</b>, so a comment or a string that names
  * a reader is not a reference, and a call written in any spelling is one. Every class file of the
@@ -47,8 +47,9 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * as in the outer one.
  *
  * <p>What it cannot see: a question handed to the check as a plain {@code String} and read with
- * {@code String}'s own methods. The check's methods take a {@code SafetyCheckRequest} where they took
- * the question, and a reviewer reading a new {@code String question} parameter is what catches that.
+ * {@code String}'s own methods. The check's methods take a {@code SafetyCheckRequest}, or a maker of one,
+ * where they took the question, and a reviewer reading a new {@code String question} parameter is what
+ * catches that.
  */
 public class SafetyCheckRequestBoundaryTest {
 
@@ -85,21 +86,20 @@ public class SafetyCheckRequestBoundaryTest {
 						: reference.substring("class ".length());
 				String where = file.getFileName() + ": " + reference;
 				if (isTypeOrNested(owner, ROUTER) || isTypeOrNested(owner, UNRECOGNISED_NAME)
-						|| isTypeOrNested(owner, CLASS_TERMS) || isTypeOrNested(owner, SUBSTANCE_TERMS)) {
+						|| isTypeOrNested(owner, CLASS_TERMS) || isTypeOrNested(owner, SUBSTANCE_TERMS)
+						|| isTypeOrNested(owner, QUESTION_REQUEST)) {
 					violations.add(where);
 				} else if (isTypeOrNested(owner, INJECTOR) && !reference.startsWith("class ")) {
 					violations.add(where);
 				} else if (reference.startsWith("class " + INJECTOR + "$")) {
 					violations.add(where);
-				} else if (isTypeOrNested(owner, QUESTION_REQUEST) && !reference.startsWith("class ")
-						&& !(QUESTION_REQUEST + ".<init>").equals(reference)) {
-					violations.add(where);
 				}
 			}
 		}
-		assertEquals(new ArrayList<String>(), violations, "the drug-safety check reads the question's grammar."
-				+ " Read what the request asks through SafetyCheckRequest instead, and add the reading to"
-				+ " QuestionSafetyCheckRequest — ADR Decision 826.");
+		assertEquals(new ArrayList<String>(), violations, "the drug-safety check reads the question's grammar, or"
+				+ " names chartsearchai's reading of it. Read what the request asks through SafetyCheckRequest, add the"
+				+ " reading to QuestionSafetyCheckRequest, and have the caller hand it in through a"
+				+ " SafetyCheckRequest.Maker — ADR Decisions 826, 837.");
 	}
 
 	/**

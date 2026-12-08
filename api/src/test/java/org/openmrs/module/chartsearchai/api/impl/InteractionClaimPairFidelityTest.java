@@ -43,6 +43,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -1932,7 +1933,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 			// Intercept the status-carrying entry point with mappings and pair extent intact.
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
-			public SafetyCheckResult validateWithStatus(String answer, String q, Patient patient,
+			public SafetyCheckResult validateWithStatus(String answer, SafetyCheckRequest.Maker q, Patient patient,
 					List<? extends ChartRecord> mappings,
 					PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, chips.apply(answer),

@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,7 +94,7 @@ public class BridgedConceptResolutionPerPassTest {
 		int afterCandidateSet = service.resolutions.size();
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-			"Can I give this patient Lamivudine?", raw, null, orderEntries);
+			reading("Can I give this patient Lamivudine?"), raw, null, orderEntries);
 
 		assertFalse(warnings.isEmpty(),
 			"precondition: the pass must reach the leg at all, or this counts nothing");
@@ -115,7 +116,7 @@ public class BridgedConceptResolutionPerPassTest {
 			"precondition: the candidate set resolves it, so a non-zero count below would be real");
 
 		DrugReferenceTestSupport.validator(service).validate("",
-			"What was her last blood pressure?", raw, null, orderEntries);
+			reading("What was her last blood pressure?"), raw, null, orderEntries);
 
 		assertEquals(0, service.resolutions.size() - afterCandidateSet,
 			"a pass with no drug in play must not pay for a leg no chip in it can reach, was: "

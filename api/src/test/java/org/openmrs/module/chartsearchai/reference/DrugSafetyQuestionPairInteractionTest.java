@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -82,7 +83,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 	@Test
 	public void questionNamedPairInteractionIsReportedForAPatientOnNeitherDrug() {
-		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, PAIR_QUESTION,
+		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, reading(PAIR_QUESTION),
 				patientOnNeitherDrug());
 
 		assertEquals(1, warnings.size(),
@@ -99,7 +100,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// a fact about THIS patient, a question-pair interaction is a reference lookup that may
 		// involve no drug they take. Wording the second like the first asserts a medication the
 		// patient is not on — the defect in #86, and worse than the bug being fixed here.
-		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, PAIR_QUESTION,
+		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, reading(PAIR_QUESTION),
 				patientOnNeitherDrug());
 
 		assertEquals(1, interactionChips(warnings), "precondition: the pair chip must have been raised");
@@ -124,7 +125,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		assertTrue(aspirin.getInteractions().stream().anyMatch(i -> "warfarin".equals(i.getToken())),
 				"precondition: aspirin's entry carries the same pair from the other side");
 
-		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, PAIR_QUESTION,
+		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, reading(PAIR_QUESTION),
 				patientOnNeitherDrug());
 
 		assertEquals(1, interactionChips(warnings),
@@ -144,7 +145,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 		List<SafetyWarning> warnings = ddinterValidator().validate(
 				"The records do not address the interaction between simvastatin and aspirin.",
-				"Does simvastatin interact with aspirin?", patientOnNeitherDrug());
+				reading("Does simvastatin interact with aspirin?"), patientOnNeitherDrug());
 
 		assertTrue(warnings.isEmpty(),
 				"a question-named pair the source rates below the floor must raise nothing, was: " + warnings);
@@ -164,7 +165,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ resolved);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(curated).validate(
-				"Both are commonly used for pain and fever.", question, patientOnNeitherDrug());
+				"Both are commonly used for pain and fever.", reading(question), patientOnNeitherDrug());
 
 		assertTrue(warnings.isEmpty(),
 				"two question-named drugs with no interaction row between them must raise nothing —"
@@ -178,7 +179,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// active-order arm owns it, and the pair must not also be reported as a reference lookup:
 		// one finding said in two voices reads as two findings.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Warfarin and aspirin together increase bleeding risk.", PAIR_QUESTION,
+				"Warfarin and aspirin together increase bleeding risk.", reading(PAIR_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						DrugReferenceTestSupport.set("N02BA01"), null, null));
 
@@ -236,7 +237,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ " voxelotor — that is what multiplies the pairs");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
-				"The records do not address this combination.", question, patientOnNeitherDrug());
+				"The records do not address this combination.", reading(question), patientOnNeitherDrug());
 
 		// The chip's severity word comes from the NOTE, which the ddinter parser prefixes with the
 		// rating; the rating FIELD is what the floor and the most-severe-first ordering read. Both are
@@ -270,7 +271,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
 				"The records do not address this combination.",
-				"Does levofloxacin interact with estradiol?", patientOnNeitherDrug());
+				reading("Does levofloxacin interact with estradiol?"), patientOnNeitherDrug());
 
 		assertTrue(warnings.isEmpty(),
 				"no rule joins levofloxacin and estradiol, so nothing may be raised — a chip here names"
@@ -291,7 +292,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ " drug, else this proves nothing");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
-				"The records do not address this combination.", question, patientOnNeitherDrug());
+				"The records do not address this combination.", reading(question), patientOnNeitherDrug());
 
 		assertEquals(1, interactionChips(warnings),
 				"the pair the rule really carries must still be reported, exactly once, was: " + warnings);
@@ -319,7 +320,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
 				"Minoxidil is used for hypertension and for androgenetic alopecia.",
-				"Is minoxidil safe for this patient?", patientOnNeitherDrug());
+				reading("Is minoxidil safe for this patient?"), patientOnNeitherDrug());
 
 		assertTrue(warnings.isEmpty(),
 				"a question naming ONE drug must raise no pair chip, was: " + warnings);
@@ -345,7 +346,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ " it, else the two vocabularies cannot be told apart");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
-				"The records do not address this combination.", VARIANT_PAIR_QUESTION,
+				"The records do not address this combination.", reading(VARIANT_PAIR_QUESTION),
 				patientOnNeitherDrug());
 
 		assertEquals(1, interactionChips(warnings),
@@ -366,7 +367,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// sentence that reads as a reference lookup, carrying the systemic row's Major mechanism
 		// attributed to the topical variant whose own row is Unknown.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(pairFixtureService()).validate(
-				"Aspirin and diclofenac together raise bleeding risk.", VARIANT_PAIR_QUESTION,
+				"Aspirin and diclofenac together raise bleeding risk.", reading(VARIANT_PAIR_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						null, null, null));
 
@@ -437,7 +438,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 				"precondition: the named drug must carry no rules of its own, so both others fall back");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
-				"Both raise bleeding risk with anticoagulants.", question, patientOnNeitherDrug());
+				"Both raise bleeding risk with anticoagulants.", reading(question), patientOnNeitherDrug());
 
 		assertEquals(2, interactionChips(warnings),
 				"two different drugs interacting with the same third drug are two pairs, was: " + warnings);
@@ -469,7 +470,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ " floor (warfarin x ibuprofen is Major in the DDInter excerpt), else this proves"
 						+ " nothing: " + named);
 
-		List<SafetyWarning> warnings = ddinterValidator().validate(answer, "Is ibuprofen safe here?",
+		List<SafetyWarning> warnings = ddinterValidator().validate(answer, reading("Is ibuprofen safe here?"),
 				patientOnNeitherDrug());
 
 		assertTrue(warnings.isEmpty(),
@@ -485,14 +486,14 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// clinician-facing text. Asserted per arm, because they build their chips at different sites: the
 		// question-pair arm and the active-order arm.
 		SafetyWarning pairChip = ddinterValidator()
-				.validate(ABSTAINING_ANSWER, PAIR_QUESTION, patientOnNeitherDrug()).get(0);
+				.validate(ABSTAINING_ANSWER, reading(PAIR_QUESTION), patientOnNeitherDrug()).get(0);
 		assertTrue(pairChip.getDetail().contains("named in the question"),
 				"precondition: the pair arm's chip, was: " + pairChip);
 		assertEquals("Major", pairChip.getSeverity(),
 				"the pair chip must carry the source's rating for warfarin x aspirin, was: " + pairChip);
 
 		SafetyWarning orderChip = ddinterValidator().validate(
-				"Warfarin and aspirin together increase bleeding risk.", PAIR_QUESTION,
+				"Warfarin and aspirin together increase bleeding risk.", reading(PAIR_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						null, null, null)).get(0);
 		assertTrue(orderChip.getDetail().contains("active order"),
@@ -509,7 +510,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// record is capped at 1500 characters for exactly this reason. Unbounded is one half; unordered
 		// is the other, since appending in dataset order let a Minor lead several Majors, the inverse
 		// of the severity-first rule the promoted notes follow over the very same rows.
-		List<SafetyWarning> warnings = ddinterValidator().validate("", POLYPHARMACY_QUESTION,
+		List<SafetyWarning> warnings = ddinterValidator().validate("", reading(POLYPHARMACY_QUESTION),
 				patientOnNeitherDrug());
 
 		assertTrue(interactionChips(warnings) <= 10,
@@ -571,7 +572,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// pairs among them in the DDInter excerpt, three chips.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
 				"These are commonly co-prescribed.",
-				"Is it safe to combine lisinopril, spironolactone and ibuprofen?", patientOnNeitherDrug());
+				reading("Is it safe to combine lisinopril, spironolactone and ibuprofen?"), patientOnNeitherDrug());
 
 		assertEquals(3, interactionChips(warnings),
 				"each of the three pairs among the named drugs must raise its own chip, was: " + warnings);
@@ -598,7 +599,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 						+ " token the active order's name does NOT carry");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
-				"Both are commonly prescribed.", "Can we give ibuprofen with warfarin?",
+				"Both are commonly prescribed.", reading("Can we give ibuprofen with warfarin?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Warfarin 5mg"),
 						null, null, null));
 
@@ -628,7 +629,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixture).validate(
 				"The records do not address this combination.",
-				"Is miconazole safe with phenprocoumon?", patientOnNeitherDrug());
+				reading("Is miconazole safe with phenprocoumon?"), patientOnNeitherDrug());
 
 		assertEquals(1, interactionChips(warnings),
 				"a pair joined only by an ATC code must raise its chip, was: " + warnings);
@@ -642,7 +643,7 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// Mary Smith's measured shape (active order Simvastatin 20mg, asked about warfarin x aspirin):
 		// the chip list must open with the fact about HER — the arm runs last precisely so a reference
 		// lookup about a pair she may be on neither of never outranks her own chart.
-		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, PAIR_QUESTION,
+		List<SafetyWarning> warnings = ddinterValidator().validate(ABSTAINING_ANSWER, reading(PAIR_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Simvastatin 20mg"), null, null, null));
 

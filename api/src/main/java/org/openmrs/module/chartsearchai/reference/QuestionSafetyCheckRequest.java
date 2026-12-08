@@ -27,8 +27,9 @@ import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
  * ({@link QueryScopeRouter}, {@link UnrecognisedDrugName} and the question readers of
  * {@link DrugReferenceInjector}), the same arguments and the same null handling.
  *
- * <p>Built once per pass, by {@code DrugSafetyValidator}, after the pass has resolved her active orders
- * and given her context their reference names: {@link #namedDrugs()} resolves the question's drugs
+ * <p>Made once per pass by the maker {@link #reading} gives chartsearchai's callers of the check, which
+ * hands it to the check in place of the question (ADR Decision 837). The pass makes it after it has resolved
+ * her active orders and given her context their reference names: {@link #namedDrugs()} resolves the question's drugs
  * against those orders, and {@link #companionsOfTheNamedDrug()}, {@link #combinationProductAskedOf()}
  * and {@link #screensHerOrdersAgainstEachOther()} read that context. Every answer but
  * {@link #namedDrugs()} is computed when the check first asks for it, and every one but
@@ -37,7 +38,7 @@ import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
  * A per-pass object, never a field of the validator, for issue #172's reason: the validator is a Spring
  * singleton.
  */
-final class QuestionSafetyCheckRequest implements SafetyCheckRequest {
+public final class QuestionSafetyCheckRequest implements SafetyCheckRequest {
 
 	private final String question;
 
@@ -90,6 +91,17 @@ final class QuestionSafetyCheckRequest implements SafetyCheckRequest {
 		// The question's own words too, which no entry carries as a name: "alcohol" (ADR Decision 268).
 		this.questionDrugs = Collections.unmodifiableSet(
 			new LinkedHashSet<DrugReference>(QuestionSubstanceTerms.findImpliedByQuestion(service, question, orderEntries)));
+	}
+
+	/**
+	 * The maker that reads {@code question} into the request, for a caller of the check to hand it in place of the
+	 * question (ADR Decision 837).
+	 *
+	 * @param question the clinician's question, or null from a caller that has none
+	 */
+	public static SafetyCheckRequest.Maker reading(String question) {
+		return (references, orderEntries, context) -> new QuestionSafetyCheckRequest(question, references, orderEntries,
+				context);
 	}
 
 	@Override

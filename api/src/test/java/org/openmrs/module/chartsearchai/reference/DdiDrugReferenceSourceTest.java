@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -184,7 +185,7 @@ public class DdiDrugReferenceSourceTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
 		List<SafetyWarning> warnings = validator.validate(
 				"The patient's lisinopril dose is 10 mg once daily.",
-				"What is the patient's lisinopril dose?",
+				reading("What is the patient's lisinopril dose?"),
 				DrugReferenceTestSupport.ctx(60, null, null, DrugReferenceTestSupport.set("C09AA03"), null, null));
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "lisinopril"),
 				"an active order for the patient's own drug must not raise a duplicate-therapy warning");
@@ -316,7 +317,7 @@ public class DdiDrugReferenceSourceTest {
 				.validator(DrugReferenceTestSupport.serviceWith(markerFixtureEntries()));
 
 		List<SafetyWarning> warnings = validator.validate(
-				"Dolutegravir would be a reasonable option.", "Can I start dolutegravir?",
+				"Dolutegravir would be a reasonable option.", reading("Can I start dolutegravir?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron"), null, null, null));
 
 		assertEquals(1, warnings.size(), "the fixture pair must yield exactly one chip, was: " + warnings);
@@ -417,7 +418,7 @@ public class DdiDrugReferenceSourceTest {
 		// matches the shared "dexamethasone" token on every variant's row. One drug against one
 		// active order is one chip, and it must carry the most severe rating the pair publishes.
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Voxelotor could be started.", "Is it safe to give voxelotor?",
+				"Voxelotor could be started.", reading("Is it safe to give voxelotor?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Dexamethasone 4mg"),
 						null, null, null));
 
@@ -439,7 +440,7 @@ public class DdiDrugReferenceSourceTest {
 		// a partner. It does not. It states the shared sentence once and names both orders in it, which
 		// is what the assertions below pin.
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Voxelotor could be started.", "Is it safe to give voxelotor?",
+				"Voxelotor could be started.", reading("Is it safe to give voxelotor?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Dexamethasone 4mg", "Phenytoin 100mg"),
 						null, null, null));
@@ -463,7 +464,7 @@ public class DdiDrugReferenceSourceTest {
 		// note, so this is the arrangement that separates "most severe wins" from "keep the first
 		// row" and from "keep the longest note", both of which would pass the dexamethasone case.
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Lapatinib could be started.", "Is it safe to give lapatinib?",
+				"Lapatinib could be started.", reading("Is it safe to give lapatinib?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Sirolimus 2mg"),
 						null, null, null));
 
@@ -487,7 +488,7 @@ public class DdiDrugReferenceSourceTest {
 		// why the expected value here is main's own DOLUTEGRAVIR_MECHANISM constant — the same
 		// stripped text, asserted whole rather than by prefix.
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Dolutegravir could be started.", "Can I start dolutegravir?",
+				"Dolutegravir could be started.", reading("Can I start dolutegravir?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron 65mg"),
 						null, null, null));
 
@@ -516,7 +517,7 @@ public class DdiDrugReferenceSourceTest {
 		// rather than the mechanism: the Major chip leads, whichever order the collapse left the two
 		// groups in.
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Dolutegravir could be started.", "Is it safe to start dolutegravir?",
+				"Dolutegravir could be started.", reading("Is it safe to start dolutegravir?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Iron 65mg", "Dexamethasone 4mg"), null, null, null));
 
@@ -558,7 +559,7 @@ public class DdiDrugReferenceSourceTest {
 	@Test
 	public void replacingAGroupsWinnerLeavesATiedPartnerBehindIt() throws Exception {
 		List<SafetyWarning> warnings = routeVariantValidator().validate(
-				"Sirolimus could be started.", "Is it safe to start sirolimus?",
+				"Sirolimus could be started.", reading("Is it safe to start sirolimus?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport
 						.set("Lapatinib 250mg", "Phenytoin 100mg", "Voxelotor 500mg"), null, null, null));
 

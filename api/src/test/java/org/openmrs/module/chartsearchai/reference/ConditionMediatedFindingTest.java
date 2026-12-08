@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -75,7 +76,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 
 	private static List<SafetyWarning> conditionMediated(String question, PatientClinicalContext context) {
 		return DrugReferenceTestSupport.ofType(
-				DrugReferenceTestSupport.validator(shippedService()).validate("", question, context), TYPE);
+				DrugReferenceTestSupport.validator(shippedService()).validate("", reading(question), context), TYPE);
 	}
 
 	@Test
@@ -237,7 +238,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		// both of these pairs Unknown, below the default floor, so the screen found none.
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(shippedService()).validate("",
-				"Can I give metformin?", onOrders("Stavudine", "Lamivudine"),
+				reading("Can I give metformin?"), onOrders("Stavudine", "Lamivudine"),
 				java.util.Collections.<org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping> emptyList(),
 				null, sink);
 
@@ -387,7 +388,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		derivedFindings(DrugSafetySettings.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS);
 
 		List<SafetyWarning> all = DrugReferenceTestSupport.validator(shippedService()).validate("",
-			"Can I give lisinopril?", onOrders("Metformin"));
+			reading("Can I give lisinopril?"), onOrders("Metformin"));
 
 		assertTrue(DrugReferenceTestSupport.ofType(all, TYPE).isEmpty(), DrugReferenceTestSupport.details(all).toString());
 		assertFalse(DrugReferenceTestSupport.ofType(all, SafetyWarning.TYPE_INTERACTION).isEmpty(),
@@ -515,7 +516,7 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 					.activeOrder("order-combination", display, DrugReferenceTestSupport.set(display), codes))));
 
 		assertNamedAsTheInteractionChipsNameThem(DrugReferenceTestSupport.validator(shippedService()).validate("",
-			"Can I give her lisinopril and amiodarone?", chart));
+			reading("Can I give her lisinopril and amiodarone?"), chart));
 	}
 
 	@Test
@@ -533,6 +534,6 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 			DrugReferenceTestSupport.set(orders), codes, null, null, active));
 
 		assertNamedAsTheInteractionChipsNameThem(DrugReferenceTestSupport.validator(shippedService()).validate("",
-			"Can I give her hydrocortisone?", chart));
+			reading("Can I give her hydrocortisone?"), chart));
 	}
 }

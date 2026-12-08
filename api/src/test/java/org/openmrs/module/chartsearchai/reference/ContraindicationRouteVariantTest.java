@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -133,7 +134,7 @@ public class ContraindicationRouteVariantTest {
 		// dexamethasone. Four rows are in play; three of them are not the row the allergy resolved to,
 		// so before this fix they each reported the substance as cross-reactive with itself.
 		List<SafetyWarning> warnings = fixtureValidator(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS)
-				.validate("", "Is it safe to give dexamethasone?",
+				.validate("", reading("Is it safe to give dexamethasone?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Dexamethasone"), null));
 
@@ -152,7 +153,7 @@ public class ContraindicationRouteVariantTest {
 		// may say "X is in the same ATC class as the patient's allergy to X". A collapse that merely
 		// picked one of the four chips at random would satisfy the count above and fail this.
 		List<SafetyWarning> warnings = fixtureValidator(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS)
-				.validate("", "Is it safe to give dexamethasone?",
+				.validate("", reading("Is it safe to give dexamethasone?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Dexamethasone"), null));
 
@@ -190,7 +191,7 @@ public class ContraindicationRouteVariantTest {
 		// twoDistinctSubstancesTheKbFilesUnderOneSubstanceNameStayTwoChips, and at the chip level on THIS
 		// arm by anOrderNamingTwoSubstancesOutrightKeepsAChipForEach — which is the shape that has to carry it
 		// here now that one order name reaches one substance.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading(NO_DRUG_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Hydrocortisone Injection vial 100mg"), null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -218,7 +219,7 @@ public class ContraindicationRouteVariantTest {
 		//
 		// Measured by mutation: reducing `substanceKey` to its first component fails this. Reverting either
 		// resolution leg does not, so this is a canary for the key and a regression control for the legs.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading(NO_DRUG_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Hydrocortisone butyrate cream 0.1%"), null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -272,7 +273,7 @@ public class ContraindicationRouteVariantTest {
 		// over-NARROWING resolver that kept one substance per text, or ranked the whole string, drops a PPI
 		// and this fails. That direction the old vehicle could not express at all.
 		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("",
-				"Is it safe to give omeprazole or esomeprazole?", DrugReferenceTestSupport.ctx(60, null,
+				reading("Is it safe to give omeprazole or esomeprazole?"), DrugReferenceTestSupport.ctx(60, null,
 						null, null, DrugReferenceTestSupport.set("Pantoprazole"), null));
 
 		assertEquals(2, warnings.size(),
@@ -292,7 +293,7 @@ public class ContraindicationRouteVariantTest {
 		// ledger is what makes this hold: a collapse living inside a single arm would still emit the
 		// order arm's chips beside the question arm's.
 		List<SafetyWarning> warnings = fixtureValidator(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS)
-				.validate("", "Is it safe to give dexamethasone?",
+				.validate("", reading("Is it safe to give dexamethasone?"),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Dexamethasone: 4.0 Milligram Oral Once daily"),
 								null, DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -345,7 +346,7 @@ public class ContraindicationRouteVariantTest {
 		// raises IDENTITY whichever member of the group is reached first. What it still pins is that the
 		// surviving chip is the identity one and that it names the allergen as the chart records it.
 		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("",
-				"Is it safe to give the Pfizer-BioNTech COVID-19 vaccine?",
+				reading("Is it safe to give the Pfizer-BioNTech COVID-19 vaccine?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Tozinameran"), null));
 
@@ -380,7 +381,7 @@ public class ContraindicationRouteVariantTest {
 		assertEquals(orderOnly.get(0).substanceKey(), fromQuestion.get(0).substanceKey(),
 				"and it must be the same substance, or the two call sites share no key");
 
-		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("", question,
+		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("", reading(question),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(order), null,
 						DrugReferenceTestSupport.set("Tozinameran"), null));
 
@@ -417,7 +418,7 @@ public class ContraindicationRouteVariantTest {
 		// This case is the ticket's own reproduction shape, which is why the change is spelled here; the
 		// rule itself is DirectAllergyFindingLeadsTest.
 		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("",
-				"Is hydrocortisone safe for her?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is hydrocortisone safe for her?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Dexamethasone", "Hydrocortisone"), null));
 
 		assertEquals(2, warnings.size(), "one substance x two findings, was: " + warnings);
@@ -486,7 +487,7 @@ public class ContraindicationRouteVariantTest {
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Is ibuprofen safe for her?", context);
+				.validate("", reading("Is ibuprofen safe for her?"), context);
 
 		assertEquals(1, warnings.size(),
 				"the rule collapses to one chip, and since issue #146 the identity chip is that same "

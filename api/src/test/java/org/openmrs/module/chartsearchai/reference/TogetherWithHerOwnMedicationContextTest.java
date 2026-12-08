@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 	@Test
 	public void herOwnDrugsFindingsAgainstHerOtherMedicationsAreDrawnApart() throws IOException {
 		boolean sawIbuprofen = false;
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service()).validate("", QUESTION, context())) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service()).validate("", reading(QUESTION), context())) {
 			if (!SafetyWarning.TYPE_INTERACTION.equals(chip.getType())) {
 				continue;
 			}

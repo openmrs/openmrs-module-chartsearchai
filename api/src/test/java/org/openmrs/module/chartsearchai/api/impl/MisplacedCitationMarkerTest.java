@@ -28,6 +28,7 @@ import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
+import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -183,7 +184,7 @@ public class MisplacedCitationMarkerTest extends BaseModuleContextSensitiveTest 
 		created.setDrugSafetyValidator(new DrugSafetyValidator() {
 
 			@Override
-			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
+			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, SafetyCheckRequest.Maker request, Patient patient,
 					List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, Collections.<SafetyWarning>emptyList());
 			}

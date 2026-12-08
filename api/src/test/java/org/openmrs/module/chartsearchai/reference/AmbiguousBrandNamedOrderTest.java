@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -151,7 +152,7 @@ public class AmbiguousBrandNamedOrderTest {
 		for (String[] row : AMBIGUOUS_BRANDS) {
 			assertEquals(Collections.<String> emptyList(),
 					DrugReferenceTestSupport.details(
-							validator.validate("", row[1], unmappedOrder(row[0]))),
+							validator.validate("", reading(row[1]), unmappedOrder(row[0]))),
 					"a patient on " + row[0] + " alone has ONE prescription, so relating " + row[2]
 							+ " to " + row[3] + " as a second active order states a prescription her chart"
 							+ " does not record");
@@ -171,7 +172,7 @@ public class AmbiguousBrandNamedOrderTest {
 		}
 		assertEquals(1, substances.size(), "Nexium 40mg resolved " + DrugReferenceTestSupport.names(resolved));
 
-		List<SafetyWarning> chips = shippedValidator().validate("", "Can I give her esomeprazole?",
+		List<SafetyWarning> chips = shippedValidator().validate("", reading("Can I give her esomeprazole?"),
 				unmappedOrder("Nexium 40mg"));
 
 		assertFalse(chips.isEmpty(), "proposing the drug her one prescription is must say she already takes it");
@@ -188,7 +189,7 @@ public class AmbiguousBrandNamedOrderTest {
 		// What makes the emptiness above mean something: the same unmapped brand-named order, asked
 		// about a drug that IS a different substance in the same subgroup, still relates them.
 		List<SafetyWarning> chips = shippedValidator()
-				.validate("", THIRD_DRUG_QUESTION, unmappedOrder(AMBIGUOUS_BRANDS[0][0]));
+				.validate("", reading(THIRD_DRUG_QUESTION), unmappedOrder(AMBIGUOUS_BRANDS[0][0]));
 
 		assertFalse(chips.isEmpty(),
 				"the class arm must still reach a third substance of that subgroup");
@@ -233,9 +234,9 @@ public class AmbiguousBrandNamedOrderTest {
 		assertEquals(2, substances.size(), "this display must resolve two substances, as a brand does");
 
 		List<String> aboutMetronidazole = DrugReferenceTestSupport.classChipDetails(
-				validator.validate("", "Is it safe to give metronidazole?", unmappedOrder(display)));
+				validator.validate("", reading("Is it safe to give metronidazole?"), unmappedOrder(display)));
 		List<String> aboutSecnidazole = DrugReferenceTestSupport.classChipDetails(
-				validator.validate("", "Is it safe to give secnidazole?", unmappedOrder(display)));
+				validator.validate("", reading("Is it safe to give secnidazole?"), unmappedOrder(display)));
 
 		assertEquals(1, aboutMetronidazole.size(),
 				"the secnidazole half is a different substance in the same subgroup, was: "
@@ -262,7 +263,7 @@ public class AmbiguousBrandNamedOrderTest {
 				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-uuid-392b", "Nexium 40mg",
 						names, codes)));
 
-		List<SafetyWarning> chips = shippedValidator().validate("", "Can I give her esomeprazole?", mapped);
+		List<SafetyWarning> chips = shippedValidator().validate("", reading("Can I give her esomeprazole?"), mapped);
 		assertEquals(Collections.<String> emptyList(), DrugReferenceTestSupport.classChipDetails(chips),
 				"a mapped order is classified by its code, and that code is the one substance's");
 		assertFalse(chips.isEmpty(), "her one prescription is the drug proposed, so that is said");

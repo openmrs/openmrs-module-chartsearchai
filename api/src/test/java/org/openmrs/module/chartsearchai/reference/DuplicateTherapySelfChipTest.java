@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -372,7 +373,7 @@ public class DuplicateTherapySelfChipTest {
 		// chips() gives.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
 				DrugReferenceTestSupport.validator(service)
-						.validate("", "Is it safe to give hydrocortisone butyrate?", hydrocortisoneOrder()));
+						.validate("", reading("Is it safe to give hydrocortisone butyrate?"), hydrocortisoneOrder()));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);
 		assertEquals("Hydrocortisone butyrate is in the same ATC class (H02AB) as active order"
@@ -389,7 +390,7 @@ public class DuplicateTherapySelfChipTest {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.ddiFixtureService(DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS))
-				.validate("", "Is it safe to give hydrocortisone?", hydrocortisoneOrder());
+				.validate("", reading("Is it safe to give hydrocortisone?"), hydrocortisoneOrder());
 
 		// Beside issue #548's finding, for the reason chips() gives.
 		assertEquals(Collections.<String> emptyList(),
@@ -431,6 +432,6 @@ public class DuplicateTherapySelfChipTest {
 		// these cases assert is the class arm's skip, which that finding does not decide.
 		return DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-						.validate("", question, context));
+						.validate("", reading(question), context));
 	}
 }

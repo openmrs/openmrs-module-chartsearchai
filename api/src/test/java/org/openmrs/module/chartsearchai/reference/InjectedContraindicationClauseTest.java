@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -146,7 +147,7 @@ public class InjectedContraindicationClauseTest {
 				"precondition: the fixture must really carry the one rule twice");
 
 		List<SafetyWarning> chips = ruleChips(DrugReferenceTestSupport.validator(service)
-				.validate("", QUESTION, context));
+				.validate("", reading(QUESTION), context));
 		assertEquals(1, chips.size(),
 				"precondition: the chip side collapses the re-spelling to one chip, was: " + chips);
 
@@ -223,7 +224,7 @@ public class InjectedContraindicationClauseTest {
 		}
 
 		List<SafetyWarning> chips = ruleChips(
-				DrugReferenceTestSupport.validator(service).validate("", question, context));
+				DrugReferenceTestSupport.validator(service).validate("", reading(question), context));
 		PatientChart chart = DrugReferenceTestSupport.injector(service)
 				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
 		List<String> clauses = contraindicationClauses(

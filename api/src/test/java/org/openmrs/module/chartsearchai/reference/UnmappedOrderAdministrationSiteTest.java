@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -777,7 +778,7 @@ public class UnmappedOrderAdministrationSiteTest {
 	private static List<SafetyWarning> chips(String question, PatientClinicalContext context)
 			throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", question, context);
+				.validate("", reading(question), context);
 	}
 
 	/** The whole shipped knowledge base carrying the real curated groups — NOT
@@ -790,6 +791,6 @@ public class UnmappedOrderAdministrationSiteTest {
 		return DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.serviceWithGroups(DrugReferenceTestSupport.shippedEntries()))
-				.validate("", question, context);
+				.validate("", reading(question), context);
 	}
 }

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -376,7 +377,7 @@ public class InjectedContraindicationCorroborationTest {
 		// with the chip being raised at all.
 		assertTrue(DrugReferenceTestSupport
 				.contraindicationDetails(DrugReferenceTestSupport.validator(service)
-						.validate("", "Is it safe to give her amphotericin B deoxycholate?", context))
+						.validate("", reading("Is it safe to give her amphotericin B deoxycholate?"), context))
 				.contains("Amphotericin B deoxycholate is contraindicated by a recorded allergy to "
 						+ "\"amphotericin b\"."),
 				"precondition: the allergen arm must raise its identity-rank chip for this very substance, "

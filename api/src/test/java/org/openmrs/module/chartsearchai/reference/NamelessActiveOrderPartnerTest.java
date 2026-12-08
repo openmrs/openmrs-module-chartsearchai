@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  *
  * <p>Context-sensitive on purpose, and driven through the real
  * {@link PatientClinicalContextBuilder#build(Patient)} then the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}: the defect is in what
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}: the defect is in what
  * the builder puts into the context, so a hand-built {@code ActiveDrugOrder} would bypass the entire
  * change. Patient 7's single active drug order (order 111, drug "ASPIRIN", concept 88) is the
  * arrangement, made nameless the only way the platform allows.
@@ -117,7 +118,7 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 		makeTheOrderNameless();
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", QUESTION, context);
+		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
 
 		assertEquals(1, context.getActiveDrugOrders().size(),
 				"the nameless order must still reach the per-order list — its codes reach the flattened"
@@ -185,7 +186,7 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 		makeTheOrderNameless();
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = withGroups.validate("", QUESTION, context);
+		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION), context);
 
 		assertEquals(1, warnings.size(),
 				"ONE chip for one prescription — before issue #290 the covered code and the uncovered one"
@@ -223,7 +224,7 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 				"order-uuid-no-tokens", "Aspirin 81mg", java.util.Collections.<String> emptySet(),
 				DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
 
-		List<SafetyWarning> warnings = withGroups.validate("", QUESTION,
+		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, null,
 						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,
 						java.util.Arrays.asList(noTokens)));
@@ -264,7 +265,7 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
 		List<SafetyWarning> warnings = ddinter.validate("",
-				DrugReferenceTestSupport.SCREENING_QUESTION, context);
+				reading(DrugReferenceTestSupport.SCREENING_QUESTION), context);
 
 		List<String> interactions = new ArrayList<String>();
 		for (SafetyWarning w : warnings) {
@@ -397,7 +398,7 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 			"order-named", "Aspirin 81mg", DrugReferenceTestSupport.set("aspirin 81mg"),
 			DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
 
-		List<SafetyWarning> warnings = withGroups.validate("", QUESTION,
+		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin 81mg"),
 						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,

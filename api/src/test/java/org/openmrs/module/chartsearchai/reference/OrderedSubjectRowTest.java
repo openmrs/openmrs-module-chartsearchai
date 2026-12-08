@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -121,7 +122,7 @@ public class OrderedSubjectRowTest {
 				"precondition: the row the chart does NOT name must resolve first");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", SCREENING_QUESTION, context);
+				.validate("", reading(SCREENING_QUESTION), context);
 
 		assertEquals(1, warnings.size(), "one pair, one chip, was: " + warnings);
 		assertEquals(BOTULINUM_A_ORDER, warnings.get(0).getDrug(),
@@ -151,7 +152,7 @@ public class OrderedSubjectRowTest {
 				"precondition: the question must resolve both rows, trap row first");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Is it safe to give her botulinum toxin type A?", context);
+				.validate("", reading("Is it safe to give her botulinum toxin type A?"), context);
 
 		assertEquals(1, warnings.size(), "one pair, one chip, was: " + warnings);
 		assertEquals(BOTULINUM_A_ORDER, warnings.get(0).getDrug(),
@@ -194,7 +195,7 @@ public class OrderedSubjectRowTest {
 				"precondition: while the ORDER's name resolves both rows");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				"Give amoxicillin 2000 mg twice daily.", "Is amoxicillin safe for her?", context);
+				"Give amoxicillin 2000 mg twice daily.", reading("Is amoxicillin safe for her?"), context);
 
 		// Through the shared selector rather than a local last-match-wins loop, which could not see a
 		// DUPLICATE warning of either type — the shape issues #162/#173/#206 keep removing, and the
@@ -283,7 +284,7 @@ public class OrderedSubjectRowTest {
 				DrugReferenceTestSupport.set(COVID_ORDER, TYPHOID_ORDER), null, null, null);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", SCREENING_QUESTION, context);
+				.validate("", reading(SCREENING_QUESTION), context);
 
 		assertEquals(1, warnings.size(), "one pair, one chip, was: " + warnings);
 		assertEquals(charted.displayLabel(), warnings.get(0).getDrug(),
@@ -329,7 +330,7 @@ public class OrderedSubjectRowTest {
 				"precondition: while the ORDER's name resolves both rows");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("Give amoxicillin 2000 mg twice daily.", question, context);
+				.validate("Give amoxicillin 2000 mg twice daily.", reading(question), context);
 
 		SafetyWarning pair = null;
 		SafetyWarning overdose = null;

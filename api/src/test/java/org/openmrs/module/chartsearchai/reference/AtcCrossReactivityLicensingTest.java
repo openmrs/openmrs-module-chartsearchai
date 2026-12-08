@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -94,7 +95,7 @@ public class AtcCrossReactivityLicensingTest {
 		// Issue #183's own example: "chloramphenicol cross-reacts with gentamicin because both are
 		// ophthalmic antibiotics" is a claim about chemistry made from a claim about purpose.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give gentamicin?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give gentamicin?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Chloramphenicol"), null));
 
 		assertEquals("[]", DrugReferenceTestSupport.details(warnings).toString(),
@@ -109,7 +110,7 @@ public class AtcCrossReactivityLicensingTest {
 	@Test
 	public void anAspirinAllergyIsNoCrossReactivityClaimOnClopidogrel() {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.validate("", "Is it safe to give clopidogrel?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				.validate("", reading("Is it safe to give clopidogrel?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Aspirin"), null));
 		assertEquals("[]", DrugReferenceTestSupport.details(warnings).toString(),
 				"sharing a purpose is not cross-reactivity");
@@ -122,7 +123,7 @@ public class AtcCrossReactivityLicensingTest {
 		// opposite answer, because the two arms ask different questions of the same name.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give gentamicin?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give gentamicin?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						null, null, Collections.singletonList(DrugReferenceTestSupport.activeOrderFor(service, "Chloramphenicol"))));
 
 		assertEquals("[Gentamicin is in the same ATC class (S01AA) as active order Chloramphenicol"
@@ -136,7 +137,7 @@ public class AtcCrossReactivityLicensingTest {
 		// case can only pass if what decided it is the NAME. Rifampicin and capreomycin share nothing
 		// else, and are chemically unrelated (an ansamycin and a cyclic peptide).
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give capreomycin?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give capreomycin?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Rifampicin"), null));
 
 		assertEquals("[]", DrugReferenceTestSupport.details(warnings).toString());
@@ -150,13 +151,13 @@ public class AtcCrossReactivityLicensingTest {
 		// ALIMENTARY TRACT AND METABOLISM PRODUCTS" under A16 (same) under A, the anatomical main
 		// group. Nothing is asserted at any level, so neither claim type may be built on it.
 		assertEquals("[]", DrugReferenceTestSupport.details(fixtureValidator().validate("",
-				"Is it safe to give givosiran?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give givosiran?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Eliglustat"), null))).toString(),
 				"eliglustat and givosiran have no relationship to cross-react by");
 
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 		assertEquals("[]", DrugReferenceTestSupport.details(DrugReferenceTestSupport.validator(service)
-				.validate("", "Is it safe to give givosiran?",
+				.validate("", reading("Is it safe to give givosiran?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null,
 								Collections.singletonList(DrugReferenceTestSupport.activeOrderFor(service, "Eliglustat"))))).toString(),
 				"and none to duplicate either — unlike the purpose-headed case above, which keeps its "
@@ -170,7 +171,7 @@ public class AtcCrossReactivityLicensingTest {
 		// The signal the blanket rule would have cost. J01CA is "Penicillins with extended spectrum";
 		// ampicillin and amoxicillin sharing it is exactly the warning a clinician wants.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give amoxicillin?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give amoxicillin?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ampicillin"), null));
 
 		assertEquals("[Amoxicillin is in the same ATC class (J01CA) as the patient's allergy to"
@@ -185,7 +186,7 @@ public class AtcCrossReactivityLicensingTest {
 		// so this doubles as the fall-through case: refusing one shared subgroup must let the scan
 		// reach the next rather than drop the claim.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give tobramycin?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give tobramycin?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Gentamicin"), null));
 
 		assertEquals("[Tobramycin is in the same ATC class (J01GB) as the patient's allergy to"
@@ -199,7 +200,7 @@ public class AtcCrossReactivityLicensingTest {
 		// that DOES assert something. "Antihistamines" names a receptor, not a disease, which is the
 		// line this criterion draws inside the anti- names.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give ketotifen?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give ketotifen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Loratadine"), null));
 
 		assertEquals("[Ketotifen is in the same ATC class (R06AX) as the patient's allergy to"
@@ -213,7 +214,7 @@ public class AtcCrossReactivityLicensingTest {
 		// locally applied AND name a chemical family, and issue #161's preference already decides
 		// WHICH of them is named. Nothing here may change that.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is it safe to give fluorometholone?", DrugReferenceTestSupport.ctx(60, null, null,
+				reading("Is it safe to give fluorometholone?"), DrugReferenceTestSupport.ctx(60, null, null,
 						null, DrugReferenceTestSupport.set("Dexamethasone"), null));
 
 		assertEquals("[Fluorometholone is in the same ATC class (C05AA) as the patient's allergy to"
@@ -243,7 +244,7 @@ public class AtcCrossReactivityLicensingTest {
 		assertEquals("[Clotrimazole is in the same ATC class (D01AC) as the patient's allergy to"
 				+ " Miconazole — possible cross-reactivity]",
 				DrugReferenceTestSupport.details(DrugReferenceTestSupport.validator(service).validate(
-						"", "Is it safe to give clotrimazole?", DrugReferenceTestSupport.ctx(60, null,
+						"", reading("Is it safe to give clotrimazole?"), DrugReferenceTestSupport.ctx(60, null,
 								null, null, DrugReferenceTestSupport.set("Miconazole"), null)))
 						.toString(),
 				"the cross-reactivity claim has to be justified by the chemistry");
@@ -251,7 +252,7 @@ public class AtcCrossReactivityLicensingTest {
 		assertEquals("[Clotrimazole is in the same ATC class (A01AB) as active order"
 				+ " Miconazole — possible duplicate therapy]",
 				DrugReferenceTestSupport.details(DrugReferenceTestSupport.validator(service).validate(
-						"", "Is it safe to give clotrimazole?",
+						"", reading("Is it safe to give clotrimazole?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null,
 								Collections.singletonList(DrugReferenceTestSupport.activeOrderFor(service, "Miconazole"))))).toString(),
 				"while the duplicate-therapy claim keeps the purpose-named class it is actually about");

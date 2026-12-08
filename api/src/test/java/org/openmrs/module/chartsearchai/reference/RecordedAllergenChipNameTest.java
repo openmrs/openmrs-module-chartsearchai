@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -87,7 +88,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her trastuzumab deruxtecan?",
+						reading("Is it safe to give her trastuzumab deruxtecan?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(KADCYLA), null)));
 
@@ -113,7 +114,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> flagged = new ArrayList<String>();
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her trastuzumab deruxtecan?",
+				reading("Is it safe to give her trastuzumab deruxtecan?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set(KADCYLA), null))) {
 			flagged.add(chip.getDetail() + " -> " + chip.isARecordedAllergyToItsOwnDrug());
 		}
@@ -134,7 +135,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her trastuzumab emtansine?",
+						reading("Is it safe to give her trastuzumab emtansine?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(KADCYLA), null)));
 
@@ -158,7 +159,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her gallium nitrate?",
+						reading("Is it safe to give her gallium nitrate?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("gallium"), null)));
 
@@ -192,7 +193,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her benzylpenicillin?",
+						reading("Is it safe to give her benzylpenicillin?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("penicillin g"), null)));
 
@@ -223,7 +224,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her ubidecarenone?",
+						reading("Is it safe to give her ubidecarenone?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(combination), null)));
 
@@ -248,7 +249,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her hydrocortisone butyrate?",
+						reading("Is it safe to give her hydrocortisone butyrate?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(combination), null)));
 
@@ -280,7 +281,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her lansoprazole?",
+						reading("Is it safe to give her lansoprazole?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(kit), null)));
 
@@ -309,12 +310,12 @@ public class RecordedAllergenChipNameTest {
 		String question = "Is it safe to give her latanoprostene bunod?";
 		String named = "[The patient has a recorded allergy to Latanoprostene bunod (ophthalmic).]";
 		assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", question,
+				DrugReferenceTestSupport.validator(service).validate("", reading(question),
 						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport
 								.set("latanoprostene bunod", "latanoprostene bunod 5mg"), null))).toString(),
 				"the naming record first");
 		assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", question,
+				DrugReferenceTestSupport.validator(service).validate("", reading(question),
 						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport
 								.set("latanoprostene bunod 5mg", "latanoprostene bunod"), null))).toString(),
 				"and the same the other way round, which is the whole point");
@@ -336,7 +337,7 @@ public class RecordedAllergenChipNameTest {
 				java.util.Arrays.asList("gallium", "gallium nitrate"),
 				java.util.Arrays.asList("gallium nitrate", "gallium"))) {
 			List<String> details = DrugReferenceTestSupport.contraindicationDetails(
-					DrugReferenceTestSupport.validator(service).validate("", question,
+					DrugReferenceTestSupport.validator(service).validate("", reading(question),
 							DrugReferenceTestSupport.ctx(60, null, null, null,
 									DrugReferenceTestSupport.set(order.get(0), order.get(1)), null)));
 			assertTrue(details.contains(surviving),
@@ -365,7 +366,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her amphetamine or dextroamphetamine?",
+						reading("Is it safe to give her amphetamine or dextroamphetamine?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("dextroamphetamine sulfate"), null)));
 
@@ -392,7 +393,7 @@ public class RecordedAllergenChipNameTest {
 				java.util.Arrays.asList(kit, "omeprazole"),
 				java.util.Arrays.asList("omeprazole", kit))) {
 			assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-					DrugReferenceTestSupport.validator(service).validate("", question,
+					DrugReferenceTestSupport.validator(service).validate("", reading(question),
 							DrugReferenceTestSupport.ctx(60, null, null, null,
 									DrugReferenceTestSupport.set(order.get(0), order.get(1)), null)))
 					.toString(),
@@ -449,7 +450,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her gallium nitrate?",
+						reading("Is it safe to give her gallium nitrate?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(recordedWithReaction), null)));
 
@@ -478,7 +479,7 @@ public class RecordedAllergenChipNameTest {
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Is it safe to give her trastuzumab?",
+						reading("Is it safe to give her trastuzumab?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(freeText), null)));
 

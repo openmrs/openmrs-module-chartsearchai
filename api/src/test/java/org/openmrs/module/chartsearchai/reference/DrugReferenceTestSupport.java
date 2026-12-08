@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -673,7 +674,7 @@ public final class DrugReferenceTestSupport {
 	public static List<SafetyWarning> chipsOverAnswerFromDataset(DrugReferenceService service, String answer,
 			String question, Set<String> activeDrugs, Set<String> activeAtcCodes,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		return validator(service).validate(answer, question,
+		return validator(service).validate(answer, reading(question),
 				ctx(60, null, activeDrugs, activeAtcCodes, null, null, orders));
 	}
 
@@ -1115,7 +1116,7 @@ public final class DrugReferenceTestSupport {
 	public static List<SafetyWarning> sharedMechanismInteractionChips(PairChipExtent.Sink sink)
 			throws IOException {
 		List<SafetyWarning> warnings = validator(serviceWith(ddiFixtureEntries(DDI_SHARED_MECHANISM_PARTNERS)))
-				.validate("", SHARED_MECHANISM_QUESTION, sharedMechanismContext(), null, null, sink);
+				.validate("", reading(SHARED_MECHANISM_QUESTION), sharedMechanismContext(), null, null, sink);
 		List<SafetyWarning> interactions = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
 			if (SafetyWarning.TYPE_INTERACTION.equals(warning.getType())) {
@@ -1358,7 +1359,7 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static List<SafetyWarning> chipsOverOrders(String fixture, String question, String... displays)
 			throws IOException {
-		return validator(ddiFixtureService(fixture)).validate("", question, contextOverOrders(displays));
+		return validator(ddiFixtureService(fixture)).validate("", reading(question), contextOverOrders(displays));
 	}
 
 	/**
@@ -2257,7 +2258,7 @@ public final class DrugReferenceTestSupport {
 		DrugSafetyValidator validator = new DrugSafetyValidator() {
 
 			@Override
-			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
+			public DrugSafetyValidator.SafetyCheckResult validateWithStatus(String answer, SafetyCheckRequest.Maker request, Patient patient,
 					List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 				return new DrugSafetyValidator.SafetyCheckResult(DrugSafetyValidator.STATUS_CHECKED, chips);
 			}

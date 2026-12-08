@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -170,7 +171,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 	 *  leading {@code String} and a reader cannot see from a call site which of the two it is. */
 	private Pass passWithAnswer(String answer, String question, PatientClinicalContext context) {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
-		List<SafetyWarning> chips = validator.validate(answer, question, context, null, null, sink);
+		List<SafetyWarning> chips = validator.validate(answer, reading(question), context, null, null, sink);
 		return new Pass(chips, sink.stated());
 	}
 
@@ -298,7 +299,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void thePublicEntryPointHandsItsCallersSinkToThePassThatFillsIt() {
 		// The one link the cases above cannot see: they drive the clinical-context arity, while
-		// production goes through validate(answer, question, Patient, mappings, sink). Mutating that
+		// production goes through validate(answer, request, Patient, mappings, sink). Mutating that
 		// delegation to pass null instead left api and omod entirely green (measured), so the feature
 		// was joined end to end nowhere — the silent, one-directional shape issue #151 records.
 		Context.getAdministrationService()
@@ -307,18 +308,18 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		DrugSafetyValidator spy = new DrugSafetyValidator() {
 
 			@Override
-			List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+			List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 					List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 					PairChipExtent.Sink pairExtentSink) {
 				handedDown.add(pairExtentSink);
-				return super.validate(answer, question, rawContext, mappings, resolvedOrderEntries,
+				return super.validate(answer, request, rawContext, mappings, resolvedOrderEntries,
 						pairExtentSink);
 			}
 		};
 		spy.setDrugReferenceService(DrugReferenceTestSupport.ddinterService());
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 
-		spy.validate("", POLYPHARMACY_QUESTION, Context.getPatientService().getPatient(7), null, sink);
+		spy.validate("", reading(POLYPHARMACY_QUESTION), Context.getPatientService().getPatient(7), null, sink);
 
 		assertEquals(1, handedDown.size(), "the public entry point must reach the pass exactly once");
 		assertSame(sink, handedDown.get(0),
@@ -350,7 +351,7 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		});
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 
-		List<SafetyWarning> chips = throwing.validate("", SCREENING_QUESTION,
+		List<SafetyWarning> chips = throwing.validate("", reading(SCREENING_QUESTION),
 				Context.getPatientService().getPatient(7), null, sink);
 
 		assertTrue(chips.isEmpty(), "precondition: the fail-safe answers a throw with no warnings");

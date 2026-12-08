@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -61,7 +62,7 @@ public class ClassNamedAllergyTest extends BaseModuleContextSensitiveTest {
 	private static List<String> contraindicationsOf(String fixture, String question, String allergen) throws IOException {
 		return DrugReferenceTestSupport.details(DrugReferenceTestSupport.contraindications(
 			DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
-					.validate("", question, context(allergen))));
+					.validate("", reading(question), context(allergen))));
 	}
 
 	private static PatientClinicalContext context(String... allergens) {

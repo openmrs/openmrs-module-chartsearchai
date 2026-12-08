@@ -26,6 +26,7 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
+import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -91,7 +92,7 @@ public class LlmInferenceServiceCitationWiringTest {
 
 		@Override
 		public java.util.List<org.openmrs.module.chartsearchai.reference.SafetyWarning> validate(
-				String answer, String question, org.openmrs.Patient patient,
+				String answer, SafetyCheckRequest.Maker request, org.openmrs.Patient patient,
 				java.util.List<? extends ChartRecord> mappings) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "four-argument";
@@ -100,7 +101,7 @@ public class LlmInferenceServiceCitationWiringTest {
 
 		@Override
 		public SafetyCheckResult validateWithStatus(
-				String answer, String question, org.openmrs.Patient patient,
+				String answer, SafetyCheckRequest.Maker request, org.openmrs.Patient patient,
 				java.util.List<? extends ChartRecord> mappings,
 				org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
 			this.mappingsSeen = mappings;

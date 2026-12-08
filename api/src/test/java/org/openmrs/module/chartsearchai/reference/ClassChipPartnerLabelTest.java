@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -86,7 +87,7 @@ public class ClassChipPartnerLabelTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
 
-		List<SafetyWarning> warnings = validator.validate("", "Can I give ibuprofen?",
+		List<SafetyWarning> warnings = validator.validate("", reading("Can I give ibuprofen?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						ASPIRIN_ORDER_CODES, null, null,
 						Arrays.asList(DrugReferenceTestSupport.activeOrder("order-uuid-1", "Aspirin 81mg",
@@ -121,7 +122,7 @@ public class ClassChipPartnerLabelTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
 
-		List<SafetyWarning> warnings = validator.validate("", "Can I give ibuprofen?",
+		List<SafetyWarning> warnings = validator.validate("", reading("Can I give ibuprofen?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						ASPIRIN_ORDER_CODES, null, null));
 
@@ -165,7 +166,7 @@ public class ClassChipPartnerLabelTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
 
-		List<SafetyWarning> warnings = validator.validate("", "Is it safe to give tacrolimus?",
+		List<SafetyWarning> warnings = validator.validate("", reading("Is it safe to give tacrolimus?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Cyclosporine 100mg"),
 						DrugReferenceTestSupport.set(CYCLOSPORINE_ORDER_CODE), null, null));

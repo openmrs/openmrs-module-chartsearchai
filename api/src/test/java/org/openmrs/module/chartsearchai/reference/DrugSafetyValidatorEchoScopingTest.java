@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -93,7 +94,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 
 		String answer = "Ibuprofen interacts with lisinopril (Moderate. NSAIDs may attenuate the "
 				+ "antihypertensive effects of ACE inhibitors) [" + refMapping.getIndex() + "].";
-		List<SafetyWarning> warnings = validator().validate(answer, QUESTION_IBUPROFEN,
+		List<SafetyWarning> warnings = validator().validate(answer, reading(QUESTION_IBUPROFEN),
 				aspirinOrderCtx(), chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
@@ -119,7 +120,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				+ "antihypertensive effects of ACE inhibitors).";
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
 				"precondition: this answer must carry no inline citation marker at all");
-		List<SafetyWarning> warnings = validator().validate(answer, QUESTION_IBUPROFEN,
+		List<SafetyWarning> warnings = validator().validate(answer, reading(QUESTION_IBUPROFEN),
 				aspirinOrderCtx(), chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
@@ -173,7 +174,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
 				"precondition: this answer must carry no inline citation marker at all");
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(shipped).validate(answer,
-				DrugReferenceTestSupport.SCREENING_QUESTION, screened, chart.getMappings());
+				reading(DrugReferenceTestSupport.SCREENING_QUESTION), screened, chart.getMappings());
 
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "lovastatin"),
 				"a substance named only inside a recited safety_finding must not chip as a proposal — "
@@ -199,7 +200,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 						+ "asserts nothing — it was: " + refMapping.getText());
 
 		List<SafetyWarning> warnings = validator().validate("Sertraline would be a reasonable choice.",
-				QUESTION_IBUPROFEN, aspirinOrderCtx(), chart.getMappings());
+				reading(QUESTION_IBUPROFEN), aspirinOrderCtx(), chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "sertraline"),
 				"a drug no attributable record names is the answer's own proposal and keeps its "
@@ -239,7 +240,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 						+ "drug_reference nor a safety_finding — or the corpus would have something to "
 						+ "attribute the answer's mention to, was: " + chart.getMappings());
 
-		List<SafetyWarning> warnings = validator().validate(answer, question, simvastatinOrderCtx(),
+		List<SafetyWarning> warnings = validator().validate(answer, reading(question), simvastatinOrderCtx(),
 				chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -280,7 +281,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		String answer = "Clarithromycin should be avoided.";
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
 				"precondition: this answer must carry no inline citation marker at all");
-		List<SafetyWarning> warnings = validator().validate(answer, question, simvastatinOrderCtx(),
+		List<SafetyWarning> warnings = validator().validate(answer, reading(question), simvastatinOrderCtx(),
 				chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -317,7 +318,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				"precondition: this answer must carry no inline citation marker at all");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(shipped).validate(answer,
-				QUESTION_IBUPROFEN, aspirinOrderCtx(), chart.getMappings());
+				reading(QUESTION_IBUPROFEN), aspirinOrderCtx(), chart.getMappings());
 
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "naproxen"),
 				"a name the record carries only as mechanism prose is withheld too — the residue is "
@@ -349,7 +350,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				"precondition: the real rendered ibuprofen record names lisinopril");
 
 		List<SafetyWarning> warnings = validator().validate(
-				"Her hypertension is untreated; consider starting lisinopril.", QUESTION_IBUPROFEN,
+				"Her hypertension is untreated; consider starting lisinopril.", reading(QUESTION_IBUPROFEN),
 				aspirinOrderCtx(), chart.getMappings());
 
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "lisinopril"),
@@ -377,7 +378,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				DrugReferenceTestSupport.set("lisinopril"), null);
 
 		List<SafetyWarning> warnings = validator().validate(
-				"Her hypertension is untreated; consider starting lisinopril.", QUESTION_IBUPROFEN,
+				"Her hypertension is untreated; consider starting lisinopril.", reading(QUESTION_IBUPROFEN),
 				allergicToLisinopril, chart.getMappings());
 
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_CONTRAINDICATION,
@@ -396,7 +397,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				new RecordMapping(230, "allergy", "allergy-uuid-1", null, "Allergy: Aspirin (severity unknown)"));
 		String answer = "The patient has a recorded allergy to Aspirin [230]. "
 				+ "No information regarding an allergy or contraindication to Panadol is recorded.";
-		List<SafetyWarning> warnings = validator().validate(answer, "Is it safe to give her panadol?",
+		List<SafetyWarning> warnings = validator().validate(answer, reading("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), mappings);
 
 		assertTrue(warnings.isEmpty(),
@@ -421,7 +422,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
 				"precondition: this answer must carry no inline citation marker at all");
 
-		List<SafetyWarning> warnings = validator().validate(answer, "Is it safe to give her panadol?",
+		List<SafetyWarning> warnings = validator().validate(answer, reading("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "aspirin"),
@@ -437,7 +438,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		List<RecordMapping> mappings = Arrays.asList(
 				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen would be a reasonable choice.",
-				"What can we give for pain?", aspirinOrderCtx(), mappings);
+				reading("What can we give for pain?"), aspirinOrderCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
 				"an answer-proposed drug must keep its safety check");
@@ -451,7 +452,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
 		List<SafetyWarning> warnings = validator().validate(
 				"Ibuprofen is appropriate given her pain score [3].",
-				"What can we give for pain?", aspirinOrderCtx(), mappings);
+				reading("What can we give for pain?"), aspirinOrderCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
 				"a cited record that does not name the drug must not exempt the proposal");
@@ -465,7 +466,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
 
 		String answer = "Record [" + refMapping.getIndex() + "] lists interactions for Ibuprofen.";
-		List<SafetyWarning> warnings = validator().validate(answer, QUESTION_IBUPROFEN,
+		List<SafetyWarning> warnings = validator().validate(answer, reading(QUESTION_IBUPROFEN),
 				aspirinOrderCtx(), chart.getMappings());
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
@@ -478,7 +479,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// context the feature GP reads fail-safe to disabled, so it must return empty and never
 		// throw — the same never-break-the-answer-path contract as the 3-arg entry.
 		List<SafetyWarning> warnings = validator().validate(
-				"Ibuprofen would be a reasonable choice.", "What can we give for pain?",
+				"Ibuprofen would be a reasonable choice.", reading("What can we give for pain?"),
 				(org.openmrs.Patient) null, Collections.<RecordMapping> emptyList());
 
 		assertTrue(warnings.isEmpty(), "no OpenMRS context -> feature reads disabled -> empty, no throw");
@@ -492,7 +493,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// thing — uncitedRecitationOfAnInjectedRecordIsNotValidatedAsAProposal pins the
 		// uncited-but-attributable half.
 		List<SafetyWarning> warnings = validator().validate(
-				"The patient has a recorded allergy to Aspirin [230].", "Is it safe to give her panadol?",
+				"The patient has a recorded allergy to Aspirin [230].", reading("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), Collections.<RecordMapping> emptyList());
 
 		assertFalse(warnings.isEmpty(),

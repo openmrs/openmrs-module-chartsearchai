@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -115,7 +116,7 @@ public class RecordedAllergenMemoScopeTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null,
 				ALLERGIES, null);
 
-		List<SafetyWarning> beforeReplacement = validator.validate("", QUESTION, context);
+		List<SafetyWarning> beforeReplacement = validator.validate("", reading(QUESTION), context);
 
 		assertEquals(1, beforeReplacement.size(),
 				"the first dataset carries exactly one of the two recorded allergens, and the question "
@@ -127,7 +128,7 @@ public class RecordedAllergenMemoScopeTest {
 		service.setEntries(DrugReferenceTestSupport
 				.ddiFixtureEntries(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS));
 
-		List<SafetyWarning> afterReplacement = validator.validate("", QUESTION, context);
+		List<SafetyWarning> afterReplacement = validator.validate("", reading(QUESTION), context);
 
 		// Where a field memo fails, and why the assertion has to be on the SECOND pass's chip rather
 		// than on its count alone: the resolution memoised in the first pass holds the first dataset's

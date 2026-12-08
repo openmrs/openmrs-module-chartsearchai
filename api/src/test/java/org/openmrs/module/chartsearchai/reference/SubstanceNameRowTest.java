@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -109,7 +110,7 @@ public class SubstanceNameRowTest {
 		    DrugReferenceTestSupport.set("Dexamethasone Injection vial 8mg"), null, null, null);
 		
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", ESTRADIOL_QUESTION, context);
+		        .validate("", reading(ESTRADIOL_QUESTION), context);
 		
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals("Estradiol", warnings.get(0).getDrug(),
@@ -191,7 +192,7 @@ public class SubstanceNameRowTest {
 		    DrugReferenceTestSupport.set(TRACER_RULE_PARTNER), null, null, null);
 		
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", ESTRADIOL_QUESTION, context);
+		        .validate("", reading(ESTRADIOL_QUESTION), context);
 		
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals("Estradiol", warnings.get(0).getDrug(),
@@ -930,7 +931,7 @@ public class SubstanceNameRowTest {
 		            + "nothing to choose between");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", question, context);
+		        .validate("", reading(question), context);
 
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals(SUBSTANCE_ROW, warnings.get(0).getDrug(),
@@ -1021,7 +1022,7 @@ public class SubstanceNameRowTest {
 		            + "pair that moves and cannot show that the other one does not — was: " + asked);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", question, context);
+		        .validate("", reading(question), context);
 
 		List<String> subjects = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {

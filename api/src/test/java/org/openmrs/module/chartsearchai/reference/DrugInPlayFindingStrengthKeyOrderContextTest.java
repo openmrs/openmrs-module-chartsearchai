@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -63,7 +64,7 @@ public class DrugInPlayFindingStrengthKeyOrderContextTest extends BaseModuleCont
 		return DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport
 						.ddiFixtureEntries(DrugReferenceTestSupport.DDI_FOLDED_CAUTION_ORDER)))
-				.validate("", QUESTION, DrugReferenceTestSupport.rawContextNaming(60, 70.0,
+				.validate("", reading(QUESTION), DrugReferenceTestSupport.rawContextNaming(60, 70.0,
 					"Metformin 500mg", "Pravastatin 20mg"));
 	}
 

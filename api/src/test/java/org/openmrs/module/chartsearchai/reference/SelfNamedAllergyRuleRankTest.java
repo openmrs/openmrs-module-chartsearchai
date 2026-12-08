@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -98,7 +99,7 @@ public class SelfNamedAllergyRuleRankTest {
 				"precondition: and the other must resolve somewhere else entirely");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her opium?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give her opium?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null));
 
 		assertEquals(1, warnings.size(), "one substance, one chip, was: " + warnings);
@@ -151,7 +152,7 @@ public class SelfNamedAllergyRuleRankTest {
 		// the allergen arm's fact, so it keeps the identity chip's rank and the deployment's own wording
 		// survives.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixtureService()).validate("",
-				"Is it safe to give her opium?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give her opium?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Opium"), null));
 
 		assertEquals(1, warnings.size(), "still one chip, was: " + warnings);
@@ -175,7 +176,7 @@ public class SelfNamedAllergyRuleRankTest {
 						+ "available and only the RANK decides which is read");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her ibuprofen?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give her ibuprofen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ibuprofène"), null));
 
 		assertEquals(1, warnings.size(), "one chip, was: " + warnings);
@@ -205,7 +206,7 @@ public class SelfNamedAllergyRuleRankTest {
 						+ "so there is a rank to lose");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her levothyroxine?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give her levothyroxine?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Levothyroxine"), null));
 
 		assertEquals(1, warnings.size(), "one chip, was: " + warnings);
@@ -224,7 +225,7 @@ public class SelfNamedAllergyRuleRankTest {
 		// the composition a shared rank method can get wrong by being handed a differently-built context.
 		DrugReferenceService service = fixtureService();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Are there any problems with her medications?",
+				reading("Are there any problems with her medications?"),
 				service.withReferenceNames(DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Opium"), null,
 						DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null,
@@ -253,7 +254,7 @@ public class SelfNamedAllergyRuleRankTest {
 						+ "there is no identity chip on the borrowing entry to displace");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her levoketoconazole?", DrugReferenceTestSupport.ctx(60, null, null,
+				reading("Is it safe to give her levoketoconazole?"), DrugReferenceTestSupport.ctx(60, null, null,
 						null, DrugReferenceTestSupport.set("ketoconazole"), null));
 
 		// Exactly one chip and its whole detail, which together already say that "The patient has a
@@ -292,7 +293,7 @@ public class SelfNamedAllergyRuleRankTest {
 		DrugReference lisinopril = service.lookupByToken("lisinopril");
 		assertNotNull(lisinopril, "precondition: the probe entry must resolve");
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give her lisinopril?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is it safe to give her lisinopril?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("lisinopril"), null));
 
 		assertEquals(1, warnings.size(), "the identity arm alone, exactly as before, was: " + warnings);

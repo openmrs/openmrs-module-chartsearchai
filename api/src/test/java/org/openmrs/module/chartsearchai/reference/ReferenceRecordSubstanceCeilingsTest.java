@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -143,7 +144,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 		// must appear in the record. It ties the two surfaces to each other, which the equality above
 		// cannot do — that one fixes the record's wording and says nothing about the chip's number.
 		String chip = DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-				.validate("Give amoxicillin 1250 mg twice daily.", question, context),
+				.validate("Give amoxicillin 1250 mg twice daily.", reading(question), context),
 				"Amoxicillin (suspension)");
 		assertTrue(record.contains("maximum " + quotedCeiling(chip) + " mg/day"),
 				"the record must carry the ceiling the chip quoted — #259 is the two surfaces stating two "
@@ -185,7 +186,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 				"and states it without claiming anything about a chart that named no row, was: " + record);
 
 		String chip = DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-				.validate("Give cefalexin 750 mg twice daily.", question, context), "Cefalexin");
+				.validate("Give cefalexin 750 mg twice daily.", reading(question), context), "Cefalexin");
 		assertTrue(record.contains("maximum " + quotedCeiling(chip) + " mg/day"),
 				"the record must carry the ceiling the chip quoted. Chip: " + chip + "; record: " + record);
 	}
@@ -211,7 +212,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 		assertEquals("Drug reference — Cefalexin (ATC J01DB01).", record,
 				"a band this patient's age does not reach is not this patient's business");
 		assertEquals("", DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-				.validate("Give cefalexin 750 mg twice daily.", question, context), "Cefalexin"),
+				.validate("Give cefalexin 750 mg twice daily.", reading(question), context), "Cefalexin"),
 				"precondition: nor can any chip quote it, which is why the silence is right");
 	}
 
@@ -299,7 +300,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 				"an unknown age states no ceiling — its own row's or any other's — and still says which "
 						+ "row it is");
 		assertEquals("", DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-				.validate("Give amoxicillin 1250 mg twice daily.", question, context), "Amoxicillin"),
+				.validate("Give amoxicillin 1250 mg twice daily.", reading(question), context), "Amoxicillin"),
 				"and no chip can quote one either, so the two surfaces are silent together");
 	}
 
@@ -360,7 +361,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 						+ "was: " + record);
 
 		String chip = DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-				.validate("Give ranitidine 100 mg twice daily.", question, context), "Ranitidine");
+				.validate("Give ranitidine 100 mg twice daily.", reading(question), context), "Ranitidine");
 		assertTrue(record.contains("maximum " + quotedCeiling(chip) + " mg/day"),
 				"and it is the chip's own number. Chip: " + chip + "; record: " + record);
 	}
@@ -487,7 +488,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 				.getMaxDailyDoseMg(), 0.0, "precondition: while the subject row publishes the stricter 100");
 
 		List<SafetyWarning> chips =
-				DrugReferenceTestSupport.validator(service).validate(record, question, context);
+				DrugReferenceTestSupport.validator(service).validate(record, reading(question), context);
 		assertEquals("", DrugReferenceTestSupport.overdoseDetail(chips, "Nitrofurantoin"),
 				"a ceiling this record publishes must not be read as a dose someone prescribed, was: "
 						+ chips);

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -126,7 +127,7 @@ public class InjectedContraindicationPatientReadingTest {
 		// has a documented amoxicillin allergy" — a clause of the list beside that very sentence.
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null, null, null);
 		assertTrue(DrugReferenceTestSupport.contraindicationDetails(DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.curatedService()).validate("", QUESTION, context))
+				.validator(DrugReferenceTestSupport.curatedService()).validate("", reading(QUESTION), context))
 						.isEmpty(),
 				"precondition: no chip may be raised, or the record is not the only place this is stated");
 
@@ -198,7 +199,7 @@ public class InjectedContraindicationPatientReadingTest {
 		// the sibling InjectedContraindicationClauseTest filters the same way and says why.
 		List<String> chips = new ArrayList<String>();
 		for (String detail : DrugReferenceTestSupport.contraindicationDetails(DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.curatedService()).validate("", QUESTION, context))) {
+				.validator(DrugReferenceTestSupport.curatedService()).validate("", reading(QUESTION), context))) {
 			if (detail.startsWith("Ibuprofen is contraindicated by an ")) {
 				chips.add(detail);
 			}

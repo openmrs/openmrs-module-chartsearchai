@@ -395,7 +395,7 @@ already has.
 were never a context problem and never a wording problem. `DrugSafetyValidator` computes the join
 correctly every time, but it runs *after* the answer, so the model was being asked to re-derive a
 conclusion the module already held — and would not, even with the evidence rendered, cited and
-provably quotable. It now runs first (`validate("", question, context)`, the production path
+provably quotable. It now runs first (`DrugReferenceInjector.preAnswerFindings`, the production path
 unmodified: an empty answer makes the drugs in play exactly the question-named ones) and each finding
 is injected as a numbered `safety_finding` record the answer cites.
 

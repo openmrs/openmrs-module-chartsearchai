@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -72,7 +73,7 @@ public class PartialOrderCoveragePartnerTest {
 						DrugReferenceTestSupport.set("Metronidazole 500mg"),
 						DrugReferenceTestSupport.set("P01AB01", "J01XD01"))));
 
-		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", QUESTION, context));
+		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", reading(QUESTION), context));
 
 		assertEquals(1, chips.size(),
 				"one order is one co-medication however many of its codes the dataset covers, was: "
@@ -102,7 +103,7 @@ public class PartialOrderCoveragePartnerTest {
 						DrugReferenceTestSupport.set("Secnidazole and ornidazole"),
 						DrugReferenceTestSupport.set("P01AB07", "J01XD01"))));
 
-		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", QUESTION, context));
+		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", reading(QUESTION), context));
 
 		assertEquals(1, chips.size(), "one order is one co-medication, was: " + chips);
 		assertTrue(chips.get(0).contains("as active order Secnidazole and ornidazole —"),
@@ -186,7 +187,7 @@ public class PartialOrderCoveragePartnerTest {
 						DrugReferenceTestSupport.set(display), codes))));
 
 		List<String> chips = DrugReferenceTestSupport.classChipDetails(
-				DrugReferenceTestSupport.validator(service).validate("", question, context));
+				DrugReferenceTestSupport.validator(service).validate("", reading(question), context));
 
 		String lead = "is in the same ATC class (";
 		String tail = "as active order ";
@@ -231,7 +232,7 @@ public class PartialOrderCoveragePartnerTest {
 								DrugReferenceTestSupport.set("Metronidazole gel"),
 								DrugReferenceTestSupport.set("P01AB09"))));
 
-		List<SafetyWarning> all = validator().validate("", QUESTION, context);
+		List<SafetyWarning> all = validator().validate("", reading(QUESTION), context);
 		List<String> chips = DrugReferenceTestSupport.classChipDetails(all);
 
 		assertEquals(1, chips.size(),
@@ -261,7 +262,7 @@ public class PartialOrderCoveragePartnerTest {
 		// whose concept maps to the codes of TWO different substances the dataset carries really is
 		// two co-medications in one tablet, and collapsing it would drop a duplicate-therapy chip.
 		List<String> chips = DrugReferenceTestSupport.classChipDetails(
-				validator().validate("", QUESTION, combinationOfTwoCoveredSubstances()));
+				validator().validate("", reading(QUESTION), combinationOfTwoCoveredSubstances()));
 
 		assertEquals(2, chips.size(),
 				"a combination order covering two substances stays two co-medications, was: " + chips);
@@ -282,7 +283,7 @@ public class PartialOrderCoveragePartnerTest {
 		// partner the dataset named speaks for ONE substance; giving it the whole tablet's contents
 		// silences a chip that names it, which is the opposite of the defect #185 fixes.
 		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("",
-				"Is it safe to give metronidazole?", combinationOfTwoCoveredSubstances()));
+				reading("Is it safe to give metronidazole?"), combinationOfTwoCoveredSubstances()));
 
 		assertEquals(1, chips.size(),
 				"the metronidazole half is silenced and the secnidazole half is not, was: " + chips);
@@ -301,7 +302,7 @@ public class PartialOrderCoveragePartnerTest {
 						DrugReferenceTestSupport.set("Ornidazole 500mg"),
 						DrugReferenceTestSupport.set("J01XD03", "P01AB03"))));
 
-		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", QUESTION, context));
+		List<String> chips = DrugReferenceTestSupport.classChipDetails(validator().validate("", reading(QUESTION), context));
 
 		assertEquals(1, chips.size(),
 				"an uncovered order is one co-medication, was: " + chips);

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -42,7 +43,7 @@ import org.junit.jupiter.api.Test;
  * the shape the widening must never reach, not as a test of which rank the gate takes.
  *
  * <p>Every case runs verbatim shipped-KB slices through the real {@link DdiDrugReferenceSource} parser
- * and the real {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}. The two
+ * and the real {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}. The two
  * cases that assert the fix — the presentation reaching its moiety, and the ATC-less presentation —
  * assert chip TEXT rather than count, because the failure mode is silence and a case passing on "some
  * chip appeared" would prove nothing. The three BOUND cases assert absence, which is all a bound can
@@ -57,7 +58,7 @@ public class PresentationMoietyAllergenTest {
 
 	private static List<SafetyWarning> warningsFor(String question, String allergy) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", question, DrugReferenceTestSupport.ctx(60, null, null, null,
+				.validate("", reading(question), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set(allergy), null));
 	}
 

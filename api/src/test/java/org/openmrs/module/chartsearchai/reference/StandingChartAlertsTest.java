@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -43,12 +44,12 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * prescribed the drug she is recorded as allergic to. This class covers the surface that gives it back
  * — one a client ASKS for, so nothing rides an unrelated answer.
  *
- * <p><b>The mechanism, and why the fix is one gate rather than a second arm.</b> On a pass with no
- * question and no answer every other arm is silent by its OWN anchor, not by anything this change
- * added: {@code findByQuery} answers an empty list for a null question, so the drug-in-play, dose and
- * interaction arms never enter their loop over the in-play set; {@code addQuestionPairInteractions}
- * requires two question drugs; and the screening arm requires
- * {@code QueryScopeRouter.isInteractionScreening} of a null question, which is false. So
+ * <p><b>The mechanism, and why the fix is one gate rather than a second arm.</b> On a pass asked
+ * nothing ({@code SafetyCheckRequest.NOTHING_ASKED}) and given no answer, every other arm is silent by
+ * its OWN anchor, not by anything this change added: the request names no drug and a null answer names
+ * none, so the drug-in-play, dose and interaction arms never enter their loop over the in-play set;
+ * {@code addQuestionPairInteractions} requires two named drugs; and the screening arm requires
+ * {@code SafetyCheckRequest.screensHerOrdersAgainstEachOther}, which that request answers false. So
  * {@code addActiveOrderContraindications} is the only arm such a pass can reach, and the only thing
  * withholding its findings is {@code SubjectMatter}, which on a surface that is not a response has no
  * referent to answer about. {@link #theStandingSurfaceReportsNoInteractionsEvenBetweenInteractingActiveOrders}
@@ -183,7 +184,7 @@ public class StandingChartAlertsTest {
 				DrugReferenceTestSupport.set("ibuprofen"), null);
 
 		List<SafetyWarning> onTheAnswer = curatedValidator().validate(
-				"Her most recent blood pressure is 120/80 mmHg.", "What is her blood pressure?", chart);
+				"Her most recent blood pressure is 120/80 mmHg.", reading("What is her blood pressure?"), chart);
 		List<SafetyWarning> standing = alertsOf(curatedValidator(), chart);
 
 		assertEquals(0, contraindications(onTheAnswer).size(),

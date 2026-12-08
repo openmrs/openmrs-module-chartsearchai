@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -148,7 +149,7 @@ public class ActiveOrderContraindicationTest {
 		assertTrue(ORDER_RECORD.getText().toLowerCase().contains("ibuprofen"),
 				"precondition: the cited drug_order record must name the drug, or nothing is echoed");
 
-		List<SafetyWarning> warnings = validator().validate(ECHOING_ANSWER, NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = validator().validate(ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chart.getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -180,7 +181,7 @@ public class ActiveOrderContraindicationTest {
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				ECHOING_ANSWER, NO_DRUG_QUESTION, context, chartWithTheOrderRecord().getMappings());
+				ECHOING_ANSWER, reading(NO_DRUG_QUESTION), context, chartWithTheOrderRecord().getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
 				"the identity arm alone must still raise the prescribed drug, was: " + warnings);
@@ -217,7 +218,7 @@ public class ActiveOrderContraindicationTest {
 		// This question and this chart are the shape that reversal is about: a blood-pressure answer
 		// citing the obs record, with the ibuprofen order sitting uncited in the same chart.
 		List<SafetyWarning> warnings = validator().validate(
-				"Her most recent blood pressure is 120/80 mmHg [1].", "What is her blood pressure?",
+				"Her most recent blood pressure is 120/80 mmHg [1].", reading("What is her blood pressure?"),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chartWithTheOrderRecord().getMappings());
 
 		assertEquals(0, contraindications(warnings).size(),
@@ -231,7 +232,7 @@ public class ActiveOrderContraindicationTest {
 		// prescribed drug, so restoring only the allergy one would leave "she is on ibuprofen and has
 		// an active peptic ulcer" as silent as before. It also pins that the new arm's precondition
 		// reads BOTH token sets: guarded on allergies alone, this case would return early.
-		List<SafetyWarning> warnings = validator().validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = validator().validate("", reading(NO_DRUG_QUESTION),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer")), null);
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -286,7 +287,7 @@ public class ActiveOrderContraindicationTest {
 		// in-play loop already raises the chip — the new arm must skip an entry it has covered
 		// rather than double every one of them. One, not two.
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen is not appropriate here.",
-				"Is it safe to give her ibuprofen?", ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
+				reading("Is it safe to give her ibuprofen?"), ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
 				chartWithTheOrderRecord().getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -305,7 +306,7 @@ public class ActiveOrderContraindicationTest {
 		// green before this case existed). Paracetamol is the discriminator in the other direction
 		// too: an arm that chipped from "this patient has an allergy AND has orders", without
 		// comparing the two, would raise something about the one drug neither allergy relates to.
-		List<SafetyWarning> warnings = validator().validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = validator().validate("", reading(NO_DRUG_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Paracetamol 500mg", IBUPROFEN_ORDER,
 								"Amoxicillin 500mg"),
@@ -350,7 +351,7 @@ public class ActiveOrderContraindicationTest {
 		// contraindications cannot suppress it and it must add its pair. That used to be an argument about
 		// the chips' rendered text — the two arms' chip types differ — and is now one about what the
 		// ledger records; the outcome asserted below is the same either way.
-		List<SafetyWarning> warnings = validator().validate("", SCREENING_QUESTION,
+		List<SafetyWarning> warnings = validator().validate("", reading(SCREENING_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set(IBUPROFEN_ORDER, "Warfarin 5mg"), null,
 						DrugReferenceTestSupport.set("ibuprofen"), null),
@@ -380,7 +381,7 @@ public class ActiveOrderContraindicationTest {
 				"precondition: the allergen must resolve, so the class comparisons really run");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				ECHOING_ANSWER, NO_DRUG_QUESTION,
+				ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
 				ctx(DrugReferenceTestSupport.set("gentamicin"), DrugReferenceTestSupport.set("hypertension")),
 				chartWithTheOrderRecord().getMappings());
 
@@ -396,7 +397,7 @@ public class ActiveOrderContraindicationTest {
 		// gains no chip from being on it. This is the common case — every question about every
 		// patient carrying no allergy and no condition record.
 		List<SafetyWarning> warnings = validator().validate(
-				ECHOING_ANSWER, NO_DRUG_QUESTION,
+				ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
 				ctx(null, null), chartWithTheOrderRecord().getMappings());
 
 		assertTrue(warnings.isEmpty(), "an active order alone must raise nothing, was: " + warnings);
@@ -424,7 +425,7 @@ public class ActiveOrderContraindicationTest {
 
 		String answer = "Ibuprofen interacts with lisinopril [" + reference.getIndex() + "].";
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(answer,
-				"Can she take ibuprofen?",
+				reading("Can she take ibuprofen?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),
 						DrugReferenceTestSupport.set("N02BA01"),
 						DrugReferenceTestSupport.set("lisinopril"), null),

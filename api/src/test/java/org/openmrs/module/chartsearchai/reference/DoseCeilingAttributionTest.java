@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -113,7 +114,7 @@ public class DoseCeilingAttributionTest {
 		// the DAILY arm is unambiguously the one that trips — which is what this case is for; the weight
 		// arm's own copy of the clause is thePerKilogramCeilingSaysItToo below.
 		String overdose = overdoseSentence(DrugReferenceTestSupport.validator(service).validate(
-				"Give cefalexin 400 mg three times daily.", "What dose of cefalexin?",
+				"Give cefalexin 400 mg three times daily.", reading("What dose of cefalexin?"),
 				DrugReferenceTestSupport.ctx(6, null, null, null, null, null)), "Cefalexin");
 
 		assertEquals("The stated Cefalexin dose ~1200 mg/day exceeds the 1000 mg/day maximum for ages "
@@ -139,7 +140,7 @@ public class DoseCeilingAttributionTest {
 				"precondition: and no daily ceiling, so the weight arm is the arm that trips");
 
 		String overdose = overdoseSentence(DrugReferenceTestSupport.validator(service).validate(
-				"Give ceftriaxone 1500 mg once daily.", "What dose of ceftriaxone?",
+				"Give ceftriaxone 1500 mg once daily.", reading("What dose of ceftriaxone?"),
 				DrugReferenceTestSupport.ctx(6, 20.0, null, null, null, null)), "Ceftriaxone");
 
 		assertEquals("The stated Ceftriaxone dose ~1500 mg exceeds the 50 mg/kg per-dose maximum "
@@ -166,7 +167,7 @@ public class DoseCeilingAttributionTest {
 				"precondition: the substance really is filed as two rows of ONE substance");
 
 		String overdose = overdoseSentence(DrugReferenceTestSupport.validator(service).validate(
-				"Give amoxicillin 2000 mg twice daily.", "what dose of amoxicillin?",
+				"Give amoxicillin 2000 mg twice daily.", reading("what dose of amoxicillin?"),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null)), "Amoxicillin");
 
 		assertEquals("The stated Amoxicillin dose ~4000 mg/day exceeds the 3000 mg/day maximum for "
@@ -199,7 +200,7 @@ public class DoseCeilingAttributionTest {
 		assertNotNull(banded.bandForAge(40), "precondition: while its sibling does");
 
 		String overdose = overdoseSentence(DrugReferenceTestSupport.validator(service).validate(
-				"Give ranitidine 400 mg twice daily.", "What dose of ranitidine?",
+				"Give ranitidine 400 mg twice daily.", reading("What dose of ranitidine?"),
 				DrugReferenceTestSupport.ctx(40, 70.0, null, null, null, null)), "Ranitidine");
 
 		assertEquals("The stated Ranitidine dose ~800 mg/day exceeds the 300 mg/day maximum for ages "
@@ -222,7 +223,7 @@ public class DoseCeilingAttributionTest {
 						+ "one row — substanceGroupKey then keys on the row itself");
 
 		String overdose = overdoseSentence(DrugReferenceTestSupport.validator(service).validate(
-				"Give ibuprofen 800 mg four times daily.", "What dose of ibuprofen?",
+				"Give ibuprofen 800 mg four times daily.", reading("What dose of ibuprofen?"),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null)), "Ibuprofen");
 
 		assertEquals("The stated Ibuprofen dose ~3200 mg/day exceeds the 2400 mg/day maximum for ages "

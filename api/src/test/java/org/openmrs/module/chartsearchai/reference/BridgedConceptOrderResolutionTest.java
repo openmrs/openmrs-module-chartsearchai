@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -237,7 +238,7 @@ public class BridgedConceptOrderResolutionTest {
 		PatientClinicalContext chart = chart(cotrimoxazoleOrder());
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient Lamivudine?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient Lamivudine?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(),
 			"an order the dataset can only be joined to by its concept must still be screened, was: "
@@ -266,7 +267,7 @@ public class BridgedConceptOrderResolutionTest {
 		PatientClinicalContext chart = chart(cotrimoxazoleOrder());
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient Lamivudine?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient Lamivudine?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(), "precondition: the pair must chip at all");
 		List<String> bridged = new ArrayList<String>();
@@ -309,7 +310,7 @@ public class BridgedConceptOrderResolutionTest {
 		PatientClinicalContext chart = chart(cotrimoxazoleOrder(), lamivudineOrder());
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Do any of her medications interact?", service.withReferenceNames(chart));
+				.validate("", reading("Do any of her medications interact?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(), "one pair, was: " + DrugReferenceTestSupport.details(warnings));
 		assertTrue(warnings.get(0).getDetail()
@@ -355,7 +356,7 @@ public class BridgedConceptOrderResolutionTest {
 			"the premise: the bridge files that concept on two substances, so this order resolves both");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient omeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient omeprazole?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(), "the screen must still run, was: "
 				+ DrugReferenceTestSupport.details(warnings));
@@ -386,7 +387,7 @@ public class BridgedConceptOrderResolutionTest {
 			clopidogrelOrder());
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient omeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient omeprazole?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(), "precondition: the pair must chip at all, was: "
 				+ DrugReferenceTestSupport.details(warnings));
@@ -479,7 +480,7 @@ public class BridgedConceptOrderResolutionTest {
 			"the premise: the bridge files that concept on two substances, so this order resolves both");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", "Do any of her medications interact?", service.withReferenceNames(chart));
+				.validate("", reading("Do any of her medications interact?"), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(), "one pair, was: " + DrugReferenceTestSupport.details(warnings));
 		assertTrue(warnings.get(0).getDetail()
@@ -512,7 +513,7 @@ public class BridgedConceptOrderResolutionTest {
 		PatientClinicalContext chart = chart(inexiumOrder(null), clopidogrelOrder());
 
 		List<SafetyWarning> named = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient esomeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient esomeprazole?"), service.withReferenceNames(chart));
 
 		assertEquals(1, named.size(), "precondition: the named substance must chip at all, was: "
 				+ DrugReferenceTestSupport.details(named));
@@ -524,7 +525,7 @@ public class BridgedConceptOrderResolutionTest {
 			"the substance the bridge's own recorded name names is attributed to the prescription");
 
 		List<SafetyWarning> unnamed = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient omeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient omeprazole?"), service.withReferenceNames(chart));
 
 		assertEquals(1, unnamed.size(), "precondition: the sibling must chip too, was: "
 				+ DrugReferenceTestSupport.details(unnamed));
@@ -570,7 +571,7 @@ public class BridgedConceptOrderResolutionTest {
 		PatientClinicalContext chart = chart(anglophoneInexiumOrder(), clopidogrelOrder());
 
 		List<SafetyWarning> unnamed = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient omeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient omeprazole?"), service.withReferenceNames(chart));
 
 		assertTrue(unnamed.get(0).getDetail()
 				.startsWith("Omeprazole interacts with active order Clopidogrel \u2014 Major"),
@@ -581,7 +582,7 @@ public class BridgedConceptOrderResolutionTest {
 					+ " prescription is, whatever the unranked name matcher makes of it");
 
 		List<SafetyWarning> named = DrugReferenceTestSupport.validator(service)
-				.validate("", "Can I give this patient esomeprazole?", service.withReferenceNames(chart));
+				.validate("", reading("Can I give this patient esomeprazole?"), service.withReferenceNames(chart));
 
 		assertTrue(named.get(0).getDetail()
 				.startsWith("Esomeprazole interacts with active order Clopidogrel \u2014 Major"),
@@ -632,7 +633,7 @@ public class BridgedConceptOrderResolutionTest {
 					+ " below cannot be standing on the display test");
 
 		List<SafetyWarning> attributed = DrugReferenceTestSupport.validator(service).validate("",
-			"Can I give this patient omeprazole?",
+			reading("Can I give this patient omeprazole?"),
 			service.withReferenceNames(chart(losecOrder("omeprazole"), clopidogrelOrder())));
 
 		assertTrue(attributed.get(0).getDetail()
@@ -644,7 +645,7 @@ public class BridgedConceptOrderResolutionTest {
 					+ " prescription is, so the prescription the substance came from is stated");
 
 		List<SafetyWarning> unattributed = DrugReferenceTestSupport.validator(service).validate("",
-			"Can I give this patient omeprazole?",
+			reading("Can I give this patient omeprazole?"),
 			service.withReferenceNames(chart(losecOrder(null), clopidogrelOrder())));
 
 		assertTrue(unattributed.get(0).getDetail()
@@ -706,7 +707,7 @@ public class BridgedConceptOrderResolutionTest {
 			// Beside issue #548's finding that the clopidogrel proposed is already in her order: this case is
 			// about the pair.
 			List<SafetyWarning> partnerSide = DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
-					DrugReferenceTestSupport.validator(service).validate("", "Can I give this patient clopidogrel?",
+					DrugReferenceTestSupport.validator(service).validate("", reading("Can I give this patient clopidogrel?"),
 						service.withReferenceNames(chart)));
 
 			assertEquals(1, partnerSide.size(), "precondition: the pair must chip from this side too,"
@@ -721,7 +722,7 @@ public class BridgedConceptOrderResolutionTest {
 						+ " it came from is stated — rows " + order);
 
 			List<SafetyWarning> screened = DrugReferenceTestSupport.validator(service).validate("",
-				"Do any of her medications interact?", service.withReferenceNames(chart));
+				reading("Do any of her medications interact?"), service.withReferenceNames(chart));
 
 			assertEquals(1, screened.size(), "precondition: one pair, rows " + order + ", was: "
 					+ DrugReferenceTestSupport.details(screened));
@@ -730,14 +731,14 @@ public class BridgedConceptOrderResolutionTest {
 				"and the screening arm, which resolves its own partner, states it too — rows " + order);
 
 			List<SafetyWarning> subjectSide = DrugReferenceTestSupport.validator(service).validate("",
-				"Can I give this patient esomeprazole?", service.withReferenceNames(chart));
+				reading("Can I give this patient esomeprazole?"), service.withReferenceNames(chart));
 
 			assertEquals(Arrays.asList("Esomeprazole from " + INEXIUM_ORDER),
 				bridgeTexts(subjectSide.get(0)),
 				"the subject side is unchanged by the election — rows " + order);
 
 			List<SafetyWarning> sibling = DrugReferenceTestSupport.validator(service).validate("",
-				"Can I give this patient omeprazole?", service.withReferenceNames(chart));
+				reading("Can I give this patient omeprazole?"), service.withReferenceNames(chart));
 
 			assertEquals(Collections.<String> emptyList(), bridgeTexts(sibling.get(0)),
 				"and the substance the bridge's name does not name still states no prescription, from"
@@ -768,7 +769,7 @@ public class BridgedConceptOrderResolutionTest {
 
 		// Beside issue #548's finding, for the reason the case above gives.
 		List<SafetyWarning> chips = DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
-				DrugReferenceTestSupport.validator(service).validate("", "Can I give this patient clopidogrel?",
+				DrugReferenceTestSupport.validator(service).validate("", reading("Can I give this patient clopidogrel?"),
 					service.withReferenceNames(chart)));
 
 		assertEquals(1, chips.size(), "precondition: the pair must chip, rows " + order + ", was: "

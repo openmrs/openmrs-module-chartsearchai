@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -50,7 +51,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Slices taken from the shipped KB — apart from that one authored row, which its fixture's
  * {@code metadata.note} identifies — through the real {@link DdiDrugReferenceSource} parser and the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}.
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}.
  */
 public class SelfInteractionTest {
 
@@ -145,7 +146,7 @@ public class SelfInteractionTest {
 		// own order and the chip named the drug on both sides of "interacts with active order".
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", "Is it safe to give botulinum toxin type A?",
+				.validate("", reading("Is it safe to give botulinum toxin type A?"),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Botulinum toxin type A 100 units"), null,
 								null, null));
@@ -162,7 +163,7 @@ public class SelfInteractionTest {
 		// "lidocaine", so the chip read "Lidocaine interacts with active order lidocaine — Moderate".
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", "Is it safe to give lidocaine?", DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading("Is it safe to give lidocaine?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Lidocaine 2% injection"), null, null, null));
 
 		assertEquals(0, warnings.size(),
@@ -177,7 +178,7 @@ public class SelfInteractionTest {
 		// composing with the guard: one chip, at the pair's most severe rating.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", "Is it safe to give lidocaine?", DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading("Is it safe to give lidocaine?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Metoclopramide 10mg"), null, null, null));
 
 		assertEquals(1, warnings.size(), "the genuine pair must still chip, was: " + warnings);
@@ -216,7 +217,7 @@ public class SelfInteractionTest {
 		// clinician-visible outcome.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(UNNAMED_SUBSTANCE_FIXTURE))
-				.validate("", "Is it safe to give liotrix?", DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading("Is it safe to give liotrix?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Liotrix 60mcg"), null, null, null));
 
 		assertEquals(0, warnings.size(),
@@ -233,7 +234,7 @@ public class SelfInteractionTest {
 		// genuine, verbatim KB pair and it must still chip.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(UNNAMED_SUBSTANCE_FIXTURE))
-				.validate("", "Is it safe to give liotrix?", DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading("Is it safe to give liotrix?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Multivitamin with iron"), null, null, null));
 
 		assertEquals(1, warnings.size(), "the genuine pair must still chip, was: " + warnings);

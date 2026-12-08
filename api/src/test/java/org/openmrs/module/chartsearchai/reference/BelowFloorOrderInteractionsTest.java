@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,7 @@ public class BelowFloorOrderInteractionsTest {
 
 	private static PairChipExtent stated(DrugReferenceService service, String question, String... orders) {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
-		DrugReferenceTestSupport.validator(service).validate("", question,
+		DrugReferenceTestSupport.validator(service).validate("", reading(question),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orders), null, null, null),
 				null, null, sink);
 		assertNotNull(sink.stated(), "precondition: the screen stated its extent");

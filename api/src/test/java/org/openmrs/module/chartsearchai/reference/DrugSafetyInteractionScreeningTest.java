@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -91,7 +92,7 @@ public class DrugSafetyInteractionScreeningTest {
 	 *  only those the question names (here: none) and no answer-named drug can contribute a chip. */
 	private static List<SafetyWarning> screen(DrugSafetyValidator validator, String question,
 			PatientClinicalContext context) {
-		return validator.validate("", question, context);
+		return validator.validate("", reading(question), context);
 	}
 
 	@Test
@@ -165,7 +166,7 @@ public class DrugSafetyInteractionScreeningTest {
 		List<SafetyWarning> warnings = ddinterValidator().validate(
 				"Two of the current medications interact at a major level; review the statin and the "
 						+ "macrolide.",
-				SCREENING_QUESTION, interactingPairContext());
+				reading(SCREENING_QUESTION), interactingPairContext());
 
 		assertEquals(1, warnings.size(), "the post-answer pass must screen as well, was: " + warnings);
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -429,7 +430,7 @@ public class DrugSafetyInteractionScreeningTest {
 		// against the recitable reference records the chart carries, and here there is no chart at all,
 		// so nothing can attribute the mention.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Yes — simvastatin and clarithromycin interact at a major level.", SCREENING_QUESTION,
+				"Yes — simvastatin and clarithromycin interact at a major level.", reading(SCREENING_QUESTION),
 				interactingPairContext());
 
 		for (int a = 0; a < warnings.size(); a++) {
@@ -489,7 +490,7 @@ public class DrugSafetyInteractionScreeningTest {
 		// too, which is a different subject and a legitimately separate chip.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				"Yes — she is on chloroprocaine, and the reference data flags a methemoglobinemia risk.",
-				SCREENING_QUESTION, context);
+				reading(SCREENING_QUESTION), context);
 
 		assertEquals(1, warnings.size(),
 				"one (substance, active order) pair is one chip however many arms reach it, was: "
@@ -525,7 +526,7 @@ public class DrugSafetyInteractionScreeningTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				"Yes — she is on chloroprocaine, and the reference data flags a methemoglobinemia risk.",
-				SCREENING_QUESTION, context);
+				reading(SCREENING_QUESTION), context);
 
 		assertEquals(1, warnings.size(),
 				"one pair is one chip whichever direction the screen reaches it from, was: " + warnings);

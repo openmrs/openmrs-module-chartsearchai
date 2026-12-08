@@ -130,7 +130,7 @@ public class SafetyFindingSeverityStrengthTest {
 						+ "withholding: " + finding);
 		// A curated note ends on the note, not on a full stop, so the clause has to be a NEW sentence
 		// rather than run on from the detail — the reason renderFinding shares
-		// DrugSafetyValidator.endSentence rather than concatenating.
+		// DrugSafetyText.endSentence rather than concatenating.
 		// Since issue #402 an unrated finding also says it has no severity, between the two.
 		assertTrue(finding.contains("increased risk of GI bleeding. No severity is rated for this finding. "
 				+ WITHHOLD),

@@ -21,6 +21,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.UnfoundedFindingSeverity;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
@@ -48,7 +49,7 @@ import org.slf4j.LoggerFactory;
  * record does not state, and an answer stating either has attached nothing the finding lacks.
  *
  * <p><b>The unit is the SENTENCE citing the unrated finding</b>, split by
- * {@link ChartSearchAiUtils#SENTENCE_BOUNDARY}, as the issue's owner decided. The sibling's whole-answer
+ * {@link DrugSafetyText#SENTENCE_BOUNDARY}, as the issue's owner decided. The sibling's whole-answer
  * unit cannot work here, because "Major" elsewhere in the answer is exactly the false report. A rating
  * word in that sentence is reported only where no finding the sentence cites, the unrated one included,
  * carries that rating ({@code aCitedFindingCarries} says what carrying is for a finding carrying a rating
@@ -152,7 +153,7 @@ final class UnfoundedFindingSeverityCheck {
 			}
 			List<String> vocabulary = DrugSafetyValidator.statableRatings();
 			Set<UnfoundedFindingSeverity> seen = new LinkedHashSet<UnfoundedFindingSeverity>();
-			for (String sentence : ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer)) {
+			for (String sentence : DrugSafetyText.SENTENCE_BOUNDARY.split(answer)) {
 				if (ChartSearchAiUtils.isBlank(sentence)) {
 					// Reachable — a line holding only spaces between two newlines splits to one — and the
 					// shared reading answers a blank text with the whole resolution. BEHAVIOURALLY NEUTRAL,

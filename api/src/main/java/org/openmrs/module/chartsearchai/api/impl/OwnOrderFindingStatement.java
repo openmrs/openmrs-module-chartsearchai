@@ -17,7 +17,7 @@ import java.util.Set;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -109,6 +109,6 @@ final class OwnOrderFindingStatement {
 		if (unstated.isEmpty()) {
 			return answer;
 		}
-		return (DrugSafetyValidator.endSentence(answer.trim()) + " " + LEAD + " " + String.join(" ", unstated)).trim();
+		return (DrugSafetyText.endSentence(answer.trim()) + " " + LEAD + " " + String.join(" ", unstated)).trim();
 	}
 }

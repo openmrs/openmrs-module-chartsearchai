@@ -687,6 +687,34 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * No class of the API module but {@code DrugSafetyText} holds the text of the set of characters that ends a
+	 * sentence (ADR Decision 836). A pattern spelling the set itself parts from it unseen when the set changes, the
+	 * shape issue #260 records, and a constant field holding the set would be copied by javac into each class reading
+	 * it. Read as the set's text inside any {@code CONSTANT_Utf8}, alone or within a pattern, so a copy javac inlined
+	 * is found as well as one spelled at a call site; a class spelling some of the members, or all of them in another
+	 * order, is beyond it. The walk must find {@code DrugSafetyText} holding the set, or it read no constants.
+	 */
+	@Test
+	public void noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet() throws IOException {
+		Path classes = apiClassesDirectory();
+		String set = org.openmrs.module.chartsearchai.reference.DrugSafetyText.sentenceTerminators();
+		List<String> holding = new ArrayList<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.collect(java.util.stream.Collectors.toList())) {
+				if (constantPoolStrings(file).stream().anyMatch(constant -> constant.contains(set))) {
+					holding.add(classes.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
+				}
+			}
+		}
+		String sides = "org/openmrs/module/chartsearchai/reference/DrugSafetyText.class";
+		assertEquals(java.util.Collections.singletonList(sides), holding,
+				"only DrugSafetyText may hold the sentence terminator set (ADR Decision 836): read it through "
+						+ "DrugSafetyText.sentenceTerminators() or split on DrugSafetyText.SENTENCE_BOUNDARY rather than "
+						+ "spell it, and keep it out of a constant field, whose readers javac gives a copy.");
+	}
+
+	/**
 	 * {@code ChartRecord} and every type of {@code classes} whose class file's declared supertypes, followed within
 	 * {@code classes}, reach it: nothing outside the module is a {@code ChartRecord}, so no other type can be one.
 	 */

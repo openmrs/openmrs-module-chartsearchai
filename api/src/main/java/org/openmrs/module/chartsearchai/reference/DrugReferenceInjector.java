@@ -3860,7 +3860,7 @@ public class DrugReferenceInjector {
 	 *
 	 * <p>"Verbatim" is of the detail, not of the whole line: a detail that does not already end a
 	 * sentence gains a full stop, so the clause after it reads as its own sentence rather than running
-	 * on. That is {@link DrugSafetyValidator#endSentence}, shared with the chip's own fold rather than
+	 * on. That is {@link DrugSafetyText#endSentence}, shared with the chip's own fold rather than
 	 * copied, and it is the only way the record's copy of the detail differs from the chip's.
 	 *
 	 * <p>Since issue #308 a contraindication finding whose match against the chart nothing
@@ -4496,13 +4496,13 @@ public class DrugReferenceInjector {
 				String markers = " [" + number + "]" + orderRecordMarkers(finding, herOrderRecords,
 						Collections.singleton(number));
 				lines.put(number, withMarkersBeforeItsEnd(
-						DrugSafetyValidator.endSentence(withOrderCounts(briefDetail(finding), finding)), markers));
+						DrugSafetyText.endSentence(withOrderCounts(briefDetail(finding), finding)), markers));
 			}
 		}
 		return lines;
 	}
 
-	/** {@code sentence}, which {@link DrugSafetyValidator#endSentence} ended, with {@code markers} before that last
+	/** {@code sentence}, which {@link DrugSafetyText#endSentence} ended, with {@code markers} before that last
 	 *  terminator — where a citation marker sits in the answer's own prose. */
 	private static String withMarkersBeforeItsEnd(String sentence, String markers) {
 		if (sentence.isEmpty()) {
@@ -6860,7 +6860,7 @@ public class DrugReferenceInjector {
 	 * answer's own words, cut where a colon opens the detail, without its markers or an aside that cites or counts: so the
 	 * direction a question asked for — that he takes the drug, that a switch is to one he already takes, that nothing was
 	 * found — is in view, and nothing in view is not in the answer. Sentences split on {@code
-	 * ChartSearchAiUtils.SENTENCE_BOUNDARY}, the module's one rule for where a sentence ends. A line the summary states
+	 * DrugSafetyText.SENTENCE_BOUNDARY}, the module's one rule for where a sentence ends. A line the summary states
 	 * whole ({@link #statedWhole}) it states with its markers, and puts into {@code linesStatedWhole} (ADR Decision 560).
 	 */
 	static String statedThenCounted(String answer, Set<Integer> findingNumbers, List<SafetyWarning> cited,
@@ -6885,7 +6885,7 @@ public class DrugReferenceInjector {
 				linesStatedWhole.add(line);
 				continue;
 			}
-			for (String sentence : ChartSearchAiUtils.SENTENCE_BOUNDARY.split(line.trim())) {
+			for (String sentence : DrugSafetyText.SENTENCE_BOUNDARY.split(line.trim())) {
 				String said1 = inShort(sentence);
 				if (!said1.isEmpty()) {
 					said.add(said1);
@@ -6910,7 +6910,7 @@ public class DrugReferenceInjector {
 
 	/**
 	 * {@code line} as the summary states it whole, its markers after it, or {@code null} where the summary cannot state it
-	 * whole (ADR Decision 560): where it is more than one sentence to {@code ChartSearchAiUtils.SENTENCE_BOUNDARY}, which
+	 * whole (ADR Decision 560): where it is more than one sentence to {@code DrugSafetyText.SENTENCE_BOUNDARY}, which
 	 * the summary would join with a semicolon — right for two sentences and wrong for "St. John's Wort", and no test of
 	 * the words tells the two apart; where {@link #inShort} drops a word of it; or where a marker sits before one of its
 	 * words, citing one of the several things it names, which moved to its end would cite another. Markers set after its
@@ -6918,7 +6918,7 @@ public class DrugReferenceInjector {
 	 */
 	private static String statedWhole(String line) {
 		String sentence = line.trim();
-		String[] pieces = ChartSearchAiUtils.SENTENCE_BOUNDARY.split(sentence);
+		String[] pieces = DrugSafetyText.SENTENCE_BOUNDARY.split(sentence);
 		for (int i = 1; i < pieces.length; i++) {
 			if (!ChartSearchAiUtils.INLINE_CITATION.matcher(pieces[i]).replaceAll("").trim().isEmpty()) {
 				return null;
@@ -12169,7 +12169,7 @@ public class DrugReferenceInjector {
 		String noSeverity = statesNoSeverity(finding) && !severitySaidOnce ? FINDING_NO_SEVERITY : "";
 		String detail = !clauseFollows && provenance.isEmpty() && chartOrders.isEmpty() && noSeverity.isEmpty()
 				? detailText
-				: DrugSafetyValidator.endSentence(detailText);
+				: DrugSafetyText.endSentence(detailText);
 		return detail + chartOrders + provenance + noSeverity;
 	}
 
@@ -12207,7 +12207,7 @@ public class DrugReferenceInjector {
 	}
 
 	/**
-	 * {@code finding}'s detail cut at {@link ChartSearchAiUtils#SENTENCE_BOUNDARY}, except at a boundary falling INSIDE a
+	 * {@code finding}'s detail cut at {@link DrugSafetyText#SENTENCE_BOUNDARY}, except at a boundary falling INSIDE a
 	 * name the finding states — its drug and the partners it names (ADR Decision 239). The shipped knowledge base names a
 	 * drug "St. John's Wort", whose abbreviation's period and space are a boundary to that pattern, so the brief line of a
 	 * finding about it read "St.". The module wrote those names into the detail itself, so where one sits is known
@@ -12222,7 +12222,7 @@ public class DrugReferenceInjector {
 		names.addAll(finding.namedPartners());
 		List<String> sentences = new ArrayList<String>();
 		int start = 0;
-		Matcher boundary = ChartSearchAiUtils.SENTENCE_BOUNDARY.matcher(detail);
+		Matcher boundary = DrugSafetyText.SENTENCE_BOUNDARY.matcher(detail);
 		while (boundary.find()) {
 			if (!insideAName(detail, boundary.start(), names)) {
 				sentences.add(detail.substring(start, boundary.start()));

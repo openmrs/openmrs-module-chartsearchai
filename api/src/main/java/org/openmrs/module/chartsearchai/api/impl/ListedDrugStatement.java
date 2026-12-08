@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 
 /**
  * The module's own statement that the patient's chart holds no active order for drugs a question listed
@@ -43,7 +43,7 @@ final class ListedDrugStatement {
 			return answer;
 		}
 		// Trimmed so a blank answer takes the sentence without a leading space.
-		return (DrugSafetyValidator.endSentence(answer.trim()) + " " + statement(names)).trim();
+		return (DrugSafetyText.endSentence(answer.trim()) + " " + statement(names)).trim();
 	}
 
 	/**

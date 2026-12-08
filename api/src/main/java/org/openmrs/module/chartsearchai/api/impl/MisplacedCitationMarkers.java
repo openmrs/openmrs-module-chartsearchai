@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +34,7 @@ import org.slf4j.LoggerFactory;
  * sufentanil [231] [232]."</em>, where [232] is the shellfish diagnosis.
  *
  * <p><b>The unit is a marker RUN</b> — markers separated by whitespace alone — and the words before it back to the
- * previous run or the start of its sentence ({@link ChartSearchAiUtils#SENTENCE_BOUNDARY}). A marker [N] is removed
+ * previous run or the start of its sentence ({@link DrugSafetyText#SENTENCE_BOUNDARY}). A marker [N] is removed
  * from run X only where all of these hold, and the conjunction is what keeps it narrow:
  * <ul>
  * <li>[N] is also in another run Y;</li>
@@ -226,7 +227,7 @@ final class MisplacedCitationMarkers {
 	private static Run run(String answer, int previousEnd, int start, int end, String separator, List<Integer> indexes) {
 		String before = answer.substring(previousEnd, start);
 		int itemStart = 0;
-		Matcher boundary = ChartSearchAiUtils.SENTENCE_BOUNDARY.matcher(before);
+		Matcher boundary = DrugSafetyText.SENTENCE_BOUNDARY.matcher(before);
 		while (boundary.find()) {
 			itemStart = boundary.end();
 		}

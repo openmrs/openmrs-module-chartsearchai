@@ -1676,7 +1676,7 @@ public class SafetyWarning {
 	 * #orderScheduledStart()}, and nothing else.
 	 */
 	SafetyWarning statingItsOrderHasNotStarted(Date start) {
-		String stated = DrugSafetyValidator.endSentence(detail.trim()) + " Her order for " + drug
+		String stated = DrugSafetyText.endSentence(detail.trim()) + " Her order for " + drug
 				+ " has not started: it is " + OrderStart.scheduledToStart(start) + ".";
 		return new SafetyWarning(type, drug, stated, severity, unratedRelationship, uncorroboratedChartMatch,
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,

@@ -23,6 +23,7 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ActiveOrderClaims;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
@@ -75,7 +76,7 @@ import org.slf4j.LoggerFactory;
  * {@code [177] [350]} and nothing further, and
  * {@code "…active order Simvastatin [3] [61], and her thyroid neoplasm [9] is unrelated"} does not
  * attribute {@code [9]} to the order claim. Sentences still bound the scan
- * ({@link ChartSearchAiUtils#SENTENCE_BOUNDARY}, the SPLITTING question over the shared terminator
+ * ({@link DrugSafetyText#SENTENCE_BOUNDARY}, the SPLITTING question over the shared terminator
  * set) so a phrase occurrence with no run after it cannot reach into the next sentence for one. The
  * next phrase occurrence bounds the scan as well, though only the scan.
  *
@@ -202,7 +203,7 @@ final class ActiveOrderCitationFidelityCheck {
 	 *  rather than closed.
 	 *
 	 *  <p><b>No carriage return or newline, and their absence is not an omission.</b> The caller has
-	 *  already split on {@link ChartSearchAiUtils#SENTENCE_BOUNDARY}, whose line-break arm means no
+	 *  already split on {@link DrugSafetyText#SENTENCE_BOUNDARY}, whose line-break arm means no
 	 *  string reaching here can carry one. What that costs is a real residue rather than nothing: a
 	 *  model that hard-wraps BETWEEN two markers of one run puts them in two units, and only the
 	 *  first is attributed. ADR Decision 76 records it.
@@ -315,7 +316,7 @@ final class ActiveOrderCitationFidelityCheck {
 	 * cannot disagree about which claims the answer made or which markers each one offered.
 	 *
 	 * <p>A claim is one occurrence of {@link DrugSafetyValidator#ACTIVE_ORDER_NOUN} inside one
-	 * {@link ChartSearchAiUtils#SENTENCE_BOUNDARY} unit, and its markers are {@link #firstMarkerRun}
+	 * {@link DrugSafetyText#SENTENCE_BOUNDARY} unit, and its markers are {@link #firstMarkerRun}
 	 * between the noun and the next occurrence. The SUBJECT and PARTNER spans each claim carries are
 	 * read by the pair check only; this class never reads them.
 	 *
@@ -331,7 +332,7 @@ final class ActiveOrderCitationFidelityCheck {
 		// verb made this check examine nothing while reporting a clean zero. See ACTIVE_ORDER_NOUN,
 		// which is derived from the phrase so the renderer still has exactly one spelling.
 		String phrase = DrugSafetyValidator.ACTIVE_ORDER_NOUN;
-		for (String sentence : ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer)) {
+		for (String sentence : DrugSafetyText.SENTENCE_BOUNDARY.split(answer)) {
 			int at = sentence.indexOf(phrase);
 			// Where the previous claim of this sentence ended — its run's end, or its partner's where it
 			// carried no run — so a subject span never reaches back into the claim before it. Not where that

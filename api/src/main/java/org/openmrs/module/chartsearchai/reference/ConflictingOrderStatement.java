@@ -185,7 +185,7 @@ public final class ConflictingOrderStatement {
 			// Semicolons between orders, since a display can carry a comma.
 			quoted.append(ITEM).append(String.join("; ", orders)).append(':');
 			for (SafetyWarning chip : own) {
-				quoted.append(' ').append(DrugSafetyValidator.endSentence(chip.getDetail().trim()));
+				quoted.append(' ').append(DrugSafetyText.endSentence(chip.getDetail().trim()));
 			}
 		}
 		// On an allergy question a cross-reactivity chip is about her medications and not about what was asked, so it is
@@ -201,7 +201,7 @@ public final class ConflictingOrderStatement {
 		if (statedChips.isEmpty()) {
 			return new Stated(answer, Collections.unmodifiableList(published), Collections.<Integer, List<Integer>> emptyMap());
 		}
-		StringBuilder sb = new StringBuilder(DrugSafetyValidator.endSentence(answer.trim())).append("\n\n").append(HEADING);
+		StringBuilder sb = new StringBuilder(DrugSafetyText.endSentence(answer.trim())).append("\n\n").append(HEADING);
 		for (String item : ownAllergy) {
 			sb.append(item);
 		}

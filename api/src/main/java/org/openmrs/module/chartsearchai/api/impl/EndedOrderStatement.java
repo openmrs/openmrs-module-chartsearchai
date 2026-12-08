@@ -36,7 +36,7 @@ import org.openmrs.module.chartsearchai.reference.SafetyWarning;
  * left unnamed: appended by the module, with no model asked and no prompt changed.
  *
  * <p><b>What "the answer said so" is</b>: some sentence of the answer
- * ({@code ChartSearchAiUtils.SENTENCE_BOUNDARY}) contains {@link #NO_LONGER_IN_FORCE}, the words the
+ * ({@code DrugSafetyText.SENTENCE_BOUNDARY}) contains {@link #NO_LONGER_IN_FORCE}, the words the
  * prompt's ended-order branch tells the model to use, ABOUT the chip's drug — the drug named nearest
  * before that occurrence, by position, or a combination name joining this drug to it, or, where no drug
  * is named before it, the drug named nearest after it (issue #489)
@@ -72,7 +72,7 @@ public final class EndedOrderStatement {
 		if (warnings == null || ChartSearchAiUtils.isBlank(answer)) {
 			return unstated;
 		}
-		String[] sentences = ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer);
+		String[] sentences = DrugSafetyText.SENTENCE_BOUNDARY.split(answer);
 		Set<String> seen = new LinkedHashSet<String>();
 		for (SafetyWarning warning : warnings) {
 			if (!warning.isAboutAnEndedOrder() || DrugSafetyText.isBlank(warning.getDrug())) {
@@ -129,7 +129,7 @@ public final class EndedOrderStatement {
 			return answer;
 		}
 		// Through the shared rule and never a terminator of this method's own, as Decision 100's does.
-		StringBuilder sb = new StringBuilder(DrugSafetyValidator.endSentence(answer.trim()));
+		StringBuilder sb = new StringBuilder(DrugSafetyText.endSentence(answer.trim()));
 		for (SafetyWarning warning : unstated) {
 			sb.append(" The chart records ").append(warning.getDrug()).append(" only as an order ")
 					.append(NO_LONGER_IN_FORCE);

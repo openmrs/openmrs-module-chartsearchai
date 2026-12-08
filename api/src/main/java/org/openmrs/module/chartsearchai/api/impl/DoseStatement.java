@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.api.impl;
 
 import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 
 /**
  * The module's own statement that a dose the question asked about was not checked — ADR Decision 274. <em>"Is 1 g of
@@ -41,7 +41,7 @@ final class DoseStatement {
 				|| doseCeilings == DrugReferenceLoad.Coverage.PUBLISHED || answer.contains(NOT_CHECKED)) {
 			return answer;
 		}
-		return (DrugSafetyValidator.endSentence(answer.trim()) + " " + NOT_CHECKED).trim();
+		return (DrugSafetyText.endSentence(answer.trim()) + " " + NOT_CHECKED).trim();
 	}
 
 	/** As {@link #withDoseNotChecked}, on a line of its own: the module's composed lines end in markers (ADR Decision 322). */

@@ -629,7 +629,68 @@ public class ArchitectureGuardTest {
 	 */
 	@Test
 	public void recordMappingIsTheOneClassThatIsAChartRecord() throws IOException {
+		List<String> found = new ArrayList<>(typesThatAreAChartRecord(apiClassesDirectory()));
+		found.remove(org.openmrs.module.chartsearchai.reference.ChartRecord.class.getName());
+		assertEquals(java.util.Collections.singletonList(binaryName(RECORD_MAPPING_CLASS_FILE)), found,
+				"RecordMapping must be the one class that is a ChartRecord: another hands the validator a stamp and "
+						+ "a stop date no single-writer case reads — see this test's javadoc.");
+	}
+
+	/**
+	 * Only the drug-safety side asks a record whether an answer cites it (ADR Decision 835). {@code isCitedBy} is the
+	 * side's question, answered under the side's contract, which the side may change: a check of chartsearchai's asking
+	 * it would tie a question of its own to that contract. chartsearchai decodes a marker itself where its question is
+	 * about an answer's text, with {@code ChartSearchAiUtils.citedIndexes}, and asks the answer's resolution where it
+	 * publishes a citation (root {@code CLAUDE.md}). Every class of the API module but the side's, which is the
+	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, is read for a reference
+	 * to it through any type that is a {@code ChartRecord}, a method handle's included; and the walk must find the
+	 * validator asking it, or it read no calls.
+	 */
+	@Test
+	public void noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt() throws IOException {
 		Path classes = apiClassesDirectory();
+		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
+				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
+					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.Set<String> owners = typesThatAreAChartRecord(classes);
+		java.util.Set<String> asking = new java.util.TreeSet<>();
+		java.util.Set<String> theSideAsking = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.collect(java.util.stream.Collectors.toList())) {
+				javassist.bytecode.ClassFile classFile;
+				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+					classFile = new javassist.bytecode.ClassFile(in);
+				}
+				javassist.bytecode.ConstPool pool = classFile.getConstPool();
+				for (int i = 1; i < pool.getSize(); i++) {
+					int tag = pool.getTag(i);
+					boolean asks = tag == javassist.bytecode.ConstPool.CONST_Methodref
+							&& "isCitedBy".equals(pool.getMethodrefName(i)) && owners.contains(pool.getMethodrefClassName(i))
+							|| tag == javassist.bytecode.ConstPool.CONST_InterfaceMethodref
+									&& "isCitedBy".equals(pool.getInterfaceMethodrefName(i))
+									&& owners.contains(pool.getInterfaceMethodrefClassName(i));
+					if (asks) {
+						(theSides.test(file) ? theSideAsking : asking).add(classFile.getName());
+					}
+				}
+			}
+		}
+		assertTrue(theSideAsking.contains("org.openmrs.module.chartsearchai.reference.DrugSafetyValidator"),
+				"the walk found the validator asking no record whether an answer cites it, so it read no calls: "
+						+ theSideAsking);
+		assertEquals(java.util.Collections.emptySet(), asking,
+				"only the drug-safety side asks a record whether an answer cites it, under a contract the side may "
+						+ "change (ADR Decision 835): decode the answer's markers with ChartSearchAiUtils.citedIndexes, or "
+						+ "ask its resolution for a citation chartsearchai publishes.");
+	}
+
+	/**
+	 * {@code ChartRecord} and every type of {@code classes} whose class file's declared supertypes, followed within
+	 * {@code classes}, reach it: nothing outside the module is a {@code ChartRecord}, so no other type can be one.
+	 */
+	private static java.util.Set<String> typesThatAreAChartRecord(Path classes) throws IOException {
 		java.util.Map<String, List<String>> supertypes = new java.util.HashMap<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
 			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
@@ -643,16 +704,14 @@ public class ArchitectureGuardTest {
 			}
 		}
 		String chartRecord = org.openmrs.module.chartsearchai.reference.ChartRecord.class.getName();
-		List<String> found = new ArrayList<>();
+		java.util.Set<String> types = new java.util.TreeSet<>();
+		types.add(chartRecord);
 		for (String type : supertypes.keySet()) {
-			if (!type.equals(chartRecord) && reaches(type, chartRecord, supertypes, new java.util.HashSet<>())) {
-				found.add(type);
+			if (reaches(type, chartRecord, supertypes, new java.util.HashSet<>())) {
+				types.add(type);
 			}
 		}
-		java.util.Collections.sort(found);
-		assertEquals(java.util.Collections.singletonList(binaryName(RECORD_MAPPING_CLASS_FILE)), found,
-				"RecordMapping must be the one class that is a ChartRecord: another hands the validator a stamp and "
-						+ "a stop date no single-writer case reads — see this test's javadoc.");
+		return types;
 	}
 
 	/** Whether {@code type}'s declared supertypes, followed through {@code supertypes}, reach {@code target}. */

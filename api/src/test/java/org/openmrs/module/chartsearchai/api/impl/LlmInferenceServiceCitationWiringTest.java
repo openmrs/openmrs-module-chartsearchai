@@ -273,7 +273,7 @@ public class LlmInferenceServiceCitationWiringTest {
 				"the validator must receive the chart's record mappings for echo scoping");
 		boolean found = false;
 		for (ChartRecord mapping : recordingValidator.mappingsSeen) {
-			if (mapping.getIndex() == index) {
+			if (mapping instanceof RecordMapping && ((RecordMapping) mapping).getIndex() == index) {
 				found = true;
 			}
 		}

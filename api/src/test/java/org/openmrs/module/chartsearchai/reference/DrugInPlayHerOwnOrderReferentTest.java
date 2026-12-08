@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -236,7 +237,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 	/** Whether the question's pre-answer chips are all proposals, and there are some. */
 	private static void assertNoChipIsAboutACurrentMedication(DrugReferenceService service,
 			PatientClinicalContext context, String question) {
-		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate("", question, context);
+		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate("", reading(question), context);
 		assertFalse(chips.isEmpty(), "precondition: the question raises chips");
 		for (SafetyWarning chip : chips) {
 			assertFalse(chip.isAboutACurrentMedication(),
@@ -250,7 +251,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 	private static SafetyWarning overdoseChip(String answer, PatientClinicalContext context, String ceiling) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService())
-				.validate(answer, "Is ibuprofen safe for her?", context)) {
+				.validate(answer, reading("Is ibuprofen safe for her?"), context)) {
 			if (SafetyWarning.TYPE_OVERDOSE.equals(chip.getType())) {
 				out.add(chip);
 			}
@@ -316,7 +317,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 	/** Whether the question's pre-answer chips are all about one of her medications, and there are some. */
 	private static void assertEveryChipIsAboutACurrentMedication(DrugReferenceService service,
 			PatientClinicalContext context, String question) {
-		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate("", question, context);
+		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate("", reading(question), context);
 		assertFalse(chips.isEmpty(), "precondition: the question raises chips");
 		for (SafetyWarning chip : chips) {
 			assertTrue(chip.isAboutACurrentMedication(), "every chip about her own drug says so: "
@@ -366,7 +367,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 				"a drug the question proposed and she does not take is a proposal, so withholding is the "
 						+ "act: " + finding);
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("",
-			"Is it safe to give simvastatin?",
+			reading("Is it safe to give simvastatin?"),
 			DrugReferenceTestSupport.contextNaming(service, 40, null, "Clarithromycin"))) {
 			assertFalse(chip.isAboutACurrentMedication(), "no chip is about her own medication: "
 					+ chip.getDetail());
@@ -401,7 +402,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 
 		List<SafetyWarning> merged = new java.util.ArrayList<SafetyWarning>();
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("",
-			DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION, context)) {
+			reading(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION), context)) {
 			if (chip.namedPartners() != null && chip.namedPartners().size() > 1) {
 				merged.add(chip);
 			}
@@ -493,7 +494,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 		for (String finding : findings) {
 			assertStatesTheCurrentMedicationCall(finding);
 		}
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertTrue(chip.isAboutACurrentMedication(),
 					"every chip about rifampicin says it is about one of her medications: " + chip.getDetail());
 		}
@@ -558,7 +559,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 		assertTrue(finding.endsWith(WITHHOLD),
 				"a gel is all she takes of it, so an oral course is a proposal and withholding is the act: "
 						+ finding);
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertFalse(chip.isAboutACurrentMedication(), "no chip calls the oral course her medication: "
 					+ chip.getDetail());
 		}
@@ -694,13 +695,13 @@ public class DrugInPlayHerOwnOrderReferentTest {
 		String question = "Is it safe to give her warfarin?";
 		String answer = "Warfarin can be given. She also takes simvastatin and clarithromycin.";
 		Set<String> hers = new HashSet<String>(Arrays.asList("simvastatin", "clarithromycin"));
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertFalse(hers.contains(chip.getDrug().toLowerCase()),
 					"precondition: the question alone raises no chip about her drugs: " + chip.getDetail());
 		}
 
 		Set<String> subjects = new HashSet<String>();
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate(answer, question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate(answer, reading(question), context)) {
 			String drug = chip.getDrug().toLowerCase();
 			subjects.add(drug);
 			if (hers.contains(drug)) {
@@ -946,7 +947,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 		}
 		assertTrue(sawTheConjugate && sawTheParent,
 				"precondition: findings about both drugs in play reached the prompt");
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertEquals(conjugate.contains(chip.getDrug()) ? Boolean.FALSE : Boolean.TRUE,
 				Boolean.valueOf(chip.isAboutACurrentMedication()),
 				"only the chips about trastuzumab are about her medication: " + chip.getDetail());
@@ -1056,7 +1057,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 			assertStatesTheCurrentMedicationCall(finding, "a listed drug");
 		}
 		assertTrue(sawThePair, "precondition: the Major warfarin-diclofenac pair is among the findings");
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertEquals(Boolean.valueOf(!"Amoxicillin".equals(chip.getDrug())),
 				Boolean.valueOf(chip.isAboutACurrentMedication()),
 				"the listed drugs' chips are about her medication and the proposed drug's is not: " + chip.getDetail());
@@ -1087,7 +1088,7 @@ public class DrugInPlayHerOwnOrderReferentTest {
 			assertStatesTheCurrentMedicationCall(finding, "a listed drug");
 		}
 		assertTrue(sawThePair, "precondition: the Major warfarin-diclofenac pair is among the findings");
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", question, context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
 			assertEquals(Boolean.valueOf(!"Amoxicillin".equals(chip.getDrug())),
 				Boolean.valueOf(chip.isAboutACurrentMedication()),
 				"the listed drugs' chips are about her medication and the proposed drug's is not: " + chip.getDetail());

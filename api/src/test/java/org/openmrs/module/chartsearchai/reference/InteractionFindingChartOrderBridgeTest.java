@@ -3,6 +3,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -505,7 +506,7 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	public void theChipDetailIsTheWordsItAlwaysWas() throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(BRAND_NAMED_ORDERS);
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate("", SCREENING_QUESTION, ticketChart());
+				.validate("", reading(SCREENING_QUESTION), ticketChart());
 
 		assertEquals(1, chips.size(), "one pair is one chip, was: " + chips);
 		assertEquals("Simvastatin interacts with active order Clarithromycin — " + RATING_AND_MECHANISM,

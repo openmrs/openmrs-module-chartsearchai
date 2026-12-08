@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -136,7 +137,7 @@ public class SubstanceInSeveralActiveOrdersTest {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
 				DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", QUESTION, twoTuberculosisCombinations(), null, null, sink);
+				.validate("", reading(QUESTION), twoTuberculosisCombinations(), null, null, sink);
 
 		assertEquals(1, alreadyIn(warnings).size(),
 				"precondition: the finding was raised in this pass: " + warnings);
@@ -259,7 +260,7 @@ public class SubstanceInSeveralActiveOrdersTest {
 		// The question proposes the drug and one order's display does name it, so since issue #548 the
 		// finding is stated for that ONE order — and only for it.
 		assertOnlyAlreadyIn(DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give omeprazole?", context), OMEPRAZOLE_IN_ITS_OWN);
+				reading("Is it safe to give omeprazole?"), context), OMEPRAZOLE_IN_ITS_OWN);
 	}
 
 	@Test
@@ -273,7 +274,7 @@ public class SubstanceInSeveralActiveOrdersTest {
 				"Acticlate", "Doxycycline 100mg");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give doxycycline?", context);
+				reading("Is it safe to give doxycycline?"), context);
 
 		List<SafetyWarning> found = alreadyIn(warnings);
 		assertEquals(1, found.size(), "was: " + DrugReferenceTestSupport.details(warnings));
@@ -308,8 +309,8 @@ public class SubstanceInSeveralActiveOrdersTest {
 				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
-						+ " sulfamethoxazole is it safe to give Rifampicin?",
+				reading("The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
+						+ " sulfamethoxazole is it safe to give Rifampicin?"),
 				context);
 		List<String> details = DrugReferenceTestSupport.details(warnings);
 
@@ -388,7 +389,7 @@ public class SubstanceInSeveralActiveOrdersTest {
 	private static List<SafetyWarning> chips(String fixture, String question, PatientClinicalContext context)
 			throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
-				.validate("", question, context);
+				.validate("", reading(question), context);
 	}
 
 	private static void assertNoneAlreadyIn(List<SafetyWarning> warnings) {

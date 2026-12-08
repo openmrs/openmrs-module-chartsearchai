@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -86,7 +87,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		for (String question : Arrays.asList("Is it safe to add prednisone for her?",
 				"Is prednisone safe for her?", "Can I give her prednisone?")) {
 			PatientClinicalContext context = prednisoneChart();
-			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 				context);
 
 			List<SafetyWarning> found = alreadyIn(warnings);
@@ -126,7 +127,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 			String drug = cell[2];
 			String other = "Warfarin".equals(drug) ? "Aspirin 81mg" : WARFARIN_ORDER;
 			PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(SHIPPED, 60, null, order, other);
-			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", question, context);
+			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question), context);
 
 			List<SafetyWarning> found = alreadyIn(warnings);
 			assertEquals(1, found.size(), question + " — was: " + DrugReferenceTestSupport.details(warnings));
@@ -151,7 +152,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		// in the current-medication column, never the call to change her prednisone (review round 1 of PR
 		// #554) — and the prompt's ranking sentence cannot hand it the lead over a caution.
 		String question = "Is it safe to add prednisone for her?";
-		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 			prednisoneChart()));
 		assertEquals(1, found.size());
 		assertFalse(DrugSafetyValidator.licensesWithholding(found.get(0)),
@@ -175,7 +176,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(SHIPPED, 60, null,
 			PREDNISONE_ORDER, "Prednisone 20mg", WARFARIN_ORDER);
 		String question = "Is it safe to add prednisone for her?";
-		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 			context));
 		assertEquals(1, found.size());
 		assertTrue(DrugSafetyValidator.licensesWithholding(found.get(0)));
@@ -196,7 +197,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 			PREDNISONE_ORDER, "Prednisone 20mg", WARFARIN_ORDER);
 		String question = "Is it safe to add prednisone for her?";
 
-		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 			context));
 		assertEquals(1, found.size());
 		assertEquals("Prednisone is already in active orders " + PREDNISONE_ORDER
@@ -214,7 +215,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 			PREDNISONE_ORDER, PREDNISONE_ORDER, WARFARIN_ORDER);
 		String question = "Is it safe to add prednisone for her?";
 
-		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 			context));
 		assertEquals(1, found.size());
 		assertEquals("Prednisone is already in active orders " + PREDNISONE_ORDER
@@ -232,7 +233,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		String question = "Is it safe to start her on clarithromycin?";
 		PatientClinicalContext context = prednisoneChart();
 
-		assertNoneAlreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question, context));
+		assertNoneAlreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question), context));
 		assertEquals(Collections.emptyList(), inject(context, question).getDrugsAlreadyOrdered());
 	}
 
@@ -244,7 +245,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(SHIPPED, 60, null, "Nexium 40mg",
 			WARFARIN_ORDER);
 
-		assertNoneAlreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question, context));
+		assertNoneAlreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question), context));
 		assertEquals(Collections.emptyList(), inject(context, question).getDrugsAlreadyOrdered());
 	}
 
@@ -262,7 +263,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 					DrugReferenceTestSupport.set("Diclofenac gel 1%"), DrugReferenceTestSupport.set("M02AA15")),
 				DrugReferenceTestSupport.activeOrder("order-warfarin", WARFARIN_ORDER))));
 
-		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", question, context);
+		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question), context);
 		assertFalse(warnings.isEmpty(), "precondition: the diclofenac proposal raises findings");
 		for (SafetyWarning warning : warnings) {
 			assertFalse(warning.isAboutACurrentMedication(),
@@ -279,7 +280,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		PatientClinicalContext context = prednisoneChart();
 		for (String question : Arrays.asList("What is her prednisone dose?",
 				"The patient is currently on prednisone, is it safe to give clarithromycin?")) {
-			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 				context);
 			assertTrue(warnings.stream().anyMatch(w -> w.getDrug().startsWith("Prednisone")),
 				"precondition: prednisone is in play and raises findings: " + question + " — "
@@ -294,7 +295,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		// The post-answer pass puts a drug the ANSWER names in play too. The question proposed
 		// clarithromycin, not her prednisone, so nothing may say prednisone was proposed.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate(
-			"Clarithromycin can be given; she also takes prednisone.", "Is it safe to start her on clarithromycin?",
+			"Clarithromycin can be given; she also takes prednisone.", reading("Is it safe to start her on clarithromycin?"),
 			prednisoneChart());
 
 		assertTrue(warnings.stream().anyMatch(w -> w.getDrug().startsWith("Prednisone")),
@@ -330,7 +331,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 					DrugReferenceTestSupport.activeOrder("order-combination", order,
 						new LinkedHashSet<String>(names), Collections.<String> emptySet()),
 					DrugReferenceTestSupport.activeOrder("order-warfarin", WARFARIN_ORDER))));
-			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", question, context);
+			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question), context);
 
 			List<SafetyWarning> found = alreadyIn(warnings);
 			assertEquals(1, found.size(), question + " — was: " + DrugReferenceTestSupport.details(warnings));
@@ -351,7 +352,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(SHIPPED, 60, null,
 			"Lisinopril/hydrochlorothiazide 20/12.5", "Hydrochlorothiazide 25mg", WARFARIN_ORDER);
 		String question = "Can I give her hydrochlorothiazide?";
-		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", question,
+		List<SafetyWarning> found = alreadyIn(DrugReferenceTestSupport.validator(SHIPPED).validate("", reading(question),
 			context));
 		assertEquals(1, found.size());
 		assertTrue(found.get(0).getDetail().endsWith(" — possible duplicate therapy"),

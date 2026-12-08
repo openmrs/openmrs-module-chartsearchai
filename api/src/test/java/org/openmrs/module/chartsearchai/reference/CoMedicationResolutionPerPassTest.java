@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -190,11 +191,11 @@ public class CoMedicationResolutionPerPassTest {
 			String question = questionNaming(drugs);
 
 			service.sweeps = 0;
-			int chips = validator.validate("", question, withOrders).size();
+			int chips = validator.validate("", reading(question), withOrders).size();
 			int withOrdersSweeps = service.sweeps;
 
 			service.sweeps = 0;
-			validator.validate("", question, noOrders);
+			validator.validate("", reading(question), noOrders);
 			int attributableToOrders = withOrdersSweeps - service.sweeps;
 
 			if (drugs == 1) {
@@ -235,7 +236,7 @@ public class CoMedicationResolutionPerPassTest {
 		PatientClinicalContext withOrders = chartWithOrders();
 		PatientClinicalContext noOrders = DrugReferenceTestSupport.ctx(60, 70.0, null, null, null, null);
 
-		assertEquals(0, validator.validate("", NAMES_NO_DRUG, withOrders).size(),
+		assertEquals(0, validator.validate("", reading(NAMES_NO_DRUG), withOrders).size(),
 			"the arrangement must put no substance in play, or this case is about something else");
 		int unasked = attributableToOrders(validator, service, withOrders, noOrders, NAMES_NO_DRUG);
 		int asked = attributableToOrders(validator, service, withOrders, noOrders, questionNaming(1));
@@ -251,10 +252,10 @@ public class CoMedicationResolutionPerPassTest {
 	private static int attributableToOrders(DrugSafetyValidator validator, SweepCountingService service,
 			PatientClinicalContext withOrders, PatientClinicalContext noOrders, String question) {
 		service.sweeps = 0;
-		validator.validate("", question, withOrders);
+		validator.validate("", reading(question), withOrders);
 		int withOrdersSweeps = service.sweeps;
 		service.sweeps = 0;
-		validator.validate("", question, noOrders);
+		validator.validate("", reading(question), noOrders);
 		return withOrdersSweeps - service.sweeps;
 	}
 
@@ -266,7 +267,7 @@ public class CoMedicationResolutionPerPassTest {
 	@Test
 	public void twoSubjectsSharingOneResolutionAreChippedExactlyAsTheyWereWhenEachResolvedItsOwn() {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service())
-				.validate("", questionNaming(2), chartWithOrders());
+				.validate("", reading(questionNaming(2)), chartWithOrders());
 		assertEquals(TWO_DRUG_CHIPS, DrugReferenceTestSupport.chipLeads(warnings), "the second subject reads the co-medications the first "
 				+ "resolved, so a chip's subject, its partner, that partner's NAME, the pair's rating or "
 				+ "the order the chips arrive in must not have moved (issue #256)");

@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -50,7 +51,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Every case runs the real pipeline: a verbatim KB slice through the real
  * {@link DdiDrugReferenceSource}, then the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}, with GP reads on
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, with GP reads on
  * their no-context defaults (severity floor {@code minor}).
  */
 public class AllergenNameResolutionTest {
@@ -86,7 +87,7 @@ public class AllergenNameResolutionTest {
 		// absence below a defect rather than a dataset gap — the module demonstrably knows this
 		// patient is on clarithromycin.
 		List<SafetyWarning> onSimvastatin = validator.validate("Simvastatin could be started.",
-				"Is it safe to give her simvastatin?", context);
+				reading("Is it safe to give her simvastatin?"), context);
 		assertTrue(DrugReferenceTestSupport.detailContains(onSimvastatin, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "active order clarithromycin", "Major"),
 				"precondition: the localized ORDER name must resolve the rule token, else there is no "
@@ -94,7 +95,7 @@ public class AllergenNameResolutionTest {
 
 		// The half that silently produced nothing: the same string as an ALLERGEN.
 		List<SafetyWarning> onClarithromycin = validator.validate("Clarithromycin could be given.",
-				"Is it safe to give her clarithromycin?", context);
+				reading("Is it safe to give her clarithromycin?"), context);
 		assertTrue(DrugReferenceTestSupport.detailContains(onClarithromycin,
 				SafetyWarning.TYPE_CONTRAINDICATION, "Clarithromycin",
 				"recorded allergy to Clarithromycin"),
@@ -115,7 +116,7 @@ public class AllergenNameResolutionTest {
 		// lookupByToken resolving the ALLERGY text. Reverting either leg to the prose matcher leaves
 		// this silent.
 		List<SafetyWarning> warnings = validator().validate("Her current medications are listed above.",
-				"What are her active medications?", DrugReferenceTestSupport.ctx(60, null,
+				reading("What are her active medications?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Clarithromycine Co 500mg"), null,
 						DrugReferenceTestSupport.set("Clarithromycine"), null));
 
@@ -142,7 +143,7 @@ public class AllergenNameResolutionTest {
 		for (String[] row : rows) {
 			String question = "Is it safe to give her " + row[1] + "?";
 			String answer = row[1] + " could be given.";
-			List<SafetyWarning> unaccented = validator.validate(answer, question,
+			List<SafetyWarning> unaccented = validator.validate(answer, reading(question),
 					DrugReferenceTestSupport.ctx(60, null, null, null,
 							DrugReferenceTestSupport.set(row[1]), null));
 			assertTrue(DrugReferenceTestSupport.detailContains(unaccented,
@@ -150,7 +151,7 @@ public class AllergenNameResolutionTest {
 					"precondition: the canonical spelling \"" + row[1] + "\" must contraindicate "
 							+ row[2] + ", was: " + unaccented);
 
-			List<SafetyWarning> localized = validator.validate(answer, question,
+			List<SafetyWarning> localized = validator.validate(answer, reading(question),
 					DrugReferenceTestSupport.ctx(60, null, null, null,
 							DrugReferenceTestSupport.set(row[0]), null));
 			assertTrue(DrugReferenceTestSupport.detailContains(localized,
@@ -177,14 +178,14 @@ public class AllergenNameResolutionTest {
 		for (String[] row : rows) {
 			String question = "Is it safe to give her " + row[1] + "?";
 			String answer = row[1] + " could be given.";
-			List<SafetyWarning> nesting = validator.validate(answer, question,
+			List<SafetyWarning> nesting = validator.validate(answer, reading(question),
 					DrugReferenceTestSupport.ctx(60, null, null, null,
 							DrugReferenceTestSupport.set(row[0]), null));
 			assertEquals(0, contraindicationCount(nesting),
 					"an allergy to \"" + row[0] + "\" must not contraindicate " + row[2]
 							+ " — the nested name is a different molecule, was: " + nesting);
 
-			List<SafetyWarning> real = validator.validate(answer, question,
+			List<SafetyWarning> real = validator.validate(answer, reading(question),
 					DrugReferenceTestSupport.ctx(60, null, null, null,
 							DrugReferenceTestSupport.set(row[3]), null));
 			assertTrue(DrugReferenceTestSupport.detailContains(real, SafetyWarning.TYPE_CONTRAINDICATION,
@@ -206,7 +207,7 @@ public class AllergenNameResolutionTest {
 		PatientClinicalContext onOrder = DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Clarithromycine Co 500mg"), null, null, null);
 
-		List<SafetyWarning> englishQuestion = validator.validate("", "Is simvastatin safe with her medication?",
+		List<SafetyWarning> englishQuestion = validator.validate("", reading("Is simvastatin safe with her medication?"),
 				onOrder);
 		assertTrue(DrugReferenceTestSupport.detailContains(englishQuestion, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "active order clarithromycin"),
@@ -214,7 +215,7 @@ public class AllergenNameResolutionTest {
 						+ englishQuestion);
 
 		List<SafetyWarning> localizedQuestion = validator.validate("",
-				"La simvastatine est-elle sans danger avec ses medicaments?", onOrder);
+				reading("La simvastatine est-elle sans danger avec ses medicaments?"), onOrder);
 		assertTrue(localizedQuestion.isEmpty(),
 				"prose matching stays symmetric: an inflected drug word in the QUESTION resolves no "
 						+ "entry, so nothing is checked — widening matchesText is not this fix, was: "

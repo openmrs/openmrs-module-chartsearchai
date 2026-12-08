@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -55,7 +56,7 @@ public class OverdoseSubstanceCollapseTest {
 		// amoxicillin rows trip. Before this fix that was two chips for one dose — and, since issue
 		// #110, two near-identical citable safety-finding records in the prompt as well.
 		List<SafetyWarning> warnings = validator().validate(
-				"Give amoxicillin 2000 mg twice daily.", "what dose of amoxicillin?",
+				"Give amoxicillin 2000 mg twice daily.", reading("what dose of amoxicillin?"),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null));
 
 		assertEquals(1, warnings.size(),
@@ -71,7 +72,7 @@ public class OverdoseSubstanceCollapseTest {
 		// about. Nothing here can know the formulation — the same reason issue #162 gave for the
 		// interaction subject — so the honest subject is the substance.
 		List<SafetyWarning> warnings = validator().validate(
-				"Give amoxicillin 2000 mg twice daily.", "what dose of amoxicillin?",
+				"Give amoxicillin 2000 mg twice daily.", reading("what dose of amoxicillin?"),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null));
 
 		assertEquals("Amoxicillin", warnings.get(0).getDrug(),
@@ -101,7 +102,7 @@ public class OverdoseSubstanceCollapseTest {
 		// 800 mg twice daily is 1600 mg/day against the paediatric row's 1000 mg/day ceiling for a
 		// 6-year-old.
 		List<SafetyWarning> warnings = validator().validate(
-				"Give cefalexin 800 mg twice daily.", "what dose of cefalexin?",
+				"Give cefalexin 800 mg twice daily.", reading("what dose of cefalexin?"),
 				DrugReferenceTestSupport.ctx(6, 20.0, null, null, null, null));
 
 		assertEquals(1, warnings.size(),

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -55,7 +56,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * #147's shape).
  *
  * <p>Slices taken from the shipped KB, driven through the real {@link DdiDrugReferenceSource}
- * parser and the real {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}.
+ * parser and the real {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}.
  */
 public class SubstanceCandidateSetTest {
 
@@ -99,7 +100,7 @@ public class SubstanceCandidateSetTest {
 	public void aQuestionWordPutsOnlyTheSubstanceItNamesInPlay() throws IOException {
 		// The prose leg on its own: no orders at all, so the only arm that can chip is the drug-in-play
 		// one, and the only thing that can put the ester in play is the question's prose.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", "Is hydrocortisone safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is hydrocortisone safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
 
@@ -113,7 +114,7 @@ public class SubstanceCandidateSetTest {
 		// The order-name leg on its own, and Sarah Taylor's shape with the question naming no drug: the
 		// ester can only arrive through findForActiveOrders' name resolution of her one hydrocortisone
 		// order.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(NO_DRUG_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Hydrocortisone Injection vial 100mg"), null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -129,7 +130,7 @@ public class SubstanceCandidateSetTest {
 		// case a one-leg fix cannot pass: narrowing only the prose leg leaves the ester in the order
 		// entries, where the order-driven arm reaches it because the drug-in-play set no longer holds it;
 		// narrowing only the order leg leaves it in the drugs in play.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", "Is hydrocortisone safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is hydrocortisone safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Hydrocortisone Injection vial 100mg"), null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -148,7 +149,7 @@ public class SubstanceCandidateSetTest {
 		// longest name in the string: asked about the ester by its own name, the ester is the strongest
 		// claimant and stays — and so does the parent substance, whose own name the string also carries.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Is hydrocortisone butyrate safe for her?", DrugReferenceTestSupport.ctx(60, null, null,
+				reading("Is hydrocortisone butyrate safe for her?"), DrugReferenceTestSupport.ctx(60, null, null,
 						null, DrugReferenceTestSupport.set("Dexamethasone"), null));
 
 		assertEquals(2, warnings.size(), "both substances the question names, was: " + warnings);
@@ -171,7 +172,7 @@ public class SubstanceCandidateSetTest {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.ddiFixtureService(DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN))
-				.validate("", NO_DRUG_QUESTION, DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading(NO_DRUG_QUESTION), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Abacavir / lamivudine 600mg+300mg"), null,
 						DrugReferenceTestSupport.set("Lamivudine"), null));
 
@@ -191,7 +192,7 @@ public class SubstanceCandidateSetTest {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.ddiFixtureService(DrugReferenceTestSupport.DDI_ALIAS_DRUG_NAMES))
-				.validate("", NO_DRUG_QUESTION, DrugReferenceTestSupport.ctx(60, null,
+				.validate("", reading(NO_DRUG_QUESTION), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirine Co 81mg"), null,
 						DrugReferenceTestSupport.set("Aspirin"), null));
 
@@ -334,7 +335,7 @@ public class SubstanceCandidateSetTest {
 		// Asserted on the subjects rather than on the four rendered strings: what this case is about is
 		// that each admitted row was checked, not how the contraindication arms word themselves.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"is ibuprofen 400mg safe?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("is ibuprofen 400mg safe?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ibuprofen"), null));
 		assertEquals(4, warnings.size(),
 				"both admitted rows must still be checked, against both findings, was: " + warnings);

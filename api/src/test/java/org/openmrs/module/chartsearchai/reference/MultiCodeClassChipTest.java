@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -91,7 +92,7 @@ public class MultiCodeClassChipTest {
 		// anti-infective subgroup and loses to a systemic one; the tie between J01XD and P01AB, both
 		// systemic and both true of these two nitroimidazoles, is broken alphabetically, which is issue
 		// #168's tie-break and is deliberately unchanged here).
-		List<SafetyWarning> warnings = fixtureValidator().validate("", "Is it safe to give tinidazole?",
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is it safe to give tinidazole?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Metronidazole 400mg"), METRONIDAZOLE_CODES,
 						null, null));
@@ -105,7 +106,7 @@ public class MultiCodeClassChipTest {
 	public void theClassNamedDoesNotDependOnTheOrdersCodeOrder() throws IOException {
 		// The invariant behind the first half: the answer is a function of the two code SETS, not of the
 		// order a dictionary's concept mappings happen to be iterated in. The same five codes, reversed.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", "Is it safe to give tinidazole?",
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is it safe to give tinidazole?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Metronidazole 400mg"),
 						DrugReferenceTestSupport.set("P01AB01", "J01XD01", "G01AF01", "D06BX01", "A01AB17"),
@@ -124,7 +125,7 @@ public class MultiCodeClassChipTest {
 		// derivatives, the subgroup that relates them) and M02AA (topical products for joint and
 		// muscular pain); with the order's codes iterated topical-first, a walk that names the code it
 		// reached first justifies a systemic NSAID concern with a rub-on formulation.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", "Is it safe to give ketoprofen?",
+		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is it safe to give ketoprofen?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Ibuprofen 400mg"),
 						DrugReferenceTestSupport.set("M02AA13", "M01AE01"), null, null));
 

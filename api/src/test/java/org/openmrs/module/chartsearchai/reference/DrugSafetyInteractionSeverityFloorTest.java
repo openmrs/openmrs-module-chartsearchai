@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -53,7 +54,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 		// mechanism text. Under the default floor (minor) it must not chip — it carries no
 		// actionable content and dilutes the chips that do.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Aspirin could be considered for cardioprotection.", "Can she take aspirin?",
+				"Aspirin could be considered for cardioprotection.", reading("Can she take aspirin?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Simvastatin"),
 						DrugReferenceTestSupport.set("C10AA01"), null, null));
 
@@ -67,7 +68,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 		// Boundary pin one step above the default floor: aspirin x lisinopril is a Moderate
 		// row in the DDInter excerpt and must keep chipping.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Aspirin could be considered for cardioprotection.", "Can she take aspirin?",
+				"Aspirin could be considered for cardioprotection.", reading("Can she take aspirin?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Lisinopril"),
 						DrugReferenceTestSupport.set("C09AA03"), null, null));
 
@@ -84,7 +85,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 		// and spironolactone shares no subgroup or group with aspirin here, so the Minor rule
 		// chip is the only warning this arrangement can produce.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Aspirin could be considered for cardioprotection.", "Can she take aspirin?",
+				"Aspirin could be considered for cardioprotection.", reading("Can she take aspirin?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Spironolactone"),
 						DrugReferenceTestSupport.set("C03DA01"), null, null));
 
@@ -103,7 +104,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 				.serviceWith(DrugReferenceTestSupport
 						.ddiFixtureEntries("chartsearchai-test/ddi-severity-floor-pair.json")));
 		List<SafetyWarning> warnings = validator.validate(
-				"Lisinopril could be added.", "Can we add lisinopril?",
+				"Lisinopril could be added.", reading("Can we add lisinopril?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Ramipril"),
 						DrugReferenceTestSupport.set("C09AA05"), null, null));
 
@@ -121,7 +122,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
 		List<SafetyWarning> warnings = validator.validate(
-				"Ibuprofen would be a reasonable choice.", "What can we give for pain?",
+				"Ibuprofen would be a reasonable choice.", reading("What can we give for pain?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Warfarin"),
 						DrugReferenceTestSupport.set("B01AA03"), null, null));
 
@@ -136,7 +137,7 @@ public class DrugSafetyInteractionSeverityFloorTest {
 		// is involved here at all — this pins the pure class arm; the rule-filtered-same-pair
 		// seam is pinned by sameSubgroupPairKeepsTheClassChipWhenItsRuleIsFloorFiltered.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Lisinopril could be added.", "Can we add lisinopril?",
+				"Lisinopril could be added.", reading("Can we add lisinopril?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Enalapril"),
 						DrugReferenceTestSupport.set("C09AA02"), null, null));
 

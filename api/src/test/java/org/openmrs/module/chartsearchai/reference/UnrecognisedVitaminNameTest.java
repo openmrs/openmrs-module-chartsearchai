@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -53,7 +54,7 @@ public class UnrecognisedVitaminNameTest extends BaseModuleContextSensitiveTest 
 			assertEquals("No interaction check was run: \"" + asked[1] + "\" is not a drug name the interaction data "
 					+ "recognises.", chart.getUncheckedWordStatement(), asked[0]);
 			List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.validate("", asked[0], context());
+					.validate("", reading(asked[0]), context());
 			assertTrue(chips.isEmpty(), asked[0] + " — no chip of his screen: " + DrugReferenceTestSupport.details(chips));
 		}
 	}

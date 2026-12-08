@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,7 +51,7 @@ public class ConflatedPartnerRowContextTest extends BaseModuleContextSensitiveTe
 	@Test
 	public void aScreenNamesHisOmeprazoleByItsOwnName() throws IOException {
 		assertNamesOmeprazoleAndNeverEsomeprazole(DrugReferenceTestSupport.details(loaded().validate("",
-			"Does he have any drug interactions?", context(
+			reading("Does he have any drug interactions?"), context(
 				DrugReferenceTestSupport.activeOrder("order-diazepam", "Diazepam 5mg", "Diazepam"),
 				DrugReferenceTestSupport.activeOrder("order-omeprazole", "Omeprazole 20mg", "Omeprazole")))));
 	}
@@ -58,7 +59,7 @@ public class ConflatedPartnerRowContextTest extends BaseModuleContextSensitiveTe
 	@Test
 	public void aProposalNamesHisOmeprazoleByItsOwnName() throws IOException {
 		assertNamesOmeprazoleAndNeverEsomeprazole(DrugReferenceTestSupport.details(loaded().validate("",
-			"Can I give him diazepam?", context(
+			reading("Can I give him diazepam?"), context(
 				DrugReferenceTestSupport.activeOrder("order-omeprazole", "Omeprazole 20mg", "Omeprazole")))));
 	}
 

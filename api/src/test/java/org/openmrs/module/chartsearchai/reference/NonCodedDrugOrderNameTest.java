@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  *
  * <p>Context-sensitive and driven through the real
  * {@link PatientClinicalContextBuilder#build(Patient)} and then the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)} or
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} or
  * {@link DrugReferenceInjector#injectRecords(PatientChart, PatientClinicalContext, String)}: the defect
  * is in what the builder puts into the context, so a hand-built {@code ActiveDrugOrder} would bypass the
  * whole change. Patient 7's single active drug order (order 111, drug "ASPIRIN", concept 88) is the
@@ -150,7 +151,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", QUESTION, context);
+		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
 
 		List<String> details = DrugReferenceTestSupport.details(warnings);
 		assertEquals(1, details.size(),
@@ -208,7 +209,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", QUESTION, context);
+		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
 
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — possible duplicate therapy"),
@@ -438,7 +439,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 						+ order.getDisplay());
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — possible duplicate therapy"),
-				DrugReferenceTestSupport.details(validator.validate("", QUESTION, context)),
+				DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context)),
 				"so the chip names a drug instead of a code list");
 	}
 
@@ -462,7 +463,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", QUESTION, context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
 
 		assertTrue(details.contains("Ibuprofen is contraindicated by an active condition: active peptic"
 				+ " ulcer disease"),
@@ -498,7 +499,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", QUESTION, context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
 
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — hold from 1 Jan. Restart later — possible duplicate therapy"),
@@ -541,7 +542,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
 		List<String> leads = new ArrayList<String>();
-		for (String detail : DrugReferenceTestSupport.details(validator.validate("", QUESTION, context))) {
+		for (String detail : DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context))) {
 			leads.add(detail.substring(0, detail.indexOf('.') + 1));
 		}
 
@@ -593,7 +594,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", QUESTION, context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
 
 		assertEquals(java.util.Arrays.asList(
 			"Ibuprofen interacts with active order Warfarin — increased risk of GI bleeding",
@@ -648,7 +649,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", QUESTION, context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
 
 		String folded = null;
 		for (String detail : details) {
@@ -739,7 +740,7 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", "Can I give methotrexate?", context);
+		List<SafetyWarning> warnings = validator.validate("", reading("Can I give methotrexate?"), context);
 
 		List<String> leads = new ArrayList<String>();
 		for (String detail : DrugReferenceTestSupport.details(warnings)) {

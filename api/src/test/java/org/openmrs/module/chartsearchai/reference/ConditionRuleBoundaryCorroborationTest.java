@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -391,7 +392,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 	public void theChipCarriesTheSameProvenanceAnswerTheRecordDoes() throws IOException {
 		DrugReferenceService service = fixtureService();
 		SafetyWarning hedged = DrugReferenceTestSupport.onlyOfType(
-				DrugReferenceTestSupport.validator(service).validate("", "Can I give her naltrexone?",
+				DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her naltrexone?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Status Post Cesarean Delivery"))),
 				SafetyWarning.TYPE_CONTRAINDICATION);
@@ -401,7 +402,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 
 		SafetyWarning stated = DrugReferenceTestSupport.onlyOfType(
 				DrugReferenceTestSupport.validator(service).validate("",
-						"Can I give her naltrexone?",
+						reading("Can I give her naltrexone?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Chronic liver disease"))),
 				SafetyWarning.TYPE_CONTRAINDICATION);

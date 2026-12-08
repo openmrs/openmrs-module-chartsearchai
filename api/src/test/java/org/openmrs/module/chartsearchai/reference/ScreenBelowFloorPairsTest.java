@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -61,7 +62,7 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 	public void aScreenOfHisOrdersStatesEachPairItRelatedBelowTheFloorOnce() {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		DrugReferenceTestSupport.validator(loaded()).validate("",
-			CONTRAINDICATIONS, DrugReferenceTestSupport.ctx(60, null,
+			reading(CONTRAINDICATIONS), DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Lamivudine", "Nevirapine", "Stavudine"), null, null, null),
 			null, null, sink);
 		PairChipExtent extent = sink.stated();

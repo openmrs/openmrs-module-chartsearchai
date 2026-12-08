@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -307,7 +308,7 @@ public class InjectedInteractionNoteCollapseTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(entries))
-				.validate("", "is it safe to give voriconazole?", context);
+				.validate("", reading("is it safe to give voriconazole?"), context);
 		assertEquals(1, warnings.size(),
 				"precondition: exactly one chip, for the partner the patient IS on, was: " + warnings);
 		assertTrue(warnings.get(0).getDetail().contains("active order Warfarin — Moderate."),
@@ -365,7 +366,7 @@ public class InjectedInteractionNoteCollapseTest {
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(entries))
-				.validate("", question, context);
+				.validate("", reading(question), context);
 		assertEquals(1, warnings.size(),
 				"precondition: the chip side is already ONE chip for this pair, was: " + warnings);
 

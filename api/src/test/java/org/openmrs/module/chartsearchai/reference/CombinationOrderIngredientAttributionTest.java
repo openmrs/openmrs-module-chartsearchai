@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,7 +71,7 @@ public class CombinationOrderIngredientAttributionTest extends BaseModuleContext
 			orders.add(order);
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups()).validate("", question,
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.shippedServiceWithGroups()).validate("", reading(question),
 			DrugReferenceTestSupport.ctx(40, null, names, Collections.<String> emptySet(), null, null, orders));
 	}
 }

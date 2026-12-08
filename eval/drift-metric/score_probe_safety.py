@@ -607,7 +607,7 @@ def adverse_finding(cell):
     identity. Neither statement changed a score, because the union above reads the module's OUTPUT;
     but both would have misled anyone auditing why a cell was flagged. So the rule for this
     docstring is a pointer, not a paraphrase: the behaviour lives in
-    `DrugSafetyValidator.validate(answer, question, patient)` and is pinned by
+    `DrugSafetyValidator.validate(answer, request, patient)` and is pinned by
     `DirectAllergyContraindicationTest` — read those, and do not copy their logic back here.
 
     The false-positive modes that remain, therefore, are the ones where the drug KB has no way to

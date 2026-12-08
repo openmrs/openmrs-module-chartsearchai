@@ -17,7 +17,7 @@ import java.util.Set;
  * or named as hers, and what the response the check annotates is about (ADR Decision 826).
  *
  * <p><b>The check reads its request through this and never reads a question.</b> A clinician's question
- * is one way to make a request, and {@link QuestionSafetyCheckRequest} is chartsearchai's reading of one.
+ * is one way to make a request, and a caller that reads one hands the check a {@link Maker} that makes it.
  * A caller with no question, the O3 order basket first, has to be able to make one from what it holds.
  * So each method states what the CHECK does with its answer, and none says how a question is read to get
  * it.
@@ -114,4 +114,35 @@ public interface SafetyCheckRequest {
 	 * where it names two or more.
 	 */
 	boolean asksWhetherToGiveTheNamedDrugsTogether();
+
+	/**
+	 * What a caller hands the check: it makes the request for one pass, once that pass has resolved her
+	 * active orders to the reference data and given her context their names, since what is asked may
+	 * depend on both (ADR Decision 837). The check makes no request of its own and refuses a null maker;
+	 * a caller asking nothing hands it {@link #NOTHING_ASKED}.
+	 *
+	 * <p><b>Every drug a request names is one of {@code references}' own entries</b>, resolved through it: the check
+	 * holds drugs by identity, so an entry resolved against other reference data would be screened as a second drug
+	 * beside the check's own, and would relate to it as one.
+	 */
+	interface Maker {
+
+		/**
+		 * @param references the reference data the pass reads
+		 * @param orderEntries her active orders resolved to their reference entries, the pass's own
+		 * @param context her context with those entries' reference names, the pass's own
+		 * @return the request the pass is asked, never null: a null one fails the pass, which a public entry point
+		 *         then reports as it reports an error of the check's, {@code validateWithStatus} as
+		 *         {@code execution_failed} and the others as no warnings
+		 */
+		SafetyCheckRequest make(DrugReferenceService references, List<DrugReference> orderEntries,
+				PatientClinicalContext context);
+	}
+
+	/**
+	 * The maker of a caller that asks the check nothing: it names no drug and covers none of her records,
+	 * and asks no screen of her orders against each other. The check then screens what the response names,
+	 * and her chart under the scope its caller gives, as it does for her standing chart alerts.
+	 */
+	Maker NOTHING_ASKED = (references, orderEntries, context) -> NothingAskedRequest.INSTANCE;
 }

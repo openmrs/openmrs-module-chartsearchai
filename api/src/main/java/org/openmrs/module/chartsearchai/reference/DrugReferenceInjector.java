@@ -529,8 +529,8 @@ public class DrugReferenceInjector {
 		if (drugSafetyValidator == null || !DrugSafetySettings.validatesAnswers()) {
 			return Collections.emptyList();
 		}
-		return drugSafetyValidator.validate("", question, context, chartMappings, orderEntries, pairExtentSink,
-				DrugSafetyValidator.SubjectMatterScope.OF_THE_RESPONSE, listedSink);
+		return drugSafetyValidator.validate("", QuestionSafetyCheckRequest.reading(question), context, chartMappings,
+				orderEntries, pairExtentSink, DrugSafetyValidator.SubjectMatterScope.OF_THE_RESPONSE, listedSink);
 	}
 
 	/**

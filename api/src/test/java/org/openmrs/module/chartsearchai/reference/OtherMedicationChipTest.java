@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -53,7 +54,7 @@ public class OtherMedicationChipTest {
 
 	private static List<SafetyWarning> contraindications(String answer, String question) {
 		return DrugReferenceTestSupport.contraindications(
-				curatedValidator().validate(answer, question, advilAndAnIbuprofenAllergy()));
+				curatedValidator().validate(answer, reading(question), advilAndAnIbuprofenAllergy()));
 	}
 
 	@Test

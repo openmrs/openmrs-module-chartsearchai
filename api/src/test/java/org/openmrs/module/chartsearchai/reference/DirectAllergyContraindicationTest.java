@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -98,7 +99,7 @@ public class DirectAllergyContraindicationTest {
 		// "is it safe to give her X?" takes, and the one the pre-answer findings pass runs.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
 				"Her hepatitis C could be treated with a direct-acting antiviral regimen.",
-				"Is it safe to give her ledipasvir?",
+				reading("Is it safe to give her ledipasvir?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set(UNCLASSIFIED), null));
 
@@ -143,7 +144,7 @@ public class DirectAllergyContraindicationTest {
 		// fires. The no-false-positive direction — an arm that warned on any resolved allergen, or one
 		// that compared the two unclassified entries by their (equally empty) class data, fails here.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Is it safe to give her leucovorin?",
+				"", reading("Is it safe to give her leucovorin?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set(UNCLASSIFIED), null));
 
@@ -178,7 +179,7 @@ public class DirectAllergyContraindicationTest {
 		// says why — so what this case pins is the behaviour and not the keyword: the allergen listed
 		// after an unrelated one is still compared. Measured pre-#135-fix: 0 chips.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Is it safe to give her ledipasvir?",
+				"", reading("Is it safe to give her ledipasvir?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ciprofloxacin", UNCLASSIFIED), null));
 
@@ -205,7 +206,7 @@ public class DirectAllergyContraindicationTest {
 		// single-allergen absence case are not among them; the case above's comment says why. What the
 		// case above can no longer catch is the `continue`-vs-`return` keyword, and its own comment says so.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Is it safe to give her ledipasvir?",
+				"", reading("Is it safe to give her ledipasvir?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ciprofloxacin"), null));
 
@@ -220,7 +221,7 @@ public class DirectAllergyContraindicationTest {
 		// "Leucovorin" and "Leucovorin calcium" are both aliases the dataset gives that one entry (its
 		// CIEL concept names), so two allergy records resolve to one allergen and must produce ONE chip.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Is leucovorin safe for her?",
+				"", reading("Is leucovorin safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Leucovorin", "Leucovorin calcium"), null));
 
@@ -235,7 +236,7 @@ public class DirectAllergyContraindicationTest {
 		// a Ciprofloxacin (J01MA02) allergy still raises the shared-subgroup cross-reactivity chip, and
 		// exactly one.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Can we give her levofloxacin?",
+				"", reading("Can we give her levofloxacin?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ciprofloxacin"), null));
 
@@ -252,7 +253,7 @@ public class DirectAllergyContraindicationTest {
 		// would read "you are allergic to ciprofloxacin" and "ciprofloxacin is in the same ATC class as
 		// your ciprofloxacin allergy" side by side.
 		List<SafetyWarning> warnings = fixtureValidator().validate(
-				"", "Is ciprofloxacin safe for her?",
+				"", reading("Is ciprofloxacin safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ciprofloxacin"), null));
 
@@ -300,7 +301,7 @@ public class DirectAllergyContraindicationTest {
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				"", "Is it safe to give her iron?",
+				"", reading("Is it safe to give her iron?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Iron"), null));
 

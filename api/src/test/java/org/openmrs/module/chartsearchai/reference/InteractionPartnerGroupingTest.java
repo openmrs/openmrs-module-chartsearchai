@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Test;
  * severity at all competing with a rated one. Each decides something the clinician sees.
  *
  * <p>Tests parse the fixture with the real {@link JsonDrugReferenceSource#parse} and drive the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)} — the exact
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} — the exact
  * production path an operator's extended dataset takes.
  */
 public class InteractionPartnerGroupingTest {
@@ -53,7 +54,7 @@ public class InteractionPartnerGroupingTest {
 		// dataset, silently and with two labels a clinician cannot tell apart. Asserted verbatim,
 		// so it also pins that the winning row's padding never reaches the chip text.
 		List<SafetyWarning> warnings = validator().validate("Fluconazole could be started.",
-				"Is it safe to give fluconazole?",
+				reading("Is it safe to give fluconazole?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Warfarin 5mg"),
 						null, null, null));
 
@@ -75,7 +76,7 @@ public class InteractionPartnerGroupingTest {
 		// favour of a source rating for the same partner. The fixture's rated row comes FIRST, so
 		// "keep the incumbent" fails here too.
 		List<SafetyWarning> warnings = validator().validate("Phenobarbital could be added.",
-				"Is it safe to add phenobarbital?",
+				reading("Is it safe to add phenobarbital?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Sodium valproate 500mg"), null, null, null));
 
@@ -99,7 +100,7 @@ public class InteractionPartnerGroupingTest {
 		// out "keep the last matching row", which passes every other case in this file because their
 		// intended winners all happen to sit last.
 		List<SafetyWarning> warnings = validator().validate("Linezolid could be started.",
-				"Is it safe to give linezolid?",
+				reading("Is it safe to give linezolid?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Citalopram 20mg"),
 						null, null, null));
 
@@ -120,7 +121,7 @@ public class InteractionPartnerGroupingTest {
 		// incumbent on equality (a >= where the code has a >) would silently swap which of two
 		// equally-informative mechanisms the clinician reads.
 		List<SafetyWarning> warnings = validator().validate("Amiodarone could be started.",
-				"Is it safe to give amiodarone?",
+				reading("Is it safe to give amiodarone?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Digoxin 125mcg"),
 						null, null, null));
 
@@ -143,7 +144,7 @@ public class InteractionPartnerGroupingTest {
 		// " b01aa03 " and "B01AA03", which also pins that the fold applies to the ATC half; the two
 		// rows above them carry neither field and must simply match nothing rather than throw.
 		List<SafetyWarning> warnings = validator().validate("Rivaroxaban could be started.",
-				"Is it safe to start rivaroxaban?",
+				reading("Is it safe to start rivaroxaban?"),
 				DrugReferenceTestSupport.ctx(60, null, null, DrugReferenceTestSupport.set("B01AA03"),
 						null, null));
 

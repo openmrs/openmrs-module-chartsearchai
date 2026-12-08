@@ -33,6 +33,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
+import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -540,7 +541,7 @@ public class LlmInferenceServiceTest {
 			// This fixture supplies warnings without measuring patient-context coverage.
 			@Override
 			public SafetyCheckResult validateWithStatus(
-					String answer, String question, org.openmrs.Patient patient,
+					String answer, SafetyCheckRequest.Maker request, org.openmrs.Patient patient,
 					java.util.List<? extends ChartRecord> mappings,
 					org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
 				return new SafetyCheckResult(STATUS_UNAVAILABLE, java.util.Collections.emptyList(),

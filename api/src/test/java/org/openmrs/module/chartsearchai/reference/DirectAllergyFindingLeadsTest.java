@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -124,7 +125,7 @@ public class DirectAllergyFindingLeadsTest {
 		// ActiveOrderContraindicationTest.thePrescribedDrugIsCheckedByTheIdentityArmToo; what is new
 		// here is the ORDER the two findings about one prescription are stated in.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				"Does she have any drug allergies?",
+				reading("Does she have any drug allergies?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(PRESCRIPTION), null,
 						DrugReferenceTestSupport.set("Levofloxacin", "Ciprofloxacin"), null,
 						Collections.singletonList(DrugReferenceTestSupport.activeOrder(
@@ -151,7 +152,7 @@ public class DirectAllergyFindingLeadsTest {
 	 *  point of the case is which of the two findings the arm emitted first. */
 	private static void assertLeadsWithTheDirectAllergy(DrugSafetyValidator validator, String question,
 			Set<String> allergies, String identity, String crossReactivity) {
-		List<SafetyWarning> warnings = validator.validate("", question,
+		List<SafetyWarning> warnings = validator.validate("", reading(question),
 				DrugReferenceTestSupport.ctx(60, null, null, null, allergies, null));
 
 		// Kept, not suppressed: two recorded allergens are two findings and stay two chips (issue #145).

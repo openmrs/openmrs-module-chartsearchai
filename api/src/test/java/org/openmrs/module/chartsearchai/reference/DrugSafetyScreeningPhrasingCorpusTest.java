@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -61,7 +62,7 @@ public class DrugSafetyScreeningPhrasingCorpusTest {
 	 *  calls the validator: the empty answer means only the question can put a drug in play. */
 	private static List<SafetyWarning> screen(String question) {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService())
-				.validate("", question, interactingPairContext());
+				.validate("", reading(question), interactingPairContext());
 	}
 
 	/**

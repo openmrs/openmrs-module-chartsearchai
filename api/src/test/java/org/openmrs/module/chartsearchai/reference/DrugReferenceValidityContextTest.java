@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -259,7 +260,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 		// case. This is the arm the rule is FOR, and what still fires if that report is ever removed:
 		// the (answer, question, context) overload below has no catch, unlike the public Patient one.
 		assertNotNull(DrugReferenceTestSupport.validator(service).validate(
-				"Ibuprofen 4000 mg daily could be given.", "Is ibuprofen safe?",
+				"Ibuprofen 4000 mg daily could be given.", reading("Is ibuprofen safe?"),
 				DrugReferenceTestSupport.ctx(60, 70.0, null, null, null, null)),
 				"every safety arm must survive the dataset: the throw is caught by validate's own "
 						+ "public entry point, which answers a request with NO chips at all");
@@ -318,7 +319,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 		// The runtime consequence, through the real validator on the real load: the interaction arms
 		// walk this entry's own rule list against the patient's active order.
 		assertNotNull(DrugReferenceTestSupport.validator(service).validate(
-				"Ibuprofen tablets 400mg could be given.", "Are there any interactions with ibuprofen?",
+				"Ibuprofen tablets 400mg could be given.", reading("Are there any interactions with ibuprofen?"),
 				DrugReferenceTestSupport.ctx(60, 70.0, DrugReferenceTestSupport.set("Ibuprofen"),
 						null, null, null)),
 				"every safety arm must survive the dataset: the throw is caught by validate's own "

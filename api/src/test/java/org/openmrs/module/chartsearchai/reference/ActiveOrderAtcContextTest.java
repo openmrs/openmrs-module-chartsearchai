@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -28,7 +29,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * with attributed codes, but only the real {@link PatientClinicalContextBuilder} — reading real
  * {@code ConceptMap}s off a real order's concept through the real {@code OrderService} — can show that
  * the association exists in production at all. Run through the PUBLIC entry
- * {@link DrugSafetyValidator#validate(String, String, Patient)}, so the whole chain executes: the
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, Patient)}, so the whole chain executes: the
  * feature gate, the builder's single {@code getActiveOrders} pass, and the screening arm.
  *
  * <p>Patient 7 of the standard test dataset has exactly ONE active drug order (order 111, drug
@@ -112,7 +113,7 @@ public class ActiveOrderAtcContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(2, resolved.size(),
 				"precondition: the order's two codes must resolve two reference entries, was: " + resolved);
 
-		List<SafetyWarning> warnings = validator.validate("", SCREENING_QUESTION, patient);
+		List<SafetyWarning> warnings = validator.validate("", reading(SCREENING_QUESTION), patient);
 
 		assertEquals(0, interactionChips(warnings),
 				"a patient on ONE order cannot be told its two ATC codes interact with each other, was: "
@@ -126,7 +127,7 @@ public class ActiveOrderAtcContextTest extends BaseModuleContextSensitiveTest {
 		// resolve to — which is the drug-in-play arm doing its own job against the chart, so the named
 		// pair is asserted rather than the count.)
 		assertTrue(DrugReferenceTestSupport.detailContains(
-				validator.validate("", "Is it safe to start warfarin?", patient),
+				validator.validate("", reading("Is it safe to start warfarin?"), patient),
 				SafetyWarning.TYPE_INTERACTION, "Warfarin", "active order aspirin", "Major"),
 				"precondition: the same path must still raise a genuine active-order interaction");
 	}

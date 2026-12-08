@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -101,7 +102,7 @@ public class BridgedOrderSelfWitnessContextTest extends BaseModuleContextSensiti
 
 	private List<SafetyWarning> screen(PatientClinicalContext chart) {
 		return DrugReferenceTestSupport.validator(service).validate("",
-			"Do any of her medications interact?", service.withReferenceNames(chart));
+			reading("Do any of her medications interact?"), service.withReferenceNames(chart));
 	}
 
 	/**

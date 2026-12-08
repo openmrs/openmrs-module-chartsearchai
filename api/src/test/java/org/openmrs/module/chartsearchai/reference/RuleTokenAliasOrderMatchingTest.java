@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -72,7 +73,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *
  * <p>Every case runs the real pipeline — a verbatim KB slice through the real
  * {@link DdiDrugReferenceSource}, then the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)} or the real
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} or the real
  * {@link DrugReferenceInjector#injectRecords} — with GP reads on their no-context defaults (severity
  * floor {@code minor}).
  */
@@ -109,14 +110,14 @@ public class RuleTokenAliasOrderMatchingTest {
 		// contain, so the pair isolates exactly that difference.
 		DrugSafetyValidator validator = validator();
 
-		List<SafetyWarning> onAspirin = validator.validate(WARFARIN_ANSWER, WARFARIN_QUESTION,
+		List<SafetyWarning> onAspirin = validator.validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION),
 				onOrders("Aspirin 81mg"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onAspirin, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order aspirin", "Major"),
 				"precondition: the rule must be live for the spelling that carries the token, else the "
 						+ "case below proves nothing, was: " + onAspirin);
 
-		List<SafetyWarning> onChemicalName = validator.validate(WARFARIN_ANSWER, WARFARIN_QUESTION,
+		List<SafetyWarning> onChemicalName = validator.validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION),
 				onOrders("Acetylsalicylic acid"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onChemicalName, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order aspirin", "Major"),
@@ -136,7 +137,7 @@ public class RuleTokenAliasOrderMatchingTest {
 	// partner, nothing is reconciled, and what it pins is unchanged.
 		// Which alias the order matched is not part of the chip; the grouping key is a separate
 		// decision (bestRulePerPartner keys on the partner ENTRY, see its javadoc).
-		List<SafetyWarning> warnings = validator().validate(WARFARIN_ANSWER, WARFARIN_QUESTION,
+		List<SafetyWarning> warnings = validator().validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION),
 				onOrders("Acetylsalicylic acid"));
 		assertFalse(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order acetylsalicylic acid"),
@@ -154,13 +155,13 @@ public class RuleTokenAliasOrderMatchingTest {
 		PatientClinicalContext onUrea = onOrders("Urea 40% cream");
 
 		List<SafetyWarning> lactulose = validator.validate("Lactulose could be given.",
-				"Is it safe to give lactulose?", onUrea);
+				reading("Is it safe to give lactulose?"), onUrea);
 		assertTrue(DrugReferenceTestSupport.detailContains(lactulose, SafetyWarning.TYPE_INTERACTION,
 				"Lactulose", "active order urea", "Moderate"),
 				"precondition: the urea order must resolve its own entry and raise its own rule, else the "
 						+ "absence below proves nothing, was: " + lactulose);
 
-		List<SafetyWarning> warfarin = validator.validate(WARFARIN_ANSWER, WARFARIN_QUESTION, onUrea);
+		List<SafetyWarning> warfarin = validator.validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION), onUrea);
 		assertFalse(DrugReferenceTestSupport.detailContains(warfarin, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order salicylic acid"),
 				"a urea order must not inherit salicylic acid's rules through the combination-product "
@@ -168,7 +169,7 @@ public class RuleTokenAliasOrderMatchingTest {
 
 		// The other direction of the same alias, which SHOULD fire: an order of the combination really
 		// does contain salicylic acid, so it inherits that constituent's rules.
-		List<SafetyWarning> combination = validator.validate(WARFARIN_ANSWER, WARFARIN_QUESTION,
+		List<SafetyWarning> combination = validator.validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION),
 				onOrders("Salicylic acid / urea 6% cream"));
 		assertTrue(DrugReferenceTestSupport.detailContains(combination, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order salicylic acid", "Moderate"),
@@ -183,7 +184,7 @@ public class RuleTokenAliasOrderMatchingTest {
 		// token does. Reaching them is the point (a sodium salicylate order is a salicylate order and
 		// carries the same warfarin bleeding risk); what must not happen is reaching a drug that merely
 		// nests one of them, which the case below and the kill set pin.
-		List<SafetyWarning> warnings = validator().validate(WARFARIN_ANSWER, WARFARIN_QUESTION,
+		List<SafetyWarning> warnings = validator().validate(WARFARIN_ANSWER, reading(WARFARIN_QUESTION),
 				onOrders("Sodium salicylate"));
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order salicylic acid", "Moderate"),
@@ -209,13 +210,13 @@ public class RuleTokenAliasOrderMatchingTest {
 		for (String[] row : rows) {
 			String subject = row[0];
 			String answer = subject + " could be given.";
-			List<SafetyWarning> onNestingName = validator.validate(answer, row[1], onOrders(row[2]));
+			List<SafetyWarning> onNestingName = validator.validate(answer, reading(row[1]), onOrders(row[2]));
 			assertFalse(DrugReferenceTestSupport.detailContains(onNestingName,
 					SafetyWarning.TYPE_INTERACTION, subject, "active order " + row[3]),
 					"\"" + row[2] + "\" must not be reported as an active " + row[3] + " order, was: "
 							+ onNestingName);
 
-			List<SafetyWarning> onNestedDrug = validator.validate(answer, row[1], onOrders(row[4]));
+			List<SafetyWarning> onNestedDrug = validator.validate(answer, reading(row[1]), onOrders(row[4]));
 			assertTrue(DrugReferenceTestSupport.detailContains(onNestedDrug,
 					SafetyWarning.TYPE_INTERACTION, subject, "active order " + row[3]),
 					"precondition: a patient actually on " + row[3] + " must get the real " + subject
@@ -237,7 +238,7 @@ public class RuleTokenAliasOrderMatchingTest {
 		// "Multivitamines et fer"), and Simvastatin x Clarithromycin is a real Major row.
 		DrugSafetyValidator validator = validator();
 		String combination = "Simvastatine et clarithromycine 500mg";
-		List<SafetyWarning> onOneTablet = validator.validate("", SCREENING_QUESTION,
+		List<SafetyWarning> onOneTablet = validator.validate("", reading(SCREENING_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(combination), null,
 						null, null, Collections.singletonList(
 								DrugReferenceTestSupport.activeOrder("order-combination", combination))));
@@ -247,7 +248,7 @@ public class RuleTokenAliasOrderMatchingTest {
 
 		// The precondition, and the reason the reduction cannot simply suppress every pair a localized
 		// name reaches: the same two substances as two SEPARATE orders are a real pair and must chip.
-		List<SafetyWarning> onTwoOrders = validator.validate("", SCREENING_QUESTION,
+		List<SafetyWarning> onTwoOrders = validator.validate("", reading(SCREENING_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Simvastatine 20mg", "Clarithromycine Co 500mg"),
 						null, null, null, Arrays.asList(
@@ -271,7 +272,7 @@ public class RuleTokenAliasOrderMatchingTest {
 		// the order-name leg of the join is the only thing that can witness this pair. Asked there
 		// through the prose matcher, an inflected name resolves to nobody, no name is trusted at all,
 		// and the pair silently stops being reported.
-		List<SafetyWarning> warnings = validator().validate("", SCREENING_QUESTION,
+		List<SafetyWarning> warnings = validator().validate("", reading(SCREENING_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Simvastatine 20mg", "Clarithromycine Co 500mg"),
 						null, null, null));

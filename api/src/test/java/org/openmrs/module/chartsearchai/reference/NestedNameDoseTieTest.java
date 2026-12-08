@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 import java.util.Locale;
@@ -234,7 +235,7 @@ public class NestedNameDoseTieTest {
 	private static List<SafetyWarning> validate(String answer, String question) throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FIXTURE));
-		return DrugReferenceTestSupport.validator(service).validate(answer, question,
+		return DrugReferenceTestSupport.validator(service).validate(answer, reading(question),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null));
 	}
 

@@ -39,6 +39,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
+import org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -329,7 +330,8 @@ public class LlmInferenceService implements ChartSearchService {
 			// does, is PairChipExtent's and ChartAnswer.getPairChipExtent()'s to say, not a sink site's.
 			PairChipExtent.Sink pairExtent = new PairChipExtent.Sink();
 			DrugSafetyValidator.SafetyCheckResult safetyResult = drugSafetyValidator.validateWithStatus(
-					response.getAnswer(), safetyQuestion, patient, chart.getMappings(), pairExtent);
+					response.getAnswer(), QuestionSafetyCheckRequest.reading(safetyQuestion), patient, chart.getMappings(),
+					pairExtent);
 			List<SafetyWarning> safetyWarnings = safetyResult.getWarnings();
 			// MEASURED on the model's own prose, so the key reports what the MODEL stated; the answer is
 			// COMPLETED below, so what a client is handed names every order the findings it CITES cover
@@ -975,7 +977,8 @@ public class LlmInferenceService implements ChartSearchService {
 			// does, is PairChipExtent's and ChartAnswer.getPairChipExtent()'s to say, not a sink site's.
 			PairChipExtent.Sink pairExtent = new PairChipExtent.Sink();
 			DrugSafetyValidator.SafetyCheckResult safetyResult = drugSafetyValidator.validateWithStatus(
-					response.getAnswer(), safetyQuestion, patient, chart.getMappings(), pairExtent);
+					response.getAnswer(), QuestionSafetyCheckRequest.reading(safetyQuestion), patient, chart.getMappings(),
+					pairExtent);
 			List<SafetyWarning> safetyWarnings = safetyResult.getWarnings();
 			// MEASURED on the model's own prose, so the key reports what the MODEL stated; the answer is
 			// COMPLETED below, so what a client is handed names every order the findings it CITES cover
@@ -1122,7 +1125,8 @@ public class LlmInferenceService implements ChartSearchService {
 		// Every chip whose finding the composed text states is published as stated, so a client does not
 		// repeat it in full beneath the answer that just said it — asked of the module's own text.
 		DrugSafetyValidator.SafetyCheckResult safetyResult = drugSafetyValidator.validateWithStatus(
-				findingLineMarkersOf(composed, mappings), question, patient, mappings, pairExtent);
+				findingLineMarkersOf(composed, mappings), QuestionSafetyCheckRequest.reading(question), patient, mappings,
+				pairExtent);
 		List<SafetyWarning> safetyWarnings = aboutTheDrugAsked(DrugReferenceInjector.withFindingCitations(
 				ModuleAnswerStatement.markStated(composed, safetyResult.getWarnings()),
 				mappings), chart, question);

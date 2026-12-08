@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -110,7 +111,7 @@ public class DrugSafetyChipLabelTest {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddinterService());
 		List<SafetyWarning> warnings = validator.validate(
-				"The patient has a recorded severe allergy to Aspirin.", "Is it safe to give her aspirin?",
+				"The patient has a recorded severe allergy to Aspirin.", reading("Is it safe to give her aspirin?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirin"), null));
 
@@ -150,7 +151,7 @@ public class DrugSafetyChipLabelTest {
 		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(service);
 		List<SafetyWarning> warnings = validator.validate(
-				"Ibuprofen could be considered.", "Can she take ibuprofen?",
+				"Ibuprofen could be considered.", reading("Can she take ibuprofen?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),
 						DrugReferenceTestSupport.set("N02BA01"), null, null));
 

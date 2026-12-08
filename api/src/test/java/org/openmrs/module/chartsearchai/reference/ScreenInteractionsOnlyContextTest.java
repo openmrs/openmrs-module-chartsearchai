@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -85,7 +86,7 @@ public class ScreenInteractionsOnlyContextTest extends BaseModuleContextSensitiv
 
 	private static List<SafetyWarning> contraindications(String question) throws IOException {
 		return DrugReferenceTestSupport.contraindications(DrugReferenceTestSupport.validator(service())
-				.validate("", question, context()));
+				.validate("", reading(question), context()));
 	}
 
 	private static String answer(String question) throws IOException {

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -35,7 +36,7 @@ import org.junit.jupiter.api.Test;
  * ({@code B05CB}/{@code B05XA}), losing the PPI class {@code A02BC} entirely.
  *
  * <p>Every case runs verbatim shipped-KB slices through the real {@link DdiDrugReferenceSource} parser
- * and the real {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}, and asserts
+ * and the real {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, and asserts
  * the chip TEXT — the failure mode here is silence, so a case that passes on "some chip appeared" would
  * prove nothing. The {@code theFixtureReallyCarries…} cases are their premises, stated through the
  * production predicates.
@@ -72,7 +73,7 @@ public class CombinationAllergenResolutionTest {
 
 	private static List<SafetyWarning> warningsFor(String question, String allergy) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", question, DrugReferenceTestSupport.ctx(60, null, null, null,
+				.validate("", reading(question), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set(allergy), null));
 	}
 

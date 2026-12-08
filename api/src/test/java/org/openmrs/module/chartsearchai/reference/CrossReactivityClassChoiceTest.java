@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -131,7 +132,7 @@ public class CrossReactivityClassChoiceTest {
 		// Issue #161's first measured row: Solu-Medrol against a dexamethasone allergy, reported live as
 		// "(D10AA)" — anti-acne preparations.
 		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("",
-				"Is it safe to give methylprednisolone?", DrugReferenceTestSupport.ctx(60, null, null,
+				reading("Is it safe to give methylprednisolone?"), DrugReferenceTestSupport.ctx(60, null, null,
 						null, DrugReferenceTestSupport.set("Dexamethasone"), null));
 
 		assertEquals(1, warnings.size(), "one substance, one allergen, one chip, was: " + warnings);
@@ -144,7 +145,7 @@ public class CrossReactivityClassChoiceTest {
 		// Issue #161's third row, and on the OTHER call site: the drug is one the patient is already on,
 		// not one the question names, so the chip comes from the order-driven arm. Reported live as
 		// "(A01AC)" — corticosteroids for local oral treatment, of an injected steroid.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", NO_DRUG_QUESTION,
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading(NO_DRUG_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Hydrocortisone Injection vial 100mg"), null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
@@ -160,7 +161,7 @@ public class CrossReactivityClassChoiceTest {
 		// and dexamethasone are both corticosteroids, but the KB gives budesonide no systemic code, so
 		// R01AD is the ONLY class they share. Naming it is true; naming H02AB would be a fabrication, and
 		// the issue's expectation that all three rows implicate H02AB does not survive the data.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", "Is budesonide safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading("Is budesonide safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null));
 
@@ -175,7 +176,7 @@ public class CrossReactivityClassChoiceTest {
 		// preference, or if it looks at either drug's codes rather than at the SHARED ones: ketoconazole
 		// carries J02AB (systemic antimycotics) and H02CA, tioconazole carries neither, and the honest
 		// statement about two topical azoles is the topical class.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", "Is tioconazole safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading("Is tioconazole safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ketoconazole"), null));
 
@@ -191,7 +192,7 @@ public class CrossReactivityClassChoiceTest {
 		// SYSTEMIC use" and D05A is the topical half of the same therapeutic group. Methoxsalen and
 		// trioxsalen share both (D05AD topical, D05BA systemic), so the systemic one has to win from
 		// inside a main group the rule otherwise treats as locally applied.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", "Is trioxsalen safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading("Is trioxsalen safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Methoxsalen"), null));
 
@@ -208,7 +209,7 @@ public class CrossReactivityClassChoiceTest {
 		// aminoglycosides (J01GB); A07AA is their oral, non-absorbed, gut-lumen formulation class, and
 		// it sorts first. Reachable between DIFFERENT substances and not only between route variants of
 		// one, so issue #160's collapse does not hide it.
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", "Is neomycin safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading("Is neomycin safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Kanamycin"), null));
 
@@ -232,7 +233,7 @@ public class CrossReactivityClassChoiceTest {
 		// than a restatement.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is neomycin safe for her?", DrugReferenceTestSupport.ctx(60, null, null, null, null,
+				reading("Is neomycin safe for her?"), DrugReferenceTestSupport.ctx(60, null, null, null, null,
 						null, Collections.singletonList(DrugReferenceTestSupport.activeOrderFor(service, "Kanamycin"))));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);
@@ -260,7 +261,7 @@ public class CrossReactivityClassChoiceTest {
 		// this is still the only thing pinning that member.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is chlorhexidine safe for her?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is chlorhexidine safe for her?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						null, null, Collections.singletonList(DrugReferenceTestSupport.activeOrderFor(service, "Neomycin"))));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);
@@ -275,7 +276,7 @@ public class CrossReactivityClassChoiceTest {
 		// whole reason an ibuprofen allergy says anything about naproxen. The duplicate-therapy arm,
 		// which names the ORDER's own code instead of choosing among shared subgroups, reports M01AE
 		// for a naproxen order (DuplicateInteractionChipTest).
-		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", "Is naproxen safe for her?",
+		List<SafetyWarning> warnings = fixtureValidator(FIXTURE).validate("", reading("Is naproxen safe for her?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ibuprofen"), null));
 
@@ -295,7 +296,7 @@ public class CrossReactivityClassChoiceTest {
 		// deviates. Verified by mutation on a throwaway tree: dropping the sort makes this read
 		// "(G01AF)" while every other case here stays green.
 		List<SafetyWarning> warnings = fixtureValidator(DESCENDING_FIXTURE).validate("",
-				"Is tioconazole safe for her?", DrugReferenceTestSupport.ctx(60, null, null, null,
+				reading("Is tioconazole safe for her?"), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Ketoconazole"), null));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);

@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -68,7 +69,7 @@ public class ContraindicationToggleContextTest extends BaseModuleContextSensitiv
 	 */
 	private List<SafetyWarning> chipsForAPrescribedAllergy() {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService()).validate("",
-				"What are her current medications?",
+				reading("What are her current medications?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Ibuprofen 400mg"),
 						null, DrugReferenceTestSupport.set("ibuprofen"), null));
 	}

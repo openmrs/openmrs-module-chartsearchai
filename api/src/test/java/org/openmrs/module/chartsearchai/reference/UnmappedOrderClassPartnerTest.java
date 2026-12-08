@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -172,7 +173,7 @@ public class UnmappedOrderClassPartnerTest {
 
 		Set<String> names = DrugReferenceTestSupport.set(HYDROCORTISONE_ORDER_NAME);
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				"Is it safe to give dexamethasone?",
+				reading("Is it safe to give dexamethasone?"),
 				DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
 						Arrays.asList(DrugReferenceTestSupport.activeOrder("order-228-f",
 								HYDROCORTISONE_ORDER_NAME, names, null))));
@@ -398,7 +399,7 @@ public class UnmappedOrderClassPartnerTest {
 		// these cases assert is the class arm's skip, which that finding does not decide.
 		return DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-						.validate("", question, context));
+						.validate("", reading(question), context));
 	}
 
 	private static List<SafetyWarning> nitroimidazoleChips(String question, PatientClinicalContext context)
@@ -406,6 +407,6 @@ public class UnmappedOrderClassPartnerTest {
 		return DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.serviceWith(DrugReferenceTestSupport.fixtureEntries(NITROIMIDAZOLES)))
-				.validate("", question, context);
+				.validate("", reading(question), context);
 	}
 }

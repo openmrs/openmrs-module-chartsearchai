@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -64,7 +65,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *
  * <p>Every scenario runs the real pipeline: a KB slice parsed by the real
  * {@link DdiDrugReferenceSource}, the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)}, GP reads on their
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, GP reads on their
  * no-context defaults (so the severity floor is the production {@code minor}, which filters the
  * {@code Unknown} rows this slice carries verbatim). Each "must not fire" is paired with the positive
  * that proves the rule it must not fire on is live, so nothing here can pass by resolving nothing.
@@ -125,14 +126,14 @@ public class DrugSafetyDiacriticOrderNameTest {
 				{ "Lévofloxacine", "Levofloxacin", "levofloxacin" } };
 		DrugSafetyValidator validator = validator();
 		for (String[] c : cases) {
-			List<SafetyWarning> unaccented = validator.validate(QUINAPRIL_ANSWER, QUINAPRIL_QUESTION,
+			List<SafetyWarning> unaccented = validator.validate(QUINAPRIL_ANSWER, reading(QUINAPRIL_QUESTION),
 					onOrders(c[1]));
 			assertTrue(DrugReferenceTestSupport.detailContains(unaccented,
 					SafetyWarning.TYPE_INTERACTION, "Quinapril", "active order " + c[2]),
 					"precondition: the unaccented spelling \"" + c[1] + "\" must raise the real quinapril x "
 							+ c[2] + " rule, else the accented case proves nothing, was: " + unaccented);
 
-			List<SafetyWarning> accented = validator.validate(QUINAPRIL_ANSWER, QUINAPRIL_QUESTION,
+			List<SafetyWarning> accented = validator.validate(QUINAPRIL_ANSWER, reading(QUINAPRIL_QUESTION),
 					onOrders(c[0]));
 			assertTrue(DrugReferenceTestSupport.detailContains(accented, SafetyWarning.TYPE_INTERACTION,
 					"Quinapril", "active order " + c[2]),
@@ -152,7 +153,7 @@ public class DrugSafetyDiacriticOrderNameTest {
 		// "nitroglycérine" folds to "nitroglycerine": glycerin + one letter, i.e. exactly the tail
 		// #128's allowance tolerates, so only the LEFT boundary ("nitro|glycerin") separates it from
 		// the "glycérine" case above, which must match. Both are real dictionary rows.
-		List<SafetyWarning> onNitroglycerine = validator.validate(QUINAPRIL_ANSWER, QUINAPRIL_QUESTION,
+		List<SafetyWarning> onNitroglycerine = validator.validate(QUINAPRIL_ANSWER, reading(QUINAPRIL_QUESTION),
 				onOrders("Nitroglycérine"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onNitroglycerine,
 				SafetyWarning.TYPE_INTERACTION, "Quinapril", "active order nitroglycerin"),
@@ -165,7 +166,7 @@ public class DrugSafetyDiacriticOrderNameTest {
 
 		// "lévofloxacine" folds to "levofloxacine", which carries "ofloxacin" inside a word
 		// ("lev|ofloxacin") — the fluoroquinolone case from issue #129's own comment.
-		List<SafetyWarning> onLevofloxacine = validator.validate(QUINAPRIL_ANSWER, QUINAPRIL_QUESTION,
+		List<SafetyWarning> onLevofloxacine = validator.validate(QUINAPRIL_ANSWER, reading(QUINAPRIL_QUESTION),
 				onOrders("Lévofloxacine"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onLevofloxacine,
 				SafetyWarning.TYPE_INTERACTION, "Quinapril", "active order levofloxacin"),
@@ -179,7 +180,7 @@ public class DrugSafetyDiacriticOrderNameTest {
 		// "furosémide et spironolactone" folds to "...spironolactone", which carries "iron"
 		// ("sp|iron|olactone") — the second of #128's two live-reproduced fabrications.
 		List<SafetyWarning> onFurosemideSpironolactone = validator.validate(QUINAPRIL_ANSWER,
-				QUINAPRIL_QUESTION, onOrders("Furosémide et spironolactone"));
+				reading(QUINAPRIL_QUESTION), onOrders("Furosémide et spironolactone"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onFurosemideSpironolactone,
 				SafetyWarning.TYPE_INTERACTION, "Quinapril", "active order spironolactone", "Major"),
 				"precondition: the folded name must raise its own Major spironolactone rule, was: "
@@ -194,13 +195,13 @@ public class DrugSafetyDiacriticOrderNameTest {
 		// (Minor, the topical-corticosteroid-versus-antidiabetic row).
 		String metforminQuestion = "Is it safe to continue her metformin?";
 		String metforminAnswer = "Metformin could be continued.";
-		List<SafetyWarning> onDesonide = validator.validate(metforminAnswer, metforminQuestion,
+		List<SafetyWarning> onDesonide = validator.validate(metforminAnswer, reading(metforminQuestion),
 				onOrders("Desonide 0.05% cream"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onDesonide, SafetyWarning.TYPE_INTERACTION,
 				"Metformin", "active order desonide", "Minor"),
 				"precondition: a patient actually on desonide must get the real metformin x desonide "
 						+ "chip, else the absence below proves nothing, was: " + onDesonide);
-		List<SafetyWarning> onBudesonide = validator.validate(metforminAnswer, metforminQuestion,
+		List<SafetyWarning> onBudesonide = validator.validate(metforminAnswer, reading(metforminQuestion),
 				onOrders("Budésonide"));
 		assertFalse(DrugReferenceTestSupport.detailContains(onBudesonide, SafetyWarning.TYPE_INTERACTION,
 				"Metformin", "active order desonide"),
@@ -235,13 +236,13 @@ public class DrugSafetyDiacriticOrderNameTest {
 		for (String[] row : rows) {
 			String subject = row[0];
 			String answer = subject + " could be given.";
-			List<SafetyWarning> onNestingName = validator.validate(answer, row[1], onOrders(row[2]));
+			List<SafetyWarning> onNestingName = validator.validate(answer, reading(row[1]), onOrders(row[2]));
 			assertFalse(DrugReferenceTestSupport.detailContains(onNestingName,
 					SafetyWarning.TYPE_INTERACTION, subject, "active order " + row[3]),
 					"\"" + row[2] + "\" must not be reported as an active " + row[3] + " order, was: "
 							+ onNestingName);
 
-			List<SafetyWarning> onNestedDrug = validator.validate(answer, row[1], onOrders(row[4]));
+			List<SafetyWarning> onNestedDrug = validator.validate(answer, reading(row[1]), onOrders(row[4]));
 			assertTrue(DrugReferenceTestSupport.detailContains(onNestedDrug,
 					SafetyWarning.TYPE_INTERACTION, subject, "active order " + row[3]),
 					"precondition: a patient actually on " + row[3] + " must get the real " + subject
@@ -295,7 +296,7 @@ public class DrugSafetyDiacriticOrderNameTest {
 		DrugSafetyValidator validator = validator();
 		String screeningQuestion = "Are there any interactions between her medications?";
 
-		List<SafetyWarning> unaccented = validator.validate("", screeningQuestion,
+		List<SafetyWarning> unaccented = validator.validate("", reading(screeningQuestion),
 				onOrders("Dexamethasone Injection vial 8mg", "Levofloxacin"));
 		assertEquals(1, interactionCount(unaccented),
 				"precondition: the unaccented spellings must raise exactly one chip for the real "
@@ -304,7 +305,7 @@ public class DrugSafetyDiacriticOrderNameTest {
 				"Dexamethasone", "active order levofloxacin", "Major"),
 				"precondition: that chip is the tendon-rupture pair, was: " + unaccented);
 
-		List<SafetyWarning> accented = validator.validate("", screeningQuestion,
+		List<SafetyWarning> accented = validator.validate("", reading(screeningQuestion),
 				onOrders("Dexaméthasone", "Lévofloxacine"));
 		assertEquals(1, interactionCount(accented),
 				"the same two drugs, spelled as this dictionary spells them in French, must raise the "

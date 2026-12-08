@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -126,7 +127,7 @@ public class ReferenceRecordRowAttributionTest {
 		// The other half of the claim: the chip names the row the chart records, and now the record
 		// names both — so the response no longer calls one substance two things without saying so.
 		List<SafetyWarning> chips =
-				DrugReferenceTestSupport.validator(service).validate("", question, context);
+				DrugReferenceTestSupport.validator(service).validate("", reading(question), context);
 		assertTrue(DrugReferenceTestSupport.has(chips, SafetyWarning.TYPE_INTERACTION,
 				"Dexamethasone (ophthalmic)"),
 				"precondition: the chip must name the charted row, or there is nothing to reconcile, "
@@ -175,7 +176,7 @@ public class ReferenceRecordRowAttributionTest {
 		assertEquals("The stated Amoxicillin (suspension) dose ~2500 mg/day exceeds the 2000 mg/day "
 				+ "maximum for ages 0-120",
 				DrugReferenceTestSupport.overdoseDetail(DrugReferenceTestSupport.validator(service)
-						.validate("Give amoxicillin 1250 mg twice daily.", question, context),
+						.validate("Give amoxicillin 1250 mg twice daily.", reading(question), context),
 						"Amoxicillin (suspension)"),
 				"precondition: the chip warns on the charted row's own 2000");
 	}
@@ -259,7 +260,7 @@ public class ReferenceRecordRowAttributionTest {
 		PatientClinicalContext context =
 				DrugReferenceTestSupport.contextNaming(service, 60, null, "Dexamethasone (ophthalmic)", "Phenytoin");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate("", "Is it safe to give her dexamethasone?", context);
+				.validate("", reading("Is it safe to give her dexamethasone?"), context);
 
 		// The partner is named "Phenytoin" and not "phenytoin" since issue #339: an unfolded rule chip
 		// asks the same reconciliation a folded one does, so the co-medication is named as the dataset

@@ -18,8 +18,8 @@ These methods are the ONLY correct entry points for their respective operations.
 
 ## What a check is asked
 
-- **What the drug-safety check is asked**: `SafetyCheckRequest`, which `QuestionSafetyCheckRequest` reads off a question. **`DrugSafetyValidator` never reads the question**: a new reading of it is a new answer on that interface. → ADR Decision 826; `SafetyCheckRequestBoundaryTest`.
-- **What the drug-safety side may reach of chartsearchai**: what `DrugSafetyBoundaryRatchetTest` lists. Cut a new entry unless only a binding moved. → ADR Decision 827.
+- **What the drug-safety check is asked**: `SafetyCheckRequest`, made by its caller's `SafetyCheckRequest.Maker`, `NOTHING_ASKED` asking nothing. **`DrugSafetyValidator` never reads the question**: a new reading of it is a new answer on that interface. → ADR Decisions 826, 837; `SafetyCheckRequestBoundaryTest`.
+- **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds. → ADR Decisions 827, 837.
 
 ## Text, names and folding
 

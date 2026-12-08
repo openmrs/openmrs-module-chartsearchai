@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -165,7 +166,7 @@ public class FoldedOperandTest {
 		// (findImpliedByDrugName runs it only for a name matching two or more entries — which is what
 		// the shared alias makes true). Without them only findByDrugName is exercised, and reverting
 		// the two nameMatchStrength hoists leaves the whole suite green.
-		DrugReferenceTestSupport.validator(service).validate("", "Can I give her warfarin?",
+		DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her warfarin?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin 81mg", "Ibuprofen 400mg", SHARED_ALIAS + " 5mg"),
 						null, DrugReferenceTestSupport.set(SHARED_ALIAS), null));
@@ -219,7 +220,7 @@ public class FoldedOperandTest {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(entries);
 
 		DrugReferenceTestSupport.validator(service).validate("",
-				"Puis-je lui donner de la warfarine avec de l'aspirine \u00e0 c\u00f4t\u00e9 ?",
+				reading("Puis-je lui donner de la warfarine avec de l'aspirine \u00e0 c\u00f4t\u00e9 ?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
 		assertFalse(first.prose.isEmpty(), "the probes must have been reached by a prose scan at all");
@@ -266,7 +267,7 @@ public class FoldedOperandTest {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-only.json"));
 
 		List<SafetyWarning> byOrderName = DrugReferenceTestSupport.validator(service).validate("",
-				"What are her current medications?",
+				reading("What are her current medications?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Ketoprofene 100mg"), null,
 						DrugReferenceTestSupport.set("aspirine"), null));
@@ -279,7 +280,7 @@ public class FoldedOperandTest {
 						+ "spells the alias as it is written, was: " + byOrderName);
 
 		List<SafetyWarning> byProse = DrugReferenceTestSupport.validator(service).validate("",
-				"Can I give her ketoprofene?",
+				reading("Can I give her ketoprofene?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byProse,
@@ -311,7 +312,7 @@ public class FoldedOperandTest {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-only.json"));
 
 		List<SafetyWarning> byAccentedProse = DrugReferenceTestSupport.validator(service).validate("",
-				"Can I give her kétoprofène?",
+				reading("Can I give her kétoprofène?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byAccentedProse,
@@ -356,7 +357,7 @@ public class FoldedOperandTest {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-with-sibling.json"));
 
 		List<SafetyWarning> byOrderName = DrugReferenceTestSupport.validator(service).validate("",
-				"What are her current medications?",
+				reading("What are her current medications?"),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Ketoprofene 100mg"), null,
 						DrugReferenceTestSupport.set("aspirine"), null));
@@ -367,7 +368,7 @@ public class FoldedOperandTest {
 						+ "carries the narrowing past rowsOf's empty-set fallback, was: " + byOrderName);
 
 		List<SafetyWarning> byProse = DrugReferenceTestSupport.validator(service).validate("",
-				"Can I give her ketoprofene?",
+				reading("Can I give her ketoprofene?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byProse,

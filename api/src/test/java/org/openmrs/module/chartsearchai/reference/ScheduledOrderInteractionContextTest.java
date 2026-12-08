@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -26,7 +27,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 /**
  * Issue #553: an order scheduled to start in the future is still screened, but no finding's detail these
  * cases reach calls it an active order, and the drug-in-play arm does not state it as her medication.
- * Driven through the public {@code validate(answer, question, Patient)}, so the patient's orders are read by the real {@link PatientClinicalContextBuilder} from the database —
+ * Driven through the public {@code validate(answer, request, Patient)}, so the patient's orders are read by the real {@link PatientClinicalContextBuilder} from the database —
  * {@code ScheduledDrugOrderTestData.xml}'s started Nevirapine and scheduled Rifampicin — and screened over
  * the verbatim DDInter slice that relates the two.
  */
@@ -50,7 +51,7 @@ public class ScheduledOrderInteractionContextTest extends BaseModuleContextSensi
 	}
 
 	private List<SafetyWarning> chips(String question) {
-		return validator.validate("", question, patient);
+		return validator.validate("", reading(question), patient);
 	}
 
 	private static boolean namesRifampicin(String text) {
@@ -183,7 +184,7 @@ public class ScheduledOrderInteractionContextTest extends BaseModuleContextSensi
 		// both halves must name it one way.
 		executeDataSet("ScheduledAspirinOrderTestData.xml");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.validate("", "Can I give ibuprofen?", Context.getPatientService().getPatient(6));
+				.validate("", reading("Can I give ibuprofen?"), Context.getPatientService().getPatient(6));
 
 		boolean folded = false;
 		for (SafetyWarning chip : chips) {
@@ -281,7 +282,7 @@ public class ScheduledOrderInteractionContextTest extends BaseModuleContextSensi
 		executeDataSet("ScheduledCorticosteroidOrderTestData.xml");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(
 				DrugReferenceTestSupport.DDI_SHARED_MECHANISM_PARTNERS))
-				.validate("", DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION, patient);
+				.validate("", reading(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION), patient);
 
 		boolean scheduled = false;
 		boolean active = false;

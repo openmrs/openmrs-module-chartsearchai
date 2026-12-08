@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -458,7 +459,7 @@ public class DrugReferenceInjectorTest {
 		// prose or prose with no chip.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
 				DrugReferenceTestSupport.ddinterService()).validate(
-						"Lisinopril may be given.", "is it safe to give lisinopril?",
+						"Lisinopril may be given.", reading("is it safe to give lisinopril?"),
 						DrugReferenceTestSupport.ctx(50, null, set("warfarin"), null, null, null));
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "lisinopril"),
 				"the same sub-floor rule must not raise a chip either — the render path and the chip "

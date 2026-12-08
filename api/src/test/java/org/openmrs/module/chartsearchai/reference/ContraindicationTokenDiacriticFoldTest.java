@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
@@ -56,7 +57,7 @@ import org.junit.jupiter.api.Test;
  * asserted; only the reason given for them moved.
  *
  * <p>Every case runs the real pipeline: the real
- * {@link DrugSafetyValidator#validate(String, String, PatientClinicalContext)} over the real curated
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} over the real curated
  * dataset (the bundled curated file, which an unset {@code sourceFormat} GP selected until ADR Decision
  * 36 moved the default to {@code ddinter}; these cases pin it explicitly through the shared accessor) or
  * over a fixture parsed by the real {@link JsonDrugReferenceSource}.
@@ -90,14 +91,14 @@ public class ContraindicationTokenDiacriticFoldTest {
 		DrugSafetyValidator validator = curatedValidator();
 
 		List<SafetyWarning> unaccented = validator.validate("Amoxicillin could be given.",
-				AMOXICILLIN_QUESTION, allergicTo("Penicillin G"));
+				reading(AMOXICILLIN_QUESTION), allergicTo("Penicillin G"));
 		assertTrue(DrugReferenceTestSupport.detailContains(unaccented,
 				SafetyWarning.TYPE_CONTRAINDICATION, "Amoxicillin", "penicillin-class hypersensitivity"),
 				"precondition: the unaccented spelling must raise the curated penicillin rule, else the "
 						+ "accented case proves nothing, was: " + unaccented);
 
 		List<SafetyWarning> accented = validator.validate("Amoxicillin could be given.",
-				AMOXICILLIN_QUESTION, allergicTo("Pénicilline G"));
+				reading(AMOXICILLIN_QUESTION), allergicTo("Pénicilline G"));
 		assertTrue(DrugReferenceTestSupport.detailContains(accented, SafetyWarning.TYPE_CONTRAINDICATION,
 				"Amoxicillin", "penicillin-class hypersensitivity"),
 				"an allergy recorded as \"Pénicilline G\" must raise the curated penicillin rule — a "
@@ -114,7 +115,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 				"Benzathine pénicilline", "Benzyl pénicilline", "Benzyl pénicilline procaine" };
 		for (String allergen : penicillin) {
 			List<SafetyWarning> warnings = validator.validate("Amoxicillin could be given.",
-					AMOXICILLIN_QUESTION, allergicTo(allergen));
+					reading(AMOXICILLIN_QUESTION), allergicTo(allergen));
 			assertTrue(DrugReferenceTestSupport.detailContains(warnings,
 					SafetyWarning.TYPE_CONTRAINDICATION, "Amoxicillin", "penicillin-class hypersensitivity"),
 					"\"" + allergen + "\" must raise the curated penicillin rule, was: " + warnings);
@@ -123,7 +124,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 				"Paracétamol et phosphate de codeine", "Ibuprofene et paracétamol" };
 		for (String allergen : paracetamol) {
 			List<SafetyWarning> warnings = validator.validate("Paracetamol could be given.",
-					PARACETAMOL_QUESTION, allergicTo(allergen));
+					reading(PARACETAMOL_QUESTION), allergicTo(allergen));
 			assertTrue(DrugReferenceTestSupport.detailContains(warnings,
 					SafetyWarning.TYPE_CONTRAINDICATION, "Paracetamol", "documented paracetamol allergy"),
 					"\"" + allergen + "\" must raise the curated paracetamol rule, was: " + warnings);
@@ -141,7 +142,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 		String question = "Is it safe to give her ibuprofen?";
 		String answer = "Ibuprofen could be given.";
 
-		List<SafetyWarning> accentedAsEntered = validator.validate(answer, question,
+		List<SafetyWarning> accentedAsEntered = validator.validate(answer, reading(question),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null,
 						DrugReferenceTestSupport.set("Ulcère gastroduodénal")));
 		assertTrue(DrugReferenceTestSupport.detailContains(accentedAsEntered,
@@ -149,7 +150,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 				"precondition: the rule must fire when the condition is entered exactly as the token "
 						+ "spells it, was: " + accentedAsEntered);
 
-		List<SafetyWarning> typedFlat = validator.validate(answer, question,
+		List<SafetyWarning> typedFlat = validator.validate(answer, reading(question),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null,
 						DrugReferenceTestSupport.set("Ulcere gastroduodenal")));
 		assertTrue(DrugReferenceTestSupport.detailContains(typedFlat, SafetyWarning.TYPE_CONTRAINDICATION,
@@ -157,7 +158,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 				"a condition typed without its accents must still match an accented curated token, was: "
 						+ typedFlat);
 
-		List<SafetyWarning> allergyTypedFlat = validator.validate(answer, question,
+		List<SafetyWarning> allergyTypedFlat = validator.validate(answer, reading(question),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Anti-inflammatoire non steroidien"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(allergyTypedFlat,
@@ -182,7 +183,7 @@ public class ContraindicationTokenDiacriticFoldTest {
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FRENCH_RULES)));
 
 		List<SafetyWarning> warnings = validator.validate("Ketoprofen could be given.",
-				"Is it safe to give her ketoprofen?", allergicTo("Aspirine"));
+				reading("Is it safe to give her ketoprofen?"), allergicTo("Aspirine"));
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_CONTRAINDICATION,
 				"Kétoprofène", "hypersensibilité croisée aux salicylés"),
@@ -208,13 +209,13 @@ public class ContraindicationTokenDiacriticFoldTest {
 		String question = "Is it safe to give her ibuprofen?";
 		String answer = "Ibuprofen could be given.";
 
-		List<SafetyWarning> classAllergy = validator.validate(answer, question, allergicTo("NSAIDs"));
+		List<SafetyWarning> classAllergy = validator.validate(answer, reading(question), allergicTo("NSAIDs"));
 		assertTrue(DrugReferenceTestSupport.detailContains(classAllergy,
 				SafetyWarning.TYPE_CONTRAINDICATION, "Ibuprofen", "NSAID hypersensitivity"),
 				"a class allergy recorded in the plural must still match the fragment token, was: "
 						+ classAllergy);
 
-		List<SafetyWarning> condition = validator.validate(answer, question,
+		List<SafetyWarning> condition = validator.validate(answer, reading(question),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null,
 						DrugReferenceTestSupport.set("History of peptic ulcer disease")));
 		assertTrue(DrugReferenceTestSupport.detailContains(condition, SafetyWarning.TYPE_CONTRAINDICATION,

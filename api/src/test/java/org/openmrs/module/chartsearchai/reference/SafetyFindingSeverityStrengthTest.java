@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -218,7 +219,7 @@ public class SafetyFindingSeverityStrengthTest {
 		String question = "what dose of amoxicillin?";
 
 		List<SafetyWarning> withAnswer = DrugReferenceTestSupport.validator(service)
-				.validate("Give amoxicillin 2000 mg twice daily.", question, context);
+				.validate("Give amoxicillin 2000 mg twice daily.", reading(question), context);
 		assertEquals(1, withAnswer.size(),
 				"precondition: WITH an answer stating the dose this arrangement must raise exactly "
 						+ "one warning, or the property below passes on nothing: " + withAnswer);

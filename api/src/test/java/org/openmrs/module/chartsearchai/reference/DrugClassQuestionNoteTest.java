@@ -26,6 +26,7 @@ import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSuppor
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.serviceWith;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.set;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.shippedEntries;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
@@ -247,7 +248,7 @@ public class DrugClassQuestionNoteTest {
 		PatientClinicalContext context = ctx(60, null, set("aspirin 81mg"), set("N02BA01"), null, null);
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(ddinterServiceWithGroups());
 		List<SafetyWarning> chips = validator.validate("Ibuprofen would be an option.",
-				"Can I give her an NSAID?", context);
+				reading("Can I give her an NSAID?"), context);
 
 		boolean screenedOnTheClass = false;
 		for (SafetyWarning chip : chips) {

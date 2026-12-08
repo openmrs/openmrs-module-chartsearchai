@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -236,7 +237,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
-			"Her current medications are simvastatin and clarithromycin. Any interactions?",
+			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
 			onlyOn("Simvastatin"), chart.getMappings(), null, null);
 
 		List<SafetyWarning> ended = new ArrayList<SafetyWarning>();
@@ -253,7 +254,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		DrugReferenceService service = ddi();
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
-			"Her current medications are simvastatin and clarithromycin. Any interactions?",
+			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
 			onlyOn("Simvastatin"), DrugReferenceTestSupport.oneRecordChart().getMappings(), null, null);
 
 		assertFalse(chips.isEmpty(), "precondition: the pair raises a chip");
@@ -280,7 +281,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.drugOrderRecord(3, "Clarithromycin 125mg", Boolean.FALSE, SEPTEMBER_2025));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate(
 			"Clarithromycin interacts with simvastatin.",
-			"Her current medications are simvastatin and clarithromycin. Any interactions?",
+			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
 			onlyOn("Simvastatin"), chart.getMappings(), null, null);
 
 		SafetyWarning ended = null;
@@ -326,7 +327,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
 			orderRecord(2, "Clarithromycin 500mg", Boolean.FALSE));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate("",
-			"Why were her simvastatin and clarithromycin stopped?", onlyOn("Spironolactone"),
+			reading("Why were her simvastatin and clarithromycin stopped?"), onlyOn("Spironolactone"),
 			chart.getMappings(), null, null);
 
 		SafetyWarning pair = null;

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -187,7 +188,7 @@ public class SubstanceInSeveralOrdersPairTest extends BaseModuleContextSensitive
 
 	private static PairChipExtent screenExtent(PatientClinicalContext.ActiveDrugOrder... orders) {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
-		DrugReferenceTestSupport.validator(loaded()).validate("", DrugReferenceTestSupport.SCREENING_QUESTION,
+		DrugReferenceTestSupport.validator(loaded()).validate("", reading(DrugReferenceTestSupport.SCREENING_QUESTION),
 			context(Arrays.asList(orders)), null, null, sink);
 		return sink.stated();
 	}

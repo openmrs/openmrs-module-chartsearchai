@@ -12,6 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
@@ -103,7 +104,7 @@ public class DuplicateInteractionChipTest {
 		// Resolving the order's code to the aspirin ENTRY and asking whether the rule names that entry
 		// is what sees they are one pair.
 		List<SafetyWarning> warnings = foldValidator().validate("Ibuprofen could help with the pain.",
-				"Can I give ibuprofen?", DrugReferenceTestSupport.ctx(60, null,
+				reading("Can I give ibuprofen?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("aspirin 81mg"),
 						DrugReferenceTestSupport.set("N02BA01"), null, null));
 
@@ -126,7 +127,7 @@ public class DuplicateInteractionChipTest {
 		// separate decision from how the fold composes, and it should not rest only on that test's
 		// exact-string assertion, which a later reader could reasonably loosen.
 		String detail = onlyDetail(foldValidator().validate("Ibuprofen could help with the pain.",
-				"Can I give ibuprofen?", DrugReferenceTestSupport.ctx(60, null,
+				reading("Can I give ibuprofen?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("aspirin 81mg"),
 						DrugReferenceTestSupport.set("N02BA01"), null, null)));
 
@@ -142,7 +143,7 @@ public class DuplicateInteractionChipTest {
 		// Both halves of the folded detail must name it as the chip label does; naming it by the bare
 		// entry name would drop the synonym a clinician searches on.
 		List<SafetyWarning> warnings = foldValidator().validate(
-				"Acetylsalicylic acid could be continued.", "Is aspirin safe here?",
+				"Acetylsalicylic acid could be continued.", reading("Is aspirin safe here?"),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("ibuprofen 400mg"),
 						DrugReferenceTestSupport.set("M01AE01"), null, null));
 
@@ -165,7 +166,7 @@ public class DuplicateInteractionChipTest {
 		// class arm does. Folding must be per (drug, order) — a fold that merely asked "does any rule
 		// exist?" would swallow naproxen's duplicate-therapy finding into the aspirin chip.
 		List<SafetyWarning> warnings = foldValidator().validate("Ibuprofen could help with the pain.",
-				"Can I give ibuprofen?", DrugReferenceTestSupport.ctx(60, null,
+				reading("Can I give ibuprofen?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("aspirin 81mg", "naproxen 500mg"),
 						DrugReferenceTestSupport.set("N02BA01", "M01AE02"), null, null));
 
@@ -191,7 +192,7 @@ public class DuplicateInteractionChipTest {
 		// resolves no co-medication at all and the reconciliation declines. What that issue moved is
 		// the name on a chip whose partner the ladder DID reach; this arrangement is not one.
 		List<SafetyWarning> warnings = foldValidator().validate("Ibuprofen could help with the pain.",
-				"Can I give ibuprofen?", DrugReferenceTestSupport.ctx(60, null,
+				reading("Can I give ibuprofen?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("aspirin 81mg"), null, null, null));
 
 		assertEquals("Ibuprofen interacts with active order Aspirin — Major. Ibuprofen blunts the "
@@ -210,7 +211,7 @@ public class DuplicateInteractionChipTest {
 		// scoping has no record to attribute the mention to — not "uncited", which since issue #360 is
 		// no longer the same thing) — the shape #127 measured this suppression against.
 		List<SafetyWarning> warnings = foldValidator().validate("Ibuprofen is on the list.",
-				DrugReferenceTestSupport.SCREENING_QUESTION,
+				reading(DrugReferenceTestSupport.SCREENING_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("ibuprofen 400mg", "aspirin 81mg"),
 						DrugReferenceTestSupport.set("M01AE01", "N02BA01"), null, null));

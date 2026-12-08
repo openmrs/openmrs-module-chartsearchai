@@ -37558,3 +37558,139 @@ question's own punctuation with are, `LEADING_STATEMENT`'s `[^.?!,;]` and `ENUME
 Pinned by `DrugSafetyBoundaryRatchetTest`,
 `ReferenceProseFidelityTest.everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence`,
 `SentenceTerminatorClassTest` and `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.
+
+## Decision 837: The drug-safety check is handed what it is asked
+
+**Status: Accepted** (December 2026).
+The drug-safety check makes no request of its own. Its caller hands it a `SafetyCheckRequest.Maker` in place of the
+question it used to take, and the widest `DrugSafetyValidator.validate` asks that maker for the request once it has
+resolved her active orders. chartsearchai's callers hand it `QuestionSafetyCheckRequest.reading(question)`; a caller
+asking nothing hands it `SafetyCheckRequest.NOTHING_ASKED`. With that the guard's list is empty: the drug-safety side's
+code reaches nothing of chartsearchai's. It is the twelfth step towards the module of Decision 826, after Decision 836.
+
+### Context
+
+Decision 826 gave the check a request to read, and had the widest `validate` build chartsearchai's
+`QuestionSafetyCheckRequest` from the question once it had resolved her orders, because what a request asks may depend
+on them. That construction was the last of the side's references to chartsearchai, the two entries the guard's list
+held, and it was why every `validate` and `validateWithStatus` overload took the question as a `String`. The caller
+Decision 826 names first, the O3 order basket, has no question to give.
+
+### The decision
+
+- `SafetyCheckRequest.Maker`, the side's, makes the request for one pass from the reference data, her resolved orders
+  and her context with their names; every drug the request names is one of that reference data's own entries, since
+  the check holds drugs by identity. Each of the ten overloads that took the question takes a maker instead, the four
+  public ones among them. The widest asks it where it built chartsearchai's request. A null maker is refused: the
+  warnings-only entry points throw before their fail-safe, since an empty list would read as nothing flagged, and
+  `validateWithStatus` reports `execution_failed` where its pass reaches the maker; a pass that stops before it,
+  disabled or with no patient, says so instead. A maker that makes no request fails the pass, which a public entry
+  point reports as it reports an error of the check's. Code compiled against the overloads that took a `String` no
+  longer links to them, a subclass compiled against them no longer overrides them, and source that passed a null
+  question still compiles, its null now no maker, and is refused
+  where the check used to run asking nothing, the warnings-only entry points refusing it whatever the settings.
+  Nothing else in this repository calls them.
+- `SafetyCheckRequest.NOTHING_ASKED` is the maker of a caller that asks nothing. Its request, `NothingAskedRequest`,
+  names no drug, covers none of her records and asks no screen of her orders. The standing chart alerts and the
+  answer-only seam pass it where they passed a null question.
+- `QuestionSafetyCheckRequest` is public and gives its callers `reading(question)`; its constructor stays
+  package-private. `LlmInferenceService`'s three calls and the injector's pre-answer pass hand that maker, so each
+  builds the request it built before, from the same arguments, at the same point of the same pass.
+- `SafetyCheckRequest`'s javadoc no longer names `QuestionSafetyCheckRequest`. `SafetyCheckRequestBoundaryTest`
+  forbids the validator's class files any class or member reference to it, its constructor included; a type named in
+  a descriptor alone is the ratchet's to see. The guard's list loses its two entries.
+- `reference/CLAUDE.md` says the caller makes the check's request with a maker, `NOTHING_ASKED` asking nothing, and that
+  the side binds to nothing of chartsearchai.
+- The tests follow: the calls that passed a question pass `reading(question)`, the doubles overriding an overload take
+  the maker, and the javadoc links that spelled the old signatures spell the new.
+
+### Rejected
+
+- **A question reader the validator is given once**, keeping `String question` on every overload. The side's API would
+  still take a question it cannot read, so the order basket would have to write one in a grammar it does not have, and
+  a validator built without a reader, as the tests build it, would drop every screen the question drives, and
+  say nothing. Decision 828 rejected the same construction-site and static-hook route for the side's settings, and
+  Decision 835 a decoder handed to the validator once.
+- **A request the caller builds before the pass.** What it asks may depend on her orders as the pass resolves them,
+  and the widest `validate` is the one constructor of the context it reasons over; each caller would resolve and
+  enrich them itself.
+- **`QuestionSafetyCheckRequest` moved to the side.** It reads the question's grammar, which Decision 829 keeps off
+  the side.
+- **A request whose answers take the pass's state as arguments**, made once and asked by every pass. All fourteen
+  answers would change, and a request asked by two passes would hold what it read of the first (issue #172).
+- **A null maker read as nothing asked**, or refused inside the warnings-only entry points' fail-safe. A caller that
+  forgot its maker would have its answer screened as though nothing were asked, or get an empty list, and nothing
+  would say so; refused at the boundary, the caller is told.
+- **The check refusing a request that names an entry its reference data does not hold**, where
+  `SafetyCheckRequest.Maker` only states it. A request is made inside the pass, so the refusal would come back through
+  the warnings-only entry points' fail-safe as an empty list, which reads as nothing flagged; the null maker is refused
+  ahead of that fail-safe, but a request's entries can be read only once it is made. No maker today names such an
+  entry: `QuestionSafetyCheckRequest.reading` takes its rows from the references it is handed and the pass's own
+  resolution of her orders, and `NOTHING_ASKED` names none. The side's own request, at the move, keeps the contract by
+  construction.
+- **A test holding `NOTHING_ASKED` to `QuestionSafetyCheckRequest.reading(null)`.** It would make what the side means
+  by asking nothing follow chartsearchai's reading of a null question. The two agreeing is this change's measurement;
+  `NothingAskedRequestTest` holds what asking nothing means through the check itself.
+- **Leaving the question on `validate`.** The side could not then be built without chartsearchai. Decision 835 rejected
+  a parameter of `validate` for what it costs every overload and every stub of the validator, where asking the record
+  cost nothing; the request is already the interface the check asks, so this change pays that cost, every part of it a
+  compile error rather than a silent one.
+
+### Measured
+
+- Compiled against the changed validator before they followed it, the tests gave javac 649 errors: 567 calls with no
+  suitable method and 51 incompatible arguments, 618 calls in all, and 31 methods that no longer override.
+- `NothingAskedRequest` answers as main's `QuestionSafetyCheckRequest` does with a null question, run on 2026-12-08 by
+  a driver that asked each answer alone, over three reference services and five charts of 0 to 6 resolved orders:
+  thirteen of the fourteen answers equal on all fifteen, three real questions changing the answers they should. The
+  fourteenth, whether to give the named drugs together, throws on a null question, and the validator asks it only of a
+  request naming two or more drugs, which neither names. Across the api suite on main, none of the 70 passes with no
+  question gave an answer other than these before that one threw.
+- With the guard's list as Decision 836 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming the constructor and
+  the type as references the side no longer makes. With the widest `validate` constructing
+  `QuestionSafetyCheckRequest` again, that case fails, and so does
+  `SafetyCheckRequestBoundaryTest.theCheckReadsNoQuestionGrammar`.
+- With the widest `validate` reading a null maker as `NOTHING_ASKED`,
+  `DrugSafetyStatusTest.aCallerHandingNoRequestMakerIsRefused` fails.
+- With `NothingAskedRequest` answering true where it answers false, `NothingAskedRequestTest` fails for each answer a
+  pass naming no drug reads: covering her orders, her allergy records or her condition records, asking only whether
+  she is allergic to one thing, and asking only about her interactions; and so it does with words naming her order.
+  Its answers about named drugs, whether it proposes them among them, change no such pass.
+- With the widest `validate`'s own refusal removed, `aCallerHandingNoRequestMakerIsRefused` fails too: the cause it
+  reads in the log is then a `NullPointerException`, not the refusal.
+- With the warnings-only entry point's own refusal removed,
+  `DrugSafetyStatusTest.theWarningsEntryPointRefusesNoRequestMakerLoudly` fails.
+- Compiled, and compared by their instructions, constant-pool indexes, offsets and line numbers aside, the api module
+  of this change and of main differ in five classes, and this change adds
+  `NothingAskedRequest` and `SafetyCheckRequest$Maker`. `LlmInferenceService` and `DrugReferenceInjector` call
+  `QuestionSafetyCheckRequest.reading` before each call of the check, whose descriptor takes the maker;
+  `QuestionSafetyCheckRequest` gains `reading` and is public; `SafetyCheckRequest` gains `NOTHING_ASKED`; and the
+  validator's overloads take the maker, the widest asking it where it constructed the request.
+- The api and omod suites pass, main's tests all and the new cases.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with: twenty-nine answers, and
+  the standing chart alerts of three patients, which this change screens under `NOTHING_ASKED`.
+
+### Not yet
+
+The guard's list is empty, so what is left is the move Decision 826 plans: the side into its own package, then its own
+module. The guard reads one direction only. Read off the compiled classes on 2026-12-08, chartsearchai's classes in
+the reference package reach 95 of the side's package-private members and 6 of its package-private types, among them
+`QuestionSafetyCheckRequest`'s read of `PatientClinicalContext.chartReadForSafety()`, which a maker made outside the
+package cannot make. Their sources reach one member more, which no class file shows: `DrugReferenceInjector` reads
+`DrugSafetyValidator.ALSO_NAMED_IN_THE_QUESTION`, a constant javac compiles in as its value. Those 96 members and 6
+types are the move's measure, as the guard's list was this series'. The guard reads code, not prose: on 2026-12-08 the
+side's javadoc held 38 links to chartsearchai's classes, in six of its files, which the move breaks too.
+The move also carries the
+residues Decisions 835 and 836 name; the side's tests ask their questions through chartsearchai's
+`QuestionSafetyCheckRequest.reading`; and `combinationProductAskedOf()` answers in `DrugReference.substanceGroupKey()`
+values, which a request made outside the package cannot spell, so such a request can only answer it null. A caller
+outside the package, the order basket first, therefore wants a request of the side's that it makes from the names of
+the drugs it holds, resolved by the side; that comes with the move. It would also keep by construction what the
+`Maker` contract only states, that a request's drugs are the reference data's own entries: the check does not
+verify that a maker keeps it.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`, `SafetyCheckRequestBoundaryTest`,
+`DrugSafetyStatusTest.aCallerHandingNoRequestMakerIsRefused`,
+`DrugSafetyStatusTest.theWarningsEntryPointRefusesNoRequestMakerLoudly` and `NothingAskedRequestTest`.

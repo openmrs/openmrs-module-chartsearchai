@@ -202,9 +202,7 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * from a read of a field of that name), or the package an on-demand import opens ({@code package p}). Each is
 	 * one still to cut, so this list may only shrink, but for an entry that moves with its binding.
 	 */
-	private static final List<String> WHAT_IT_REACHES = Arrays.asList(
-		"DrugSafetyValidator -> org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.<init>(java.lang.String,org.openmrs.module.chartsearchai.reference.DrugReferenceService,java.util.List,org.openmrs.module.chartsearchai.reference.PatientClinicalContext)",
-		"DrugSafetyValidator -> type org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest");
+	private static final List<String> WHAT_IT_REACHES = Collections.<String> emptyList();
 
 	@Test
 	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {

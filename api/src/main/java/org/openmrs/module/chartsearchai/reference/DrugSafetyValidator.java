@@ -386,15 +386,16 @@ public class DrugSafetyValidator {
 
 	/**
 	 * Production entry point: validates an answer for a patient when the feature and the validator
-	 * are both enabled. {@code question} is the clinician's query — the safety check covers the drug
-	 * the question asks about even when the answer never names it (see the 3-arg seam). Reads the
+	 * are both enabled. {@code request} makes what the check is asked: it covers the drugs a request
+	 * names even when the answer never names them (see the 3-arg seam). Reads the
 	 * patient's clinical context. Returns an empty list when disabled or nothing is flagged — never
 	 * null. Fails safe: the validator is an additive net that runs after the answer is produced, so
 	 * any unexpected error degrades to "no warnings" rather than failing a query whose answer
-	 * already exists.
+	 * already exists. A null {@code request} is the caller's error, not the check's, and is refused
+	 * with an {@link IllegalArgumentException}: no warnings would read as nothing flagged.
 	 */
-	public List<SafetyWarning> validate(String answer, String question, Patient patient) {
-		return validate(answer, question, patient, null);
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, Patient patient) {
+		return validate(answer, request, patient, null);
 	}
 
 	/**
@@ -421,16 +422,16 @@ public class DrugSafetyValidator {
 	 * validator at all, assert WHICH arity it reached ({@code LlmInferenceServiceCitationWiringTest}
 	 * does).
 	 */
-	public List<SafetyWarning> validate(String answer, String question, Patient patient,
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, Patient patient,
 			List<? extends ChartRecord> mappings) {
-		return validate(answer, question, patient, mappings, null);
+		return validate(answer, request, patient, mappings, null);
 	}
 
 	/**
 	 * {@link #validateWithStatus}'s warnings alone, for a caller that publishes how bounded the
 	 * answer's interaction list is (issue #336) but not whether the check ran. Production calls
 	 * {@link #validateWithStatus}, so a test double overriding this overload is never reached.
-	 * Identical to {@link #validate(String, String, Patient, List)} in every other respect.
+	 * Identical to {@link #validate(String, SafetyCheckRequest.Maker, Patient, List)} in every other respect.
 	 *
 	 * @param pairExtentSink a caller-supplied one-slot accumulator the interaction arms state their
 	 *        candidate and reported counts into, or {@code null} from a caller that does not
@@ -439,14 +440,17 @@ public class DrugSafetyValidator {
 	 *        (issue #172). The fail-safe below is what makes the sink's own null honest — a pass
 	 *        that threw states nothing rather than stating a complete screen.
 	 */
-	public List<SafetyWarning> validate(String answer, String question, Patient patient,
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, Patient patient,
 			List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
+		// Refused before the fail-safe: this entry point has no status to say the check did not run, and the empty list
+		// the fail-safe returns would read as nothing flagged (ADR Decision 837).
+		requireMaker(request);
 		try {
 			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
 				return new ArrayList<SafetyWarning>();
 			}
 			PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-			return validate(answer, question, context, mappings, null, pairExtentSink);
+			return validate(answer, request, context, mappings, null, pairExtentSink);
 		}
 		catch (RuntimeException e) {
 			log.warn("Drug-safety validation failed; returning no warnings — the answer path is never broken", e);
@@ -455,13 +459,14 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * The same pass as {@link #validate(String, String, Patient, List, PairChipExtent.Sink)}, also
-	 * stating how completely it checked. Two differences, both because a status is a claim: a null
+	 * The same pass as {@link #validate(String, SafetyCheckRequest.Maker, Patient, List, PairChipExtent.Sink)}, also
+	 * stating how completely it checked. Three differences, all because a status is a claim: a null
 	 * patient is {@code unavailable} ({@code patient_context_unavailable}) rather than screened as a
-	 * chart read by nothing, and the coverage reads this method adds are made only here, so a caller
-	 * that publishes no status does not pay for them.
+	 * chart read by nothing; the coverage reads this method adds are made only here, so a caller
+	 * that publishes no status does not pay for them; and a null {@code request} is reported as
+	 * {@code execution_failed} where the pass reaches the maker, after those reads, rather than thrown.
 	 */
-	public SafetyCheckResult validateWithStatus(String answer, String question, Patient patient,
+	public SafetyCheckResult validateWithStatus(String answer, SafetyCheckRequest.Maker request, Patient patient,
 			List<? extends ChartRecord> mappings, PairChipExtent.Sink pairExtentSink) {
 		try {
 			if (!DrugSafetySettings.isDrugReferenceEnabled() || !DrugSafetySettings.validatesAnswers()) {
@@ -501,7 +506,7 @@ public class DrugSafetyValidator {
 					coverage.limited("cross_reactivity_data_partially_invalid");
 				}
 			}
-			List<SafetyWarning> warnings = validate(answer, question, context, mappings, null,
+			List<SafetyWarning> warnings = validate(answer, request, context, mappings, null,
 					pairExtentSink, SubjectMatterScope.OF_THE_RESPONSE, null, coverage);
 			return coverage.result(warnings);
 		}
@@ -623,11 +628,11 @@ public class DrugSafetyValidator {
 	 * about two milliseconds of a five-millisecond pass, so it is left alone.
 	 *
 	 * <p><b>Contraindications only, and not by a filter.</b> Nothing here selects a type. Every other
-	 * arm is silent on a pass with no question and no answer by its own anchor:
-	 * {@code DrugReferenceService.findByQuery} answers an empty list for a null question, so the
+	 * arm is silent on a pass asked nothing and given no answer, by its own anchor:
+	 * {@link SafetyCheckRequest#NOTHING_ASKED} names no drug and a null answer names none, so the
 	 * drug-in-play, interaction and dose arms never enter their loop over the in-play set;
-	 * {@link #addQuestionPairInteractions} requires two question drugs; and the screening arm requires
-	 * {@code QueryScopeRouter.isInteractionScreening} of a null question. That composite is pinned by
+	 * {@link #addQuestionPairInteractions} requires two named drugs; and the screening arm requires
+	 * {@link SafetyCheckRequest#screensHerOrdersAgainstEachOther}, which it answers false. That composite is pinned by
 	 * {@code StandingChartAlertsTest.theStandingSurfaceReportsNoInteractionsEvenBetweenInteractingActiveOrders},
 	 * which measures it over a chart whose orders the data relates many ways — not by this paragraph.
 	 *
@@ -641,7 +646,7 @@ public class DrugSafetyValidator {
 	 * operator flipping it between the two reads gets {@code screened: true} from an arm that
 	 * stood down. Every global property this module reads is read live; a lock over one for a
 	 * deterministic read would cost more than the residue. It reaches one switch further than
-	 * {@link #validate(String, String, Patient, List, PairChipExtent.Sink)}'s gate —
+	 * {@link #validate(String, SafetyCheckRequest.Maker, Patient, List, PairChipExtent.Sink)}'s gate —
 	 * {@code warnOnContraindications}, which on the answer path stands the ARM down inside the pass
 	 * and here stands the whole surface down, there being nothing else on it. Fails safe to no
 	 * alerts for the reason {@code validate} does.
@@ -744,7 +749,8 @@ public class DrugSafetyValidator {
 			return StandingChartAlerts.notScreened();
 		}
 		return StandingChartAlerts.screened(
-			validate(null, null, context, null, null, null, SubjectMatterScope.UNBOUNDED, null));
+			validate(null, SafetyCheckRequest.NOTHING_ASKED, context, null, null, null, SubjectMatterScope.UNBOUNDED,
+				null));
 	}
 
 	/**
@@ -774,38 +780,37 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * Answer-only overload retained for callers/tests with no question in hand; equivalent to
-	 * passing a {@code null} question (no question-driven coverage).
+	 * Answer-only overload, for callers and tests that ask the check nothing: it passes
+	 * {@link SafetyCheckRequest#NOTHING_ASKED}.
 	 */
 	List<SafetyWarning> validate(String answer, PatientClinicalContext context) {
-		return validate(answer, null, context);
+		return validate(answer, SafetyCheckRequest.NOTHING_ASKED, context);
 	}
 
 	/**
 	 * Pure validation over an explicit clinical context — no OpenMRS context read — so the
 	 * parsing/matching logic is unit-testable. Honours the per-check toggles.
 	 *
-	 * <p>The drugs checked are the union of those the QUESTION resolves to (via the same
-	 * {@link DrugReferenceService#findImpliedByQuery} the injector uses, so the two never drift) and those
-	 * NAMED IN THE ANSWER text. Keying off the question — not only the answer — decouples the safety
+	 * <p>The drugs checked are the union of those the REQUEST names and those NAMED IN THE ANSWER
+	 * text. Keying off the request — not only the answer — decouples the safety
 	 * net from the LLM's word choice: a contraindication for the asked-about drug fires even when the
 	 * answer phrases it by class ("an NSAID allergy") and never writes the drug name. Overdose still
-	 * reads the dose from the answer, so a question-only drug with no stated dose yields no overdose.
+	 * reads the dose from the answer, so a drug only the request names, with no stated dose, yields no overdose.
 	 *
 	 * <p>Two checks have no drug in play at all, so the union above is not the whole subject set: the
 	 * patient's own active orders are checked against their own allergy and condition records
 	 * ({@link #addActiveOrderContraindications}, issue #143 — read that method for when it runs and
-	 * what {@link SubjectMatter} lets it raise), and, when the question asks to be
+	 * what {@link SubjectMatter} lets it raise), and, when the request asks to be
 	 * SCREENED for interactions and names no drug — screened against each other
 	 * ({@link #addActiveOrderPairInteractions}, issue #113).
 	 */
-	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext context) {
-		return validate(answer, question, context, null);
+	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext context) {
+		return validate(answer, request, context, null);
 	}
 
 	/**
-	 * Mappings-aware overload, reached from the question- and answer-only seams above it and from
-	 * tests. See {@link #validate(String, String, Patient, List)} for the echo-scoping contract.
+	 * Mappings-aware overload, reached from the request- and answer-only seams above it and from
+	 * tests. See {@link #validate(String, SafetyCheckRequest.Maker, Patient, List)} for the echo-scoping contract.
 	 *
 	 * <p><b>It is not the seam production reaches</b>, and has not been since issue #336: the public
 	 * {@code Patient} entry point delegates to the widest arity directly, because a sink has to travel
@@ -813,19 +818,18 @@ public class DrugSafetyValidator {
 	 * four-argument entry point above documents, one level down, and the reason that one documents it
 	 * is that a sweep of the tree found two stubs already caught by it.
 	 */
-	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings) {
-		return validate(answer, question, rawContext, mappings, null);
+		return validate(answer, request, rawContext, mappings, null);
 	}
 
 	/**
 	 * Five-argument seam for a caller that does not publish the interaction extent — the internal
-	 * mappings-aware overload above and {@code DrugReferenceInjector.preAnswerFindings}, whose
-	 * findings go to the PROMPT rather than to a response. See the widest arity for both parameters.
+	 * mappings-aware overload above. See the widest arity for both parameters.
 	 */
-	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries) {
-		return validate(answer, question, rawContext, mappings, resolvedOrderEntries, null);
+		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, null);
 	}
 
 	/**
@@ -859,26 +863,26 @@ public class DrugSafetyValidator {
 	 * get wrong, rather than an argument every call site restates. See the widest arity below for
 	 * every parameter.
 	 */
-	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink) {
-		return validate(answer, question, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
+		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
 			SubjectMatterScope.OF_THE_RESPONSE, null);
 	}
 
 
-	List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink) {
-		return validate(answer, question, rawContext, mappings, resolvedOrderEntries,
+		return validate(answer, request, rawContext, mappings, resolvedOrderEntries,
 				pairExtentSink, scope, listedSink, null);
 	}
 
 	/**
-	 * The widest arity — every other delegates to it. It resolves her active orders, reads the question
-	 * into the request the check is asked ({@link QuestionSafetyCheckRequest}, ADR Decision 826), and
-	 * hands both to {@link #screen}, the pass that builds the check's shared state.
+	 * The widest arity — every other delegates to it. It resolves her active orders, has the caller's
+	 * maker make the request the check is asked against them (ADR Decisions 826, 837), and hands both
+	 * to {@link #screen}, the pass that builds the check's shared state. A null maker is refused.
 	 *
 	 * @param resolvedOrderEntries the patient's active orders ALREADY resolved to their reference
 	 *        entries by a caller that needed them itself, or {@code null} from a caller that has not
@@ -939,10 +943,12 @@ public class DrugSafetyValidator {
 	 *        {@code null} from a caller that does not publish it — every caller but the injector's
 	 *        pre-answer pass, which holds her orders resolved and stamps the answer on its chart.
 	 */
-	private List<SafetyWarning> validate(String answer, String question, PatientClinicalContext rawContext,
+	private List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request,
+			PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
 			ListedDrugsWithNoActiveOrder.Sink listedSink, SafetyCoverage coverage) {
+		requireMaker(request);
 		// The patient's active orders resolved to their reference entries — at most ONE dataset sweep
 		// per validate, and none at all where the caller has already made it (issue #255) — feeding
 		// both things this pass needs from that resolution (issue #136):
@@ -966,10 +972,21 @@ public class DrugSafetyValidator {
 		List<DrugReference> orderEntries = resolvedOrderEntries != null ? resolvedOrderEntries
 				: drugReferenceService.findForActiveOrders(rawContext);
 		PatientClinicalContext context = drugReferenceService.withReferenceNames(rawContext, orderEntries);
-		// What the question asks of the check, read once against the orders just resolved. The check itself reads no
-		// question, so a caller that has none can make its own request (ADR Decision 826).
-		return screen(answer, new QuestionSafetyCheckRequest(question, drugReferenceService, orderEntries, context),
+		// What the check is asked, made once against the orders just resolved by the caller's own maker: the check
+		// reads no question and makes no request (ADR Decisions 826, 837).
+		return screen(answer, request.make(drugReferenceService, orderEntries, context),
 			context, mappings, orderEntries, pairExtentSink, scope, listedSink, coverage);
+	}
+
+	/**
+	 * Refuses a null {@code request}: the check makes no request of its own, so a caller asking nothing passes
+	 * {@link SafetyCheckRequest#NOTHING_ASKED} (ADR Decision 837).
+	 */
+	private static void requireMaker(SafetyCheckRequest.Maker request) {
+		if (request == null) {
+			throw new IllegalArgumentException(
+				"no request maker; a caller asking nothing passes SafetyCheckRequest.NOTHING_ASKED");
+		}
 	}
 
 	/**
@@ -1011,22 +1028,22 @@ public class DrugSafetyValidator {
 		String lower = answer == null ? "" : answer.toLowerCase(Locale.ROOT);
 		List<DrugReference> all = drugReferenceService.getAll();
 
-		// Drugs in play = those the QUESTION resolves to UNION those the ANSWER names — both via the same
-		// DrugReferenceService.findImpliedByQuery the injector uses, so question/answer/injector matching
-		// can never drift, and identity-dedup holds (it resolves against the shared getAll() cache).
+		// Drugs in play = those the REQUEST names UNION those the ANSWER names. The answer's are resolved by
+		// DrugReferenceService.findImpliedByQuery against the shared getAll() cache, and the request's are entries of
+		// the same reference data, which SafetyCheckRequest.Maker requires of a maker, so identity-dedup holds.
 		// Answer-side drugs are echo-scoped (issues #105 and #360): a drug the answer names while a
 		// record the mention is ATTRIBUTABLE to already names it in its own text is an echo of that
 		// record (a recited reference partner, an allergy reported off the chart), not a proposal —
 		// validating it produced chips about drugs nobody suggested giving. Attributable is a cited
 		// chart record OR any of the reference records this module put in the prompt; see
-		// attributionTexts. Question-named drugs are always validated.
+		// attributionTexts. Request-named drugs are always validated.
 		//
 		// findImpliedByQuery, not the bare findByQuery, since issue #209: what this set is is the drugs
 		// in PLAY, and prose carrying one alias of two substances put both in play — so a question about
 		// hydrocortisone chipped about `Hydrocortisone butyrate`, an ester nobody named. The prose matcher
 		// itself is unchanged (it answers "is this entry mentioned", correctly); the ranking is applied
 		// where the answer has to be a substance.
-		// The question's own words too, which no entry carries as a name: "alcohol" (ADR Decision 268).
+		// What the request names, as its maker resolved it.
 		Set<DrugReference> questionDrugs = request.namedDrugs();
 		Set<DrugReference> inPlay = new LinkedHashSet<DrugReference>(questionDrugs);
 		// A question about her own drug, taken in a combination order, is about that order: its other substances are in play

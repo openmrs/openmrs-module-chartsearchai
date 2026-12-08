@@ -24,6 +24,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingPartnerCoverage;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
@@ -181,7 +182,7 @@ public final class FindingPartnerCoverageCheck {
 		}
 		// Through the shared rule and never a terminator of this method's own: endSentence is the one
 		// entry point asking whether a string already ends a sentence.
-		StringBuilder sb = new StringBuilder(DrugSafetyValidator.endSentence(answer.trim()));
+		StringBuilder sb = new StringBuilder(DrugSafetyText.endSentence(answer.trim()));
 		sb.append(" Also covered by those findings and not named above: ");
 		for (int i = 0; i < unstated.size(); i++) {
 			if (i > 0) {

@@ -12,6 +12,8 @@ package org.openmrs.module.chartsearchai.api.impl;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+
 /**
  * The one sentence a client shows of a list the model wrote, the whole answer collapsed under it — ADR Decision 528:
  * the list's own heading and how many items it lists, <em>"The patient is on the following medications — 9
@@ -57,7 +59,7 @@ final class ModelAnswerList {
 			}
 		} else {
 			items = inlineNumberedItems(rest);
-			if (items == 0 && !rest.matches("(?s).*[.!?]\\s+\\S.*")
+			if (items == 0 && !DrugSafetyText.SENTENCE_BOUNDARY.matcher(rest).find()
 					&& heading.group(1).trim().split("\\s+").length >= 4) {
 				// One sentence listing its items, comma-separated, under a heading that is a sentence and not a label —
 				// "Blood pressure: 120/80 mmHg, pulse 80, …" is a value — and three or more, so a clause is not a list.

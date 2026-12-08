@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
@@ -38,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
@@ -461,7 +461,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 		// was copying.
 		//
 		// This is also the exit that keeps the appended strength clause out of the check at the
-		// seam: renderFinding runs the detail through DrugSafetyValidator.endSentence whenever a
+		// seam: renderFinding runs the detail through DrugSafetyText.endSentence whenever a
 		// clause is appended, so " This finding is a reason to withhold it." always opens a new
 		// record sentence. It covers the SEAM and not the clause's interior — see the check's own
 		// javadoc for the residue.
@@ -552,7 +552,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence() {
 		// The shared rule itself, through the real pipeline, and spelled out as LITERALS rather than
-		// iterated off the constant. Building the list FROM SENTENCE_TERMINATORS was the first
+		// iterated off the constant. Building the list FROM the shared set was the first
 		// version of this case and it was vacuous in the one direction that matters: narrowing the
 		// set to "." left the whole api suite green, this case included, because it then iterated one
 		// ending and passed under a name promising every member. That is the shape
@@ -564,7 +564,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 		// multi-item answer often carries no terminating punctuation at all. It is no longer the only
 		// case that arm reddens — aGapCarryingAnotherSentenceEndBesideTheCut… carries a line break
 		// too — so delete it and read the failures rather than expecting one.
-		assertEquals(".!?", ChartSearchAiUtils.SENTENCE_TERMINATORS,
+		assertEquals(".!?", DrugSafetyText.sentenceTerminators(),
 				"the members below are literals, so a change to the shared set has to arrive here too "
 						+ "rather than passing silently");
 		for (String ending : new String[] { ". ", "! ", "? ", "\n" }) {
@@ -1220,7 +1220,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 		// The production constant, not a second spelling of it: this slice exists partly because two
 		// copies of one boundary rule is issue #260's shape, and a test that spells its own is a
 		// third copy that agrees with neither by construction.
-		String[] sentences = ChartSearchAiUtils.SENTENCE_BOUNDARY.split(mechanism());
+		String[] sentences = DrugSafetyText.SENTENCE_BOUNDARY.split(mechanism());
 		assertTrue(sentences.length > 2, "the premise: the mechanism has a second sentence. Was: "
 				+ mechanism());
 		return sentences[1];
@@ -1274,7 +1274,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	private static String withoutTrailingStop(String text) {
 		String trimmed = text.trim();
 		return trimmed.isEmpty()
-				|| ChartSearchAiUtils.SENTENCE_TERMINATORS.indexOf(trimmed.charAt(trimmed.length() - 1)) < 0
+				|| DrugSafetyText.sentenceTerminators().indexOf(trimmed.charAt(trimmed.length() - 1)) < 0
 						? trimmed
 						: trimmed.substring(0, trimmed.length() - 1);
 	}

@@ -23,6 +23,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,7 +83,7 @@ import org.slf4j.LoggerFactory;
  *   <li>it treats a record SENTENCE reproduced whole as faithful however the answer goes on. That
  *       exit is also what keeps the clauses {@code DrugReferenceInjector.renderFinding} appends out
  *       of the comparison at the seam: the detail is passed through
- *       {@code DrugSafetyValidator.endSentence} whenever a clause follows it, so a strength clause
+ *       {@code DrugSafetyText.endSentence} whenever a clause follows it, so a strength clause
  *       — {@code " This finding is a reason to withhold it."} and, since issue #348, any of the
  *       three counterparts beside it — always opens a new record sentence.
  *       It covers the SEAM and not the clause's interior — a reproduction that runs from the
@@ -141,7 +142,7 @@ import org.slf4j.LoggerFactory;
  * such a run therefore moves from silence to a report. That is the single shape in which this
  * check's "loses recall, never precision" reading does not hold, and ADR Decision 95 is canonical
  * for why it is spent there.
- * Asking {@link ChartSearchAiUtils#SENTENCE_BOUNDARY} instead makes that false
+ * Asking {@link DrugSafetyText#SENTENCE_BOUNDARY} instead makes that false
  * in the other direction, and it was measured rather than argued: it wants the terminator followed
  * IMMEDIATELY by whitespace, so an answer that quotes the record verbatim, closes the quotation
  * ({@code ."}) and starts its own next sentence has no answer-side boundary, falls through to the
@@ -554,7 +555,7 @@ final class ReferenceProseFidelityCheck {
 	 * carrying whether a sentence boundary stands between it and the word before it.
 	 *
 	 * <p>The bit is read by {@link ChartSearchAiUtils#mayEndASentence}, the deliberately WEAK question
-	 * over the terminator set {@link ChartSearchAiUtils#SENTENCE_BOUNDARY} splits
+	 * over the terminator set {@link DrugSafetyText#SENTENCE_BOUNDARY} splits
 	 * {@link CitationGroundingVerifier}'s units on: any terminator anywhere in the gap answers yes,
 	 * save, for the ANSWER operand only, a run of dots spelling an elision, which since #337's fourth
 	 * round it steps over; {@code aMarkedCutEndsASentence} is that choice, and the class javadoc says

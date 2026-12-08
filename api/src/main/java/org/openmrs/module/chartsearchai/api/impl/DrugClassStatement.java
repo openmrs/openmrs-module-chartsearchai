@@ -14,7 +14,7 @@ import java.util.List;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 
 /**
  * The drug-class note's own sentence, stated after a model's answer that does not cite the note — ADR Decision 166.
@@ -48,7 +48,7 @@ final class DrugClassStatement {
 				}
 			}
 		}
-		return DrugSafetyValidator.endSentence(answer.trim()) + " "
+		return DrugSafetyText.endSentence(answer.trim()) + " "
 				+ DrugReferenceInjector.drugClassStatement(unresolvedDrugClass);
 	}
 }

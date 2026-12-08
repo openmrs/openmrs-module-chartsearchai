@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 
 /**
  * The module's own statement of which of her orders are in the drug class a question names, where the class's WHO ATC
@@ -74,7 +74,7 @@ public final class DrugClassMembersStatement {
 		if (answer == null || group == null || orders == null) {
 			return answer;
 		}
-		return (DrugSafetyValidator.endSentence(answer.trim()) + " " + statement(group, orders)).trim();
+		return (DrugSafetyText.endSentence(answer.trim()) + " " + statement(group, orders)).trim();
 	}
 
 	/** The sentence naming {@code orders} under the ATC {@code group}, or that none of her orders is there — also the

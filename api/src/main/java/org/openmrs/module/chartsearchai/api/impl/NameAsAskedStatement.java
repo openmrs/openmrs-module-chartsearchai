@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 import java.util.List;
 import java.util.Locale;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.NamedAsAsked;
 
 /**
@@ -30,7 +30,7 @@ final class NameAsAskedStatement {
 	/** {@code answer} with one sentence per drug the answer names only by the data's name appended after it. */
 	static String withNamesAsAskedStated(String answer, List<NamedAsAsked> named) {
 		String stated = statements(answer, named);
-		return stated.isEmpty() ? answer : (DrugSafetyValidator.endSentence(answer.trim()) + " " + stated).trim();
+		return stated.isEmpty() ? answer : (DrugSafetyText.endSentence(answer.trim()) + " " + stated).trim();
 	}
 
 	/** As {@link #withNamesAsAskedStated}, on a line of its own — the module's composed answer, whose lines end in

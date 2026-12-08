@@ -37410,3 +37410,151 @@ it, since the side names nothing of chartsearchai's to hold it. And the side's o
 them to check its preconditions.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 836: Where a sentence ends is the drug-safety side's
+
+**Status: Accepted** (December 2026).
+The one set of characters that ends a sentence, and the pattern that splits a text into sentences on it, are the
+drug-safety side's, in `DrugSafetyText`: `sentenceTerminators()` and `SENTENCE_BOUNDARY`, with `endSentence`, which
+closes a string as a sentence, beside them. chartsearchai's code splits on that pattern and tests a character against
+that set, and its `ChartSearchAiUtils` holds neither. It is the eleventh step towards the module of Decision 826, after
+Decision 835.
+
+### Context
+
+The set and its splitter lived in `ChartSearchAiUtils`: `SENTENCE_TERMINATORS`, a constant, and `SENTENCE_BOUNDARY`, a
+pattern built on it. Three questions are asked over the set (root `CLAUDE.md`): where to split a text into sentences,
+which the validator asks to find the sentences an answer says an order ended in, and which chartsearchai's checks,
+statements and injector ask; whether a sentence could have ended in a gap, `ChartSearchAiUtils.mayEndASentence`, which
+is chartsearchai's; and whether a string already ends one, `DrugSafetyValidator.endSentence`, which is the side's and
+which chartsearchai's statements call to end their own sentences, seven of them calling the validator for nothing else.
+So a rule both sides decide alike was
+chartsearchai's, and the validator read it there: three of the five entries the guard's list held. And javac had
+copied the set's text into the validator's class file, as it copies a constant into each class that reads one.
+
+### The decision
+
+- `DrugSafetyText` holds the set, private, gives it as `sentenceTerminators()`, and holds `SENTENCE_BOUNDARY`, built on
+  it through `Pattern.quote`, the pattern's text unchanged. It holds `endSentence` too, moved from the validator with
+  its code unchanged, so the side's two questions over the set sit beside it.
+- The validator's `endedOrderClaimsNoRecordStates` reads them there, as do `ChartSearchAiUtils.mayEndASentence` and
+  every reader of the pattern: `ActiveOrderCitationFidelityCheck`, `CitationGroundingVerifier`, `EndedOrderStatement`,
+  `MisplacedCitationMarkers`, `UnfoundedFindingSeverityCheck` and `DrugReferenceInjector`. Every call of `endSentence`
+  names `DrugSafetyText`, so seven classes of chartsearchai's no longer call the validator.
+- Three regular expressions that spelled the set themselves read it there too. `ModelAnswerList`, which asked whether
+  one sentence ends and more text follows it, asks whether `SENTENCE_BOUNDARY` finds a boundary in that text.
+  `ChartSearchAiUtils.UNKNOWN_SIGNIFICANCE` puts the set in its character class through `Pattern.quote`, as the
+  splitter does. The validator's `CAUTION_LEAD_TAIL` puts it there as it is, since a scorer written in Python mirrors
+  that pattern's text and Python reads no `\Q` or `\E`; so no member of the set may mean something in a character
+  class, which `SentenceTerminatorClassTest` holds through the validator's `cautionLead`.
+- The set is read through a method, never a constant field, so no class but `DrugSafetyText` holds a copy of it: a
+  reader built apart from the side reads the side's set, which a constant field cannot promise, as Decision 832 found.
+  Code compiled against `ChartSearchAiUtils`' two fields no longer links to the pattern, and keeps the copy of the set
+  javac gave it, and code compiled against the validator's `endSentence` no longer links to it; nothing else in this
+  repository named them.
+- `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet` holds that: it reads every compiled
+  class of the API module and fails where one but `DrugSafetyText` holds the set's text in a constant, alone or inside
+  a pattern, whether spelled at a call site or inlined by javac from a constant field.
+- `endSentence`'s javadoc and comment say why it reads the set without naming a class of chartsearchai's, whose
+  `ReferenceProseFidelityCheck` keeps its own account of the seam that rests on it. The javadoc no longer calls the
+  method package-private, which it has not been since 2026-09-15.
+- Root `CLAUDE.md`'s rule names `DrugSafetyText`'s set with that guard beside it, names `DrugSafetyText.endSentence`,
+  names `mayEndASentence` with its class, `ChartSearchAiUtils`, where it named its caller, and says
+  `CautionLeadTailParityTest`'s Python mirror must follow an edit of the set. It no longer says the set is interpolated
+  through `Pattern.quote` or that shrinking it fails silently: `CAUTION_LEAD_TAIL` takes the set unquoted, and a
+  shrinking set fails that parity test too. Its questions are as they were.
+- The guard's list loses the three entries and gains none.
+
+### Rejected
+
+- **A copy of the set on each side.** The root rule holds one set for the reason issue #260 records: two spellings
+  disagreed in both directions, both silently. `ReferenceProseFidelityCheck`'s record-sentence exit rests on the
+  character `endSentence` appends being a member.
+- **Leaving the set with chartsearchai and the side asking it**, as Decision 834 asks a record its kind. Where a
+  sentence ends is a rule both sides decide, and Decision 830 puts such a rule with the side; the side's `endSentence`
+  would need chartsearchai to end its own sentences.
+- **A public constant field on the side.** javac would copy the set into each class of chartsearchai's that read it,
+  as it had into the validator, so a side built apart could change the set under readers keeping the old one.
+- **The set as a predicate alone.** `ReferenceProseFidelityTest` holds the set to its literal members, which a
+  predicate cannot be compared with.
+- **`ChartSearchAiUtils.SENTENCE_BOUNDARY` kept as a second name for the side's pattern**, or the validator's
+  `endSentence` for the side's method. Two names for one entry point, either of which could be redefined apart from
+  the other.
+- **`endSentence` left on the validator.** `DrugSafetyText`'s class javadoc says code outside the side asks it where a
+  sentence ends, which chartsearchai's statements then could not, and seven of them called the validator, the side's
+  widest class, only to close a sentence.
+- **`Pattern.quote` in `CAUTION_LEAD_TAIL`.** Its `\Q` and `\E` are Java's alone, and `CautionLeadTailParityTest`
+  holds `CAUTION_LEAD_TAIL`'s text to a scorer's written in Python, `score_probe_safety.py`: built that way, the
+  pattern matched as main's did over 2,000,000 random strings, and that test failed.
+- **`UNKNOWN_SIGNIFICANCE` taking the set as it is, which would keep main's text.** Nothing outside Java mirrors it.
+  Taken as it is, it would read right only while no member of the side's set means something in a class, a condition
+  only the side's mirrored pattern needs; quoted, it reads right whatever the side puts in the set.
+- **A pattern of `ModelAnswerList`'s own built on the set**, `SENTENCE_THEN_MORE`, as an earlier version of this
+  change had it. It asked of the text after a list's heading what the splitter asks of it: that text is what
+  `HEADING`'s `(.*)` matched of the first line, and its `.` takes no line terminator, so the text holds no line break;
+  and it is trimmed, so a terminator followed by whitespace has more of the text after it. Measured below, the
+  summaries come out the same either way, and a second pattern over the set is the fourth regex the root rule forbids.
+- **The set spelled for a class by an escaper**, `sentenceTerminatorsInAClass()`, as an earlier version of this change
+  had it, putting a backslash before a member that means something in a class. No member does, so the escaping never
+  ran and no test reached it; `SentenceTerminatorClassTest` holds instead that every member ends the sentence
+  `CAUTION_LEAD_TAIL` reads.
+
+### Measured
+
+- With the guard's list as Decision 835 left it,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySideReachesNothingNewOfChartSearchAi` fails, naming
+  `ChartSearchAiUtils.SENTENCE_BOUNDARY`, `ChartSearchAiUtils.SENTENCE_TERMINATORS` and the type as references the
+  side no longer makes.
+- Compiled on 2026-12-08, main's `ChartSearchAiUtils`, `ModelAnswerList` and `DrugSafetyValidator` hold the set's text
+  `.!?` in a constant, whole or inside a pattern, and this change's `DrugSafetyText` alone does.
+- Read off main's compiled classes and this change's, each loaded on its own, `SENTENCE_BOUNDARY` and
+  `CAUTION_LEAD_TAIL` have main's text exactly, neither of them the text main's would have with the set less `?`.
+  `UNKNOWN_SIGNIFICANCE`'s text differs by the quoting: over 2,000,000 random strings it found what main's found, at
+  the same starts and ends, every time, where main's with the set less `?` differed on 9,607.
+- `ModelAnswerList.summaryOf`, main's and this change's each loaded from its own build, gave the same summary, or none,
+  for each of 1,000,000 random answers. Main's gave one for 13,701 of them; against itself it differed on none, and
+  against itself on the same answers with a sentence appended, 4,615 times.
+- `endSentence`, main's validator's and this change's `DrugSafetyText`'s, each loaded from its own build, returned the
+  same string for each of 1,000,000 random strings, adding a full stop to 508,581; a rule without `?` differed from
+  main's on 63,927.
+- With `]` appended to the side's set, or with `CAUTION_LEAD_TAIL` spelling a class of its own without `?`,
+  `SentenceTerminatorClassTest.everyTerminatorEndsTheSentenceACautionLeadIsReadIn` fails.
+- With `CAUTION_LEAD_TAIL` spelling `[^.!?]` again,
+  `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet` fails, naming the validator's class
+  beside `DrugSafetyText`'s.
+- With the side's set narrowed to `.!`,
+  `ReferenceProseFidelityTest.everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence` fails, as it did on main on
+  2026-12-08 with `ChartSearchAiUtils.SENTENCE_TERMINATORS` narrowed the same way: the case the root rule names for the
+  failure a shrinking set would otherwise be, a silent one.
+- Compiled, the api module of this change and of main differ in nineteen classes: `DrugSafetyText`, which gains the
+  set, its method, the pattern and `endSentence`; `ChartSearchAiUtils`, which loses the set and the pattern; the eight
+  classes that read the pattern, the validator among them, whose reads name `DrugSafetyText`, `ModelAnswerList`'s in
+  place of a pattern of its own; and nine whose one change is that their calls of `endSentence` name `DrugSafetyText`.
+  The validator loses `endSentence`, and `DrugSafetyText`'s has main's instructions, but for `ldc` where the
+  validator's larger constant pool needed `ldc_w`. `ChartSearchAiUtils.mayEndASentence` asks `sentenceTerminators()`
+  where it held the set's text, and `UNKNOWN_SIGNIFICANCE` and `CAUTION_LEAD_TAIL` build their classes on it. Every
+  other class compiles to the same instructions, constant-pool indexes and offsets aside; line-number tables move with
+  the source where javadoc changed.
+- Read off the same two builds' constant pools, seven classes of chartsearchai's and the side's `SafetyWarning`
+  reference the validator on main and not here, and no class gains a reference to it.
+- The api and omod suites pass, main's tests all.
+- On the 8083 standalone, main and this change gave the same responses, ids and timings aside, to the questions,
+  standing alerts, `/drugreferencestatus` and flipped settings Decision 829 measured with. Six of their twenty-nine
+  answers publish `unsupportedEndedOrderClaims`, which the validator measures by splitting the answer on the pattern.
+- Root `CLAUDE.md` is 26 bytes shorter, at 24,973.
+
+### Not yet
+
+What is left to cut is the guard's list, all of it the validator's: the widest `validate`'s construction of the
+question request, `QuestionSafetyCheckRequest`. Beside it stand the residues Decision 835 names, and one this change
+widens: the side's `CautionLeadTailParityTest` reads chartsearchai's `eval/drift-metric/score_probe_safety.py`, whose
+caution-lead tail mirrors the validator's `CAUTION_LEAD_TAIL`, the set now included, so a side built apart cannot run
+it as it is. `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet` reads the side's classes
+beside chartsearchai's, so it parts in two with them: the side's tests holding that only `DrugSafetyText` holds the
+set, chartsearchai's that none of its classes does. And it reads the set's text alone: a class holding the members in
+another order, or only some of them, is beyond it, as the classes `QueryScopeRouter` and `QueryPreprocessor` read a
+question's own punctuation with are, `LEADING_STATEMENT`'s `[^.?!,;]` and `ENUMERATION`'s `[^?.]` among them.
+
+Pinned by `DrugSafetyBoundaryRatchetTest`,
+`ReferenceProseFidelityTest.everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence`,
+`SentenceTerminatorClassTest` and `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.

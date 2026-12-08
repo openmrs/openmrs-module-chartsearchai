@@ -30,7 +30,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.openmrs.Patient;
-import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -2417,7 +2416,7 @@ public class DrugSafetyValidator {
 	 * <em>"The patient is currently on Lamivudine, Nevirapine, Stavudine, is it safe to give Rifampicin?"</em>
 	 * said <em>"Nevirapine's order is no longer in force"</em> of a chart holding no nevirapine order at all.
 	 *
-	 * <p>Each sentence ({@code ChartSearchAiUtils.SENTENCE_BOUNDARY}) carrying the phrase is read by the rule
+	 * <p>Each sentence ({@code DrugSafetyText.SENTENCE_BOUNDARY}) carrying the phrase is read by the rule
 	 * {@link #isAboutTheEndedOrderDrug} reads it by (issue #482): the drugs are the entries
 	 * {@link DrugReferenceService#findImpliedByQuery} puts in play, grouped by substance, and a phrase is about
 	 * the substance {@link #nearestIsOwn} names nearest to it — so <em>"Nevirapine's order is no longer in force,
@@ -2442,7 +2441,7 @@ public class DrugSafetyValidator {
 		List<ChartRecord> ended = new ArrayList<ChartRecord>();
 		EndedOrders.partitionOrderRecords(mappings, ended, new ArrayList<ChartRecord>());
 		List<String> endedTexts = EndedOrders.lowered(ended);
-		for (String sentence : ChartSearchAiUtils.SENTENCE_BOUNDARY.split(answer)) {
+		for (String sentence : DrugSafetyText.SENTENCE_BOUNDARY.split(answer)) {
 			String folded = DrugReference.foldedLower(sentence);
 			if (!folded.contains(foldedPhrase)) {
 				continue;
@@ -2564,7 +2563,7 @@ public class DrugSafetyValidator {
 	static final Pattern CAUTION_LEAD_TAIL = Pattern.compile(
 			"[ \\-\u2013\u2014]*(?:\\([^()]{0,25}\\)[ \\-\u2013\u2014]*)?"
 					+ "\\bcan be (?:given|taken|delivered|started|used|prescribed|administered)\\b"
-					+ "[^.!?]*?\\bcautions?\\b");
+					+ "[^" + DrugSafetyText.sentenceTerminators() + "]*?\\bcautions?\\b");
 
 	/**
 	 * The drug an answer's CAUTION LEAD gives — <em>"Amlodipine can be given, with one caution: …"</em> —
@@ -9060,7 +9059,7 @@ public class DrugSafetyValidator {
 			detail += " — " + i.getNote();
 		}
 		if (alsoSameClass != null) {
-			detail = endSentence(detail) + " " + alsoSameClass;
+			detail = DrugSafetyText.endSentence(detail) + " " + alsoSameClass;
 		}
 		// The rule's own rating travels with the chip (issue #207). Null for a curated hand-authored
 		// rule, which is unrated by design — see SafetyWarning.getSeverity, and note that a FOLDED chip
@@ -10283,32 +10282,6 @@ public class DrugSafetyValidator {
 			}
 		}
 		return out;
-	}
-
-	/**
-	 * @return {@code detail} closed off as a sentence, so a folded second sentence does not run into
-	 *         it. Needed because what a rule chip ends on is authored data: every DDInter note ends in
-	 *         a full stop, a curated note need not, and a rule carrying no note at all ends on the
-	 *         partner label. Trailing whitespace goes with it — a note padded in the source file would
-	 *         otherwise put the gap inside the sentence rather than between the two.
-	 *         <p>Package-private because {@link DrugReferenceInjector#renderFinding} appends the
-	 *         strength clause (#283) to this same detail and has to break the sentence the same way.
-	 *         A second copy of the rule would leave the gap inside one renderer's sentence and
-	 *         between the two in the other's, for one string the chip and the record share.
-	 */
-	public static String endSentence(String detail) {
-		String trimmed = detail.trim();
-		if (trimmed.isEmpty()) {
-			return trimmed;
-		}
-		// The shared terminator set, not a literal of this method's own: since issue #337
-		// ReferenceProseFidelityCheck's record-sentence exit depends on the character appended here
-		// being one that ChartSearchAiUtils.mayEndASentence recognises, and two spellings of one set
-		// is what lets them come apart silently. That dependence is also why the marked-cut carve-out
-		// #337's fourth round added is asked of the ANSWER operand only and never of a record — ADR
-		// Decision 95 carries what a record-side carve-out was measured to do at this seam.
-		char last = trimmed.charAt(trimmed.length() - 1);
-		return ChartSearchAiUtils.SENTENCE_TERMINATORS.indexOf(last) >= 0 ? trimmed : trimmed + ".";
 	}
 
 	/**

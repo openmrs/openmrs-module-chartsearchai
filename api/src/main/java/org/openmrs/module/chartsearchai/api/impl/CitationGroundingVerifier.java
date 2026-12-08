@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -358,13 +359,13 @@ public class CitationGroundingVerifier {
 	 * punctuation — without splitting on newlines every citation would be scored
 	 * against the whole answer instead of its own line.
 	 *
-	 * <p>The rule itself lives in {@link ChartSearchAiUtils#SENTENCE_BOUNDARY} since issue #337 gave
-	 * it a second consumer ({@code ReferenceProseFidelityCheck}, which asks whether a boundary stands
+	 * <p>The rule itself is {@link DrugSafetyText#SENTENCE_BOUNDARY} (ADR Decision 836), shared since
+	 * issue #337 gave it a second consumer ({@code ReferenceProseFidelityCheck}, which asks whether a boundary stands
 	 * in one GAP rather than splitting). Two spellings of one boundary rule is the shape #260 records
 	 * the cost of. This name is kept because what this class does with it is SPLIT, which is a
 	 * different operand shape from that one's question.
 	 */
-	private static final Pattern SENTENCE_SPLIT = ChartSearchAiUtils.SENTENCE_BOUNDARY;
+	private static final Pattern SENTENCE_SPLIT = DrugSafetyText.SENTENCE_BOUNDARY;
 
 	@Autowired
 	private LlmProvider llmProvider;

@@ -947,8 +947,8 @@ public class DrugReferenceInjector {
 				// the drug asked about, or the model's reading takes it for one naming none (ADR Decision 613).
 				&& bearing == null) {
 			// The record each of her orders is, though nothing here resolved: it is a fact about her chart, and the
-			// statement after a model's answer naming an order her records directly conflict with cites it (ADR
-			// Decision 210). Every order has its own record here, so the chart's own index is the one to number off.
+			// statement of her conflicting orders on an allergy question cites it (ADR Decisions 124, 168). Every
+			// order has its own record here, so the chart's own index is the one to number off.
 			chart.markOrderRecordNumbers(orderRecordNumbers(new DrugOrderRecords(chart.getMappings()), context));
 			// And a group of hers named and not asked of, which is a fact about the question whatever resolved: unstamped, the
 			// model read "Any interactions between his rifampcin and his ARVs?" as one of his medications and his whole
@@ -2283,8 +2283,9 @@ public class DrugReferenceInjector {
 		// And the line of each finding about the drug the question proposes against one of her orders (ADR Decision
 		// 147), which LlmInferenceService states after a model's answer that does not cite it.
 		// The record each of her orders is (ADR Decision 168), which the module's own sentences after a model's answer
-		// cite — so ungated, as the composed answer's numbers are, and numbered where no finding was raised too: an
-		// answer can name an order her records directly conflict with though this pass raised nothing (ADR Decision 210).
+		// cite — so ungated, as the composed answer's numbers are, and numbered where no finding was raised too: the
+		// statement of her conflicting orders on an allergy question cites them for the chips the answer's own check
+		// raises, whatever this pass raised (ADR Decisions 124, 168).
 		Map<String, Integer> herOrderRecords = orderRecordNumbers.isEmpty()
 				? orderRecordNumbers(findingRecords != null ? findingRecords : new DrugOrderRecords(mappings), context)
 				: orderRecordNumbers;

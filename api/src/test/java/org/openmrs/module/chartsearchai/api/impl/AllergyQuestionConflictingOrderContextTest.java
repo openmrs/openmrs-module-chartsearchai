@@ -869,7 +869,9 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 
 	/**
 	 * On her allergy question the cross-reactivity finding keeps Decision 188's own line, as another of her medications
-	 * beside her allergy list: the key Decision 210 adds is the medication answer's alone.
+	 * beside her allergy list. Decision 210's mark of a cross-reactivity beside her stated conflicts is carried by no chip
+	 * since Decision 390 retired the statement it marked, and its key is published false on every chip, which
+	 * {@code ChartSearchAiSafetyWarningSeverityWireTest} holds (ADR Decision 838).
 	 */
 	@Test
 	public void search_anAllergyAnswersCrossReactivityFindingKeepsDecision188sLine() throws IOException {
@@ -886,7 +888,6 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertNotNull(crossReactive, "precondition: the diflunisal allergy raises a cross-reactivity chip, chips were: "
 				+ answer.getSafetyWarnings());
 		assertTrue(crossReactive.isAboutAnotherOfHerMedications(), "drawn apart as Decision 188 draws it");
-		assertFalse(crossReactive.isCrossReactivityBesideHerStatedConflicts(), "and not under the medication answer's key");
 	}
 
 	/**

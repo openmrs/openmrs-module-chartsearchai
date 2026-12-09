@@ -24,8 +24,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
 
 /**
  * The module's own statement, in the answer, of which of the patient's active orders directly conflict with her
- * records — on a question that asks only for her ALLERGIES, and after a model's answer that itself names such an
- * order. ADR Decisions 124, 188, 210.
+ * records — on a question that asks only for her ALLERGIES. ADR Decisions 124, 188, 390.
  *
  * <p><b>The gap this closes.</b> <em>"any allergies?"</em>, asked of a patient prescribed two drugs she is
  * recorded as allergic to, came back with a complete allergy list and two red contraindication chips
@@ -122,16 +121,13 @@ public final class ConflictingOrderStatement {
 
 	/**
 	 * @param orderRecordNumbers the record each of her orders' displays is, from the chart the injector built
-	 * @param recordsTheAnswerCites the records the MODEL's answer cites — its markers, each admitted by the answer's own
-	 *        resolution — which decide, off an allergy question, whether the answer names a conflicting order (ADR
-	 *        Decision 210)
 	 * @param mappings the chart's records, whose {@code safety_finding} records name the chart records each finding
 	 *        fired on — the allergy records an own-allergy item cites (ADR Decision 225)
 	 * @return {@code answer} with her conflicting orders stated and every chip it states marked, or both
 	 *         unchanged where the question or the chips do not qualify — see this class's javadoc.
 	 */
 	public static Stated state(String question, String answer, List<SafetyWarning> warnings,
-			Map<String, Integer> orderRecordNumbers, Set<Integer> recordsTheAnswerCites, List<RecordMapping> mappings) {
+			Map<String, Integer> orderRecordNumbers, List<RecordMapping> mappings) {
 		Stated unchanged = new Stated(answer, warnings, Collections.<Integer, List<Integer>> emptyMap());
 		boolean onlyForAllergies = asksOnlyForAllergies(question);
 		// Only on a question asking for her allergies: an answer to anything else that names such an order is not followed
@@ -188,15 +184,13 @@ public final class ConflictingOrderStatement {
 				quoted.append(' ').append(DrugSafetyText.endSentence(chip.getDetail().trim()));
 			}
 		}
-		// On an allergy question a cross-reactivity chip is about her medications and not about what was asked, so it is
-		// drawn apart from the answer (ADR Decision 188) — whether or not anything else is stated. Beside an answer naming
-		// her orders it is about a medication that answer names, so it is drawn apart as what it is: a cross-reactivity
-		// finding beside the conflicts the statement names (ADR Decision 210).
+		// On an allergy question, the only one this statement follows (ADR Decision 390), a cross-reactivity chip is about her
+		// medications and not about what was asked, so it is drawn apart from the answer (ADR Decision 188) — whether or not
+		// anything else is stated.
 		List<SafetyWarning> published = new ArrayList<SafetyWarning>(warnings.size());
 		for (SafetyWarning chip : warnings) {
 			published.add(statedChips.contains(chip) ? chip.asStatedInTheAnswer()
-					: !chip.isACrossReactivityFinding() ? chip
-					: onlyForAllergies ? chip.asAboutAnotherOfHerMedications() : chip.asCrossReactivityBesideHerStatedConflicts());
+					: !chip.isACrossReactivityFinding() ? chip : chip.asAboutAnotherOfHerMedications());
 		}
 		if (statedChips.isEmpty()) {
 			return new Stated(answer, Collections.unmodifiableList(published), Collections.<Integer, List<Integer>> emptyMap());

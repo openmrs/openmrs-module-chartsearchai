@@ -322,6 +322,23 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	}
 
 	/**
+	 * Every chip carries {@code crossReactivityBesideHerStatedConflicts}, carries it {@code false}, and carries it where
+	 * it has always stood, right after {@code aboutAnotherOfHerMedications}. The mark it published was set only beside an
+	 * answer to a question that did not ask for her allergies, and Decision 390 retired that statement, so no chip has
+	 * carried it {@code true} since; the key stays for the clients that read it (ADR Decision 838).
+	 */
+	@Test
+	public void everyChipCarriesTheRetiredCrossReactivityMarkFalseWhereItAlwaysStood() {
+		List<Map<String, Object>> chips = searchChips();
+		for (Map<String, Object> chip : chips) {
+			assertEquals(Boolean.FALSE, chip.get("crossReactivityBesideHerStatedConflicts"), "was: " + chip);
+			List<String> keys = new ArrayList<String>(chip.keySet());
+			assertEquals(keys.indexOf("aboutAnotherOfHerMedications") + 1,
+				keys.indexOf("crossReactivityBesideHerStatedConflicts"), "the key moved among the others: " + keys);
+		}
+	}
+
+	/**
 	 * The chips off the blocking {@code /search} response. The OpenMRS static context is installed
 	 * per call and torn down whatever happens, rather than in {@code setUp}, because the SSE tests in
 	 * this class must keep running with no context at all — that absence is what enforces

@@ -9,18 +9,22 @@
  */
 package org.openmrs.module.chartsearchai.api.impl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
@@ -67,6 +71,38 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 		assertTrue(answer.getSafetyWarnings().stream().anyMatch(chip -> chip.getDetail().startsWith(
 			"Efavirenz interacts with active order") && chip.getDetail().contains("Pyrazinamide")), "its chips: "
 					+ answer.getSafetyWarnings());
+		// What that finding, put in the unscoped chip's place, carries of what the answer set: it is not stated, as the
+		// chip it replaced was not, and every chip it did not replace keeps its own finding's number, the one its line
+		// cites. Its own number the swap drops, though its line cites it: a gap rather than a rule (ADR Decision 839), so
+		// nothing here holds it.
+		SafetyWarning scoped = answer.getSafetyWarnings().stream().filter(chip -> chip.getDetail().startsWith(
+			"Efavirenz interacts with active order") && chip.getDetail().contains("Pyrazinamide")).findFirst().get();
+		assertFalse(scoped.isStatedInTheAnswer(), "was stated");
+		for (SafetyWarning chip : answer.getSafetyWarnings()) {
+			if (chip != scoped) {
+				Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getDetail());
+				assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getDetail());
+				assertEquals(itsRecord, chip.getFindingCitation(), "a chip the swap left keeps its own number, the one its "
+						+ "line cites: " + chip.getDetail());
+			}
+		}
+	}
+
+	/**
+	 * The record the answer's line stating {@code detail}'s finding cites first, the line being the opening of that
+	 * detail: the finding's own record, which the module numbers as it writes the line. {@code null} where no line states it.
+	 */
+	private static Integer recordItsLineCites(String answer, String detail) {
+		for (String line : answer.split("\n")) {
+			Matcher marker = ChartSearchAiUtils.INLINE_CITATION.matcher(line);
+			if (marker.find()) {
+				String lead = line.substring(0, marker.start()).trim();
+				if (!lead.isEmpty() && detail.startsWith(lead)) {
+					return Integer.valueOf(marker.group(1));
+				}
+			}
+		}
+		return null;
 	}
 
 	private static TestableService serviceWith(DrugReferenceService reference) {

@@ -139,15 +139,6 @@ public final class SafetyWarningFixtures {
 	}
 
 	/**
-	 * {@code chip} as {@code ConflictingOrderStatement} hands it back once the answer states it — through
-	 * {@code SafetyWarning.asStatedInTheAnswer}, that class's own step, so the chip is one the module really
-	 * publishes {@code statedInTheAnswer: true} for.
-	 */
-	public static SafetyWarning statedInTheAnswer(SafetyWarning chip) {
-		return chip.asStatedInTheAnswer();
-	}
-
-	/**
 	 * {@code chip} as {@code DrugSafetyValidator.ContraindicationChips} stamps it beside a drug the response is
 	 * about — through {@code SafetyWarning.asAboutAnotherOfHerMedications}, that ledger's own step, so the chip
 	 * is one the module really publishes {@code aboutAnotherOfHerMedications: true} for.
@@ -162,11 +153,6 @@ public final class SafetyWarningFixtures {
 	 */
 	public static SafetyWarning aboutADrugOtherThanTheOneProposed(SafetyWarning chip) {
 		return chip.withAboutADrugOtherThanTheOneProposed(true);
-	}
-
-	/** {@code chip} naming {@code citation} as its finding's record number, through the field's own writer. */
-	public static SafetyWarning withFindingCitation(SafetyWarning chip, int citation) {
-		return chip.withFindingCitation(Integer.valueOf(citation));
 	}
 
 	/**

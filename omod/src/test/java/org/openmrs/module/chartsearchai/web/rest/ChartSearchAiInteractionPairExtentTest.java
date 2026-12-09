@@ -342,7 +342,7 @@ public class ChartSearchAiInteractionPairExtentTest {
 		// (measured — the split builds green under a file-wide read). A later site can then call the
 		// chips half alone, which is #336 with the guard still green.
 		String body = ChartSearchAiStreamingTest.bodyOf(source, "private List<Map<String, Object>> putSafetyChips(");
-		assertTrue(body.contains("List<Map<String, Object>> warnings = serializeSafetyWarnings(answer.getSafetyWarnings());")
+		assertTrue(body.contains("List<Map<String, Object>> warnings = serializeSafetyWarnings(answer.getAnswerChips());")
 				&& body.contains("target.put(\"safetyWarnings\", warnings);")
 				&& body.contains("target.put(\"interactionPairs\", serializePairChipExtent(answer.getPairChipExtent()));"),
 				"putSafetyChips must write BOTH keys ITSELF; splitting them across methods re-opens the "

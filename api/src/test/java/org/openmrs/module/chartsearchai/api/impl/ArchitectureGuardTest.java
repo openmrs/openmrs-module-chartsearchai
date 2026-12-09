@@ -44,6 +44,9 @@ public class ArchitectureGuardTest {
 
 	private static final Path SRC_ROOT = ModuleSourceRoot.apiRoot();
 
+	/** The getter of an answer's warnings without what the answer set on them (ADR Decision 839). */
+	private static final String BARE_WARNINGS_GETTER = "getSafetyWarnings";
+
 	/** The internal name of the type whose constructions issue #378's guard is about. */
 	private static final String CHART_ANSWER_TYPE =
 			"org/openmrs/module/chartsearchai/api/ChartSearchService$ChartAnswer";
@@ -2440,6 +2443,98 @@ public class ArchitectureGuardTest {
 						+ "one that does not states null on a key the README documents as always "
 						+ "present, and the ungrounded answer is the one a streaming user sees. "
 						+ "Found: " + violations);
+	}
+
+	/**
+	 * What chartsearchai's answer set on a drug-safety warning, whether it states it and its finding's record number, is
+	 * read off the answer's CHIPS: {@code ChartAnswer.getSafetyWarnings()} hands back the warnings without either, so a
+	 * class that published from that getter would publish every chip unstated and naming no record, with no compile error
+	 * (ADR Decision 839). No api class but the answer itself names the getter; the omod's twin is
+	 * {@code ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsTheAnswersChipsAndNeverItsBareWarnings}.
+	 *
+	 * <p>It reads the getter's NAME in each class file's constant pool, enough because {@code ChartAnswer} is the one
+	 * class declaring a method of that name, and it reads build output, so it describes what was last compiled, as
+	 * {@link #everyAnswerThisModuleBuildsCarriesTheConditionRuleCoverage} does. Reading a name, it cannot see a class
+	 * that strips the states another way, as {@code AnswerChip.of(AnswerChip.warningsOf(answer.getAnswerChips()))} would.
+	 */
+	@Test
+	public void noApiClassReadsTheAnswersWarningsWithoutTheirChips() throws IOException {
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isDirectory(classes),
+				"no " + classes + "; a guard that discovers nothing forbids nothing");
+		Path holder = classes.resolve(
+				"org/openmrs/module/chartsearchai/api/ChartSearchService$ChartAnswer.class");
+		org.junit.jupiter.api.Assertions.assertTrue(constantPoolStrings(holder).contains(BARE_WARNINGS_GETTER),
+				"positive control: ChartAnswer's own class file names the getter it declares, or this scan reads no "
+						+ "names and forbids nothing");
+		List<String> readers = new ArrayList<>();
+		int scanned = 0;
+		try (java.util.stream.Stream<Path> tree = java.nio.file.Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.filter(f -> !f.equals(holder)).collect(java.util.stream.Collectors.toList())) {
+				scanned++;
+				if (constantPoolStrings(file).contains(BARE_WARNINGS_GETTER)) {
+					readers.add(classes.relativize(file).toString());
+				}
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertTrue(scanned > 1, "scanned " + scanned + " class files");
+		org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.emptyList(), readers,
+				"these api classes read ChartAnswer.getSafetyWarnings(), which carries neither statedInTheAnswer nor "
+						+ "findingCitation: read getAnswerChips() (ADR Decision 839)");
+	}
+
+	/**
+	 * What chartsearchai's answer sets on a drug-safety chip is written where the answer sets it, and nowhere else (ADR
+	 * Decision 839): the finding's record number by {@code DrugReferenceInjector}, which joins it; the stated mark by
+	 * the two statements that state a finding, {@code ConflictingOrderStatement} and {@code ModuleAnswerStatement}, and by
+	 * the swap, {@code DrugReferenceInjector.asStated}, which carries it; a chip's warning replaced, keeping its states,
+	 * only by {@code ConflictingOrderStatement}, drawing a cross-reactivity apart. The side's warning kept both states
+	 * behind package-private writers, so every writer was in its package; the chip's writers are public, and this holds
+	 * each to its own classes instead, exactly: a writer gained or lost fails it.
+	 *
+	 * <p>It reads each writer's NAME in the api's class files' constant pools, enough because {@code AnswerChip} is the
+	 * one class declaring methods of those names, and it reads build output, as
+	 * {@link #noApiClassReadsTheAnswersWarningsWithoutTheirChips} does. A nested class counts as its outer one. The
+	 * omod's twin is {@code ChartSearchAiSafetyWarningSeverityWireTest.theWireWritesNothingOnAChip}.
+	 */
+	@Test
+	public void whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt() throws IOException {
+		java.util.Map<String, java.util.Set<String>> expected = new java.util.LinkedHashMap<>();
+		expected.put("withFindingCitation", new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
+		expected.put("withStatedInTheAnswer", new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement",
+				"DrugReferenceInjector", "ModuleAnswerStatement")));
+		expected.put("withWarning", new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")));
+
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isDirectory(classes),
+				"no " + classes + "; a guard that discovers nothing forbids nothing");
+		Path holder = classes.resolve("org/openmrs/module/chartsearchai/api/AnswerChip.class");
+		List<String> declared = constantPoolStrings(holder);
+		for (String writer : expected.keySet()) {
+			org.junit.jupiter.api.Assertions.assertTrue(declared.contains(writer), "positive control: AnswerChip's own "
+					+ "class file names " + writer + ", which it declares, or this scan reads no names and forbids nothing");
+		}
+		java.util.Map<String, java.util.Set<String>> found = new java.util.LinkedHashMap<>();
+		for (String writer : expected.keySet()) {
+			found.put(writer, new java.util.TreeSet<>());
+		}
+		try (java.util.stream.Stream<Path> tree = java.nio.file.Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.filter(f -> !f.equals(holder)).collect(java.util.stream.Collectors.toList())) {
+				List<String> pool = constantPoolStrings(file);
+				String name = file.getFileName().toString();
+				String outer = name.substring(0, name.indexOf('$') < 0 ? name.length() - ".class".length() : name.indexOf('$'));
+				for (String writer : expected.keySet()) {
+					if (pool.contains(writer)) {
+						found.get(writer).add(outer);
+					}
+				}
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(expected, found,
+				"each writer of what an answer sets on a chip, and the api classes that call it (ADR Decision 839): a "
+						+ "new writer, or one that no longer writes, changes what this guard states");
 	}
 
 	/**

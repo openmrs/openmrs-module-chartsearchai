@@ -37771,3 +37771,147 @@ finding's citation. The next step carries them to chartsearchai's side.
 
 Pinned by `ChartSearchAiSafetyWarningSeverityWireTest.everyChipCarriesTheRetiredCrossReactivityMarkFalseWhereItAlwaysStood`
 and `ChartSearchAiChartAlertsTest.aStandingAlertCarriesWhatAnAnswerSetsAtWhatNoAnswerSets`.
+
+## Decision 839: What an answer sets on a drug-safety warning is chartsearchai's
+
+**Status: Accepted** (December 2026).
+The drug-safety warning no longer carries whether chartsearchai's answer states it, nor the record number its finding has
+in the prompt: chartsearchai holds both on a chip of its own, `AnswerChip`, which pairs one of the check's warnings with
+them. What a client receives is unchanged. It is a step towards a drug-safety module that knows nothing of chartsearchai
+(Decision 826), after Decision 838, and the second of the two that clear the side's warning of the answer states only
+chartsearchai sets, which Decisions 827 and 835 recorded.
+
+### Context
+
+Decision 827 recorded two flags `SafetyWarning` holds that only chartsearchai sets and reads, and that belong on
+chartsearchai's side: whether the answer states a warning, and whether a cross-reactivity stands beside her stated
+conflicts. Decision 835 recorded that it also carries the record number a finding has in chartsearchai's prompt, which
+chartsearchai's injector joins and its wire publishes. Decision 838 removed the cross-reactivity flag, which nothing
+set. Two remained: `statedInTheAnswer`, which `ConflictingOrderStatement` and `ModuleAnswerStatement` set once
+chartsearchai's answer states a finding, and `findingCitation`, which `DrugReferenceInjector.withFindingCitations` joins
+from the records in the prompt. The REST controller publishes both. They travelled on the warning because every copy the
+side makes carries every field, so a warning rebuilt after one was set kept it.
+
+### Decision
+
+- `org.openmrs.module.chartsearchai.api.AnswerChip` pairs a warning with the two states. It has no value equality, as
+  the warning has none, and its writers take an argument, so every accessor that takes none but `getWarning()`, the
+  warning itself, is a key the wire carries. Its writers are public, where the side's warning kept its two behind
+  package-private ones, so every writer was in its package:
+  `ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt` holds each to the classes that write it,
+  and `ChartSearchAiSafetyWarningSeverityWireTest.theWireWritesNothingOnAChip` keeps the controller off them.
+- `ChartAnswer` holds the chips. `getSafetyWarnings()` stays, the warnings they carry, and `getAnswerChips()` is new. No
+  production class reads `getSafetyWarnings()`, which would publish every chip unstated and naming no record:
+  `ArchitectureGuardTest.noApiClassReadsTheAnswersWarningsWithoutTheirChips` holds the api to that, and
+  `ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsTheAnswersChipsAndNeverItsBareWarnings` the controller. The
+  widest constructor takes chips only, so a call through it leaves the states at their defaults only by saying so,
+  wrapping warnings in `AnswerChip.of`; the shorter ones take warnings and leave each unmarked. Tests use those, and in
+  production only the streamed answer's audit fallback, with no warnings:
+  `ArchitectureGuardTest.everyAnswerThisModuleBuildsCarriesTheConditionRuleCoverage` holds the api's answers to the
+  widest, and nothing holds the omod's.
+- Every step from the first state written to the wire works on chips: `withFindingCitations`,
+  `ConflictingOrderStatement.state`, `ModuleAnswerStatement.markStated`, `LlmInferenceService.aboutTheDrugAsked` with
+  the swap `DrugReferenceInjector.asStated`, and `RestatedReversePairs.folded`, whichever order a path writes the two
+  states in: the model's path joins the citation first, the module's marks what it states first. Where a step rebuilds a
+  warning the chip keeps its states (`withWarning`), as `ConflictingOrderStatement` does drawing a cross-reactivity
+  apart, which today keeps its citation; the swap keeps whether it is stated and, as it always has, drops the citation,
+  a gap Not yet records.
+- The controller reads the two states off the chip where it read them off the warning, its local still `warning`, and
+  publishes `/chartalerts`' alerts unmarked. `SafetyWarning` loses the two fields, their constructor parameters and
+  their four methods. For a Java caller compiling against the api jar it is a break, which a REST client does not see:
+  its two public accessors are gone, `ConflictingOrderStatement.Stated.getWarnings()` is `getChips()`, and the widest
+  `ChartAnswer` constructor takes chips, a change its erased signature hides from a caller compiled against the old jar,
+  which links and then, handed any warning, fails with a `ClassCastException`.
+- Tests. A commit before the change pins, on `f74c6c2de`'s code, what no test held: the allergy question's
+  cross-reactivity chip keeps its own finding's number, the record the prompt states it in, through the statement
+  drawing it apart; the streamed answer cites the allergy record as the blocking one does; the swap's scoped chip is not
+  stated, as the chip it replaced was not, and every chip it left keeps its own number, the one its line cites. The
+  reads of the states move to the chips: `DrugReferenceTestSupport.chipOf` finds the chip carrying a warning a test
+  holds, and the swap pin reads the answer's chips. `ChartSearchAiSafetyWarningSeverityWireTest`'s stated chip and cited
+  chip become chips its stub's answer carries through the widest constructor, and
+  `everyPublicZeroArgumentAccessorOfAChipNamesAKeyOnTheWire` holds the chip's accessors to the wire, as the warning's
+  twin holds the warning's. `RestatedReversePairsTest` holds that the chip the fold keeps is shown with its own states,
+  where it stays in place and, over a fixture whose second side files the fuller note, where the fold moves it into the
+  first's place, a chip of another pair standing between them. `ChartSearchAiInteractionPairExtentTest` pins
+  `putSafetyChips` handing `answer.getAnswerChips()` to the serializer: the literal it pinned,
+  `answer.getSafetyWarnings()`, is now the warnings without the states the serializer publishes, and what the test
+  holds, that this method writes both keys itself, is unchanged.
+
+### Rejected
+
+- **A table of the states beside the warnings, keyed by the warning.** The swap hands back one stored warning for every
+  chip whose detail it matches, so one warning can sit on two chips, and a rebuild a step forgot would lose a state
+  without a compile error.
+- **A list of states aligned with the warnings by position.** The fold moves a chip into another's place.
+- **A subclass of the warning carrying the states.** Every copy the side makes is a plain warning, so the first rebuild
+  after a state is set would drop it.
+- **A slot on the side's warning that every copy carries, which chartsearchai fills.** A contract the side would release
+  for one consumer.
+- **`getSafetyWarnings()` returning the chips.** The wire would be the same, and every test reading the warnings would be
+  rewritten for it.
+- **Removing `getSafetyWarnings()`, and the constructors taking warnings.** The compiler would then hold what the two
+  guards hold at test time, over build output, for every production class there is at this decision: the api's, and the
+  controller, the omod's one. Tests read the getter on over a hundred lines across more than ten files and build answers
+  through those constructors; the guards cost none of that rewrite. Keeping the getter buys no compatibility, since this
+  decision breaks a Java caller of the api jar anyway; the rewrite is the whole of the trade.
+- **`AnswerChip` in the `reference` package, its writers package-private.** The compiler would keep each writer in that
+  package, as it kept the side's warning's; but the package holds the side's classes as well as chartsearchai's, and it
+  is the one Decision 826 moves away. A guard holds each writer to its own classes, which is narrower.
+
+### Measured
+
+- The three pins pass in the commit that adds them, and each fails at its own assertion there under a mutation of what
+  it holds: the rebuild dropping the citation or moving it one record on; the statement ignoring the citation where it
+  attaches the records or where it reads the record a finding fired on, the blocking test beside the streamed one
+  failing too; the swap marking its chip stated; no citation joined at all, or each joined one record on.
+- With the change, each of these turns a named test red: the controller publishing `statedInTheAnswer` as `false`, or
+  the citation as `null` (`everyPublicZeroArgumentAccessorOfAChipNamesAKeyOnTheWire`); `ConflictingOrderStatement`
+  rebuilding the cross-reactivity as a fresh chip, or moving its number one record on; `ConflictingOrderStatement`
+  ignoring the citation; `ModuleAnswerStatement` marking nothing stated; no citation joined, or each joined one record
+  on; the swap marking its chip stated; the fold showing the chip it moves with the states of the chip whose place it
+  takes, or keeping it in its own place (`theChipTheFoldMovesIntoTheFirstsPlaceKeepsItsOwnStates`); an api class reading
+  `getSafetyWarnings()` (`noApiClassReadsTheAnswersWarningsWithoutTheirChips`), or the controller
+  (`theWireReadsTheAnswersChipsAndNeverItsBareWarnings`); another api class writing a chip's number, or the statement no
+  longer replacing a warning through `withWarning` (`whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt`), or the
+  controller marking a chip stated (`theWireWritesNothingOnAChip`).
+- The api and omod suites pass, built clean from the root: 4,218 tests run in the api with 66 skipped, 377 in the omod.
+- No replay on a standalone server, for Decision 838's reason.
+
+### Not yet
+
+- `theFoldKeepsTheFullerNoteWhereOneSideCarriesMore` holds less than its name says. On the shipped data the pair it
+  names, methotrexate and salicylic acid, files one note on both sides: both chips' details are 173 characters with the
+  same note, so the fold keeps whichever side comes first, and the test holds whichever side it keeps. It stays green
+  with the fold keeping the shorter note, which fails `theChipTheFoldMovesIntoTheFirstsPlaceKeepsItsOwnStates` over its
+  fixture.
+- The swap drops the finding's record number. Asked "Any interactions between his ARVs and TB drugs?",
+  `GroupAnswerThroughTheServiceContextTest`'s answer cites the finding it restates over only the orders asked about as
+  `[7]`, and its other two findings as `[8]` and `[9]`; their chips publish `findingCitation` 8 and 9, and the restated
+  finding's chip `null`, a case `AnswerChip.getFindingCitation()` names and the README's `findingCitation` row does not,
+  though it tells a client a chip is cited where the answer's markers include its number; and its `statedInTheAnswer`
+  row says a composed answer marks the chip of each line it wrote, which the group answer's brief lines do not. Keeping
+  it is `withWarning` at the swap, a change a client sees, so it takes a decision of its own.
+- No test reaches the swap with a chip already stated: with the swap dropping the mark, the whole api suite passes. That
+  it keeps the mark, the code says and no test holds.
+- Where a chip is MADE is not guarded. `new AnswerChip` and `AnswerChip.of` start a chip unmarked, so a class that
+  rebuilt chips from their warnings would drop both states past every guard here; the swap does so today, keeping the
+  mark by hand and dropping the number, which the decision keeping that number undoes. Those names are not unique in a
+  constant pool, so a guard needs the class files' method references, which `ArchitectureGuardTest`'s reader does not
+  keep.
+- The rule the two guards hold, that an answer's chips are published from `getAnswerChips()` and never
+  `getSafetyWarnings()`, is in no instruction file. It binds the api and the omod, so it belongs in the root
+  `CLAUDE.md`, which stood at 24,973 of its 25,000 bytes at this decision, and `ProjectInstructionsGuardTest` asks that
+  trimming come before a raise and that a raise not ride with the prose that needs it. The decision that makes the swap
+  keep its record number, which binds the same wire, places it.
+- The classes of chartsearchai's side this decision touches still call the side's package-private `SafetyWarning`
+  methods, read from their class files with `javap`: `ConflictingOrderStatement` five, `asAboutAnotherOfHerMedications`
+  (this decision's rebuild), `currentOrderDisplays`, `orderDisplayPrintedAs`, `isARecordedAllergyToItsOwnDrug` and
+  `isACrossReactivityFinding`; `ModuleAnswerStatement` `alreadyOrdered`; `RestatedReversePairs` `subjectRows` and
+  `rowsOfPartner`; `DrugReferenceInjector` twenty. The move of Decision 826 has to settle them with the rest of what
+  chartsearchai reaches of the side.
+
+Pinned by `ChartSearchAiSafetyWarningSeverityWireTest.everyPublicZeroArgumentAccessorOfAChipNamesAKeyOnTheWire`,
+`theWireReadsTheAnswersChipsAndNeverItsBareWarnings` and `theWireWritesNothingOnAChip`,
+`ArchitectureGuardTest.noApiClassReadsTheAnswersWarningsWithoutTheirChips` and
+`whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt`, `AllergyQuestionConflictingOrderContextTest`,
+`GroupAnswerThroughTheServiceContextTest`, `RestatedReversePairsTest` and `ChartSearchAiInteractionPairExtentTest`.

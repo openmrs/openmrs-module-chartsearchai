@@ -35,6 +35,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * The dosing ceiling an answer quoted, and the stricter one it left unstated, reach the wire (issue
@@ -103,7 +104,7 @@ public class ChartSearchAiUnstatedDosingCeilingTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(MODEL_ANSWER,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null,
 				stated, null, null, null, null, null, null, false, null, null, null, null, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, null, null);
 	}

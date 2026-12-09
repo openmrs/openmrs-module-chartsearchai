@@ -31,6 +31,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * Whether the question asked if the patient has EVER taken one drug reaches the wire as
@@ -72,7 +73,7 @@ public class ChartSearchAiAsksWhetherSheHasTakenADrugTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(COMPOSED,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null, null,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null, null,
 				null, null, null, null, null, null, false, null, null, null, null, null, null,
 				org.openmrs.module.chartsearchai.reference.DrugSafetyValidator.STATUS_UNAVAILABLE,
 				Collections.emptyList(), null, history, null, false, null, null);

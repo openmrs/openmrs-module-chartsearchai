@@ -37,6 +37,7 @@ import java.util.regex.Pattern;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.impl.DrugClassMembersStatement;
 import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
@@ -3899,20 +3900,21 @@ public class DrugReferenceInjector {
 	 */
 	/**
 	 * {@code chips}, each naming the record number its own finding has in the prompt where exactly one injected
-	 * {@code safety_finding} record is it ({@link SafetyWarning#getFindingCitation()}, ADR Decision 138). A record is a
+	 * {@code safety_finding} record is it ({@link AnswerChip#getFindingCitation()}, ADR Decision 138). A record is a
 	 * chip's where it carries the chip's {@code <type>:<drug>} key and opens with what {@link #renderFinding} writes
 	 * first — {@link #FINDING_PREFIX}, the drug and the finding's detail, from which every record is written. A chip
 	 * two records open alike, or none, names nothing, rather than a number that may be another finding's.
 	 */
-	public static List<SafetyWarning> withFindingCitations(List<SafetyWarning> chips, List<RecordMapping> mappings) {
+	public static List<AnswerChip> withFindingCitations(List<AnswerChip> chips, List<RecordMapping> mappings) {
 		if (chips == null || chips.isEmpty()) {
 			return chips;
 		}
 		List<RecordMapping> findings = ChartSearchAiUtils.safetyFindingMappings(mappings);
-		List<SafetyWarning> out = new ArrayList<SafetyWarning>(chips.size());
-		for (SafetyWarning chip : chips) {
-			String key = ChartSearchAiUtils.resourceKey(chip.getType(), chip.getDrug());
-			String opening = FINDING_PREFIX + chip.getDrug() + ": " + chip.getDetail();
+		List<AnswerChip> out = new ArrayList<AnswerChip>(chips.size());
+		for (AnswerChip chip : chips) {
+			SafetyWarning warning = chip.getWarning();
+			String key = ChartSearchAiUtils.resourceKey(warning.getType(), warning.getDrug());
+			String opening = FINDING_PREFIX + warning.getDrug() + ": " + warning.getDetail();
 			Integer match = null;
 			int matches = 0;
 			for (RecordMapping finding : findings) {
@@ -10033,13 +10035,15 @@ public class DrugReferenceInjector {
 	 * mechanism over more of them (ADR Decision 633) — or {@code chip} itself. The one reader of what {@code
 	 * markFindingsAsStated} recorded.
 	 */
-	public static SafetyWarning asStated(PatientChart chart, SafetyWarning chip) {
-		Object stated = chart == null || chip == null ? null : chart.getFindingsAsStated().get(chip.getDetail());
+	public static AnswerChip asStated(PatientChart chart, AnswerChip chip) {
+		Object stated = chart == null || chip == null ? null
+				: chart.getFindingsAsStated().get(chip.getWarning().getDetail());
 		if (!(stated instanceof SafetyWarning)) {
 			return chip;
 		}
-		// Stated in the answer as the chip it replaces was, so a client does not repeat it beneath the answer.
-		return chip.isStatedInTheAnswer() ? ((SafetyWarning) stated).asStatedInTheAnswer() : (SafetyWarning) stated;
+		// Stated in the answer as the chip it replaces was, so a client does not repeat it beneath the answer. The
+		// finding as stated was kept before any record number was joined, so it names none.
+		return new AnswerChip((SafetyWarning) stated).withStatedInTheAnswer(chip.isStatedInTheAnswer());
 	}
 
 	/** Whether any interaction finding names one of {@code substances}, as its subject or a partner (ADR Decision 648). */

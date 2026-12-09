@@ -35,6 +35,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * The safety findings whose RATING an answer states nowhere reach the wire (issue
@@ -112,7 +113,7 @@ public class ChartSearchAiUnstatedFindingSeverityTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(MODEL_ANSWER,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, stated,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, stated,
 				null, null, null, null, null, null, null, false, null, null, null, null, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, null, null);
 	}

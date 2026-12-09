@@ -50,6 +50,8 @@ import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
+import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.module.querystore.model.QueryDocument;
@@ -65,6 +67,23 @@ import org.openmrs.util.OpenmrsUtil;
  * keep thin, file-shaped delegates so their call sites read naturally.
  */
 public final class DrugReferenceTestSupport {
+
+	/**
+	 * The chip {@code answer} carries {@code warning} as — the one of its {@code getAnswerChips()} whose warning IS
+	 * {@code warning} — for what the answer set on it: whether it states it, and its finding's record number (ADR
+	 * Decision 839). Fails where the answer carries the warning on no chip, or on two.
+	 */
+	public static AnswerChip chipOf(ChartAnswer answer, SafetyWarning warning) {
+		AnswerChip found = null;
+		for (AnswerChip chip : answer.getAnswerChips()) {
+			if (chip.getWarning() == warning) {
+				assertTrue(found == null, "the answer carries this warning on two chips: " + warning);
+				found = chip;
+			}
+		}
+		assertNotNull(found, "the answer carries this warning on no chip: " + warning);
+		return found;
+	}
 
 	/**
 	 * The real rendered text of the drug-reference record the REAL injector injects for

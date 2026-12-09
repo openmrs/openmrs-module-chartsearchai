@@ -25,6 +25,7 @@ import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
@@ -75,15 +76,16 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 		// chip it replaced was not, and every chip it did not replace keeps its own finding's number, the one its line
 		// cites. Its own number the swap drops, though its line cites it: a gap rather than a rule (ADR Decision 839), so
 		// nothing here holds it.
-		SafetyWarning scoped = answer.getSafetyWarnings().stream().filter(chip -> chip.getDetail().startsWith(
-			"Efavirenz interacts with active order") && chip.getDetail().contains("Pyrazinamide")).findFirst().get();
+		AnswerChip scoped = answer.getAnswerChips().stream().filter(chip -> chip.getWarning().getDetail().startsWith(
+			"Efavirenz interacts with active order") && chip.getWarning().getDetail().contains("Pyrazinamide")).findFirst()
+				.get();
 		assertFalse(scoped.isStatedInTheAnswer(), "was stated");
-		for (SafetyWarning chip : answer.getSafetyWarnings()) {
+		for (AnswerChip chip : answer.getAnswerChips()) {
 			if (chip != scoped) {
-				Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getDetail());
-				assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getDetail());
+				Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getWarning().getDetail());
+				assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getWarning().getDetail());
 				assertEquals(itsRecord, chip.getFindingCitation(), "a chip the swap left keeps its own number, the one its "
-						+ "line cites: " + chip.getDetail());
+						+ "line cites: " + chip.getWarning().getDetail());
 			}
 		}
 	}

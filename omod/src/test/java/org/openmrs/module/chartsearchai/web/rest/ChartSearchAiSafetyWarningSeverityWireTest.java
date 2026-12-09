@@ -38,6 +38,8 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 
 /**
  * Wire contract for the {@code safetyWarnings} chip object: the rating a chip was RAISED and ORDERED
@@ -131,6 +133,31 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 			"Ibuprofen is contraindicated by an active allergy: documented ibuprofen allergy";
 
 	/**
+	 * Chip 14's warning, the one the fixture's answer states (ADR Decision 124), and chip 18's, the one naming its
+	 * finding's record number: the answer sets both on the chip it carries rather than on the warning (ADR Decision
+	 * 839), which {@link #fixtureChips()} does by these warnings' identity.
+	 */
+	private static final SafetyWarning STATED_CHIP = SafetyWarningFixtures.recordedAllergenContraindication("Ibuprofen",
+		"The patient has a recorded allergy to Ibuprofen.", true);
+
+	private static final SafetyWarning CITED_CHIP = new SafetyWarning(SafetyWarning.TYPE_INTERACTION, "Fluconazole",
+		"Fluconazole interacts with active order Lidocaine — Moderate.", "Moderate");
+
+	/**
+	 * The fixture's warnings as the stub's answer carries them: chip 14 stated, chip 18 naming record 50, the only ones
+	 * either way, so a put hardcoded to {@code false} or dropping the number disagrees with one of them.
+	 */
+	private static List<AnswerChip> fixtureChips() {
+		List<AnswerChip> chips = new ArrayList<AnswerChip>();
+		for (SafetyWarning warning : fixtureWarnings()) {
+			AnswerChip chip = new AnswerChip(warning);
+			chips.add(warning == STATED_CHIP ? chip.withStatedInTheAnswer(true)
+					: warning == CITED_CHIP ? chip.withFindingCitation(Integer.valueOf(50)) : chip);
+		}
+		return chips;
+	}
+
+	/**
 	 * The fixture chips. <b>The cases below index this list positionally, so the indices are the
 	 * contract</b> — inserting or reordering a chip retargets them silently, and only some of the
 	 * reads carry a {@code precondition:} assertion that would catch it. Do not count on which: add a
@@ -183,7 +210,8 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 *       two fixtures whose {@code true}-answering chips came from one population let a serializer
 	 *       narrowing the published value to that population pass the whole build (issue #412), so each
 	 *       fixture holds a population of its own.</li>
-	 *   <li>14 — a chip {@code ConflictingOrderStatement} stated in the answer (ADR Decision 124).</li>
+	 *   <li>14 — a chip the answer states, as {@code ConflictingOrderStatement} states one (ADR Decision 124):
+	 *       {@link #fixtureChips()} marks it so (ADR Decision 839).</li>
 	 *   <li>15 — a chip naming a NON-EMPTY {@code currentMedicationOrders} (issue #552), for chip 7's
 	 *       reason.</li>
 	 * </ul>
@@ -267,10 +295,9 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 				SafetyWarningFixtures.curatedRuleContraindication("Ibuprofen",
 						"Ibuprofen is contraindicated by an active condition: active peptic ulcer disease", false),
 				// Chip 14: the allergen arm's current-medication chip once an answer to an allergy question
-				// states it (ADR Decision 124) — the only chip here answering true, so a put hardcoded to
-				// `false` disagrees with it. Mutate the put and read this class's failure.
-				SafetyWarningFixtures.statedInTheAnswer(SafetyWarningFixtures.recordedAllergenContraindication(
-						"Ibuprofen", "The patient has a recorded allergy to Ibuprofen.", true)),
+				// states it (ADR Decision 124) — the only chip fixtureChips() marks stated, so a put hardcoded
+				// to `false` disagrees with it. Mutate the put and read this class's failure.
+				STATED_CHIP,
 				// Chip 15: a current-medication chip naming the TWO orders it is about (issue #552), so the
 				// accessor guard compares a non-empty currentMedicationOrders element by element, and a
 				// serializer reshaping the entries into maps or sentences disagrees with it — chip 7's
@@ -291,10 +318,9 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 				// put hardcoded to `false` disagrees with it. Mutate the put and read this class's failure.
 				SafetyWarningFixtures.aboutADrugOtherThanTheOneProposed(new SafetyWarning(SafetyWarning.TYPE_INTERACTION,
 						"Nevirapine", "Nevirapine interacts with active order Lidocaine — Minor.", "Minor")),
-				// Chip 18: a chip naming its finding's record number (ADR Decision 138) — the only non-null
-				// getFindingCitation() here, so a put dropping it disagrees. Mutate the put and read this class's failure.
-				SafetyWarningFixtures.withFindingCitation(new SafetyWarning(SafetyWarning.TYPE_INTERACTION,
-						"Fluconazole", "Fluconazole interacts with active order Lidocaine — Moderate.", "Moderate"), 50),
+				// Chip 18: a chip naming its finding's record number (ADR Decision 138) — the only chip fixtureChips()
+				// gives a number, so a put dropping it disagrees. Mutate the put and read this class's failure.
+				CITED_CHIP,
 				// Chips 19 and 20: one sentence, differing only in SafetyWarning.restsOnSharedClassificationAlone() (ADR
 				// Decision 604) — chip 19 built by the class arm's own factory, chip 20 by the public constructor, so neither a
 				// hardcoded `false` nor a value re-derived from the sentence agrees with both. Mutate the put and read this
@@ -589,6 +615,92 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 						+ "and then drops at serialization is issue #340");
 	}
 
+	/**
+	 * The wire reads what chartsearchai's answer set on each chip off the CHIP. {@code ChartAnswer.getSafetyWarnings()}
+	 * hands back the warnings without it, so a serializer reading that getter would publish every chip unstated and naming
+	 * no record, with no compile error (ADR Decision 839). None of the controller's class files, nested ones included,
+	 * names the getter; at Decision 839 they are all the omod's production code. The api's twin is
+	 * {@code ArchitectureGuardTest.noApiClassReadsTheAnswersWarningsWithoutTheirChips}. Reading a name, it cannot see a
+	 * serializer that strips the states another way, as {@code AnswerChip.of(AnswerChip.warningsOf(chips))} would.
+	 */
+	@Test
+	public void theWireReadsTheAnswersChipsAndNeverItsBareWarnings() throws Exception {
+		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
+		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
+		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "getAnswerChips"),
+				"positive control: the controller's class file names the getter it reads the chips through, or this scan "
+						+ "reads nothing and forbids nothing");
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), "getSafetyWarnings"),
+					each.getKey() + " names ChartAnswer.getSafetyWarnings(), which carries neither statedInTheAnswer nor "
+							+ "findingCitation: the wire reads getAnswerChips() (ADR Decision 839)");
+		}
+	}
+
+	/**
+	 * The wire writes nothing on a chip: what an answer set on it is written where the answer sets it, which
+	 * {@code ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt} holds for the api (ADR Decision
+	 * 839), and none of the controller's class files, nested ones included, names a writer of {@code AnswerChip}. At
+	 * Decision 839 they are all the omod's production code.
+	 */
+	@Test
+	public void theWireWritesNothingOnAChip() throws Exception {
+		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
+		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
+		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "isStatedInTheAnswer"),
+				"positive control: the controller's class file names the accessor it reads the stated mark through, or "
+						+ "this scan reads nothing and forbids nothing");
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			for (String writer : Arrays.asList("withFindingCitation", "withStatedInTheAnswer", "withWarning")) {
+				assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), writer),
+						each.getKey() + " names AnswerChip." + writer + ": the wire publishes what the answer set on a "
+								+ "chip and sets none of it (ADR Decision 839)");
+			}
+		}
+	}
+
+	/**
+	 * The same rule for what an answer sets on a warning, which it sets on the chip it carries (ADR Decision 839): every
+	 * public zero-argument accessor of {@link AnswerChip} names a key the wire carries, carrying what it reads — but
+	 * {@link AnswerChip#getWarning()}, which on the wire is the chip itself rather than a key of it.
+	 */
+	@Test
+	public void everyPublicZeroArgumentAccessorOfAChipNamesAKeyOnTheWire() throws Exception {
+		List<AnswerChip> answerChips = fixtureChips();
+		List<Map<String, Object>> chips = searchChips();
+		assertEquals(answerChips.size(), chips.size(), "precondition: the chips are this fixture's, in order");
+
+		List<String> read = new ArrayList<String>();
+		List<String> problems = new ArrayList<String>();
+		for (Method m : AnswerChip.class.getDeclaredMethods()) {
+			if (!Modifier.isPublic(m.getModifiers()) || Modifier.isStatic(m.getModifiers())
+					|| m.getParameterCount() != 0 || m.getReturnType() == void.class
+					|| redeclaresAnObjectMethod(m) || m.getName().equals("getWarning")) {
+				continue;
+			}
+			read.add(m.getName());
+			String key = wireKeyOf(m);
+			for (int i = 0; i < chips.size(); i++) {
+				Map<String, Object> chip = chips.get(i);
+				if (!chip.containsKey(key)) {
+					problems.add(m.getName() + " names no key '" + key + "' on chip " + i + ": " + chip);
+					continue;
+				}
+				Object published = chip.get(key);
+				Object value = m.invoke(answerChips.get(i));
+				if (!Objects.equals(published, value)) {
+					problems.add(m.getName() + " reads " + value + " on chip " + i + " but the wire's '" + key
+							+ "' carries " + published);
+				}
+			}
+		}
+		assertFalse(read.isEmpty(), "precondition: the guard reads an accessor of the chip");
+		assertEquals(Collections.emptyList(), problems,
+				"every accessor a client can read off an answer's chip must name a key the wire carries, AND that key "
+						+ "must carry what the accessor reads; a value the module sets and then drops at serialization is "
+						+ "issue #340");
+	}
+
 	/** True where {@code m} redeclares a {@link Object} method — including the protected ones, which
 	 *  {@code Object.class.getMethod} cannot see. */
 	private static boolean redeclaresAnObjectMethod(Method m) {
@@ -630,7 +742,9 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 			return new ChartAnswer("Two interactions and two contraindications were found [1].",
 					Arrays.<RecordReference> asList(
 							new RecordReference(1, "safety_finding", "sf-1", null, null)),
-					0, 0, 0, fixtureWarnings());
+					0, 0, 0, fixtureChips(), null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+					false, null, null, null, null, null, null, DrugSafetyValidator.STATUS_UNAVAILABLE,
+					Collections.<String> emptyList(), null, false, null, false, null, null);
 		}
 
 		@Override

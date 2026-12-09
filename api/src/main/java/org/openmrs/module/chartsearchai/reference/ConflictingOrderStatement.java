@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -49,7 +50,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * cross-reactivity chips out does not read as every order her records touch, and each such chip is
  * {@link SafetyWarning#asAboutAnotherOfHerMedications() drawn apart} from the answer, whether or not anything is
  * stated: a finding about her medications beside a list of her allergies. Only the chips it states are
- * {@link SafetyWarning#asStatedInTheAnswer() marked}, and every chip is still published: the wire keeps every
+ * {@link AnswerChip#withStatedInTheAnswer(boolean) marked}, and every chip is still published: the wire keeps every
  * finding, and a client reads {@code statedInTheAnswer} to know the clinician has read it.
  * APPENDS, as {@code EndedOrderStatement} does: no prompt change, and never a word about whether any drug may
  * be given. Each order it names cites the record that order IS, where one record unambiguously is
@@ -91,13 +92,13 @@ public final class ConflictingOrderStatement {
 
 		private final String answer;
 
-		private final List<SafetyWarning> warnings;
+		private final List<AnswerChip> chips;
 
 		private final Map<Integer, List<Integer>> citedOrderRecords;
 
-		private Stated(String answer, List<SafetyWarning> warnings, Map<Integer, List<Integer>> citedOrderRecords) {
+		private Stated(String answer, List<AnswerChip> chips, Map<Integer, List<Integer>> citedOrderRecords) {
 			this.answer = answer;
-			this.warnings = warnings;
+			this.chips = chips;
 			this.citedOrderRecords = citedOrderRecords;
 		}
 
@@ -114,8 +115,12 @@ public final class ConflictingOrderStatement {
 			return answer;
 		}
 
-		public List<SafetyWarning> getWarnings() {
-			return warnings;
+		/**
+		 * The chips handed in, every one keeping its states: where the statement was made, each it states marked and each
+		 * cross-reactivity drawn apart; otherwise as they came.
+		 */
+		public List<AnswerChip> getChips() {
+			return chips;
 		}
 	}
 
@@ -126,28 +131,29 @@ public final class ConflictingOrderStatement {
 	 * @return {@code answer} with her conflicting orders stated and every chip it states marked, or both
 	 *         unchanged where the question or the chips do not qualify — see this class's javadoc.
 	 */
-	public static Stated state(String question, String answer, List<SafetyWarning> warnings,
+	public static Stated state(String question, String answer, List<AnswerChip> chips,
 			Map<String, Integer> orderRecordNumbers, List<RecordMapping> mappings) {
-		Stated unchanged = new Stated(answer, warnings, Collections.<Integer, List<Integer>> emptyMap());
+		Stated unchanged = new Stated(answer, chips, Collections.<Integer, List<Integer>> emptyMap());
 		boolean onlyForAllergies = asksOnlyForAllergies(question);
 		// Only on a question asking for her allergies: an answer to anything else that names such an order is not followed
 		// by it, which was Decision 210's and states a finding the question did not ask for (ADR Decision 390).
-		if (answer == null || warnings == null || warnings.isEmpty() || !onlyForAllergies) {
+		if (answer == null || chips == null || chips.isEmpty() || !onlyForAllergies) {
 			return unchanged;
 		}
 		// One group per set of orders, in chip order, so two findings about one order name it once.
-		Map<List<String>, List<SafetyWarning>> chipsByOrders = new LinkedHashMap<List<String>, List<SafetyWarning>>();
-		for (SafetyWarning chip : warnings) {
-			if (!SafetyWarning.TYPE_CONTRAINDICATION.equals(chip.getType()) || !chip.isAboutACurrentMedication()
-					|| chip.currentOrderDisplays().isEmpty()) {
+		Map<List<String>, List<AnswerChip>> chipsByOrders = new LinkedHashMap<List<String>, List<AnswerChip>>();
+		for (AnswerChip chip : chips) {
+			SafetyWarning warning = chip.getWarning();
+			if (!SafetyWarning.TYPE_CONTRAINDICATION.equals(warning.getType()) || !warning.isAboutACurrentMedication()
+					|| warning.currentOrderDisplays().isEmpty()) {
 				return unchanged;
 			}
-			List<SafetyWarning> chips = chipsByOrders.get(chip.currentOrderDisplays());
-			if (chips == null) {
-				chips = new ArrayList<SafetyWarning>();
-				chipsByOrders.put(chip.currentOrderDisplays(), chips);
+			List<AnswerChip> group = chipsByOrders.get(warning.currentOrderDisplays());
+			if (group == null) {
+				group = new ArrayList<AnswerChip>();
+				chipsByOrders.put(warning.currentOrderDisplays(), group);
 			}
-			chips.add(chip);
+			group.add(chip);
 		}
 		// A cross-reactivity finding is an allergy to ANOTHER drug of the class, and stays a chip (ADR Decision 188);
 		// every other finding is stated. Short-line items first, each one order, then the quoted ones, each in chip
@@ -155,9 +161,9 @@ public final class ConflictingOrderStatement {
 		Map<Integer, List<Integer>> cited = new LinkedHashMap<Integer, List<Integer>>();
 		Set<String> ownAllergy = new LinkedHashSet<String>();
 		StringBuilder quoted = new StringBuilder();
-		Set<SafetyWarning> statedChips = new HashSet<SafetyWarning>();
-		for (Map.Entry<List<String>, List<SafetyWarning>> group : chipsByOrders.entrySet()) {
-			List<SafetyWarning> own = notCrossReactive(group.getValue());
+		Set<AnswerChip> statedChips = new HashSet<AnswerChip>();
+		for (Map.Entry<List<String>, List<AnswerChip>> group : chipsByOrders.entrySet()) {
+			List<AnswerChip> own = notCrossReactive(group.getValue());
 			if (own.isEmpty()) {
 				continue;
 			}
@@ -180,17 +186,19 @@ public final class ConflictingOrderStatement {
 			}
 			// Semicolons between orders, since a display can carry a comma.
 			quoted.append(ITEM).append(String.join("; ", orders)).append(':');
-			for (SafetyWarning chip : own) {
-				quoted.append(' ').append(DrugSafetyText.endSentence(chip.getDetail().trim()));
+			for (AnswerChip chip : own) {
+				quoted.append(' ').append(DrugSafetyText.endSentence(chip.getWarning().getDetail().trim()));
 			}
 		}
 		// On an allergy question, the only one this statement follows (ADR Decision 390), a cross-reactivity chip is about her
 		// medications and not about what was asked, so it is drawn apart from the answer (ADR Decision 188) — whether or not
-		// anything else is stated.
-		List<SafetyWarning> published = new ArrayList<SafetyWarning>(warnings.size());
-		for (SafetyWarning chip : warnings) {
-			published.add(statedChips.contains(chip) ? chip.asStatedInTheAnswer()
-					: !chip.isACrossReactivityFinding() ? chip : chip.asAboutAnotherOfHerMedications());
+		// anything else is stated. Drawn apart, it keeps what the answer set on it: its finding's record number above all,
+		// joined before this statement ran.
+		List<AnswerChip> published = new ArrayList<AnswerChip>(chips.size());
+		for (AnswerChip chip : chips) {
+			published.add(statedChips.contains(chip) ? chip.withStatedInTheAnswer(true)
+					: !chip.getWarning().isACrossReactivityFinding() ? chip
+					: chip.withWarning(chip.getWarning().asAboutAnotherOfHerMedications()));
 		}
 		if (statedChips.isEmpty()) {
 			return new Stated(answer, Collections.unmodifiableList(published), Collections.<Integer, List<Integer>> emptyMap());
@@ -210,7 +218,7 @@ public final class ConflictingOrderStatement {
 	 *         {@code printed} alone, which is what an order two prescriptions share a display with, or one no
 	 *         record unambiguously is, reads.
 	 */
-	private static String cite(String printed, List<SafetyWarning> chips, Map<String, Integer> orderRecordNumbers,
+	private static String cite(String printed, List<AnswerChip> chips, Map<String, Integer> orderRecordNumbers,
 			Map<Integer, List<Integer>> cited) {
 		Integer number = recordNumberOf(printed, chips, orderRecordNumbers);
 		if (number == null) {
@@ -221,13 +229,13 @@ public final class ConflictingOrderStatement {
 	}
 
 	/** Records {@code number} in {@code cited} with the findings {@code chips} state, for the references to attach. */
-	private static void attach(Integer number, List<SafetyWarning> chips, Map<Integer, List<Integer>> cited) {
+	private static void attach(Integer number, List<AnswerChip> chips, Map<Integer, List<Integer>> cited) {
 		List<Integer> findings = cited.get(number);
 		if (findings == null) {
 			findings = new ArrayList<Integer>();
 			cited.put(number, findings);
 		}
-		for (SafetyWarning chip : chips) {
+		for (AnswerChip chip : chips) {
 			if (chip.getFindingCitation() != null && !findings.contains(chip.getFindingCitation())) {
 				findings.add(chip.getFindingCitation());
 			}
@@ -239,13 +247,13 @@ public final class ConflictingOrderStatement {
 	 * record ({@code RecordMapping.getDerivedFrom()}, ADR Decision 80), never re-derived. Empty where no chip names its
 	 * finding's record or the injector resolved no chart record for it, and then the item cites no allergy.
 	 */
-	private static Set<Integer> recordsFiredOn(List<SafetyWarning> chips, List<RecordMapping> mappings) {
+	private static Set<Integer> recordsFiredOn(List<AnswerChip> chips, List<RecordMapping> mappings) {
 		Set<Integer> records = new LinkedHashSet<Integer>();
 		if (mappings == null) {
 			return records;
 		}
 		List<RecordMapping> findings = ChartSearchAiUtils.safetyFindingMappings(mappings);
-		for (SafetyWarning chip : chips) {
+		for (AnswerChip chip : chips) {
 			if (chip.getFindingCitation() == null) {
 				continue;
 			}
@@ -262,16 +270,17 @@ public final class ConflictingOrderStatement {
 	 * @return the record the order {@code chips} print as {@code printed} IS, where the injector numbered one — the one
 	 *         reading of {@code orderRecordNumbers} for the item's marker and for whether an answer named the order
 	 */
-	private static Integer recordNumberOf(String printed, List<SafetyWarning> chips, Map<String, Integer> orderRecordNumbers) {
-		return orderRecordNumbers == null ? null : orderRecordNumbers.get(chips.get(0).orderDisplayPrintedAs(printed));
+	private static Integer recordNumberOf(String printed, List<AnswerChip> chips, Map<String, Integer> orderRecordNumbers) {
+		return orderRecordNumbers == null ? null
+				: orderRecordNumbers.get(chips.get(0).getWarning().orderDisplayPrintedAs(printed));
 	}
 
 
 	/** The ones of {@code chips}, all about one set of her orders, that are not a cross-reactivity finding. */
-	private static List<SafetyWarning> notCrossReactive(List<SafetyWarning> chips) {
-		List<SafetyWarning> direct = new ArrayList<SafetyWarning>();
-		for (SafetyWarning chip : chips) {
-			if (!chip.isACrossReactivityFinding()) {
+	private static List<AnswerChip> notCrossReactive(List<AnswerChip> chips) {
+		List<AnswerChip> direct = new ArrayList<AnswerChip>();
+		for (AnswerChip chip : chips) {
+			if (!chip.getWarning().isACrossReactivityFinding()) {
 				direct.add(chip);
 			}
 		}
@@ -279,9 +288,9 @@ public final class ConflictingOrderStatement {
 	}
 
 	/** Whether every one of {@code chips} says the recorded allergy NAMES its drug, so the short line is true. */
-	private static boolean everyOneNamesItsDrug(List<SafetyWarning> chips) {
-		for (SafetyWarning chip : chips) {
-			if (!chip.isARecordedAllergyToItsOwnDrug()) {
+	private static boolean everyOneNamesItsDrug(List<AnswerChip> chips) {
+		for (AnswerChip chip : chips) {
+			if (!chip.getWarning().isARecordedAllergyToItsOwnDrug()) {
 				return false;
 			}
 		}

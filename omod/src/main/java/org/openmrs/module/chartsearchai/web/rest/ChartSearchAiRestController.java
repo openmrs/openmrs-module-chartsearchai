@@ -47,6 +47,7 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
@@ -631,7 +632,7 @@ public class ChartSearchAiRestController {
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("screened", standing.isScreened());
 		putConditionRuleCoverage(body, drugSafetyValidator.conditionRuleCoverage());
-		body.put("alerts", serializeSafetyWarnings(standing.getAlerts()));
+		body.put("alerts", serializeSafetyWarnings(AnswerChip.of(standing.getAlerts())));
 		return new ResponseEntity<Object>(body, HttpStatus.OK);
 	}
 
@@ -2459,16 +2460,18 @@ public class ChartSearchAiRestController {
 	 * a clinician she is on a drug she is not, which is issue #347's own confusion inverted inside the
 	 * field added to fix it.
 	 */
-	private List<Map<String, Object>> serializeSafetyWarnings(List<SafetyWarning> warnings) {
+	private List<Map<String, Object>> serializeSafetyWarnings(List<AnswerChip> chips) {
 		// One pair of her own orders raised from each side is published once (issue #513 item 4, ADR Decision 184): both
 		// findings stay in the checks, which ask each side for its own date and referent, and the clinician reads the pair
 		// once. RestatedReversePairs folds nothing it cannot prove is the same pair, and no contraindication chip.
-		warnings = RestatedReversePairs.folded(warnings);
+		chips = RestatedReversePairs.folded(chips);
 		List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
-		if (warnings == null) {
+		if (chips == null) {
 			return out;
 		}
-		for (SafetyWarning warning : warnings) {
+		for (AnswerChip chip : chips) {
+			// The check's own finding, and below what the answer set on it (ADR Decision 839).
+			SafetyWarning warning = chip.getWarning();
 			Map<String, Object> map = new LinkedHashMap<String, Object>();
 			map.put("type", warning.getType());
 			map.put("drug", warning.getDrug());
@@ -2525,9 +2528,9 @@ public class ChartSearchAiRestController {
 			map.put("currentMedicationOrders",
 				new ArrayList<SafetyWarning.CurrentMedicationOrder>(warning.currentMedicationOrders()));
 			// ADR Decision 124: whether the answer already states this finding, naming her order, so a
-			// client need not render it a second time beside an allergy list. SafetyWarning.isStatedInTheAnswer()
+			// client need not render it a second time beside an allergy list. AnswerChip.isStatedInTheAnswer()
 			// says what false does not say.
-			map.put("statedInTheAnswer", warning.isStatedInTheAnswer());
+			map.put("statedInTheAnswer", chip.isStatedInTheAnswer());
 			// Whether the chip is about another of her medications than the drug the response is about, so a
 			// client can set it beside the answer rather than among its findings. false is no claim the chip
 			// is about that drug: SafetyWarning.isAboutAnotherOfHerMedications() says why.
@@ -2544,8 +2547,8 @@ public class ChartSearchAiRestController {
 			// A chip resting on a shared classification alone is a possible duplicate therapy (ADR Decision 604).
 			map.put("restsOnSharedClassificationAlone", warning.restsOnSharedClassificationAlone());
 			// ADR Decision 138: the record number this chip's own finding has in the prompt, or null where no single
-			// record is it. SafetyWarning.getFindingCitation() says what null does not say.
-			map.put("findingCitation", warning.getFindingCitation());
+			// record is it. AnswerChip.getFindingCitation() says what null does not say.
+			map.put("findingCitation", chip.getFindingCitation());
 			out.add(map);
 		}
 		return out;
@@ -2621,7 +2624,7 @@ public class ChartSearchAiRestController {
 	 * counts nowhere, so a client must render this as a ratio of pairs, not of chips.
 	 */
 	private List<Map<String, Object>> putSafetyChips(Map<String, Object> target, ChartAnswer answer) {
-		List<Map<String, Object>> warnings = serializeSafetyWarnings(answer.getSafetyWarnings());
+		List<Map<String, Object>> warnings = serializeSafetyWarnings(answer.getAnswerChips());
 		target.put("safetyWarnings", warnings);
 		target.put("interactionPairs", serializePairChipExtent(answer.getPairChipExtent()));
 		return warnings;

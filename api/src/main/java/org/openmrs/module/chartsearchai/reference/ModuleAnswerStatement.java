@@ -13,12 +13,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.openmrs.module.chartsearchai.api.AnswerChip;
+
 /**
  * Which chips an answer the MODULE composed from its own findings already states (ADR Decisions 108
  * and 131). That answer is written line by line from {@code DrugReferenceInjector.findingBody}, which
  * opens with the finding's own {@link SafetyWarning#getDetail()} verbatim, so a chip whose detail the
  * composed text carries is a finding the clinician has just read, and it is
- * {@link SafetyWarning#asStatedInTheAnswer() marked} so a client does not draw it again in full
+ * {@link AnswerChip#withStatedInTheAnswer(boolean) marked} so a client does not draw it again in full
  * beneath the answer. The chip is still published, as {@link ConflictingOrderStatement}'s are.
  *
  * <p>Asked of text the module itself wrote, never of a model's prose: a model may paraphrase, and a
@@ -31,22 +33,23 @@ public final class ModuleAnswerStatement {
 	}
 
 	/**
-	 * @return {@code warnings}, each one whose detail {@code composed} carries marked as stated and the
-	 *         rest as handed; {@code warnings} itself where there is no composed text to state anything
+	 * @return {@code chips}, each one whose warning's detail {@code composed} carries marked as stated and the
+	 *         rest as handed; {@code chips} itself where there is no composed text to state anything
 	 */
-	public static List<SafetyWarning> markStated(String composed, List<SafetyWarning> warnings) {
-		if (composed == null || composed.isEmpty() || warnings == null || warnings.isEmpty()) {
-			return warnings;
+	public static List<AnswerChip> markStated(String composed, List<AnswerChip> chips) {
+		if (composed == null || composed.isEmpty() || chips == null || chips.isEmpty()) {
+			return chips;
 		}
-		List<SafetyWarning> marked = new ArrayList<SafetyWarning>(warnings.size());
-		for (SafetyWarning chip : warnings) {
-			String detail = chip.getDetail() == null ? "" : chip.getDetail().trim();
+		List<AnswerChip> marked = new ArrayList<AnswerChip>(chips.size());
+		for (AnswerChip chip : chips) {
+			SafetyWarning warning = chip.getWarning();
+			String detail = warning.getDetail() == null ? "" : warning.getDetail().trim();
 			// The finding that a drug she takes is already in her orders (issue #548) is what an answer about her own
 			// medication opens by saying — "Ibuprofen is one of this patient's active medications (Advil 400mg)" — in
 			// words of its own, its chip's "adding it would duplicate that order" being a proposal's (ADR Decision 194).
-			boolean leadStatesIt = chip.alreadyOrdered() != null && chip.getDrug() != null
-					&& composed.startsWith(chip.getDrug() + DrugReferenceInjector.OWN_MEDICATION_LEAD);
-			marked.add(!detail.isEmpty() && composed.contains(detail) || leadStatesIt ? chip.asStatedInTheAnswer() : chip);
+			boolean leadStatesIt = warning.alreadyOrdered() != null && warning.getDrug() != null
+					&& composed.startsWith(warning.getDrug() + DrugReferenceInjector.OWN_MEDICATION_LEAD);
+			marked.add(!detail.isEmpty() && composed.contains(detail) || leadStatesIt ? chip.withStatedInTheAnswer(true) : chip);
 		}
 		return Collections.unmodifiableList(marked);
 	}

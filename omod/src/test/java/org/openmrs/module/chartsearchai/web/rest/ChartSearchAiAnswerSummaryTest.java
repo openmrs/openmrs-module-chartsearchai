@@ -33,6 +33,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * The lines a module-composed answer opens with, which a client shows with the rest collapsed under them, reach the wire
@@ -87,7 +88,7 @@ public class ChartSearchAiAnswerSummaryTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(COMPOSED,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null, null,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null, null,
 				null, null, null, null, null, null, true, null, null, null, null, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, summary, limits, null, details);
 	}

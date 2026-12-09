@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.provider.CancellationSignal;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
@@ -383,10 +384,10 @@ public class LlmInferenceService implements ChartSearchService {
 			// ADR Decision 138's record numbers are joined first, so the records the statement cites are attached for
 			// the findings it states (ADR Decision 168).
 			ConflictingOrderStatement.Stated conflicting = ConflictingOrderStatement.state(safetyQuestion, completedAnswer,
-					DrugReferenceInjector.withFindingCitations(safetyWarnings, chart.getMappings()),
+					DrugReferenceInjector.withFindingCitations(AnswerChip.of(safetyWarnings), chart.getMappings()),
 					chart.getOrderRecordNumbers(), chart.getMappings());
 			completedAnswer = conflicting.getAnswer();
-			safetyWarnings = aboutTheDrugAsked(conflicting.getWarnings(), chart, safetyQuestion);
+			List<AnswerChip> answerChips = aboutTheDrugAsked(conflicting.getChips(), chart, safetyQuestion);
 			// And the order records it cites, as the module's, by the one method that decides which indices become
 			// references; after grounding, which judges what the MODEL cited.
 			List<RecordReference> answerReferences = withReferencesTheModuleStated(references,
@@ -395,7 +396,7 @@ public class LlmInferenceService implements ChartSearchService {
 							conflicting.getCitedOrderRecords()), chart.getMappings());
 			ChartAnswer answer = new ChartAnswer(completedAnswer, answerReferences,
 					response.getInputTokens(), response.getOutputTokens(),
-					response.getCachedTokens(), safetyWarnings, searchMode, referenceSlice,
+					response.getCachedTokens(), answerChips, searchMode, referenceSlice,
 					pairExtent.stated(), unresolvedDrugClass, unfaithfullyRenderedCitations,
 					misattributedOrderCitations, unstatedFindingSeverities, unstatedDosingCeilings,
 					activeOrderClaims,
@@ -874,7 +875,7 @@ public class LlmInferenceService implements ChartSearchService {
 					withReferencesTheModuleStated(cited, OwnOrderFindingStatement.citedRecords(response.getAnswer(), cited,
 							chart.getMappings(), chart.getProposalOwnOrderFindingLines()), chart.getMappings()),
 					response.getInputTokens(), response.getOutputTokens(),
-					response.getCachedTokens(), Collections.<SafetyWarning> emptyList(), searchMode,
+					response.getCachedTokens(), Collections.<AnswerChip> emptyList(), searchMode,
 					referenceSlice, null, unresolvedDrugClass, null, null, null, null, null, null,
 					chartRead.stated(), conditionRuleCoverage, orderStopDates, null, false, null,
 					cautionLedOverWithholding, null, doseCeilingCoverage, unsupportedEndedOrderClaims, null,
@@ -1030,10 +1031,10 @@ public class LlmInferenceService implements ChartSearchService {
 			// ADR Decision 138's record numbers are joined first, so the records the statement cites are attached for
 			// the findings it states (ADR Decision 168).
 			ConflictingOrderStatement.Stated conflicting = ConflictingOrderStatement.state(safetyQuestion, completedAnswer,
-					DrugReferenceInjector.withFindingCitations(safetyWarnings, chart.getMappings()),
+					DrugReferenceInjector.withFindingCitations(AnswerChip.of(safetyWarnings), chart.getMappings()),
 					chart.getOrderRecordNumbers(), chart.getMappings());
 			completedAnswer = conflicting.getAnswer();
-			safetyWarnings = aboutTheDrugAsked(conflicting.getWarnings(), chart, safetyQuestion);
+			List<AnswerChip> answerChips = aboutTheDrugAsked(conflicting.getChips(), chart, safetyQuestion);
 			// And the order records it cites, as the module's, by the one method that decides which indices become
 			// references; after grounding, which judges what the MODEL cited.
 			List<RecordReference> answerReferences = withReferencesTheModuleStated(references,
@@ -1042,7 +1043,7 @@ public class LlmInferenceService implements ChartSearchService {
 							conflicting.getCitedOrderRecords()), chart.getMappings());
 			ChartAnswer answer = new ChartAnswer(completedAnswer, answerReferences,
 					response.getInputTokens(), response.getOutputTokens(),
-					response.getCachedTokens(), safetyWarnings, searchMode, referenceSlice,
+					response.getCachedTokens(), answerChips, searchMode, referenceSlice,
 					pairExtent.stated(), unresolvedDrugClass, unfaithfullyRenderedCitations,
 					misattributedOrderCitations, unstatedFindingSeverities, unstatedDosingCeilings,
 					activeOrderClaims,
@@ -1127,8 +1128,8 @@ public class LlmInferenceService implements ChartSearchService {
 		DrugSafetyValidator.SafetyCheckResult safetyResult = drugSafetyValidator.validateWithStatus(
 				findingLineMarkersOf(composed, mappings), QuestionSafetyCheckRequest.reading(question), patient, mappings,
 				pairExtent);
-		List<SafetyWarning> safetyWarnings = aboutTheDrugAsked(DrugReferenceInjector.withFindingCitations(
-				ModuleAnswerStatement.markStated(composed, safetyResult.getWarnings()),
+		List<AnswerChip> answerChips = aboutTheDrugAsked(DrugReferenceInjector.withFindingCitations(
+				ModuleAnswerStatement.markStated(composed, AnswerChip.of(safetyResult.getWarnings())),
 				mappings), chart, question);
 		// The orders of the findings it states, never of those it only counts: the chips beside it name those (ADR
 		// Decision 493).
@@ -1141,7 +1142,7 @@ public class LlmInferenceService implements ChartSearchService {
 		// her chart holds only as an ended order is composed from its findings (ADR Decision 321), and this says
 		// what the chart records of it.
 		answer = EndedOrderStatement.withEndedOrdersStatedOnALine(answer,
-				EndedOrderStatement.unstatedEndedOrders(composed, safetyWarnings,
+				EndedOrderStatement.unstatedEndedOrders(composed, AnswerChip.warningsOf(answerChips),
 						drugSafetyValidator));
 		// And issue #515's: a proposal after a list is composed since ADR Decision 149, and the sentence takes a
 		// line of its own, since the composed lines end in markers.
@@ -1175,13 +1176,13 @@ public class LlmInferenceService implements ChartSearchService {
 		tokenConsumer.accept(answer);
 		citationsConsumer.accept(references);
 		ungroundedAnswerConsumer.accept(new ChartAnswer(answer, references, 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), searchMode, referenceSlice, null,
+				Collections.<AnswerChip> emptyList(), searchMode, referenceSlice, null,
 				unresolvedDrugClass, null, null, null, null, null, null, chartReadForSafety,
 				conditionRuleCoverage, orderStopDates, null, true, null, null, null, doseCeilingCoverage, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null,
 				!chart.getHistoryQuestionDrugRows().isEmpty(), summary, detailsStateLimits, chart.getWithheldTypes(),
 				details));
-		return new ChartAnswer(answer, references, 0, 0, 0, safetyWarnings, searchMode, referenceSlice,
+		return new ChartAnswer(answer, references, 0, 0, 0, answerChips, searchMode, referenceSlice,
 				pairExtent.stated(), unresolvedDrugClass, null, null, null, null, null, null,
 				chartReadForSafety, conditionRuleCoverage, orderStopDates, null, true, null, null, null,
 				doseCeilingCoverage, null, null, safetyResult.getStatus(), safetyResult.getIssues(), null,
@@ -1349,27 +1350,28 @@ public class LlmInferenceService implements ChartSearchService {
 	 * one thing it names, only what the check found of allergies: "Is she allergic to peanuts?" published that peanut
 	 * interacts with her NSAIDs.
 	 */
-	private static List<SafetyWarning> aboutTheDrugAsked(List<SafetyWarning> chips, PatientChart chart, String question) {
+	private static List<AnswerChip> aboutTheDrugAsked(List<AnswerChip> chips, PatientChart chart, String question) {
 		// Nor where a word in a drug's place has no near drug name: the pair asked about was never checked, which the
 		// answer says, and the named drug's other findings are not what was asked (ADR Decision 479). "Can oranges be given
 		// to a patient on nevirapine?" carried nevirapine's own interactions as chips.
 		if (!asksAboutDrugSafety(question, chart) || chart.getUncheckedWordStatement() != null) {
-			return new ArrayList<SafetyWarning>();
+			return new ArrayList<AnswerChip>();
 		}
 		// Nor where the model answers a question naming a factor the findings do not weigh — her eyes, her kidneys, her
 		// pregnancy, a dose (ADR Decision 588, the owner's direction): the findings beside "The records do not address eye
 		// medication risks." read as the check of what was asked, which they are not.
 		if (chart.getModuleAnswer() == null && QueryScopeRouter.namesAFactorTheFindingsDoNotWeigh(question)) {
-			return new ArrayList<SafetyWarning>();
+			return new ArrayList<AnswerChip>();
 		}
 		boolean allergyToOneThing = QueryScopeRouter.asksWhetherAllergicToOneNamedThing(question);
 		// And of a question asking what one drug does to her, only the findings the model judged to bear on it (ADR Decision
 		// 613): the duplicate order beside "Should I stop his nevirapine because of the rash?" was not what was asked.
 		Set<String> bearing = chart.getFindingsBearingOnTheQuestion();
-		List<SafetyWarning> published = new ArrayList<SafetyWarning>(chips.size());
-		for (SafetyWarning each : chips) {
+		List<AnswerChip> published = new ArrayList<AnswerChip>(chips.size());
+		for (AnswerChip each : chips) {
 			// As the module's answer stated it: over the orders asked about alone (ADR Decision 633).
-			SafetyWarning chip = DrugReferenceInjector.asStated(chart, each);
+			AnswerChip stated = DrugReferenceInjector.asStated(chart, each);
+			SafetyWarning chip = stated.getWarning();
 			if (bearing != null && !bearing.contains(chip.getDetail())) {
 				continue;
 			}
@@ -1381,7 +1383,7 @@ public class LlmInferenceService implements ChartSearchService {
 					&& !DrugReferenceInjector.isAboutGivingTheDrugAHistoryQuestionNames(chip,
 							chart.getHistoryQuestionDrugRows())
 					&& !DrugReferenceInjector.isAboutNoneOf(chip, chart.getQuestionSubstances())) {
-				published.add(chip);
+				published.add(stated);
 			}
 		}
 		return published;

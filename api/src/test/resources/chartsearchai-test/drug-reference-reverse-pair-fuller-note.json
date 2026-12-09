@@ -1,0 +1,36 @@
+{
+ "version": "1.0",
+ "description": "Test fixture for ADR Decision 839: one pair of her own orders raised from each side at one severity, each side filing a note of its own, written as the knowledge base writes one (its severity, then the mechanism), the second side's beginning with the first's and going on, so RestatedReversePairs.folded keeps the second side's chip and moves it into the first's place.",
+ "entries": [
+  {
+   "id": "warfarin",
+   "name": "Warfarin",
+   "aliases": [
+    "warfarin"
+   ],
+   "interactions": [
+    {
+     "token": "aspirin",
+     "severity": "Major",
+     "note": "Major. Coadministration may increase the risk of bleeding."
+    }
+   ],
+   "source": "Test fixture"
+  },
+  {
+   "id": "aspirin",
+   "name": "Aspirin",
+   "aliases": [
+    "aspirin"
+   ],
+   "interactions": [
+    {
+     "token": "warfarin",
+     "severity": "Major",
+     "note": "Major. Coadministration may increase the risk of bleeding. Aspirin also displaces warfarin from its binding sites."
+    }
+   ],
+   "source": "Test fixture"
+  }
+ ]
+}

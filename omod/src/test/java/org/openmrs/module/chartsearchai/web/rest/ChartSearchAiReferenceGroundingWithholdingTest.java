@@ -438,8 +438,11 @@ public class ChartSearchAiReferenceGroundingWithholdingTest {
 	 *
 	 * <p>The file-URL assumption is asserted rather than assumed: loaded from a jar this method
 	 * would see one entry and quietly stop covering the nested classes, so it fails loudly instead.
+	 *
+	 * <p>Package-private, as {@link #contains} is, for the guard in
+	 * {@code ChartSearchAiSafetyWarningSeverityWireTest} that reads the same class files for a getter's name.
 	 */
-	private static Map<String, byte[]> compiledControllerClasses() throws Exception {
+	static Map<String, byte[]> compiledControllerClasses() throws Exception {
 		String simpleName = ChartSearchAiRestController.class.getSimpleName();
 		URL url = ChartSearchAiRestController.class.getResource(simpleName + ".class");
 		assertNotNull(url, "could not locate " + simpleName + ".class on the classpath");
@@ -471,10 +474,10 @@ public class ChartSearchAiReferenceGroundingWithholdingTest {
 	 * <p>Decoded as ISO-8859-1 rather than scanned by hand: that charset maps every byte 0x00–0xFF
 	 * to the same code point, so the decode is lossless and a {@code String.contains} over it is
 	 * exactly a byte-subsequence search. (UTF-8 would not be — an invalid sequence decodes to U+FFFD
-	 * and the positions shift.) The needles here are the ASCII resource-type wire values, whose
-	 * ISO-8859-1 bytes are themselves.
+	 * and the positions shift.) The needles are ASCII: the resource-type wire values here, and a
+	 * getter's name in the wire test's guard. Their ISO-8859-1 bytes are themselves.
 	 */
-	private static boolean contains(byte[] compiled, String text) {
+	static boolean contains(byte[] compiled, String text) {
 		return new String(compiled, StandardCharsets.ISO_8859_1).contains(text);
 	}
 

@@ -1011,6 +1011,8 @@ public interface ChartSearchService {
 
 		private final int cachedTokens;
 
+		private final List<AnswerChip> answerChips;
+
 		private final List<SafetyWarning> safetyWarnings;
 
 		private final String safetyStatus;
@@ -1128,7 +1130,7 @@ public interface ChartSearchService {
 				List<SafetyWarning> safetyWarnings, String searchMode,
 				ChartSearchAiUtils.ReferenceSlice referenceSlice, PairChipExtent pairChipExtent,
 				String unresolvedDrugClass, List<Integer> unfaithfullyRenderedCitations) {
-			this(answer, references, inputTokens, outputTokens, cachedTokens, safetyWarnings, searchMode,
+			this(answer, references, inputTokens, outputTokens, cachedTokens, AnswerChip.of(safetyWarnings), searchMode,
 					referenceSlice, pairChipExtent, unresolvedDrugClass, unfaithfullyRenderedCitations,
 					null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null,
 					DrugSafetyValidator.STATUS_UNAVAILABLE, java.util.Collections.emptyList(), null, false, null, false, null,
@@ -1156,7 +1158,7 @@ public interface ChartSearchService {
 		 */
 		public ChartAnswer(String answer, List<RecordReference> references,
 				int inputTokens, int outputTokens, int cachedTokens,
-				List<SafetyWarning> safetyWarnings, String searchMode,
+				List<AnswerChip> answerChips, String searchMode,
 				ChartSearchAiUtils.ReferenceSlice referenceSlice, PairChipExtent pairChipExtent,
 				String unresolvedDrugClass, List<Integer> unfaithfullyRenderedCitations,
 				List<Integer> misattributedOrderCitations,
@@ -1216,9 +1218,10 @@ public interface ChartSearchService {
 			this.inputTokens = inputTokens;
 			this.outputTokens = outputTokens;
 			this.cachedTokens = cachedTokens;
-			this.safetyWarnings = java.util.Collections.unmodifiableList(
-					new java.util.ArrayList<>(safetyWarnings == null
-							? java.util.Collections.<SafetyWarning> emptyList() : safetyWarnings));
+			this.answerChips = java.util.Collections.unmodifiableList(
+					new java.util.ArrayList<>(answerChips == null
+							? java.util.Collections.<AnswerChip> emptyList() : answerChips));
+			this.safetyWarnings = AnswerChip.warningsOf(this.answerChips);
 			this.searchMode = searchMode;
 			this.referenceSlice = referenceSlice;
 			this.pairChipExtent = pairChipExtent;
@@ -1319,9 +1322,23 @@ public interface ChartSearchService {
 		 * (overdose / interaction / contraindication / condition-mediated). Empty when the drug-reference
 		 * feature is disabled or nothing was flagged. These annotate the answer; they
 		 * never alter or suppress it.
+		 *
+		 * <p>The warnings alone, without what the answer set on them, whether it states each and its finding's record
+		 * number: only {@link #getAnswerChips()} carries those (ADR Decision 839). So nothing published may be read from
+		 * here, and {@code ArchitectureGuardTest.noApiClassReadsTheAnswersWarningsWithoutTheirChips} and the wire test's
+		 * twin fail on an api class, or the controller, that reads it.
 		 */
 		public List<SafetyWarning> getSafetyWarnings() {
 			return safetyWarnings;
+		}
+
+		/**
+		 * {@link #getSafetyWarnings()}, each as this answer carries it: with whether the answer states it and its
+		 * finding's record number, which the answer set after the check ran ({@link AnswerChip}, ADR Decision 839). What
+		 * the REST layer publishes as each chip.
+		 */
+		public List<AnswerChip> getAnswerChips() {
+			return answerChips;
 		}
 
 		/**
@@ -1346,7 +1363,7 @@ public interface ChartSearchService {
 		 * Provider-neutral safety envelope retained for clients that consume the dual-provider
 		 * contract: the execution status and its limitation codes. Package provenance and coverage
 		 * fields are absent because this implementation cannot establish them. The findings are not
-		 * in it: they are {@link #getSafetyWarnings()}, and the REST layer adds their wire form to this
+		 * in it: they are {@link #getAnswerChips()}, and the REST layer adds their wire form to this
 		 * envelope together with the interaction-pair extent that must travel with any chip list.
 		 */
 		public java.util.Map<String, Object> getSafetyCheck() {
@@ -2091,7 +2108,7 @@ public interface ChartSearchService {
 		 * @return the record numbers of the findings the module's own sentence after a model's answer states — <em>"Not
 		 *         stated above, against this patient's own orders: …"</em> (ADR Decision 147) — ascending in chart order,
 		 *         published as the {@code findingsStatedByTheModule} key, so a client can join each one's chip
-		 *         ({@code SafetyWarning.getFindingCitation()}) to the sentence, which cites no marker. {@code []} where it
+		 *         ({@code AnswerChip.getFindingCitation()}) to the sentence, which cites no marker. {@code []} where it
 		 *         stated none; {@code null}, no measurement, on an answer the module wrote, which states every finding
 		 *         in its own lines.
 		 */

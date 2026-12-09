@@ -33,6 +33,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * How many claims about the patient's active orders an answer made, and how many offered no chart
@@ -89,7 +90,7 @@ public class ChartSearchAiActiveOrderClaimsTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(MODEL_ANSWER,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null,
 				Collections.<Integer> emptyList(), null, null, stated, null, null, null, null, null, false, null, null, null, null, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, null, null);
 	}

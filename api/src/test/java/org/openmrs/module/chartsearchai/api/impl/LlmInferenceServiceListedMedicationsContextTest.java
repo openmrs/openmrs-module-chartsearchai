@@ -1161,8 +1161,8 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 				DrugReferenceInjector.STRENGTH_CAUTION);
 		assertTrue(againstRifampicin != againstNevirapine, "precondition: two records");
 		assertEquals(Integer.valueOf(againstRifampicin),
-				chip(answer, "Fluconazole", "rifamp", "Major").getFindingCitation());
+				DrugReferenceTestSupport.chipOf(answer, chip(answer, "Fluconazole", "rifamp", "Major")).getFindingCitation());
 		assertEquals(Integer.valueOf(againstNevirapine),
-				chip(answer, "Fluconazole", "nevirapine", "Moderate").getFindingCitation());
+				DrugReferenceTestSupport.chipOf(answer, chip(answer, "Fluconazole", "nevirapine", "Moderate")).getFindingCitation());
 	}
 }

@@ -39,6 +39,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * The date a cited prescription stopped being in force reaches the wire (issue
@@ -117,7 +118,7 @@ public class ChartSearchAiOrderStopDateTest {
 	private ChartSearchService.ChartAnswer answer() {
 		return new ChartSearchService.ChartAnswer(MODEL_ANSWER,
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null,
+				Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null,
 				null, null, null, null, null, stated, null, false, null, null, null, null, null, null,
 				DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, null, null);
 	}
@@ -309,7 +310,7 @@ public class ChartSearchAiOrderStopDateTest {
 			// answer carries it while every check-derived statement beside it is still null.
 			ungroundedAnswerConsumer.accept(new ChartSearchService.ChartAnswer(MODEL_ANSWER,
 					Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-					Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null,
+					Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null,
 					null, null, null, null, null, stated, null, false, null, null, null, null, null, null,
 					DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, null, null));
 			return answer();

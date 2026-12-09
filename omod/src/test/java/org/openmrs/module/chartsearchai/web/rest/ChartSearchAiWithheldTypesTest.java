@@ -32,6 +32,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * The record types the asking user could not read reach the client on the answer, so it can say
@@ -116,7 +117,7 @@ public class ChartSearchAiWithheldTypesTest {
 		private ChartAnswer answer() {
 			return new ChartAnswer("Allergy records are not visible to this user.",
 					Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-					Collections.<SafetyWarning> emptyList(), null, null, null, null, null, null, null,
+					Collections.<AnswerChip> emptyList(), null, null, null, null, null, null, null,
 					null, null, null, null, null, null, null, false, null, null, null, null, null, null,
 					DrugSafetyValidator.STATUS_UNAVAILABLE, Collections.emptyList(), null, false, null, false, withheld, null);
 		}

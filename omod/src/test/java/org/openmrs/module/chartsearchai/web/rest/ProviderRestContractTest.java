@@ -77,6 +77,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * REST contract for provider discovery and provider-neutral chat streaming. Driven through the
@@ -293,7 +294,7 @@ public class ProviderRestContractTest {
 		ScriptedProvider provider = new ScriptedProvider("bundled", true);
 		ChartSearchService.ChartAnswer source = new ChartSearchService.ChartAnswer("Aspirin 81mg.",
 				Collections.<ChartSearchService.RecordReference> emptyList(), 0, 0, 0,
-				Collections.<SafetyWarning> emptyList(), "queryScoped", null, null, null, null,
+				Collections.<AnswerChip> emptyList(), "queryScoped", null, null, null, null,
 				Arrays.asList(3), Arrays.asList(new ChartSearchService.UnstatedFindingSeverity(2, "Major")),
 				null, new ChartSearchService.ActiveOrderClaims(2, 1), null, null,
 				DrugReferenceLoad.Coverage.PUBLISHED, null, null, false, null, null, null, null, null, null,

@@ -170,9 +170,6 @@ public class SafetyWarning {
 	/** @see #currentMedicationOrders() */
 	private final List<CurrentMedicationOrder> currentMedicationOrders;
 
-	/** @see #isStatedInTheAnswer() */
-	private final boolean statedInTheAnswer;
-
 	/** @see #alreadyOrdered() */
 	private final AlreadyOrderedDrug alreadyOrdered;
 
@@ -181,9 +178,6 @@ public class SafetyWarning {
 
 	/** @see #isAboutADrugOtherThanTheOneProposed() */
 	private final boolean aboutADrugOtherThanTheOneProposed;
-
-	/** @see #getFindingCitation() */
-	private final Integer findingCitation;
 
 	/** @see #isARecordedAllergyToItsOwnDrug() and {@link #isACrossReactivityFinding()} */
 	private final AllergyToItsDrug allergyToItsDrug;
@@ -359,7 +353,7 @@ public class SafetyWarning {
 			boolean aboutACurrentMedication, Collection<String> chartRecords, AllergyToItsDrug allergyToItsDrug) {
 		return new SafetyWarning(TYPE_CONTRAINDICATION, drug, detail, null, FoldedRelationship.NONE, false, null, null,
 				Collections.<ChartOrderBridge> emptyList(), aboutACurrentMedication, chartRecords, false, null, false,
-				null, null, false, null, null, null, null, false, null, null, null, null, false, false, null,
+				null, null, false, null, null, null, null, null, null, null, null, false, false,
 				allergyToItsDrug, null, null);
 	}
 
@@ -426,7 +420,7 @@ public class SafetyWarning {
 			boolean aboutACurrentMedication, AlreadyOrderedDrug alreadyOrdered) {
 		return new SafetyWarning(TYPE_INTERACTION, drug, detail, null, FoldedRelationship.NONE, false, null, null,
 				Collections.<ChartOrderBridge> emptyList(), aboutACurrentMedication, null, false, orders, false,
-				null, null, false, null, null, null, null, false, null, null, null, alreadyOrdered, false, false, null,
+				null, null, false, null, null, null, null, null, null, null, alreadyOrdered, false, false,
 				AllergyToItsDrug.NONE, null, null).asAboutItsOwnOrders();
 	}
 
@@ -515,7 +509,7 @@ public class SafetyWarning {
 		this(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch, reconciledRule,
 				reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
-				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, null, null, false, null, null, null, null, false, false, null, AllergyToItsDrug.NONE, null, null);
+				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, null, null, null, null, null, null, false, false, AllergyToItsDrug.NONE, null, null);
 	}
 
 	private SafetyWarning(String type, String drug, String detail, String severity,
@@ -527,18 +521,18 @@ public class SafetyWarning {
 			List<DrugReference> endedOrderRows, boolean ordersSharingASubstance,
 			Collection<String> matchedOrderNames, List<DrugReference> subjectRows,
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
-			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
+			Map<String, List<DrugReference>> partnerRows,
 			Map<String, Date> partnerScheduledStarts, Date orderScheduledStart,
 			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
-			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
+			boolean aboutADrugOtherThanTheOneProposed, AllergyToItsDrug allergyToItsDrug,
 			Map<String, Integer> partnerOrderCounts,
 			Map<String, Integer> partnerOrdersUnderOtherNames) {
 		this(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch, reconciledRule,
 				reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames,
 				Collections.<DrugReference> emptyList(), false, null, null, 0);
 	}
@@ -552,10 +546,10 @@ public class SafetyWarning {
 			List<DrugReference> endedOrderRows, boolean ordersSharingASubstance,
 			Collection<String> matchedOrderNames, List<DrugReference> subjectRows,
 			List<CurrentMedicationOrder> currentMedicationOrders, Map<String, String> currentOrderDisplays,
-			boolean statedInTheAnswer, Map<String, List<DrugReference>> partnerRows,
+			Map<String, List<DrugReference>> partnerRows,
 			Map<String, Date> partnerScheduledStarts, Date orderScheduledStart,
 			AlreadyOrderedDrug alreadyOrdered, boolean aboutAnotherOfHerMedications,
-			boolean aboutADrugOtherThanTheOneProposed, Integer findingCitation, AllergyToItsDrug allergyToItsDrug,
+			boolean aboutADrugOtherThanTheOneProposed, AllergyToItsDrug allergyToItsDrug,
 			Map<String, Integer> partnerOrderCounts,
 			Map<String, Integer> partnerOrdersUnderOtherNames, List<DrugReference> classPartnerRows,
 			boolean aboutItsOwnOrders, Function<Predicate<SafetyWarning>, SafetyWarning> restrictor,
@@ -578,7 +572,6 @@ public class SafetyWarning {
 				: Collections.unmodifiableMap(new LinkedHashMap<String, Integer>(partnerOrdersUnderOtherNames));
 		this.allergyToItsDrug = allergyToItsDrug;
 		this.alreadyOrdered = alreadyOrdered;
-		this.findingCitation = findingCitation;
 		this.aboutADrugOtherThanTheOneProposed = aboutADrugOtherThanTheOneProposed;
 		this.aboutAnotherOfHerMedications = aboutAnotherOfHerMedications;
 		// Copied and wrapped for the reason chartOrderBridges is; never null.
@@ -606,7 +599,6 @@ public class SafetyWarning {
 		this.currentOrderDisplays = currentOrderDisplays == null || currentOrderDisplays.isEmpty()
 				? Collections.<String, String> emptyMap()
 				: Collections.unmodifiableMap(new LinkedHashMap<String, String>(currentOrderDisplays));
-		this.statedInTheAnswer = statedInTheAnswer;
 		this.ordersSharingASubstance = ordersSharingASubstance;
 		// Copied and wrapped for the reason chartOrderBridges is; never null.
 		this.matchedOrderNames = matchedOrderNames == null || matchedOrderNames.isEmpty()
@@ -761,8 +753,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames,
 				classPartnerRows, true, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
@@ -1371,9 +1363,9 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, false, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, true,
 				stopDate == null ? null : DateFormatUtil.formatDate(stopDate), rows, ordersSharingASubstance,
-				matchedOrderNames, subjectRows, currentMedicationOrders, currentOrderDisplays, statedInTheAnswer,
+				matchedOrderNames, subjectRows, currentMedicationOrders, currentOrderDisplays,
 				partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1388,9 +1380,8 @@ public class SafetyWarning {
 		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
-				endedOrderRows, ordersSharingASubstance, names, subjectRows, currentMedicationOrders, currentOrderDisplays,
-				statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, displays, namedOrderCount);
+				endedOrderRows, ordersSharingASubstance, names, subjectRows, currentMedicationOrders, currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, displays, namedOrderCount);
 	}
 
 	/** @return the names {@link #withMatchedOrderNames} set, never null */
@@ -1440,8 +1431,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames,
 				classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, count);
 	}
@@ -1483,9 +1474,8 @@ public class SafetyWarning {
 		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
-				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, orders, displays,
-				statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, orders, displays, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1551,8 +1541,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, starts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				currentOrderDisplays, partnerRows, starts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1579,8 +1569,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, counts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
@@ -1608,8 +1598,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, partnerOrderCounts, others, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
@@ -1644,8 +1634,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed,
 				allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames,
 				rows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
@@ -1678,9 +1668,9 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts,
 				start, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1716,32 +1706,6 @@ public class SafetyWarning {
 				|| allergyToItsDrug == AllergyToItsDrug.TO_ITS_GROUP;
 	}
 
-	/** This warning, stated as one the answer states in its own words — see {@link #isStatedInTheAnswer()}.
-	 *  Package-private: {@link ConflictingOrderStatement} and {@link ModuleAnswerStatement} call it. */
-	SafetyWarning asStatedInTheAnswer() {
-		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
-				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
-				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
-				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, true, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
-	}
-
-	/**
-	 * Whether the module has stated this finding in the ANSWER itself — {@link ConflictingOrderStatement},
-	 * which names the order it is about on a question asking only for the patient's allergies, carrying this
-	 * chip's own {@link #getDetail()} verbatim except where the finding is an allergy to the order's own drug
-	 * ({@link #isARecordedAllergyToItsOwnDrug()}, ADR Decision 167), and {@link ModuleAnswerStatement}, for an
-	 * answer the module composed from its own findings, carrying it verbatim. Published VERBATIM as each chip's {@code statedInTheAnswer}
-	 * wire key, so this accessor's name IS the key. The chip is published either way: {@code true} tells a
-	 * client the clinician has already read this finding in the answer, so rendering it again beside a list
-	 * the clinician asked for repeats it. {@code false} says nothing about the answer's prose, which may
-	 * mention the drug in words of its own.
-	 */
-	public boolean isStatedInTheAnswer() {
-		return statedInTheAnswer;
-	}
-
 	/**
 	 * This warning, stated as about another of her medications — see {@link #isAboutAnotherOfHerMedications()}.
 	 * Package-private: written by {@code DrugSafetyValidator.ContraindicationChips}, where it stamps the
@@ -1755,8 +1719,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, true, aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, true, aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1796,8 +1760,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, other, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
+				alreadyOrdered, aboutAnotherOfHerMedications, other, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1819,39 +1783,6 @@ public class SafetyWarning {
 	}
 
 	/**
-	 * This warning, naming {@code citation} as its finding's record number — see {@link #getFindingCitation()}.
-	 * Package-private: written only by {@code DrugReferenceInjector.withFindingCitations}. Changes nothing this warning
-	 * prints.
-	 */
-	SafetyWarning withFindingCitation(Integer citation) {
-		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
-				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
-				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
-				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart,
-				alreadyOrdered, aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, citation,
-				allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
-	}
-
-	/**
-	 * The record number this finding has in the prompt — the {@code index} of the {@code safety_finding} record the
-	 * module injected for it, which an answer's {@code [n]} marker cites — or {@code null} where no single record is
-	 * it (ADR Decision 138). Published VERBATIM as each chip's {@code findingCitation} wire key, so this accessor's
-	 * name IS the key.
-	 *
-	 * <p>It travels because a finding's {@code resourceUuid} is {@code <type>:<drug>}, which several findings of one
-	 * type about one drug share: two fluconazole interactions are two records under one key, and nothing else on the
-	 * chip said which record was its own. Joined by {@code DrugReferenceInjector.withFindingCitations}, by the
-	 * record's own opening — the finding's prefix, drug and detail, which the record is written from — and only
-	 * where exactly one record opens that way. <b>{@code null} is not a claim the finding has no record</b>: it is
-	 * every chip a pass raised for a drug only the answer named, a chip whose words two records open with, and every
-	 * standing alert.
-	 */
-	public Integer getFindingCitation() {
-		return findingCitation;
-	}
-
-	/**
 	 * This warning, stated as about the substance {@code rows} are every reference row of — the finding's
 	 * SUBJECT, decided where the arm named it (issue #515). Package-private: {@code EndedOrders.aboutTheSubject}
 	 * is its caller for a drug in play — through {@code EndedOrders.stamp}, the step every other question-driven
@@ -1866,8 +1797,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, rows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**
@@ -1899,8 +1830,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered,
-				aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug,
+				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered,
+				aboutAnotherOfHerMedications, aboutADrugOtherThanTheOneProposed, allergyToItsDrug,
 				partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows,
 				aboutItsOwnOrders, restrictedTo, matchedOrderDisplays, namedOrderCount);
 	}
@@ -1929,8 +1860,8 @@ public class SafetyWarning {
 				reconciledRule, reconciledNoteName, chartOrderBridges, aboutACurrentMedication, chartRecords,
 				restsOnSharedClassificationAlone, namedPartners, aboutAnEndedOrder, endedOrderStopDate,
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
-				currentOrderDisplays, statedInTheAnswer, rows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
-				aboutADrugOtherThanTheOneProposed, findingCitation, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+				currentOrderDisplays, rows, partnerScheduledStarts, orderScheduledStart, alreadyOrdered, aboutAnotherOfHerMedications,
+				aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
 	}
 
 	/**

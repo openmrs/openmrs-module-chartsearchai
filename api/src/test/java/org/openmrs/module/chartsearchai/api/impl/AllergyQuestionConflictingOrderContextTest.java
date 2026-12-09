@@ -162,10 +162,10 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 	 */
 	private static void assertTheModuleAttachedHerOrder(ChartAnswer answer) {
 		SafetyWarning chip = theAspirinChip(answer);
-		assertTrue(chip.getFindingCitation() != null, "precondition: the chip names its finding's record");
+		assertTrue(DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation() != null, "precondition: the chip names its finding's record");
 		RecordReference order = theOrderRecord(answer, Context.getOrderService().getOrder(111).getUuid());
 		assertTrue(order.isAttachedByTheModule(), "the module cited it, not the model");
-		assertEquals(Collections.singletonList(chip.getFindingCitation()), order.getAttachedFor(),
+		assertEquals(Collections.singletonList(DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation()), order.getAttachedFor(),
 				"attached for the finding the line states");
 	}
 
@@ -484,7 +484,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 						+ "naming her order as her chart spells it and citing the record it is, not her order followed by "
 						+ "the chip repeating the allergy list");
 		assertTheModuleAttachedHerOrder(answer);
-		assertTrue(chip.isStatedInTheAnswer(),
+		assertTrue(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(),
 				"the chip says the answer states it, so a client need not render it a second time");
 	}
 
@@ -508,7 +508,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		RecordReference allergy = theOrderRecord(answer, aspirinAllergyUuid);
 		assertEquals(2, allergy.getIndex());
 		assertTrue(allergy.isAttachedByTheModule(), "the module cited the allergy, not the model");
-		assertEquals(Collections.singletonList(chip.getFindingCitation()), allergy.getAttachedFor(),
+		assertEquals(Collections.singletonList(DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation()), allergy.getAttachedFor(),
 				"attached for the finding the line states");
 		assertTheModuleAttachedHerOrder(answer);
 	}
@@ -551,7 +551,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		RecordReference allergy = theOrderRecord(answer, aspirinAllergyUuid);
 		assertEquals(2, allergy.getIndex());
 		assertTrue(allergy.isAttachedByTheModule(), "the module cited the allergy, not the model");
-		assertEquals(Collections.singletonList(chip.getFindingCitation()), allergy.getAttachedFor(),
+		assertEquals(Collections.singletonList(DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation()), allergy.getAttachedFor(),
 				"attached for the finding the line states");
 		assertTheModuleAttachedHerOrder(answer);
 	}
@@ -567,7 +567,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertEquals(MODEL_ANSWER + HEADING + "\n- " + ORDER_DISPLAY + " [" + order.getIndex() + "]" + OWN_ALLERGY,
 				answer.getAnswer(), "the streaming path completes the final answer the same way");
 		assertTheModuleAttachedHerOrder(answer);
-		assertTrue(chip.isStatedInTheAnswer(), "and marks the chip the same way");
+		assertTrue(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "and marks the chip the same way");
 		assertEquals(1, early.size(), "precondition: the early done fired");
 		assertEquals(MODEL_ANSWER, early.get(0).getAnswer(),
 				"the early done carries no chips, so it states nothing about them either");
@@ -589,7 +589,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 				ALLERGY_QUESTION);
 
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
-			assertTrue(chip.isStatedInTheAnswer(), "every chip is stated, was: " + chip);
+			assertTrue(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "every chip is stated, was: " + chip);
 		}
 		RecordReference aspirin = theOrderRecord(answer, Context.getOrderService().getOrder(444).getUuid());
 		assertEquals(MODEL_ANSWER + HEADING + "\n- Triomune-30" + OWN_ALLERGY + "\n- ASPIRIN [" + aspirin.getIndex() + "]"
@@ -674,7 +674,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertTrue(chip.getDetail().contains("same ATC class") && chip.getDetail().contains("Diflunisal"),
 				"precondition: the chip is the cross-reactivity finding, was: " + chip.getDetail());
 		assertEquals(modelAnswer, answer.getAnswer(), "nothing is appended to the allergy list");
-		assertFalse(chip.isStatedInTheAnswer(), "the finding stays a chip the clinician has not read in the answer");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the finding stays a chip the clinician has not read in the answer");
 		assertTrue(chip.isAboutAnotherOfHerMedications(),
 			"and is drawn apart from the answer, as a finding about her medications rather than what was asked");
 		for (RecordReference reference : answer.getReferences()) {
@@ -711,18 +711,18 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		RecordReference order = theOrderRecord(answer, Context.getOrderService().getOrder(111).getUuid());
 		assertEquals(MODEL_ANSWER + HEADING + "\n- " + ORDER_DISPLAY + " [" + order.getIndex() + "]" + OWN_ALLERGY,
 			answer.getAnswer(), "the order once, cited, for the allergy to its own drug alone");
-		assertTrue(own.isStatedInTheAnswer(), "the own-drug allergy is stated");
-		assertFalse(crossReactive.isStatedInTheAnswer(), "the cross-reactivity is not, so it stays a chip");
+		assertTrue(DrugReferenceTestSupport.chipOf(answer, own).isStatedInTheAnswer(), "the own-drug allergy is stated");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, crossReactive).isStatedInTheAnswer(), "the cross-reactivity is not, so it stays a chip");
 		assertTrue(crossReactive.isAboutAnotherOfHerMedications(), "drawn apart from the answer");
-		assertTrue(recordNumbered(recorder.records, own.getFindingCitation()).contains(own.getDetail()),
-				"precondition: the stated finding names its own record, was: " + own.getFindingCitation());
-		assertTrue(recordNumbered(recorder.records, crossReactive.getFindingCitation()).contains(crossReactive.getDetail()),
+		assertTrue(recordNumbered(recorder.records, DrugReferenceTestSupport.chipOf(answer, own).getFindingCitation()).contains(own.getDetail()),
+				"precondition: the stated finding names its own record, was: " + DrugReferenceTestSupport.chipOf(answer, own).getFindingCitation());
+		assertTrue(recordNumbered(recorder.records, DrugReferenceTestSupport.chipOf(answer, crossReactive).getFindingCitation()).contains(crossReactive.getDetail()),
 				"and the cross-reactivity keeps its own finding's record number through the statement's drawing it apart, "
 						+ "which rebuilds the chip after the record numbers were joined, was: "
-						+ crossReactive.getFindingCitation());
+						+ DrugReferenceTestSupport.chipOf(answer, crossReactive).getFindingCitation());
 		assertFalse(own.isAboutAnotherOfHerMedications(), "the finding the answer states is not moved");
 		assertTrue(order.isAttachedByTheModule(), "the module cited it");
-		assertEquals(Collections.singletonList(own.getFindingCitation()), order.getAttachedFor(),
+		assertEquals(Collections.singletonList(DrugReferenceTestSupport.chipOf(answer, own).getFindingCitation()), order.getAttachedFor(),
 			"for the one finding the line states");
 	}
 
@@ -737,7 +737,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		SafetyWarning chip = theAspirinChip(answer);
 		assertEquals(MODEL_ANSWER, answer.getAnswer(),
 				"a question about her medications asked for the drug-safety reading, so the chip stays the carrier");
-		assertFalse(chip.isStatedInTheAnswer(), "and says the answer does not state it");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "and says the answer does not state it");
 	}
 
 	/** Whether she is allergic to any of her medications is the module's to answer, from the finding itself (ADR
@@ -762,7 +762,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		SafetyWarning chip = theAspirinChip(answer);
 		assertEquals(MODEL_ANSWER, answer.getAnswer(),
 				"a question asking whether something is safe asked for the drug-safety reading");
-		assertFalse(chip.isStatedInTheAnswer(), "so the chip stays the carrier");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "so the chip stays the carrier");
 	}
 
 	/**
@@ -951,7 +951,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertEquals(number, theOrderRecord(answer, Context.getOrderService().getOrder(111).getUuid()).getIndex(),
 				"precondition: the same chart numbers the order alike");
 		assertEquals(modelAnswer, answer.getAnswer(), "the chip stays the carrier");
-		assertFalse(theAspirinChip(answer).isStatedInTheAnswer(), "and says the answer does not state it");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, theAspirinChip(answer)).isStatedInTheAnswer(), "and says the answer does not state it");
 	}
 
 	/** And a question asking for the drug-safety reading keeps its chips the carrier where the answer names her order. */
@@ -969,7 +969,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertEquals(number, theOrderRecord(answer, Context.getOrderService().getOrder(111).getUuid()).getIndex(),
 				"precondition: the same chart numbers the order alike");
 		assertEquals(modelAnswer, answer.getAnswer(), "the chips carry a drug-safety reading");
-		assertFalse(theAspirinChip(answer).isStatedInTheAnswer(), "and say the answer does not state them");
+		assertFalse(DrugReferenceTestSupport.chipOf(answer, theAspirinChip(answer)).isStatedInTheAnswer(), "and say the answer does not state them");
 	}
 
 	@Test
@@ -990,7 +990,7 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 						+ "contraindication chip does");
 		assertEquals(MODEL_ANSWER, answer.getAnswer(), "a finding of a drug the question named is not stated");
 		for (SafetyWarning each : answer.getSafetyWarnings()) {
-			assertFalse(each.isStatedInTheAnswer(), "and no chip says it is, was: " + each);
+			assertFalse(DrugReferenceTestSupport.chipOf(answer, each).isStatedInTheAnswer(), "and no chip says it is, was: " + each);
 		}
 	}
 

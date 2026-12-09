@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * A contraindication chip about one of the patient's own active orders names EVERY order it is about,
@@ -220,7 +221,7 @@ public class CurrentMedicationOrdersTest {
 		List<SafetyWarning> alerts = standingAlerts(fourIbuprofenOrdersAndAnAllergy());
 
 		ConflictingOrderStatement.Stated stated = ConflictingOrderStatement.state("any allergies?",
-			"She is allergic to ibuprofen.", alerts, Collections.<String, Integer> emptyMap(), null);
+			"She is allergic to ibuprofen.", AnswerChip.of(alerts), Collections.<String, Integer> emptyMap(), null);
 
 		assertTrue(stated.getAnswer().startsWith(
 			"She is allergic to ibuprofen.\n\nCurrent orders that directly conflict with the patient's records:\n"

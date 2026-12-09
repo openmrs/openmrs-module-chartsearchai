@@ -24,7 +24,7 @@ public class ChartSearchAiConstants {
 	/** Comma-separated provider ids enabled by the administrator. */
 	public static final String GP_PROVIDERS_ENABLED = "chartsearchai.providers.enabled";
 
-	/** Provider preselected for new conversations. */
+	/** Active system-wide provider when {@link #GP_PROVIDERS_ENABLED} lists more than one entry. */
 	public static final String GP_DEFAULT_PROVIDER = "chartsearchai.providers.default";
 
 	public static final String DEFAULT_PROVIDER = "bundled";
@@ -715,6 +715,12 @@ public class ChartSearchAiConstants {
 	 * The token is read from OpenMRS runtime properties, never from a global property.
 	 */
 	public static final String RP_HUB_API_KEY = "chartsearchai.hub.apikey";
+
+	/**
+	 * Optional JSON array defining the clinician presets exposed by {@code /chartsearchai/models}
+	 * and translated into backing model + {@code execution} specs sent to {@code med-agent-hub}.
+	 */
+	public static final String GP_HUB_PRESETS = "chartsearchai.hub.presets";
 
 	private ChartSearchAiConstants() {
 	}

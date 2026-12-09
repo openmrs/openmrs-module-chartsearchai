@@ -10032,8 +10032,8 @@ public class DrugReferenceInjector {
 
 	/**
 	 * {@code chip} as the module's answer stated it — over only the orders the question asked about, where it merged one
-	 * mechanism over more of them (ADR Decision 633) — or {@code chip} itself. The one reader of what {@code
-	 * markFindingsAsStated} recorded.
+	 * mechanism over more of them (ADR Decision 633) — or {@code chip} itself, with what the answer set on it either way
+	 * (ADR Decision 840). The one reader of what {@code markFindingsAsStated} recorded.
 	 */
 	public static AnswerChip asStated(PatientChart chart, AnswerChip chip) {
 		Object stated = chart == null || chip == null ? null
@@ -10041,9 +10041,10 @@ public class DrugReferenceInjector {
 		if (!(stated instanceof SafetyWarning)) {
 			return chip;
 		}
-		// Stated in the answer as the chip it replaces was, so a client does not repeat it beneath the answer. The
-		// finding as stated was kept before any record number was joined, so it names none.
-		return new AnswerChip((SafetyWarning) stated).withStatedInTheAnswer(chip.isStatedInTheAnswer());
+		// Stated in the answer as the chip it replaces was, so a client does not repeat it beneath the answer, and naming
+		// the record that chip's finding has, which the module's line restating it cites where the module answers: the
+		// finding as stated was kept before any record number was joined, so it takes the chip's.
+		return chip.withWarning((SafetyWarning) stated);
 	}
 
 	/** Whether any interaction finding names one of {@code substances}, as its subject or a partner (ADR Decision 648). */

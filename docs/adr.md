@@ -37915,3 +37915,100 @@ Pinned by `ChartSearchAiSafetyWarningSeverityWireTest.everyPublicZeroArgumentAcc
 `ArchitectureGuardTest.noApiClassReadsTheAnswersWarningsWithoutTheirChips` and
 `whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt`, `AllergyQuestionConflictingOrderContextTest`,
 `GroupAnswerThroughTheServiceContextTest`, `RestatedReversePairsTest` and `ChartSearchAiInteractionPairExtentTest`.
+
+## Decision 840: A finding the module's answer restates names the record its line cites
+
+**Status: Accepted** (December 2026).
+The swap that shows a finding as the module's answer stated it (Decision 633), over only the orders a question asked
+about or, rebuilt through the same restrictor, over all of them, keeps what the answer set on the chip it replaces:
+whether it is stated, as it did, and now the finding's record number too, which it dropped. A client joining chips to
+the answer's markers by `findingCitation` now finds that chip among the cited, as the README says it should. The number
+is the record of the finding the swap restates: that finding's own where no order was left out, and otherwise the wider
+finding's, which states it over every order it relates. On the module's own answer it is the record the line cites;
+where that answer is withdrawn after the swap's findings were recorded and the model answers, which the swap still
+reaches, the same record, which no line of the module's cites. It named none on either path before. It settles two items
+of Decision 839's Not yet: the swap's number, with the README rows that item names, and the rule no instruction file
+stated.
+
+### Context
+
+Decision 839 moved the two states onto chartsearchai's `AnswerChip` and kept the swap as it was:
+`DrugReferenceInjector.asStated` built a fresh chip on the finding as stated, which was kept before any record number
+was joined, and carried over the stated mark alone, as it had since Decision 633 introduced it. Asked "Any interactions
+between his ARVs and TB drugs?", the module's answer cited that finding as `[7]` while its chip published
+`findingCitation` `null`, beside two chips publishing the 8 and 9 their lines cite. The README tells a client a chip is
+cited where the answer's markers include its number, so to a client that chip was uncited. Decision 839 also left the
+rule its guards hold in no instruction file, and the README's `statedInTheAnswer` row saying a composed answer marks the
+chip of each line it wrote.
+
+### Decision
+
+- The swap returns `chip.withWarning(stated)`: the finding as stated, with both of the chip's states.
+  `AnswerChip.getFindingCitation()` no longer names the swapped chip among the cases of `null`, and the README's
+  `findingCitation` row says what the swapped chip carries: the record of the finding it restates, its own where no
+  order was left out and the wider finding's where some were. Their opening sentences name the wider finding's case
+  now, as the wire serializer's comment does, where each named the record of the chip's own finding alone, and the
+  accessor's javadoc says the number is joined to each finding as the pass raised it, before any is restated.
+- `ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt` records the swap's writer: it replaces
+  the chip's warning through `withWarning` and writes no stated mark of its own.
+- The root `CLAUDE.md` states Decision 839's rule: an answer's chips are published from `ChartAnswer.getAnswerChips()`,
+  never `getSafetyWarnings()`. The room under its budget came from two bullets that restated a reason the code carries,
+  each now pointing there: why an explicit `null` citations field is silent, which `readNonArrayCitations`' javadoc
+  gives, and why the scorer's wire key must not be renamed, which `model_cited`'s docstring gives. No budget was raised.
+- The README's `statedInTheAnswer` row no longer says a composed answer marks the chip of each line it wrote: a composed
+  answer may state a finding briefly (`briefDetail`), leaving its mechanism prose to the chip, and it marks a chip where
+  its text carries the chip's whole detail or, as the row still says, where its opening sentence states the finding
+  that a drug she takes is already in her orders (Decision 194).
+- Tests. `GroupAnswerThroughTheServiceContextTest`'s swap pin holds every chip, the restated one included, to the record
+  its line cites first, and to what that record says among the answer's citations: the chip's own finding, carrying its
+  whole detail, or, for the restated chip, the finding it was narrowed from, over every order it relates. It failed
+  before the change, at the restated chip.
+  `aStreamedGroupAnswersChipsNameTheRecordsTheirLinesCite` holds the streamed answer to the same.
+  `aGroupAnswerRestatingFindingsWhole_namesTheRecordsTheirLinesCite` holds a group answer that restates findings over
+  every order they relate, which the swap reaches too, each chip to its own finding's record.
+
+### Rejected
+
+- **Keeping `null` and saying so in the README.** The answer's own line cites `[7]`, so a client joining by number, as
+  the README tells it to, would still miss the chip; the README would then document a gap rather than a rule.
+- **Stating that rule in `reference/CLAUDE.md`**, whose rules, its opening says, bind `LlmInferenceService` and
+  `ChartSearchAiRestController` too, and to which the root's pointer sends a reader for how a chip reaches the wire.
+  The rule is chartsearchai's, as what an answer sets on a chip is (Decision 839): it is about chartsearchai's
+  `ChartAnswer` and the `AnswerChip`s it carries, and no class beside that file reads an answer's chips or warnings,
+  which only the controller reads. That file sits with the drug-safety side's code, which is to know nothing of
+  chartsearchai (Decision 826).
+
+### Measured
+
+- Before the change the swap pin failed at the restated chip (`null` where its line cites 7), and after it passes. With
+  the swap dropping the number again, it fails there, and so does the streamed pin; with the swap marking its chip
+  stated, both pins fail at their stated assertion.
+- With the swap rebuilt as it was, a fresh chip with the stated mark written by hand,
+  `whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt` fails as well as all three pins.
+- The swap reaches findings restated whole: asked about his ARVs and TB drugs "or with anything else", the answer
+  restates its merged findings over every order, and their chips, which named no record before, now name the records
+  their lines cite; with the swap rebuilt as it was, the pin for that question fails at such a chip.
+- With each cited record's text taken from the next record's, so that every chip's number still matches its line's,
+  all three pins fail at what the record says. With only the wider finding's text so replaced, all three fail at that
+  record: the two asking about his ARVs and TB drugs alone at the restated chip, whose record no longer states the
+  finding it was narrowed from, and the third at the chip restating that finding whole.
+- The model path, by a probe that reports the dataset's dose ceilings as published, so that a dosed group question
+  withdraws the module's answer (`DrugReferenceInjector`'s dose rule): asked "Does efavirenz 600mg interact with his TB
+  drugs?", the model answers, and the restated chip, "Efavirenz interacts with active order Pyrazinamide, Ethambutol and
+  Isoniazid", names record 8, "Efavirenz interacts with active order Lamivudine, Pyrazinamide, Sulfamethoxazole,
+  Zidovudine, Ethambutol and Isoniazid". Asked it undosed, the module answers and the chip names the same record, 8.
+- The root `CLAUDE.md` stands at 24,980 of its 25,000 bytes, and `ProjectInstructionsGuardTest` passes.
+- The api and omod suites pass, built clean from the root: 4,220 tests run in the api with 66 skipped, 377 in the omod.
+- No replay on a standalone server, for Decision 838's reason.
+
+### Not yet
+
+- No test reaches the swap with a chip already stated (Decision 839's Not yet): `withWarning` now carries the mark with
+  the number, and the case stays unreached.
+- Where a chip is made stays unguarded (Decision 839's Not yet), though the swap no longer makes one.
+- No committed test reaches the model path: no fixture's dataset weighs doses for this patient's orders, and the probe
+  above forced it. On that path the chip is still the restated one, over only the orders asked about, though no line of
+  the module's restates it, as it was before this decision.
+
+Pinned by `GroupAnswerThroughTheServiceContextTest` and
+`ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt`.

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -27,6 +28,7 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
+import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
@@ -73,26 +75,79 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 			"Efavirenz interacts with active order") && chip.getDetail().contains("Pyrazinamide")), "its chips: "
 					+ answer.getSafetyWarnings());
 		// What that finding, put in the unscoped chip's place, carries of what the answer set: it is not stated, as the
-		// chip it replaced was not, and every chip it did not replace keeps its own finding's number, the one its line
-		// cites. Its own number the swap drops, though its line cites it: a gap rather than a rule (ADR Decision 839), so
-		// nothing here holds it.
+		// chip it replaced was not, and it names the record its line cites, as every chip the swap left names its own
+		// (ADR Decision 840).
 		AnswerChip scoped = answer.getAnswerChips().stream().filter(chip -> chip.getWarning().getDetail().startsWith(
 			"Efavirenz interacts with active order") && chip.getWarning().getDetail().contains("Pyrazinamide")).findFirst()
 				.get();
 		assertFalse(scoped.isStatedInTheAnswer(), "was stated");
 		for (AnswerChip chip : answer.getAnswerChips()) {
+			Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getWarning().getDetail());
+			assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getWarning().getDetail());
+			assertEquals(itsRecord, chip.getFindingCitation(), (chip == scoped
+					? "the finding the answer restates names the record its line cites"
+					: "a chip the swap left keeps its own number, the one its line cites") + ": " + chip.getWarning().getDetail());
 			if (chip != scoped) {
-				Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getWarning().getDetail());
-				assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getWarning().getDetail());
-				assertEquals(itsRecord, chip.getFindingCitation(), "a chip the swap left keeps its own number, the one its "
-						+ "line cites: " + chip.getWarning().getDetail());
+				assertNamesItsOwnFindingsRecord(answer, chip);
 			}
+		}
+		assertNamesTheFindingItWasNarrowedFrom(answer, scoped);
+	}
+
+	/**
+	 * The streamed answer publishes the same chips: the finding the answer restates names the record its line cites, as
+	 * every chip the swap left names its own (ADR Decision 840).
+	 */
+	@Test
+	public void aStreamedGroupAnswersChipsNameTheRecordsTheirLinesCite() {
+		ChartAnswer answer = serviceWith(new DrugReferenceService()).searchStreaming(patient,
+			"Any interactions between his ARVs and TB drugs?", token -> { });
+
+		assertTrue(answer.isAnsweredByTheModule(), "was: " + answer.getAnswer());
+		AnswerChip scoped = answer.getAnswerChips().stream().filter(chip -> chip.getWarning().getDetail().startsWith(
+			"Efavirenz interacts with active order") && chip.getWarning().getDetail().contains("Pyrazinamide")).findFirst()
+				.orElse(null);
+		assertNotNull(scoped, "precondition: the restated finding is among the chips: "
+				+ AnswerChip.warningsOf(answer.getAnswerChips()));
+		assertFalse(scoped.isStatedInTheAnswer(), "not stated, as the chip it replaced was not");
+		for (AnswerChip chip : answer.getAnswerChips()) {
+			Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getWarning().getDetail());
+			assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getWarning().getDetail());
+			assertEquals(itsRecord, chip.getFindingCitation(), "names the record its line cites: "
+					+ chip.getWarning().getDetail());
+			if (chip != scoped) {
+				assertNamesItsOwnFindingsRecord(answer, chip);
+			}
+		}
+		assertNamesTheFindingItWasNarrowedFrom(answer, scoped);
+	}
+
+	/**
+	 * A group answer restating a finding over every order it relates swaps it in too, since the restrictor rebuilds every
+	 * merged finding, and the chip names the record its line cites, which is then its own (ADR Decision 840): asked
+	 * about his ARVs and TB drugs "or with anything else", none of the merged findings loses an order.
+	 */
+	@Test
+	public void aGroupAnswerRestatingFindingsWhole_namesTheRecordsTheirLinesCite() {
+		ChartAnswer answer = serviceWith(new DrugReferenceService()).search(patient,
+			"Any interactions between his ARVs and TB drugs, or with anything else?");
+
+		assertTrue(answer.isAnsweredByTheModule(), "was: " + answer.getAnswer());
+		assertTrue(answer.getAnswerChips().size() >= 3, "precondition: several findings: "
+				+ AnswerChip.warningsOf(answer.getAnswerChips()));
+		for (AnswerChip chip : answer.getAnswerChips()) {
+			Integer itsRecord = recordItsLineCites(answer.getAnswer(), chip.getWarning().getDetail());
+			assertNotNull(itsRecord, "precondition: a line of the answer states it: " + chip.getWarning().getDetail());
+			assertEquals(itsRecord, chip.getFindingCitation(), "names the record its line cites: "
+					+ chip.getWarning().getDetail());
+			assertNamesItsOwnFindingsRecord(answer, chip);
 		}
 	}
 
 	/**
 	 * The record the answer's line stating {@code detail}'s finding cites first, the line being the opening of that
-	 * detail: the finding's own record, which the module numbers as it writes the line. {@code null} where no line states it.
+	 * detail: the one the module numbers the line with, the finding's own or, for a finding it restates over fewer
+	 * orders, that of the finding it restates. {@code null} where no line states it.
 	 */
 	private static Integer recordItsLineCites(String answer, String detail) {
 		for (String line : answer.split("\n")) {
@@ -102,6 +157,47 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 				if (!lead.isEmpty() && detail.startsWith(lead)) {
 					return Integer.valueOf(marker.group(1));
 				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The record {@code chip}'s number names among those the answer cites is its own finding's, by what that record says,
+	 * which a comparison of numbers cannot show: it carries the chip's whole detail (ADR Decision 840).
+	 */
+	private static void assertNamesItsOwnFindingsRecord(ChartAnswer answer, AnswerChip chip) {
+		String record = textOfTheRecordCited(answer, chip.getFindingCitation());
+		assertNotNull(record, "the record it names is a finding the answer cites: " + chip.getWarning().getDetail());
+		assertTrue(record.contains(chip.getWarning().getDetail()), "its own finding's record: " + record);
+	}
+
+	/**
+	 * The record {@code scoped}'s number names among those the answer cites, {@code scoped} restating a finding over his
+	 * TB drugs alone, is that of the finding it was narrowed from (ADR Decision 840): the same finding, rating and
+	 * mechanism, stated over every order it relates, his Sulfamethoxazole, which the answer leaves out, among them.
+	 */
+	private static void assertNamesTheFindingItWasNarrowedFrom(ChartAnswer answer, AnswerChip scoped) {
+		String detail = scoped.getWarning().getDetail();
+		String record = textOfTheRecordCited(answer, scoped.getFindingCitation());
+		assertNotNull(record, "the record it names is a finding the answer cites: " + detail);
+		assertFalse(record.contains(detail), "precondition: the finding was narrowed: " + record);
+		assertTrue(record.contains("Efavirenz interacts with active order")
+				&& record.contains(detail.substring(detail.indexOf(" — "))), "the same finding, rating and mechanism: " + record);
+		for (String order : Arrays.asList("Pyrazinamide", "Ethambutol", "Isoniazid", "Sulfamethoxazole")) {
+			assertTrue(record.contains(order), "stated over every order it relates, " + order + " among them: " + record);
+		}
+	}
+
+	/**
+	 * The text of the record the answer cites as {@code number}, which travels with the citation of a record the module
+	 * supplied (ADR Decision 224); {@code null} where the answer cites no record so numbered, or one of the chart's own,
+	 * whose citation carries none.
+	 */
+	private static String textOfTheRecordCited(ChartAnswer answer, Integer number) {
+		for (RecordReference cited : answer.getReferences()) {
+			if (number != null && cited.getIndex() == number.intValue()) {
+				return cited.getReferenceText();
 			}
 		}
 		return null;

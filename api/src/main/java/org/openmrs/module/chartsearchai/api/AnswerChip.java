@@ -91,19 +91,22 @@ public final class AnswerChip {
 	}
 
 	/**
-	 * The record number this finding has in the prompt — the {@code index} of the {@code safety_finding} record the
-	 * module injected for it, which an answer's {@code [n]} marker cites — or {@code null} where no single record is it
-	 * (ADR Decision 138). Published VERBATIM as each chip's {@code findingCitation} wire key, so this accessor's name IS
-	 * the key.
+	 * The record number this finding has in the prompt or, where it restates a finding over fewer orders, the one the
+	 * finding it restates has (ADR Decision 840) — the {@code index} of the {@code safety_finding} record the module
+	 * injected for that finding, which an answer's {@code [n]} marker cites — or {@code null} where no single record is
+	 * it (ADR Decision 138). Published VERBATIM as each chip's {@code findingCitation} wire key, so this accessor's name
+	 * IS the key.
 	 *
 	 * <p>It travels because a finding's {@code resourceUuid} is {@code <type>:<drug>}, which several findings of one type
 	 * about one drug share: two fluconazole interactions are two records under one key, and nothing else on the chip
-	 * said which record was its own. Joined by {@code DrugReferenceInjector.withFindingCitations}, by the record's own
-	 * opening — the finding's prefix, drug and detail, which the record is written from — and only where exactly one
-	 * record opens that way. <b>{@code null} is not a claim the finding has no record</b>: it is every chip a pass raised
-	 * for a drug only the answer named, a chip whose words two records open with, every standing alert, and a finding the
-	 * module's answer restates over only the orders a question asked about, whose line cites its record all the same: the
-	 * swap names none (ADR Decision 839).
+	 * said which record was its own. Joined by {@code DrugReferenceInjector.withFindingCitations} to each finding as the
+	 * pass raised it, by the record's own opening — the finding's prefix, drug and detail, which the record is written
+	 * from — and only where exactly one record opens that way. <b>{@code null} is not a claim the finding has no
+	 * record</b>: it is every chip a pass raised for a drug only the answer named, a chip whose words two records open
+	 * with, and every standing alert. A finding the module's answer restates names the record of the finding it restates,
+	 * which the line restating it cites: its own where every order is kept, the wider finding's where only the orders a
+	 * question asked about are. It names it too where that answer is withdrawn and the model answers, and none where the
+	 * chip it replaces named none (ADR Decision 840).
 	 */
 	public Integer getFindingCitation() {
 		return findingCitation;
@@ -120,8 +123,9 @@ public final class AnswerChip {
 	}
 
 	/**
-	 * {@code other} in this chip's warning's place, with what the answer set on this one: a statement that redraws a chip
-	 * it has already been handed, as one about another of her medications, leaves its states as they were.
+	 * {@code other} in this chip's warning's place, with what the answer set on this one: a statement redrawing a chip it
+	 * has already been handed, as one about another of her medications, and the swap showing a finding as the answer
+	 * stated it (ADR Decision 840), leave its states as they were.
 	 */
 	public AnswerChip withWarning(SafetyWarning other) {
 		return new AnswerChip(other, statedInTheAnswer, findingCitation);

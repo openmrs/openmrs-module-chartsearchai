@@ -2487,9 +2487,9 @@ public class ArchitectureGuardTest {
 	/**
 	 * What chartsearchai's answer sets on a drug-safety chip is written where the answer sets it, and nowhere else (ADR
 	 * Decision 839): the finding's record number by {@code DrugReferenceInjector}, which joins it; the stated mark by
-	 * the two statements that state a finding, {@code ConflictingOrderStatement} and {@code ModuleAnswerStatement}, and by
-	 * the swap, {@code DrugReferenceInjector.asStated}, which carries it; a chip's warning replaced, keeping its states,
-	 * only by {@code ConflictingOrderStatement}, drawing a cross-reactivity apart. The side's warning kept both states
+	 * the two statements that state a finding, {@code ConflictingOrderStatement} and {@code ModuleAnswerStatement}; a
+	 * chip's warning replaced, keeping both its states, by {@code ConflictingOrderStatement}, drawing a cross-reactivity
+	 * apart, and by the swap, {@code DrugReferenceInjector.asStated} (ADR Decision 840). The side's warning kept both states
 	 * behind package-private writers, so every writer was in its package; the chip's writers are public, and this holds
 	 * each to its own classes instead, exactly: a writer gained or lost fails it.
 	 *
@@ -2503,8 +2503,9 @@ public class ArchitectureGuardTest {
 		java.util.Map<String, java.util.Set<String>> expected = new java.util.LinkedHashMap<>();
 		expected.put("withFindingCitation", new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
 		expected.put("withStatedInTheAnswer", new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement",
-				"DrugReferenceInjector", "ModuleAnswerStatement")));
-		expected.put("withWarning", new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")));
+				"ModuleAnswerStatement")));
+		expected.put("withWarning", new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement",
+				"DrugReferenceInjector")));
 
 		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
 		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isDirectory(classes),

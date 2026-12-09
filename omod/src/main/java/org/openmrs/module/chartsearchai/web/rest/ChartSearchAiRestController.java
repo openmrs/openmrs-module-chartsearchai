@@ -2546,8 +2546,9 @@ public class ChartSearchAiRestController {
 			map.put("aboutItsOwnOrders", warning.isAboutItsOwnOrders());
 			// A chip resting on a shared classification alone is a possible duplicate therapy (ADR Decision 604).
 			map.put("restsOnSharedClassificationAlone", warning.restsOnSharedClassificationAlone());
-			// ADR Decision 138: the record number this chip's own finding has in the prompt, or null where no single
-			// record is it. AnswerChip.getFindingCitation() says what null does not say.
+			// ADR Decisions 138 and 840: the record number this chip's own finding has in the prompt or, where it restates
+			// a finding over fewer orders, the one the finding it restates has, or null where no single record is it.
+			// AnswerChip.getFindingCitation() says what null does not say.
 			map.put("findingCitation", chip.getFindingCitation());
 			out.add(map);
 		}

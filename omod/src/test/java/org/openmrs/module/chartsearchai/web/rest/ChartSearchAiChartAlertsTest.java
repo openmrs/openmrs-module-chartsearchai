@@ -199,6 +199,23 @@ public class ChartSearchAiChartAlertsTest {
 	}
 
 	/**
+	 * A standing alert answers no question, so it carries what an answer would set at what no answer sets: not stated in
+	 * an answer, no cross-reactivity beside her stated conflicts, and no citation of its finding. The search chip's shape
+	 * holds the keys; this holds their values on this surface, which nothing else pins.
+	 */
+	@Test
+	public void aStandingAlertCarriesWhatAnAnswerSetsAtWhatNoAnswerSets() {
+		List<Map<String, Object>> alerts = alertsOf(okBody(RestControllerContext.PATIENT_UUID));
+
+		assertEquals(fixtureAlerts().size(), alerts.size(), "precondition: every fixture alert, was: " + alerts);
+		for (Map<String, Object> alert : alerts) {
+			assertEquals(Boolean.FALSE, alert.get("statedInTheAnswer"), "was: " + alert);
+			assertEquals(Boolean.FALSE, alert.get("crossReactivityBesideHerStatedConflicts"), "was: " + alert);
+			assertTrue(alert.containsKey("findingCitation") && alert.get("findingCitation") == null, "was: " + alert);
+		}
+	}
+
+	/**
 	 * A standing alert names the order it is about (issue #552), so a banner naming the order reads it here
 	 * rather than resolving {@code drug} against her orders itself — what README told a client to do before.
 	 */

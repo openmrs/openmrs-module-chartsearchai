@@ -37694,3 +37694,80 @@ verify that a maker keeps it.
 Pinned by `DrugSafetyBoundaryRatchetTest`, `SafetyCheckRequestBoundaryTest`,
 `DrugSafetyStatusTest.aCallerHandingNoRequestMakerIsRefused`,
 `DrugSafetyStatusTest.theWarningsEntryPointRefusesNoRequestMakerLoudly` and `NothingAskedRequestTest`.
+
+## Decision 838: The drug-safety warning no longer carries the cross-reactivity mark Decision 390 retired
+
+**Status: Accepted** (December 2026).
+`SafetyWarning` no longer carries `crossReactivityBesideHerStatedConflicts`, the mark Decision 210 set on a possible
+cross-reactivity beside the conflicts an answer stated. Decision 390 retired that statement, and no chip has carried the
+mark since. The REST controller publishes the key `false` where it always stood. It is a step towards a drug-safety module
+that knows nothing of chartsearchai (Decision 826), after Decision 837, and the first of two that clear the side's
+warning of the answer states only chartsearchai sets (Decision 827): this one removes the state nothing sets, and the
+next carries the two that are set to chartsearchai's side.
+
+### Context
+
+Decision 210 followed a model's answer naming one of her orders with the orders her records directly conflict with, and
+marked each possible cross-reactivity beside them, so a client could draw it apart. Decision 390 retired that statement:
+`ConflictingOrderStatement` states her conflicting orders only on a question asking for her allergies. It left the mark
+behind. Since `91cec45bd`, `ConflictingOrderStatement.state` returns before it publishes a chip unless the question asks
+for her allergies, and the mark's one writer is the other branch of a test of that same condition, so it cannot run.
+Decision 827 counted the mark among the state on the side's warning that only chartsearchai writes and reads.
+
+### Decision
+
+- `SafetyWarning` drops the field, the parameter of its two full constructors, the argument every construction passed,
+  `asCrossReactivityBesideHerStatedConflicts()` and `isCrossReactivityBesideHerStatedConflicts()`.
+- `ConflictingOrderStatement` publishes a cross-reactivity chip as about another of her medications (Decision 188), the
+  one branch its condition could take.
+- With the mark goes the rest of Decision 210's statement that Decision 390 left behind:
+  `ConflictingOrderStatement.state`'s parameter `recordsTheAnswerCites`, which nothing has read since `91cec45bd`, and
+  `LlmInferenceService.recordsTheModelCites`, which computed it for that parameter alone; and the javadoc and comments
+  that still described the statement as one the module makes, in `SafetyWarning.isStatedInTheAnswer`,
+  `ConflictingOrderStatement`'s class javadoc and `LlmInferenceService`, and `DrugReferenceInjector`'s two reasons for
+  numbering her order records, which now name the statement on an allergy question that still cites them (Decisions
+  124, 168).
+- The controller puts `crossReactivityBesideHerStatedConflicts` as `false`, between `aboutAnotherOfHerMedications` and
+  `aboutADrugOtherThanTheOneProposed`, where the accessor's value stood, so the JSON and the XML a client receives are
+  unchanged. README's row for the key says it is always `false`, and why, and its row for `statedInTheAnswer` no longer
+  describes the statement Decision 390 retired as one the module makes.
+- `ChartSearchAiSafetyWarningSeverityWireTest.everyChipCarriesTheRetiredCrossReactivityMarkFalseWhereItAlwaysStood`
+  holds the key, its value and its place on every chip, which `everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire`
+  held through the accessor. `ChartSearchAiChartAlertsTest.aStandingAlertCarriesWhatAnAnswerSetsAtWhatNoAnswerSets`
+  holds the three answer keys at their defaults on the standing alerts, which no test pinned.
+  `AllergyQuestionConflictingOrderContextTest`'s assertion that the allergy answer's cross-reactivity chip is not marked
+  moves to the wire test, where the value is now made.
+
+### Rejected
+
+- **Leaving the mark on the warning.** It is state only chartsearchai sets (Decision 827), and nothing sets it: the side
+  would release a dead flag in its API.
+- **Dropping the key from the wire.** A client that reads it would break, and the series changes nothing a client
+  receives (Decision 826).
+- **Carrying the mark to chartsearchai's side with the warning's two live answer states**, whether the answer states it
+  and its finding's citation. A state nothing sets needs no carrier.
+
+### Measured
+
+- On `ae1c636bd`, with the mark still on the warning, both new tests pass, and each of these mutations of the controller
+  turns them red: putting the mark `true` or dropping its key reddens both; putting `statedInTheAnswer` `true`, or the
+  citation `7`, reddens the alerts test. The first two also redden
+  `everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire` there, through the accessor this change removes, which
+  is why the wire test now holds the key itself.
+- The api and omod suites pass, built clean from the root: 4,213 tests run in the api with 66 skipped, 374 in the omod.
+- Compared class by class with `javap -c -p` against `ae1c636bd`, the api differs in `SafetyWarning`,
+  `ConflictingOrderStatement` and `LlmInferenceService` alone, and the omod's classes in those three and
+  `ChartSearchAiRestController`; no class is added or removed, and `ae1c636bd` against itself differs in none.
+  `ConflictingOrderStatement` loses the test of the condition and the call of the mark's writer; `LlmInferenceService`
+  loses, before each `state`, its read of the model's answer and its call of `recordsTheModelCites`, and the method; the
+  controller loads `false` where it called the accessor.
+- No replay on a standalone server: the local ones the series replayed on were removed from this machine on
+  2026-12-09, and the two left hold none of the patients its questions are about.
+
+### Not yet
+
+The warning still carries the two answer states chartsearchai sets: whether chartsearchai's answer states it, and its
+finding's citation. The next step carries them to chartsearchai's side.
+
+Pinned by `ChartSearchAiSafetyWarningSeverityWireTest.everyChipCarriesTheRetiredCrossReactivityMarkFalseWhereItAlwaysStood`
+and `ChartSearchAiChartAlertsTest.aStandingAlertCarriesWhatAnAnswerSetsAtWhatNoAnswerSets`.

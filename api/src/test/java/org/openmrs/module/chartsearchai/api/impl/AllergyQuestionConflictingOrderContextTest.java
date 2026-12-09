@@ -116,6 +116,18 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		return service;
 	}
 
+	/** The record the prompt handed the model numbers {@code number}, or "" where it numbers none, {@code null} among them. */
+	private static String recordNumbered(String prompt, Integer number) {
+		if (number != null) {
+			for (String line : prompt.split("\n")) {
+				if (line.startsWith("[" + number + "] ")) {
+					return line;
+				}
+			}
+		}
+		return "";
+	}
+
 	/** The one contraindication chip about her aspirin order, which every case here raises. */
 	private static SafetyWarning theAspirinChip(ChartAnswer answer) {
 		List<SafetyWarning> about = new ArrayList<SafetyWarning>();
@@ -520,6 +532,30 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertFalse(order.isAttachedByTheModule(), "and the reference stays the one the model emitted");
 	}
 
+	/**
+	 * The streamed answer cites the allergy record as the blocking one does: its marker in the line, and the record
+	 * attached for the finding the line states, both read off the finding's citation. The streaming case below carries
+	 * no allergy record, so nothing else pins what this path publishes for one.
+	 */
+	@Test
+	public void searchStreaming_theLineCitesTheRecordedAllergyAsWellAsHerOrder() throws IOException {
+		ChartAnswer answer = serviceAnswering(MODEL_ANSWER, SLICE, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+				DrugReferenceTestSupport.allergyRecord(2, aspirinAllergyUuid, "Allergy: Aspirin")).searchStreaming(patient,
+						ALLERGY_QUESTION, token -> { }, reasoning -> { }, citations -> { }, early -> { });
+
+		SafetyWarning chip = theAspirinChip(answer);
+		RecordReference order = theOrderRecord(answer, Context.getOrderService().getOrder(111).getUuid());
+		assertEquals(MODEL_ANSWER + HEADING + "\n- " + ORDER_DISPLAY + " [" + order.getIndex() + "]"
+				+ ": recorded allergy to this drug [2].", answer.getAnswer(),
+				"the streamed item cites the allergy record beside the order it conflicts with");
+		RecordReference allergy = theOrderRecord(answer, aspirinAllergyUuid);
+		assertEquals(2, allergy.getIndex());
+		assertTrue(allergy.isAttachedByTheModule(), "the module cited the allergy, not the model");
+		assertEquals(Collections.singletonList(chip.getFindingCitation()), allergy.getAttachedFor(),
+				"attached for the finding the line states");
+		assertTheModuleAttachedHerOrder(answer);
+	}
+
 	@Test
 	public void searchStreaming_theFinalAnswerStatesTheConflictingOrderToo() throws IOException {
 		final List<ChartAnswer> early = new ArrayList<ChartAnswer>();
@@ -654,7 +690,10 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 	public void search_anOrderWithACrossReactiveFindingBesideItsOwnAllergyStatesOnlyTheOwnAllergy() throws IOException {
 		DrugReferenceTestSupport.recordFreeTextAllergy(patient, SECOND_PLACEHOLDER_CONCEPT, "Diflunisal");
 
-		ChartAnswer answer = serviceAnswering(MODEL_ANSWER, CROSS_REACTIVE_SLICE).search(patient, ALLERGY_QUESTION);
+		Recorder recorder = new Recorder(MODEL_ANSWER);
+		TestableService service = serviceAnswering(MODEL_ANSWER, CROSS_REACTIVE_SLICE);
+		service.setLlmProvider(recorder);
+		ChartAnswer answer = service.search(patient, ALLERGY_QUESTION);
 
 		SafetyWarning own = null;
 		SafetyWarning crossReactive = null;
@@ -675,6 +714,12 @@ public class AllergyQuestionConflictingOrderContextTest extends BaseModuleContex
 		assertTrue(own.isStatedInTheAnswer(), "the own-drug allergy is stated");
 		assertFalse(crossReactive.isStatedInTheAnswer(), "the cross-reactivity is not, so it stays a chip");
 		assertTrue(crossReactive.isAboutAnotherOfHerMedications(), "drawn apart from the answer");
+		assertTrue(recordNumbered(recorder.records, own.getFindingCitation()).contains(own.getDetail()),
+				"precondition: the stated finding names its own record, was: " + own.getFindingCitation());
+		assertTrue(recordNumbered(recorder.records, crossReactive.getFindingCitation()).contains(crossReactive.getDetail()),
+				"and the cross-reactivity keeps its own finding's record number through the statement's drawing it apart, "
+						+ "which rebuilds the chip after the record numbers were joined, was: "
+						+ crossReactive.getFindingCitation());
 		assertFalse(own.isAboutAnotherOfHerMedications(), "the finding the answer states is not moved");
 		assertTrue(order.isAttachedByTheModule(), "the module cited it");
 		assertEquals(Collections.singletonList(own.getFindingCitation()), order.getAttachedFor(),

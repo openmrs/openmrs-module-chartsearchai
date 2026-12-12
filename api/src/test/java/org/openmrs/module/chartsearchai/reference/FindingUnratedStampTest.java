@@ -43,7 +43,7 @@ public class FindingUnratedStampTest {
 
 	@Test
 	public void theStampSaysWhatTheRecordSaysOnEveryRecordOfTheChart() {
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(
 				DrugReferenceTestSupport.shippedServiceWithGroups(), baseChart(),
 				"Can I give her prednisone?", DrugReferenceTestSupport.set("Prednisone Co 5mg", "Clarithromycin 500mg"),
 				DrugReferenceTestSupport.set("H02AB07", "J01FA09"),

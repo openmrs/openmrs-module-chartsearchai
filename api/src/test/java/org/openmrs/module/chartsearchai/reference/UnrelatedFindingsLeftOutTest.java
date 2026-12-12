@@ -66,8 +66,8 @@ public class UnrelatedFindingsLeftOutTest extends BaseModuleContextSensitiveTest
 		for (PatientClinicalContext.ActiveDrugOrder order : ROSE) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ROSE), question).getModuleAnswer();
 	}
 }

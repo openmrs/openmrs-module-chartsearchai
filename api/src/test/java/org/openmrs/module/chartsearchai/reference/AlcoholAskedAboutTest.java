@@ -99,8 +99,8 @@ public class AlcoholAskedAboutTest extends BaseModuleContextSensitiveTest {
 	private static PatientChart ask(String question, String order) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-1", order));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
 				new LinkedHashSet<String>(orders.get(0).getNames()), null, null, null, orders), question);
 	}
 }

@@ -183,8 +183,8 @@ public class DrugBesideAResolvedGroupTest extends BaseModuleContextSensitiveTest
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
 			question);
 	}
 }

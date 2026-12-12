@@ -36,6 +36,7 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -102,7 +103,7 @@ public class LlmInferenceServiceFindingProvenanceContextTest extends BaseModuleC
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy(allergyUuid));
 		service.setLlmProvider(provider);
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		return service;
 	}
@@ -419,9 +420,9 @@ public class LlmInferenceServiceFindingProvenanceContextTest extends BaseModuleC
 			// path joins on, and chartOf is the one home of the "[N] text" rendering the serializer
 			// produces; a local copy of either is the chart production never produces, which is what
 			// the answer's own finding number is then parsed back out of.
-			return DrugReferenceTestSupport.chartOf(
-					DrugReferenceTestSupport.obsRecord(OBS_RECORD, obsText),
-					DrugReferenceTestSupport.allergyRecord(ALLERGY_RECORD, allergyUuid, allergyText));
+			return DrugReferenceChartTestSupport.chartOf(
+					DrugReferenceChartTestSupport.obsRecord(OBS_RECORD, obsText),
+					DrugReferenceChartTestSupport.allergyRecord(ALLERGY_RECORD, allergyUuid, allergyText));
 		}
 
 		@Override

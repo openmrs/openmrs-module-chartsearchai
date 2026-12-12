@@ -238,8 +238,8 @@ public class CombinationOrderLineContextTest extends BaseModuleContextSensitiveT
 			names.addAll(order.getNames());
 			codes.addAll(order.getAtcCodes());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(40, null, names, codes, null, null, orders), question)
 				.getModuleAnswer();
 		assertNotNull(answer, question + ": the module answers");

@@ -831,8 +831,8 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS), question);
 	}
 
@@ -3737,8 +3737,8 @@ public class ClinicianWordingsTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}

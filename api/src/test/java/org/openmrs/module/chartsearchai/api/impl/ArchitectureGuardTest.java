@@ -1625,10 +1625,10 @@ public class ArchitectureGuardTest {
 	 * scope because a copy there cannot move the coupling this rule protects — a test file selects
 	 * findings for its own assertion and reaches neither the prompt nor {@code findingCitations}.
 	 * <b>That is not the same as saying the tree is funnelled through one matcher: it is not.</b>
-	 * {@code DrugReferenceTestSupport.injectedFindings} is the matcher the tree is MEANT to use, and
+	 * {@code DrugReferenceChartTestSupport.injectedFindings} is the matcher the tree is MEANT to use, and
 	 * several test files besides it still spell the type test themselves; its own javadoc names that
 	 * residue and the different hazard it carries, in the shape
-	 * {@code DrugReferenceTestSupport.injectedActiveOrders} uses for its own.
+	 * {@code DrugReferenceChartTestSupport.injectedActiveOrders} uses for its own.
 	 *
 	 * <p><b>It reads COMMENTS as well as code</b>, so a javadoc that quotes the predicate outside
 	 * those two bodies reddens this case. That direction is a false positive rather than a silent

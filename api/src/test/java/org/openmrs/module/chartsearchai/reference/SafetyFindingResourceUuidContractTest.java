@@ -31,9 +31,9 @@ public class SafetyFindingResourceUuidContractTest {
 
 	@Test
 	public void aFindingsRecordIsKeyedOnItsTypeAndDrugJoinedByAColon() {
-		PatientChart result = DrugReferenceTestSupport
+		PatientChart result = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("simvastatin"),
 								DrugReferenceTestSupport.set("C10AA01"), null, null),
 						"is it safe to give clarithromycin?");

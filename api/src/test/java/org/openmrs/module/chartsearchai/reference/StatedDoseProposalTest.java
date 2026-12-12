@@ -47,7 +47,7 @@ public class StatedDoseProposalTest extends BaseModuleContextSensitiveTest {
 		for (String question : Arrays.asList("Can I give him amoxicillin 500 mg three times a day?",
 			"Can I give him amoxicillin 500mg tds?", "Can I give him 500 mg of amoxicillin?")) {
 			PatientChart chart = ask(question, "Amoxicillin 250mg");
-			assertEquals(DrugReferenceTestSupport.findingTexts(without), DrugReferenceTestSupport.findingTexts(chart), question);
+			assertEquals(DrugReferenceChartTestSupport.findingTexts(without), DrugReferenceChartTestSupport.findingTexts(chart), question);
 			assertEquals(without.getModuleAnswer(), chart.getModuleAnswer(), question + " is answered as the proposal without its dose");
 		}
 	}
@@ -62,8 +62,8 @@ public class StatedDoseProposalTest extends BaseModuleContextSensitiveTest {
 	private static PatientChart ask(String question, String order) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-1", order));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(9, 28.0,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(9, 28.0,
 				new LinkedHashSet<String>(orders.get(0).getNames()), null, null, null, orders), question);
 	}
 }

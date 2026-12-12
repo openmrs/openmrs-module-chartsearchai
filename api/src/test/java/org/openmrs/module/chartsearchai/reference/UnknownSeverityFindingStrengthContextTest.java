@@ -60,7 +60,7 @@ public class UnknownSeverityFindingStrengthContextTest extends BaseModuleContext
 
 	/** Pinned as literals here rather than taken from {@code DrugReferenceInjector}'s constants, and
 	 *  deliberately alongside the copies in {@link SafetyFindingSeverityStrengthTest} rather than
-	 *  hoisted into {@code DrugReferenceTestSupport}: the clause is the sentence a safety answer's
+	 *  hoisted into {@code DrugReferenceChartTestSupport}: the clause is the sentence a safety answer's
 	 *  strength now rests on, and a test comparing that constant to itself would stay green through a
 	 *  reword that changed what the model reads. Two files pinning it independently is the same
 	 *  arrangement {@code LlmProviderTest} documents for the finding prefix. */
@@ -69,13 +69,13 @@ public class UnknownSeverityFindingStrengthContextTest extends BaseModuleContext
 	private static final String WITHHOLD = "This finding is a reason to withhold it.";
 
 	private static List<RecordMapping> findings() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.ddinterServiceWithGroups()).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(),
+						DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set(ACTIVE_ORDER), null, null, null),
 						QUESTION);
-		return DrugReferenceTestSupport.injectedFindings(chart);
+		return DrugReferenceChartTestSupport.injectedFindings(chart);
 	}
 
 	@Test

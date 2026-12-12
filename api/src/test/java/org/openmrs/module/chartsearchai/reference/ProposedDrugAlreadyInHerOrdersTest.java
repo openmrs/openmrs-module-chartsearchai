@@ -102,7 +102,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 				"one referent per drug in play, and this drug is hers (ADR Decision 123): " + question);
 
 			PatientChart chart = inject(context, question);
-			assertTrue(DrugReferenceTestSupport.findingTexts(chart).stream().anyMatch(t -> t.contains(PREDNISONE_ALREADY_IN)),
+			assertTrue(DrugReferenceChartTestSupport.findingTexts(chart).stream().anyMatch(t -> t.contains(PREDNISONE_ALREADY_IN)),
 				"the finding reaches the prompt: " + chart.getText());
 			assertEquals(Collections.singletonList(new AlreadyOrderedDrug("Prednisone",
 					Arrays.asList(PREDNISONE_ORDER), 1, THAT_ORDER)), chart.getDrugsAlreadyOrdered(),
@@ -159,7 +159,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 			"the one strength definition, which the chip ordering reads too");
 
 		List<String> records = new ArrayList<String>();
-		for (String text : DrugReferenceTestSupport.findingTexts(inject(prednisoneChart(), question))) {
+		for (String text : DrugReferenceChartTestSupport.findingTexts(inject(prednisoneChart(), question))) {
 			if (text.contains(PREDNISONE_ALREADY_IN)) {
 				records.add(text);
 			}
@@ -181,7 +181,7 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 		assertEquals(1, found.size());
 		assertTrue(DrugSafetyValidator.licensesWithholding(found.get(0)));
 		List<String> records = new ArrayList<String>();
-		for (String text : DrugReferenceTestSupport.findingTexts(inject(context, question))) {
+		for (String text : DrugReferenceChartTestSupport.findingTexts(inject(context, question))) {
 			if (text.contains("is already in active orders " + PREDNISONE_ORDER)) {
 				records.add(text);
 			}
@@ -368,8 +368,8 @@ public class ProposedDrugAlreadyInHerOrdersTest {
 	}
 
 	private static PatientChart inject(PatientClinicalContext context, String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(SHIPPED).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(SHIPPED).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 
 	private static void assertNoneAlreadyIn(List<SafetyWarning> warnings) {

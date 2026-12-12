@@ -84,7 +84,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	 * The standard dataset's drug order, renamed in memory and never saved.
 	 */
 	private RecordMapping orderRecord(int index, String drugName, Boolean orderActive) {
-		return DrugReferenceTestSupport.drugOrderRecord(index, drugName, orderActive,
+		return DrugReferenceChartTestSupport.drugOrderRecord(index, drugName, orderActive,
 			Boolean.FALSE.equals(orderActive) ? STOPPED : null);
 	}
 
@@ -95,8 +95,8 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 
 	private static List<String> findings(DrugReferenceService service, PatientChart chart,
 			PatientClinicalContext context, String question) {
-		return DrugReferenceTestSupport.findingTexts(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(chart, context, question));
+		return DrugReferenceChartTestSupport.findingTexts(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(chart, context, question));
 	}
 
 	private static String onlyFinding(DrugReferenceService service, PatientChart chart,
@@ -114,7 +114,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	public void aWithholdingFindingAboutADrugTheChartHoldsOnlyAsAnEndedOrderStatesTheEndedOrderCall()
 			throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			onlyOn("Simvastatin"), "Her current medications are simvastatin and clarithromycin. Any interactions?");
 
 		assertTrue(finding.toLowerCase(Locale.ROOT).contains("major"),
@@ -130,7 +130,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	public void aCautionFindingAboutADrugTheChartHoldsOnlyAsAnEndedOrderStatesTheEndedOrderCaution()
 			throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Salicylic acid 300mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Salicylic acid 300mg", Boolean.FALSE)),
 			onlyOn("Spironolactone"), "Does salicylic acid interact with her medications?");
 
 		assertTrue(finding.toLowerCase(Locale.ROOT).contains("minor"),
@@ -142,7 +142,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void aRecordTheModuleCannotSayIsInForceOrNotLeavesTheProposalCall() throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", null)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", null)),
 			onlyOn("Simvastatin"), "Her current medications are simvastatin and clarithromycin. Any interactions?");
 
 		assertTrue(finding.endsWith(WITHHOLD),
@@ -156,9 +156,9 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		// chart another caller assembles could, and a record that is not one of the patient's orders is
 		// never an ended order of theirs, whatever it is stamped. The ended order's own record and stamp,
 		// filed as an obs.
-		RecordMapping notAnOrder = DrugReferenceTestSupport.filedAsObs(
+		RecordMapping notAnOrder = DrugReferenceChartTestSupport.filedAsObs(
 				orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
-		String finding = onlyFinding(ddi(), DrugReferenceTestSupport.chartOf(notAnOrder), onlyOn("Simvastatin"),
+		String finding = onlyFinding(ddi(), DrugReferenceChartTestSupport.chartOf(notAnOrder), onlyOn("Simvastatin"),
 			"Her current medications are simvastatin and clarithromycin. Any interactions?");
 
 		assertTrue(finding.endsWith(WITHHOLD),
@@ -167,7 +167,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 
 	@Test
 	public void aChartWithNoRecordOfTheDrugLeavesTheProposalCall() throws IOException {
-		String finding = onlyFinding(ddi(), DrugReferenceTestSupport.oneRecordChart(), onlyOn("Simvastatin"),
+		String finding = onlyFinding(ddi(), DrugReferenceChartTestSupport.oneRecordChart(), onlyOn("Simvastatin"),
 			"Her current medications are simvastatin and clarithromycin. Any interactions?");
 
 		assertTrue(finding.endsWith(WITHHOLD), "nothing records the drug, so nothing changes: " + finding);
@@ -178,7 +178,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		// The second guard: an order in force the reference data did not resolve still makes the drug
 		// a current one, and the chart's own TRUE stamp is what says so.
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE),
 				orderRecord(2, "Clarithromycin 250mg", Boolean.TRUE)),
 			onlyOn("Simvastatin"), "Her current medications are simvastatin and clarithromycin. Any interactions?");
 
@@ -190,7 +190,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void aDrugAnActiveOrderResolvesToIsNotStatedAsEnded() throws IOException {
 		List<String> findings = findings(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Simvastatin", "Clarithromycin"),
 				null, null, null),
 			"Her current medications are simvastatin and clarithromycin. Any interactions?");
@@ -205,9 +205,9 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 
 	@Test
 	public void anAllergyContraindicationAboutADrugTheChartHoldsOnlyAsAnEndedOrderStatesTheEndedOrderCall() {
-		String finding = DrugReferenceTestSupport.safetyFindingIn(
-			DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService()).injectRecords(
-				DrugReferenceTestSupport.chartOf(orderRecord(1, "Ibuprofen 400mg", Boolean.FALSE)),
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(
+			DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService()).injectRecords(
+				DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Ibuprofen 400mg", Boolean.FALSE)),
 				DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("ibuprofen"), null),
 				"Why was her ibuprofen stopped?")).getText();
 
@@ -220,9 +220,9 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 
 	@Test
 	public void aCrossReactivityContraindicationAboutADrugTheChartHoldsOnlyAsAnEndedOrderStatesTheEndedOrderCall() {
-		String finding = DrugReferenceTestSupport.safetyFindingIn(
-			DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.chartOf(orderRecord(1, "Ibuprofen 400mg", Boolean.FALSE)),
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(
+			DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Ibuprofen 400mg", Boolean.FALSE)),
 					DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("Aspirin"), null),
 					"Why was her ibuprofen stopped?")).getText();
 
@@ -234,7 +234,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void theChipCarriesTheReferent() throws IOException {
 		DrugReferenceService service = ddi();
-		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
 			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
@@ -255,7 +255,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
 			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
-			onlyOn("Simvastatin"), DrugReferenceTestSupport.oneRecordChart().getMappings(), null, null);
+			onlyOn("Simvastatin"), DrugReferenceChartTestSupport.oneRecordChart().getMappings(), null, null);
 
 		assertFalse(chips.isEmpty(), "precondition: the pair raises a chip");
 		for (SafetyWarning chip : chips) {
@@ -275,10 +275,10 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	 */
 	@Test
 	public void theChipCarriesTheLatestDateAnEndedOrderOfTheDrugStopped() throws IOException {
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-			DrugReferenceTestSupport.drugOrderRecord(1, "Clarithromycin 250mg", Boolean.FALSE, JUNE_2025),
-			DrugReferenceTestSupport.drugOrderRecord(2, "Clarithromycin 500mg", Boolean.FALSE, STOPPED),
-			DrugReferenceTestSupport.drugOrderRecord(3, "Clarithromycin 125mg", Boolean.FALSE, SEPTEMBER_2025));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+			DrugReferenceChartTestSupport.drugOrderRecord(1, "Clarithromycin 250mg", Boolean.FALSE, JUNE_2025),
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Clarithromycin 500mg", Boolean.FALSE, STOPPED),
+			DrugReferenceChartTestSupport.drugOrderRecord(3, "Clarithromycin 125mg", Boolean.FALSE, SEPTEMBER_2025));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate(
 			"Clarithromycin interacts with simvastatin.",
 			reading("Her current medications are simvastatin and clarithromycin. Any interactions?"),
@@ -305,7 +305,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void aQuestionPairFindingAboutTwoDrugsTheChartHoldsOnlyAsEndedOrdersStatesTheEndedOrderCall()
 			throws IOException {
-		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
 			orderRecord(2, "Clarithromycin 500mg", Boolean.FALSE));
 		String pairFinding = null;
 		for (String finding : findings(ddi(), chart, onlyOn("Spironolactone"),
@@ -324,7 +324,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	/** The same arm's CHIP states the referent, so the wire says what the record the model read says. */
 	@Test
 	public void theQuestionPairChipCarriesTheReferent() throws IOException {
-		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
 			orderRecord(2, "Clarithromycin 500mg", Boolean.FALSE));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate("",
 			reading("Why were her simvastatin and clarithromycin stopped?"), onlyOn("Spironolactone"),
@@ -351,7 +351,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void aQuestionProposingTheEndedPairIsOutsideTheOneDrugGrammarAndTakesTheConditionalCall()
 			throws IOException {
-		PatientChart chart = DrugReferenceTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
 			orderRecord(2, "Clarithromycin 500mg", Boolean.FALSE));
 		String pairFinding = null;
 		for (String finding : findings(ddi(), chart, onlyOn("Spironolactone"),
@@ -376,11 +376,11 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	public void aQuestionProposingADrugTheChartHoldsOnlyAsAnEndedOrderKeepsTheProposalCall() throws IOException {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(ddi()).injectRecords(
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(ddi()).injectRecords(
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			onlyOn("Simvastatin"), "Can I give her clarithromycin?");
 
-		assertTrue(DrugReferenceTestSupport.findingTexts(chart).get(0).endsWith(WITHHOLD),
+		assertTrue(DrugReferenceChartTestSupport.findingTexts(chart).get(0).endsWith(WITHHOLD),
 				"the question proposes giving it, so the finding states the proposal call: " + chart.getText());
 		String answer = chart.getModuleAnswer();
 		assertTrue(answer != null && answer.startsWith(DrugReferenceInjector.WITHHOLD_LEAD_OPENING),
@@ -397,11 +397,11 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	public void aProposalNamingThePatientAfterTheDrugKeepsTheProposalCallToo() throws IOException {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(ddi()).injectRecords(
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(ddi()).injectRecords(
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			onlyOn("Simvastatin"), "Is it safe to add clarithromycin for her?");
 
-		assertTrue(DrugReferenceTestSupport.findingTexts(chart).get(0).endsWith(WITHHOLD),
+		assertTrue(DrugReferenceChartTestSupport.findingTexts(chart).get(0).endsWith(WITHHOLD),
 				"the question proposes adding it, so the finding states the proposal call: " + chart.getText());
 		String answer = chart.getModuleAnswer();
 		assertTrue(answer != null && answer.startsWith(DrugReferenceInjector.WITHHOLD_LEAD_OPENING),
@@ -419,8 +419,8 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	public void aProposalAfterAListedDrugTheChartHoldsOnlyAsAnEndedOrderIsTheModulesAnswer() throws IOException {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(ddi()).injectRecords(
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(ddi()).injectRecords(
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			onlyOn("Spironolactone"), "Patient on clarithromycin. Can I give her simvastatin?");
 
 		String answer = chart.getModuleAnswer();
@@ -440,7 +440,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 			throws IOException {
 		String finding = onlyFinding(
 			DrugReferenceTestSupport.ddiFixtureService("chartsearchai-test/ddi-class-only-and-rule-one-partner.json"),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Prednisolone 5mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Prednisolone 5mg", Boolean.FALSE)),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Methylprednisolone"),
 				DrugReferenceTestSupport.set("H02AB04"), null, null),
 			"Why was her prednisolone stopped?");
@@ -459,7 +459,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void anUnstampedOrderRecordBesideAnEndedOneOfTheSameDrugLeavesTheProposalCall() throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE),
 				orderRecord(2, "Clarithromycin 250mg", null)),
 			onlyOn("Simvastatin"), "Her current medications are simvastatin and clarithromycin. Any interactions?");
 
@@ -476,7 +476,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void anActiveOrderTheDataCannotResolveLeavesTheProposalCall() throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Simvastatin", "Zyxobrand 250mg"),
 				null, null, null, java.util.Arrays.asList(
 					DrugReferenceTestSupport.activeOrder("order-simva", "Simvastatin"),
@@ -492,7 +492,7 @@ public class EndedOrderFindingReferentTest extends BaseModuleContextSensitiveTes
 	@Test
 	public void anIncompleteActiveOrderReadLeavesTheProposalCall() throws IOException {
 		String finding = onlyFinding(ddi(),
-			DrugReferenceTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
+			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE)),
 			DrugReferenceTestSupport.partiallyReadOrdersCtx(DrugReferenceTestSupport.set("Simvastatin")),
 			"Her current medications are simvastatin and clarithromycin. Any interactions?");
 

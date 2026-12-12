@@ -61,9 +61,9 @@ public class InjectedReferenceSliceTest {
 	 * (an {@code active_drug_order} record, issue #118).
 	 */
 	private PatientChart chartWithTheThreeCoOccurringInjectedKinds() {
-		return DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("simvastatin"),
 								DrugReferenceTestSupport.set("C10AA01"), null, null,
@@ -75,8 +75,8 @@ public class InjectedReferenceSliceTest {
 	@Test
 	public void theSliceCountsEveryReferenceGroupRecordTheChartCarries() {
 		PatientChart chart = chartWithTheThreeCoOccurringInjectedKinds();
-		int references = DrugReferenceTestSupport.injectedReferences(chart).size();
-		int findings = DrugReferenceTestSupport.injectedFindings(chart).size();
+		int references = DrugReferenceChartTestSupport.injectedReferences(chart).size();
+		int findings = DrugReferenceChartTestSupport.injectedFindings(chart).size();
 		assertTrue(references > 0 && findings > 0,
 				"the arrangement must produce both reference kinds or it cannot discriminate: "
 						+ chart.getText());
@@ -97,7 +97,7 @@ public class InjectedReferenceSliceTest {
 		// so that is the half most likely to grow.
 		PatientChart chart = chartWithTheThreeCoOccurringInjectedKinds();
 		int entryChars = 0;
-		for (RecordMapping mapping : DrugReferenceTestSupport.injectedReferences(chart)) {
+		for (RecordMapping mapping : DrugReferenceChartTestSupport.injectedReferences(chart)) {
 			entryChars += mapping.getText().length();
 		}
 
@@ -116,7 +116,7 @@ public class InjectedReferenceSliceTest {
 		// is reference material". An implementation reading "what did the injector add" rather than
 		// "what does the classification say" is wrong here and passes every inclusion assertion.
 		PatientChart chart = chartWithTheThreeCoOccurringInjectedKinds();
-		List<RecordMapping> activeOrderRecords = DrugReferenceTestSupport.injectedActiveOrders(chart);
+		List<RecordMapping> activeOrderRecords = DrugReferenceChartTestSupport.injectedActiveOrders(chart);
 		int activeOrderChars = 0;
 		for (RecordMapping mapping : activeOrderRecords) {
 			activeOrderChars += mapping.getText().length();
@@ -128,8 +128,8 @@ public class InjectedReferenceSliceTest {
 		ChartSearchAiUtils.ReferenceSlice slice =
 				ChartSearchAiUtils.referenceSlice(chart.getMappings());
 
-		assertEquals(DrugReferenceTestSupport.injectedReferences(chart).size()
-				+ DrugReferenceTestSupport.injectedFindings(chart).size(), slice.getRecords(),
+		assertEquals(DrugReferenceChartTestSupport.injectedReferences(chart).size()
+				+ DrugReferenceChartTestSupport.injectedFindings(chart).size(), slice.getRecords(),
 				"the patient's own active order is chart evidence and must not be in the slice");
 		int allInjectedChars = slice.getCharacters() + activeOrderChars;
 		assertTrue(slice.getCharacters() < allInjectedChars,
@@ -183,7 +183,7 @@ public class InjectedReferenceSliceTest {
 		// what the durable channel must be able to state. It is NOT the same as "nothing was
 		// stated", which the answer expresses as a null slice.
 		ChartSearchAiUtils.ReferenceSlice slice = ChartSearchAiUtils
-				.referenceSlice(DrugReferenceTestSupport.oneRecordChart().getMappings());
+				.referenceSlice(DrugReferenceChartTestSupport.oneRecordChart().getMappings());
 
 		assertEquals(0, slice.getRecords());
 		assertEquals(0, slice.getCharacters());

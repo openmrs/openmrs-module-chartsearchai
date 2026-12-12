@@ -73,7 +73,7 @@ public class DrugSafetyInteractionScreeningTest {
 	 */
 	private static DrugReferenceInjector screeningInjector() {
 		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 		return injector;
 	}
@@ -722,7 +722,7 @@ public class DrugSafetyInteractionScreeningTest {
 		// pair, its severity and its mechanism in front of it as a numbered line it can cite,
 		// instead of being asked to derive a join from nothing.
 		PatientChart result = screeningInjector().injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), interactingPairContext(),
+				DrugReferenceChartTestSupport.oneRecordChart(), interactingPairContext(),
 				SCREENING_QUESTION);
 
 		RecordMapping finding = null;
@@ -753,7 +753,7 @@ public class DrugSafetyInteractionScreeningTest {
 		// carries the pair, the severity and the mechanism in one bounded line, so the screening
 		// answer is grounded without it.
 		PatientChart result = screeningInjector().injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), interactingPairContext(),
+				DrugReferenceChartTestSupport.oneRecordChart(), interactingPairContext(),
 				SCREENING_QUESTION);
 
 		for (RecordMapping m : result.getMappings()) {

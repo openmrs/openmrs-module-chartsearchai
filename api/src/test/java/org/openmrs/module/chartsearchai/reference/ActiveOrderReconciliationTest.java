@@ -72,7 +72,7 @@ public class ActiveOrderReconciliationTest {
 	 *  arrangement rather than a copy of it, so "exactly as the other files build it" is a fact instead
 	 *  of a promise. */
 	private DrugReferenceInjector injector() {
-		return DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups());
 	}
 
@@ -105,7 +105,7 @@ public class ActiveOrderReconciliationTest {
 		// a chip named that same order. The medication list must reach the prompt as a record: the
 		// model reporting a line in front of it is the mechanism #110 established, and it cannot
 		// deny a medication it can read.
-		PatientChart result = injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				oneActiveOrder(), "what are her active medications?");
 
 		List<RecordMapping> injected = activeOrderRecords(result);
@@ -135,8 +135,8 @@ public class ActiveOrderReconciliationTest {
 		// records is what keeps the check about orders; widening it to all record text would silently
 		// mask the discrepancy on any patient whose notes mention their own drugs, which is most of
 		// them.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "Note: patient reports taking simvastatin at night"));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "Note: patient reports taking simvastatin at night"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
 				"what are her active medications?");
@@ -155,7 +155,7 @@ public class ActiveOrderReconciliationTest {
 		// Grouping it as module-supplied reference material would tell a clinician that a live
 		// prescription is not their patient's data, which is the more dangerous inversion: it invites
 		// them to discount the very order the safety chip is raised about.
-		PatientChart result = injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				oneActiveOrder(), "what are her active medications?");
 
 		RecordMapping record = activeOrderRecords(result).get(0);
@@ -170,9 +170,9 @@ public class ActiveOrderReconciliationTest {
 		// than no detector — it would log a WARN on every query for every medicated patient, and
 		// inject a second record for a prescription the chart already carries, so the clinician
 		// gets two citations for one order. Nothing is reconcilable here, so nothing may change.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
-				DrugReferenceTestSupport.drugOrderRecord(2, SIMVASTATIN_ORDER_UUID,
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, SIMVASTATIN_ORDER_UUID,
 						"Simvastatin Co 20mg. Dose: 20 Milligram Oral Once daily"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -198,10 +198,10 @@ public class ActiveOrderReconciliationTest {
 		// stays substantiated however the uuid leg reads and the narrowing is invisible. Measured —
 		// with both records reading "Simvastatin Co 20mg" this case stayed green under exactly the
 		// mutation it is written for.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, SIMVASTATIN_ORDER_UUID,
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, SIMVASTATIN_ORDER_UUID,
 						"Zolvimix Co 20mg. Dose: 20 Milligram Oral Once daily"),
-				DrugReferenceTestSupport.drugOrderRecord(2, SIMVASTATIN_ORDER_UUID,
+				DrugReferenceChartTestSupport.drugOrderRecord(2, SIMVASTATIN_ORDER_UUID,
 						"Zolvimix Co 20mg. Dose: 20 Milligram Oral Once daily"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -218,8 +218,8 @@ public class ActiveOrderReconciliationTest {
 		// unrepresented and the reconciliation would fire on every query — the loudest possible
 		// failure. A drug-order record naming the drug already tells the model the patient has an
 		// order for it, so there is nothing for the answer to deny and nothing to repair.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "some-other-uuid",
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "some-other-uuid",
 						"Simvastatin Co 20mg. Dose: 20 Milligram Oral Once daily"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -238,8 +238,8 @@ public class ActiveOrderReconciliationTest {
 		// Nothing was injected and nothing WARNed, while the answer, reading "Stopped:", correctly
 		// reported no active medication beside a chip naming one. That is issue #118 verbatim,
 		// reachable through the commonest order-lifecycle event there is.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "stopped-order-uuid",
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "stopped-order-uuid",
 						"Simvastatin Co 20mg. Dose: 20 Milligram Oral Once daily. Stopped: 02 Nov 2025"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -255,8 +255,8 @@ public class ActiveOrderReconciliationTest {
 		// The other end-of-order shape querystore renders: the DISCONTINUE order itself. ". Action: "
 		// alone is not a stop signal — every record carries it and the default is NEW — so only the
 		// DISCONTINUE value may exclude a record from substantiating.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "discontinue-order-uuid",
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "discontinue-order-uuid",
 						"Simvastatin Co 20mg. Action: DISCONTINUE"));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -277,8 +277,8 @@ public class ActiveOrderReconciliationTest {
 		// The record deliberately carries a DIFFERENT uuid from the active order, so substantiation
 		// can only come through the NAME fallback. With the order's own uuid the uuid match would
 		// short-circuit first and this would pass however broken the corpus filter was.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "revised-from-order-uuid",
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "revised-from-order-uuid",
 						"Simvastatin Co 20mg. Dose: 20 Milligram Oral Once daily. Action: REVISE"));
 
 		assertSame(chart, injector().injectRecords(chart, oneActiveOrder(),
@@ -292,8 +292,8 @@ public class ActiveOrderReconciliationTest {
 		// name matched inside an unrelated word: an active ASA order read as substantiated by a
 		// record saying "Nasal spray". That suppresses the injection AND the WARN, so the
 		// discrepancy becomes invisible rather than merely unrepaired.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "nasal-order-uuid", "Nasal spray"));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "nasal-order-uuid", "Nasal spray"));
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("asa"), null, null, null,
 				Collections.singletonList(DrugReferenceTestSupport.activeOrder("asa-order-uuid", "ASA")));
@@ -311,8 +311,8 @@ public class ActiveOrderReconciliationTest {
 		// and an all-or-nothing check would miss it entirely: the chart HAS drug-order records, just
 		// not this one. Under-reporting a medication list while a chip can name the missing drug is
 		// the same defect as denying the list outright.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, ASPIRIN_ORDER_UUID, "Aspirin 81mg"));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, ASPIRIN_ORDER_UUID, "Aspirin 81mg"));
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("simvastatin", "aspirin"),
 				DrugReferenceTestSupport.set("C10AA01", "B01AC06"), null, null,
@@ -337,8 +337,8 @@ public class ActiveOrderReconciliationTest {
 		// nothing about the index. Reconciling it anyway would WARN and inject the medication list
 		// on essentially every non-medication query — destroying the WARN's value as a drift signal
 		// and pushing an unasked-for medication list into every answer.
-		PatientChart slice = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"));
+		PatientChart slice = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"));
 		slice.markQueryScoped();
 
 		PatientChart result = injector().injectRecords(slice, oneActiveOrder(), "what is her blood pressure?");
@@ -353,8 +353,8 @@ public class ActiveOrderReconciliationTest {
 		// drug-order document querystore holds is then in the slice by construction. So absence
 		// there IS drift, and this is the exact question that produced "No active medications are
 		// recorded." — it must be reconciled in the default chart mode, not only in fullChart.
-		PatientChart slice = DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"));
+		PatientChart slice = DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"));
 		slice.markQueryScoped();
 		slice.markCompleteFor(Collections.singleton(DRUG_ORDER));
 
@@ -375,7 +375,7 @@ public class ActiveOrderReconciliationTest {
 		// Nothing held, nothing to reconcile: the injected record exists only when the module is
 		// holding an order the chart cannot substantiate, so an abstention about medications
 		// survives by construction rather than by prompt wording.
-		PatientChart chart = DrugReferenceTestSupport.oneRecordChart();
+		PatientChart chart = DrugReferenceChartTestSupport.oneRecordChart();
 
 		PatientChart result = injector().injectRecords(chart,
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
@@ -390,7 +390,7 @@ public class ActiveOrderReconciliationTest {
 		// (chart evidence before reference material). The patient's own data comes first; the
 		// module's reference material and the findings derived from it follow, so the clinician
 		// reads evidence then conclusion rather than the reverse.
-		PatientChart result = injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				oneActiveOrder(), "is it safe to give her clarithromycin?");
 
 		int activeOrder = -1;
@@ -434,7 +434,7 @@ public class ActiveOrderReconciliationTest {
 		// package name is how a rename leaves a capture receiving nothing, which is the vacuous-pass
 		// this negative exists to avoid.
 		try (LogCapture capture = LogCapture.on(LogCapture.MODULE_LOGGER, Level.TRACE)) {
-			injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(), oneActiveOrder(),
+			injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), oneActiveOrder(),
 					"what are her active medications?");
 
 			// Live BELOW warn for the logger this negative is about, asserted rather than assumed:
@@ -471,7 +471,7 @@ public class ActiveOrderReconciliationTest {
 		// The citation contract: indices are 1-based, contiguous and unique across chart records and
 		// every kind of injected record. A gap or a repeat resolves an inline [N] marker in the
 		// answer to the wrong record — or to nothing.
-		PatientChart result = injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				oneActiveOrder(), "is it safe to give her clarithromycin?");
 
 		List<RecordMapping> mappings = result.getMappings();

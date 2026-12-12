@@ -14,15 +14,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.activeOrder;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.classNoteIn;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.classNoteIn;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ctx;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterService;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterServiceWithGroups;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injector;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injectorWithSafety;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injectedClassNotes;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injectedReferences;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.oneRecordChart;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injector;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injectorWithSafety;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injectedClassNotes;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injectedReferences;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.oneRecordChart;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.serviceWith;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.set;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.shippedEntries;
@@ -220,7 +220,7 @@ public class DrugClassQuestionNoteTest {
 		PatientChart chart = injectorWithSafety(ddinterServiceWithGroups()).injectRecords(
 				oneRecordChart(), context, "Do any of her medications interact with an NSAID?");
 
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"the premise: this question does run the screening arm and render its finding: "
 						+ chart.getText());
 		RecordMapping note = classNoteIn(chart);
@@ -528,7 +528,7 @@ public class DrugClassQuestionNoteTest {
 				set("B01AA03", "M01AE01"), null, null);
 		PatientChart chart = injectorWithSafety(ddinterServiceWithGroups()).injectRecords(
 				oneRecordChart(), screened, "Do any of her medications interact with an NSAID?");
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"the premise: this question does run the screening arm beside the note: "
 						+ chart.getText());
 		assertNoteAsksForADrug(chart);

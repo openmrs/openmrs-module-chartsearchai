@@ -46,10 +46,10 @@ public class FindingRelevanceInjectionTest extends BaseModuleContextSensitiveTes
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injectorWithSafety(
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injectorWithSafety(
 			DrugReferenceTestSupport.shippedServiceWithGroups());
 		// Her orders each with a record of their own, as her chart has them.
-		PatientChart hers = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart hers = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders), "");
 
 		PatientChart judged = injector.injectRecords(hers, DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),

@@ -40,25 +40,25 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
 public class DrugReferenceInjectorTest {
 
 	private DrugReferenceInjector injector() {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.curatedService());
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.curatedService());
 	}
 
 	/** Injector backed by the real WHO ATC sample (parsed by the real source), which — unlike the
 	 *  bundled JSON — contains two drugs in the same ATC subgroup (ibuprofen/naproxen, both M01AE),
 	 *  needed to exercise the "related active order" path. */
 	private DrugReferenceInjector atcInjector() throws IOException {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.atcService(false));
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.atcService(false));
 	}
 
 	/** Injector over the real DDInter excerpt — the only bundled dataset whose entries carry
 	 *  enough interaction partners (Lisinopril: 15) to exercise the render cap. */
 	private DrugReferenceInjector ddinterInjector() {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService());
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService());
 	}
 
 	/** Injector wired with the validator, so the deterministic findings can be injected pre-answer. */
 	private DrugReferenceInjector ddinterInjectorWithSafety() {
-		return DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups());
 	}
 
@@ -67,7 +67,7 @@ public class DrugReferenceInjectorTest {
 	}
 
 	private PatientChart oneRecordChart() {
-		return DrugReferenceTestSupport.oneRecordChart();
+		return DrugReferenceChartTestSupport.oneRecordChart();
 	}
 
 	private PatientClinicalContext context(Integer age, Set<String> atc) {
@@ -444,7 +444,7 @@ public class DrugReferenceInjectorTest {
 						+ section);
 		assertTrue(section.contains("; warfarin (unknown severity interaction (ddinter 2.0; no "
 				+ "mechanism description on file).); amiodarone (unknown)."
-				+ DrugReferenceTestSupport.DATASET_TAIL_LEAD_IN_SECTION),
+				+ DrugReferenceChartTestSupport.DATASET_TAIL_LEAD_IN_SECTION),
 				"the two sub-floor rules follow it stating the source's sentence ONCE and then just a "
 						+ "name and a rating — neither of them promoted, and no mechanism invented for "
 						+ "a pair the source describes as nothing: " + section);
@@ -1091,10 +1091,10 @@ public class DrugReferenceInjectorTest {
 	 *  the dataset tail. The record rather than its text, because a case about the tail's bounds also
 	 *  asks it for {@code getWithheldInteractions()}. */
 	private RecordMapping tailRecordOf(String fixture, String question) throws Exception {
-		return DrugReferenceTestSupport.injectedReferences(DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport.injectedReferences(DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport
 						.serviceWith(DrugReferenceTestSupport.fixtureEntries(fixture)))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null), question))
 				.get(0);
 	}
@@ -1259,15 +1259,15 @@ public class DrugReferenceInjectorTest {
 		Set<String> codes = DrugReferenceTestSupport.set("N02BA01");
 
 		assertEquals(Boolean.FALSE,
-				DrugReferenceTestSupport.injectedCodesOnlyActiveOrderMapping("order-codes", codes)
+				DrugReferenceChartTestSupport.injectedCodesOnlyActiveOrderMapping("order-codes", codes)
 						.getOrderDrugNamed(),
 				"the code-only stand-in names no drug, so its citation is ungradeable (#294)");
 		assertEquals(Boolean.TRUE,
-				DrugReferenceTestSupport.injectedNamedActiveOrderMapping("order-named", "Simvastatin 20mg")
+				DrugReferenceChartTestSupport.injectedNamedActiveOrderMapping("order-named", "Simvastatin 20mg")
 						.getOrderDrugNamed(),
 				"an order the module can name states that it does, and is graded as before (#118)");
 
-		RecordMapping blank = DrugReferenceTestSupport.injectedActiveOrderMapping(
+		RecordMapping blank = DrugReferenceChartTestSupport.injectedActiveOrderMapping(
 				new PatientClinicalContext.ActiveDrugOrder("order-blank", "",
 						DrugReferenceTestSupport.set("simvastatin")));
 		assertEquals("Active drug order: .", blank.getText(),
@@ -1298,7 +1298,7 @@ public class DrugReferenceInjectorTest {
 	@Test
 	public void onlyTheActiveOrderRecordCarriesTheOrderNamingStamp() {
 		Set<String> codes = DrugReferenceTestSupport.set("N02BA01");
-		PatientChart result = DrugReferenceTestSupport.injectedActiveOrderChart(
+		PatientChart result = DrugReferenceChartTestSupport.injectedActiveOrderChart(
 				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-codes",
 						PatientClinicalContextBuilder.codeOnlyDisplay(codes), codes),
 				"can I give her ibuprofen?");

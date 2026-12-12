@@ -39,6 +39,7 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
@@ -276,10 +277,10 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		String rhz = "Isoniazid / pyrazinamide / rifampin";
 		String rhze = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";
 		List<SafetyWarning> chips = DrugReferenceTestSupport.chipsOverOrders(fixture, question, rhz, rhze);
-		PatientChart chart = DrugReferenceTestSupport.findingsOverOrders(baseChart(), fixture, question,
+		PatientChart chart = DrugReferenceChartTestSupport.findingsOverOrders(baseChart(), fixture, question,
 				rhz, rhze);
 		RecordMapping alreadyIn = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains(ALREADY_IN_ORDERS)) {
 				alreadyIn = finding;
 			}
@@ -317,14 +318,14 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		// question proposes, each related to her one simvastatin order, raise two findings naming it.
 		// The answer cites both and names no order.
 		String question = "Is it safe to give clarithromycin or fluconazole?";
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOver(baseChart(), question,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), question,
 				new java.util.LinkedHashSet<String>(Collections.singletonList("Simvastatin")),
 				new java.util.LinkedHashSet<String>(Collections.singletonList("C10AA01")));
 		List<SafetyWarning> chips = Collections.<SafetyWarning> emptyList();
 		StringBuilder sb = new StringBuilder("Neither should be started here");
 		List<String> distinct = new ArrayList<String>();
 		int named = 0;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			sb.append(" [").append(finding.getIndex()).append("]");
 			for (String order : finding.getFindingPartners()) {
 				named++;
@@ -565,7 +566,7 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 				records.add(new SerializedRecord(ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER, uuid,
 						order[0] + ", 1 daily", null));
 			}
-			chart = DrugReferenceTestSupport.injectedFindingsOverDataset(dataset,
+			chart = DrugReferenceChartTestSupport.injectedFindingsOverDataset(dataset,
 					new PatientChartSerializer().serialize(null, records, Collections.<String> emptySet()), question,
 					drugs, atc, orders);
 		}
@@ -577,7 +578,7 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 
 		/** The one injected finding naming exactly {@code partners}, failing on the chart where none does. */
 		RecordMapping findingNaming(List<String> partners) {
-			for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 				if (finding.getFindingPartners().equals(partners)) {
 					return finding;
 				}
@@ -618,11 +619,11 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 
 		private SharedMechanism() throws IOException {
 			chips = DrugReferenceTestSupport.sharedMechanismInteractionChips(new PairChipExtent.Sink());
-			chart = DrugReferenceTestSupport.sharedMechanismFindingsOver(baseChart());
+			chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(baseChart());
 			RecordMapping mergedRecord = null;
 			RecordMapping otherRecord = null;
 			int others = 0;
-			for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 				if (finding.getText().contains(CORTICOSTEROID_MECHANISM)) {
 					mergedRecord = finding;
 				}

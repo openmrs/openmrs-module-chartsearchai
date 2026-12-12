@@ -33,7 +33,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -54,7 +54,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * {@code LlmProviderUserMessageTest}: that class puts a literal chart string to
  * {@code buildUserMessage} and so pins the RENDERING, while nothing there can tell whether the flag
  * production computes is ever true. This drives
- * {@code DrugReferenceTestSupport.injectedFindingsOver} — {@code validate} then
+ * {@code DrugReferenceChartTestSupport.injectedFindingsOver} — {@code validate} then
  * {@code injectRecords} over the bundled knowledge base — and puts the resulting chart to the
  * predicate the two answer paths call, so the two halves of the gate are checked against each other
  * rather than each against a fixture. Every arrangement below asserts its own PREMISE off the
@@ -118,7 +118,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	}
 
 	private static PatientChart chartWithSeveralFindings() {
-		return DrugReferenceTestSupport.injectedFindingsOver(baseChart(), QUESTION,
+		return DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), QUESTION,
 			setOf("Simvastatin", "Digoxin", "Sertraline", "Omeprazole"),
 			setOf("C10AA01", "C01AA05", "N06AB06", "A02BC05"));
 	}
@@ -131,7 +131,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	 *  asserts the predicate is false of it and the case that asserts the CALL SITES withhold the
 	 *  flag for it, so the two cannot come to be about different arrangements. */
 	private static PatientChart chartWithFindingsNamingSeveralDrugs() {
-		return DrugReferenceTestSupport.injectedFindingsOver(baseChart(), SCREENING_QUESTION,
+		return DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), SCREENING_QUESTION,
 			setOf("Simvastatin", "Digoxin", "Sertraline", "Omeprazole", "Clarithromycin", "Amiodarone"),
 			setOf("C10AA01", "C01AA05", "N06AB06", "A02BC05", "J01FA09", "C01BD01"));
 	}
@@ -150,7 +150,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	@Test
 	public void aChartTheScreenGaveSeveralFindingsAsksForOneLinePerFinding() {
 		PatientChart chart = chartWithSeveralFindings();
-		int findings = DrugReferenceTestSupport.injectedFindings(chart).size();
+		int findings = DrugReferenceChartTestSupport.injectedFindings(chart).size();
 		Set<String> subjects = ChartSearchAiUtils.findingSubjects(chart.getMappings());
 		assertTrue(findings > 1,
 				"the premise: the real pipeline must inject more than one finding here, or the "
@@ -186,7 +186,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	 * order premise nothing could see.
 	 *
 	 * <p><b>Two independent witnesses, which is what makes this a pin rather than a tautology.</b>
-	 * {@code DrugReferenceTestSupport.injectedFindings} filters {@code chart.getMappings()} itself
+	 * {@code DrugReferenceChartTestSupport.injectedFindings} filters {@code chart.getMappings()} itself
 	 * and never through the shared walk, so it reports the order the real injector wrote; the
 	 * ascending assertion beside it is the premise that those indexes are the injector's own
 	 * sequential numbering, without which a reversal would be unobservable in the values.
@@ -233,7 +233,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	@Test
 	public void theSharedWalkHandsTheFindingsBackInTheOrderTheInjectorWroteThem() {
 		PatientChart chart = chartWithSeveralFindings();
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertTrue(findings.size() > 1,
 				"the premise: the real pipeline must inject more than one finding here, or no order "
 						+ "is observable at all. Injected: " + findings.size());
@@ -363,7 +363,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 
 		PatientChart severalDrugs = chartWithFindingsNamingSeveralDrugs();
 		Set<String> screeningSubjects = ChartSearchAiUtils.findingSubjects(severalDrugs.getMappings());
-		assertTrue(DrugReferenceTestSupport.injectedFindings(severalDrugs).size() > 1,
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(severalDrugs).size() > 1,
 				"the premise of the second arm: the screen must raise more than one finding, or the "
 						+ "record-count conjunct is what withholds the flag and this arm says nothing");
 		assertTrue(screeningSubjects.size() > 1,
@@ -404,10 +404,10 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	@Test
 	public void aChartWhoseFindingsMixTypesAboutOneDrugAsksForOneLinePerFinding() {
 		String question = "Should I give her ibuprofen?";
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(
 			prescriptionAndAllergyChart(), question, setOf("Warfarin"), setOf("B01AA03"),
 			setOf("acetylsalicylic acid"));
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		Set<String> keys = new LinkedHashSet<String>();
 		for (RecordMapping finding : findings) {
 			keys.add(finding.getResourceUuid());
@@ -437,9 +437,9 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 		// enumeration, so the clause has nothing to shape and its own antecedent is false — the cost
 		// of sending it anyway is only the sentence, which is why this is a judgement rather than a
 		// correctness property, and why it is pinned here rather than argued in a comment.
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOver(baseChart(), QUESTION,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), QUESTION,
 			setOf("Simvastatin"), setOf("C10AA01"));
-		int findings = DrugReferenceTestSupport.injectedFindings(chart).size();
+		int findings = DrugReferenceChartTestSupport.injectedFindings(chart).size();
 		assertTrue(findings == 1,
 				"the premise: this arrangement must raise exactly one finding, or the threshold is "
 						+ "not what is being tested. Injected: " + findings);
@@ -452,7 +452,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 		// The base chart with no injection over it: the screen raised nothing, so there is no
 		// enumeration to shape and the message must be what it was before #397.
 		PatientChart chart = baseChart();
-		assertTrue(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"the premise: an un-injected chart carries no safety finding");
 		assertFalse(LlmInferenceService.severalFindingsAboutOneDrug(chart),
 				"and the predicate must be false of it");
@@ -482,7 +482,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 				"the premise: this must be the question class issue #113's screening arm runs on, or "
 						+ "the case is not about that population");
 		PatientChart chart = chartWithFindingsNamingSeveralDrugs();
-		int findings = DrugReferenceTestSupport.injectedFindings(chart).size();
+		int findings = DrugReferenceChartTestSupport.injectedFindings(chart).size();
 		Set<String> subjects = ChartSearchAiUtils.findingSubjects(chart.getMappings());
 		assertTrue(findings > 1,
 				"the premise: the screen must raise more than one finding, or the record-count "
@@ -512,7 +512,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	@Test
 	public void aDrugQuestionBesideTwoOrdersSharingASubstanceAsksForNothing() throws IOException {
 		String question = "Is it safe to give rifampicin?";
-		PatientChart chart = DrugReferenceTestSupport.findingsOverOrders(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.findingsOverOrders(DrugReferenceChartTestSupport.oneRecordChart(),
 			"chartsearchai-test/ddi-substance-in-several-orders.json", question,
 			"Isoniazid / pyrazinamide / rifampin", "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg");
 		Set<String> subjects = ChartSearchAiUtils.findingSubjects(chart.getMappings());
@@ -539,11 +539,11 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 		assertTrue(QueryScopeRouter.isInteractionScreening(question),
 				"the premise: this phrasing must carry the screening cue, or the case cannot show "
 						+ "that the gate is not a phrasing carve-out");
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOver(baseChart(), question,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), question,
 			setOf("Simvastatin", "Digoxin", "Sertraline", "Omeprazole"),
 			setOf("C10AA01", "C01AA05", "N06AB06", "A02BC05"));
 		Set<String> subjects = ChartSearchAiUtils.findingSubjects(chart.getMappings());
-		assertTrue(DrugReferenceTestSupport.injectedFindings(chart).size() > 1,
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(chart).size() > 1,
 				"the premise: more than one finding");
 		assertEquals(1, subjects.size(),
 				"and the premise this case is about: they must all name one drug. Named: " + subjects);

@@ -201,13 +201,13 @@ public class AmbiguousBrandNamedOrderTest {
 		// chip's sentence into a safety_finding record carrying the withholding clause, so the model
 		// reads a prescription the chart does not record as this module's own established fact.
 		DrugReferenceService service = shippedService();
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), unmappedOrder(AMBIGUOUS_BRANDS[0][0]),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), unmappedOrder(AMBIGUOUS_BRANDS[0][0]),
 				AMBIGUOUS_BRANDS[0][1]);
 
-		assertEquals(Collections.<String> emptyList(), DrugReferenceTestSupport.findingTexts(chart),
+		assertEquals(Collections.<String> emptyList(), DrugReferenceChartTestSupport.findingTexts(chart),
 				"no finding may be injected for a drug the patient's one prescription may itself be");
-		assertFalse(DrugReferenceTestSupport.injectedReferences(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedReferences(chart).isEmpty(),
 				"while the asked-about drug's own reference record is still injected");
 	}
 

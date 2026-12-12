@@ -70,8 +70,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 
 	@Test
 	public void theModuleSaysWhichDrugIsHersAndAnswersForTheOther() throws IOException {
-		String answer = DrugReferenceTestSupport.injectorWithSafety(service())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(), QUESTION).getModuleAnswer();
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(service())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(), QUESTION).getModuleAnswer();
 
 		// What ibuprofen is to her, then celecoxib's own answer — its cautions, the pair asked about among them. Three
 		// of her orders, three Moderate pairs, counted by pair though two share one chip (ADR Decision 545).
@@ -152,8 +152,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
 		for (String question : Arrays.asList("Will rifampicin change her nevirapine levels?",
 			"Does rifampicin clash with her nevirapine?", "Is rifampicin safe with her nevirapine?")) {
-			String allergic = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			String allergic = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(40, null, names, null, DrugReferenceTestSupport.set("rifampicin"), null,
 							orders), question)
 					.getModuleAnswer();
@@ -170,12 +170,12 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		for (String question : Arrays.asList("Is there an interaction between rifampicin and nevirapine?",
 			"Does rifampicin interact with her nevirapine?", "Will rifampicin lower her nevirapine levels?",
 			"Can I give her rifampicin with her nevirapine?")) {
-			String plain = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			String plain = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders), question)
 					.getModuleAnswer();
-			String allergic = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			String allergic = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(40, null, names, null, DrugReferenceTestSupport.set("rifampicin"), null,
 							orders), question)
 					.getModuleAnswer();
@@ -352,8 +352,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-nevirapine", "Nevirapine 200mg", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("order-rifampicin", "Rifampicin 150mg", "Rifampicin"));
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
 					new LinkedHashSet<String>(Arrays.asList("Nevirapine 200mg", "Nevirapine", "Rifampicin 150mg", "Rifampicin")),
 					null, null, null, orders), "Will her rifampicin reduce her nevirapine levels?").getModuleAnswer();
 
@@ -464,8 +464,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-nevirapine", "Nevirapine 200mg", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("order-rifampicin", "Rifampicin 150mg", "Rifampicin"));
-		String both = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
+		String both = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
 					new LinkedHashSet<String>(Arrays.asList("Nevirapine 200mg", "Nevirapine", "Rifampicin 150mg", "Rifampicin")),
 					null, null, null, orders), "Is her nevirapine dose safe with her rifampicin?").getModuleAnswer();
 		assertTrue(both != null && both.contains(DrugReferenceInjector.TWO_OF_HER_OWN_LEAD), "was: " + both);
@@ -584,8 +584,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
 			question);
 	}
 
@@ -668,8 +668,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 		}
 		for (String question : Arrays.asList("How do isoniazid and stavudine interact?",
 				"What is the interaction between isoniazid and stavudine?", "Will isoniazid affect her stavudine levels?")) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders), question);
 			assertNotNull(chart.getModuleAnswer(), "precondition: the module answers " + question);
 			Set<String> bearing = chart.getFindingsBearingOnTheQuestion();
@@ -690,8 +690,8 @@ public class TogetherWithHerOwnMedicationContextTest extends BaseModuleContextSe
 	private static PatientChart askOverTheShippedData(String question, String display, String name) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-hers", display, name));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
 				new LinkedHashSet<String>(Arrays.asList(display, name)), null, null, null, orders), question);
 	}
 

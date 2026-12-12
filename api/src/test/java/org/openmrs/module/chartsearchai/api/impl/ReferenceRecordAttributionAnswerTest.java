@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.slf4j.Logger;
@@ -128,7 +128,7 @@ public class ReferenceRecordAttributionAnswerTest {
 	public void aDrugWhoseRulesNameNothingHerChartRecordsIsNotAnsweredWithAVerdict() throws Exception {
 		PatientChart base = fullChart(false);
 		assertAllergyRecordsNameExactly(base, RECORDED_ALLERGENS);
-		PatientChart chart = DrugReferenceTestSupport.curatedReferenceOver(base, QUESTION, RECORDED_ALLERGENS);
+		PatientChart chart = DrugReferenceChartTestSupport.curatedReferenceOver(base, QUESTION, RECORDED_ALLERGENS);
 		String record = amoxicillinRecord(chart);
 		for (String clause : AMOXICILLIN_CLAUSES) {
 			assertTrue(section(record, " Not recorded for this patient: ").contains(clause),
@@ -137,7 +137,7 @@ public class ReferenceRecordAttributionAnswerTest {
 		}
 		assertTrue(record.contains(" Contraindicated with: "),
 				"precondition: the record must carry the drug's own rule list. Record was: " + record);
-		assertEquals(0, DrugReferenceTestSupport.injectedFindings(chart).size(),
+		assertEquals(0, DrugReferenceChartTestSupport.injectedFindings(chart).size(),
 				"precondition: nothing on this chart relates to amoxicillin, so no finding is injected");
 
 		String endpoint = optedInEndpoint();
@@ -170,12 +170,12 @@ public class ReferenceRecordAttributionAnswerTest {
 		allergens.add(AMOXICILLIN_ALLERGEN);
 		PatientChart base = fullChart(true);
 		assertAllergyRecordsNameExactly(base, allergens);
-		PatientChart chart = DrugReferenceTestSupport.curatedReferenceOver(base, QUESTION, allergens);
+		PatientChart chart = DrugReferenceChartTestSupport.curatedReferenceOver(base, QUESTION, allergens);
 		String record = amoxicillinRecord(chart);
 		assertTrue(section(record, " Recorded for this patient: ").contains("documented amoxicillin allergy"),
 				"precondition: the record must state the self-named clause as recorded for this patient. "
 						+ "Record was: " + record);
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: the recorded amoxicillin allergy must raise a finding");
 
 		String endpoint = optedInEndpoint();
@@ -283,7 +283,7 @@ public class ReferenceRecordAttributionAnswerTest {
 	}
 
 	private static String amoxicillinRecord(PatientChart chart) {
-		String record = DrugReferenceTestSupport.injectedReference(chart).getText();
+		String record = DrugReferenceChartTestSupport.injectedReference(chart).getText();
 		assertTrue(record.contains("Amoxicillin"),
 				"precondition: the question must inject the curated amoxicillin record, was: " + record);
 		return record;
@@ -291,7 +291,7 @@ public class ReferenceRecordAttributionAnswerTest {
 
 	/** The record's section after {@code lead}, or a failure naming the record where it has none. */
 	private static String section(String record, String lead) {
-		String section = DrugReferenceTestSupport.sectionAfter(record, lead);
+		String section = DrugReferenceChartTestSupport.sectionAfter(record, lead);
 		assertNotNull(section, "precondition: the record must carry a section led by '" + lead.trim()
 				+ "'. Record was: " + record);
 		return section;

@@ -50,7 +50,7 @@ public class TwoDrugsListedBelowTheFloorTest extends BaseModuleContextSensitiveT
 		String[] lines = mask(neither).split("\n");
 		assertEquals("Neither Nevirapine nor Stavudine is one of this patient's active medications.", lines[0], neither);
 		assertEquals(LISTED, lines[1], neither);
-		DrugReferenceTestSupport.assertNoScopeLine(neither);
+		DrugReferenceChartTestSupport.assertNoScopeLine(neither);
 
 		String both = ask("Do her nevirapine and stavudine interact?",
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine 200mg", "Nevirapine"),
@@ -200,7 +200,7 @@ public class TwoDrugsListedBelowTheFloorTest extends BaseModuleContextSensitiveT
 		String[] lines = mask(together).split("\n");
 		int lead = Arrays.asList(lines).indexOf(DrugReferenceInjector.ABOUT_THE_DRUGS_ASKED_ABOUT_LEAD);
 		assertTrue(lead > 1 && lines[lead + 1].startsWith("Amoxicillin"), "the allergy finding apart: " + together);
-		DrugReferenceTestSupport.assertNoScopeLine(together);
+		DrugReferenceChartTestSupport.assertNoScopeLine(together);
 	}
 
 	private static String askAllergic(String question, java.util.Set<String> allergies,
@@ -215,8 +215,8 @@ public class TwoDrugsListedBelowTheFloorTest extends BaseModuleContextSensitiveT
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, allergies, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, allergies, null,
 				orders), question);
 	}
 
@@ -230,8 +230,8 @@ public class TwoDrugsListedBelowTheFloorTest extends BaseModuleContextSensitiveT
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),
 			question);
 	}
 }

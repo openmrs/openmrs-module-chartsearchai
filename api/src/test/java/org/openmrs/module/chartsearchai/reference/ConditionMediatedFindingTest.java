@@ -128,17 +128,17 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 	 */
 	@Test
 	public void theInjectedRecordSaysItHasNoSeverityOnce() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shippedService()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), onOrders("Stavudine", "Lamivudine"), "Can I give metformin?");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shippedService()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), onOrders("Stavudine", "Lamivudine"), "Can I give metformin?");
 
 		List<String> records = new ArrayList<String>();
-		for (String finding : DrugReferenceTestSupport.findingTexts(chart)) {
+		for (String finding : DrugReferenceChartTestSupport.findingTexts(chart)) {
 			if (finding.contains(DISCLAIMER)) {
 				records.add(finding);
 			}
 		}
 		assertEquals(1, records.size(), "precondition: the condition-mediated finding reached the prompt: "
-				+ DrugReferenceTestSupport.findingTexts(chart));
+				+ DrugReferenceChartTestSupport.findingTexts(chart));
 		String record = records.get(0);
 		assertTrue(record.contains("this finding has no severity of its own"),
 				"precondition: the detail's own statement of it: " + record);
@@ -175,17 +175,17 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 	public void theInjectedFindingIsACautionAndNotAReasonToWithhold() {
 		// ADR Decision 111, after Decision 86: a derived chain is not a rating of the pair — a text match
 		// over two drug-disease rows found it — so it is a caution, the weakest claim this layer makes.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shippedService()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), onOrders("Stavudine", "Lamivudine"),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shippedService()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), onOrders("Stavudine", "Lamivudine"),
 				"Can I give metformin?");
 
 		List<String> derived = new ArrayList<String>();
-		for (String text : DrugReferenceTestSupport.findingTexts(chart)) {
+		for (String text : DrugReferenceChartTestSupport.findingTexts(chart)) {
 			if (text.contains(DISCLAIMER)) {
 				derived.add(text);
 			}
 		}
-		assertEquals(1, derived.size(), DrugReferenceTestSupport.findingTexts(chart).toString());
+		assertEquals(1, derived.size(), DrugReferenceChartTestSupport.findingTexts(chart).toString());
 		assertTrue(derived.get(0).contains(DrugReferenceInjector.STRENGTH_CAUTION.trim()), derived.get(0));
 		assertFalse(derived.get(0).contains(DrugReferenceInjector.STRENGTH_WITHHOLD.trim()), derived.get(0));
 	}
@@ -329,18 +329,18 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 		// Issue #472: every drug-in-play chip is stamped when its drug is one the chart records only as an
 		// order no longer in force, and the finding then states the ended-order caution rather than the
 		// proposal one. The derived chip is raised in that arm, so it is stamped like the others.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shippedService()).injectRecords(
-			DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport.drugOrderRecord(1, "Metformin 500mg",
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shippedService()).injectRecords(
+			DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(1, "Metformin 500mg",
 				Boolean.FALSE, new java.util.Date(1767225600000L))),
 			onOrders("Stavudine"), "Does metformin interact with her medications?");
 
 		List<String> derived = new ArrayList<String>();
-		for (String text : DrugReferenceTestSupport.findingTexts(chart)) {
+		for (String text : DrugReferenceChartTestSupport.findingTexts(chart)) {
 			if (text.contains(DISCLAIMER)) {
 				derived.add(text);
 			}
 		}
-		assertEquals(1, derived.size(), DrugReferenceTestSupport.findingTexts(chart).toString());
+		assertEquals(1, derived.size(), DrugReferenceChartTestSupport.findingTexts(chart).toString());
 		assertTrue(derived.get(0).endsWith(DrugReferenceInjector.STRENGTH_CAUTION_ENDED_ORDER.trim()),
 				"a drug held only as an ended order states the ended-order caution: " + derived.get(0));
 	}
@@ -349,18 +349,18 @@ public class ConditionMediatedFindingTest extends BaseModuleContextSensitiveTest
 	public void theCauseSidesFindingAboutAnEndedOrderStatesTheEndedOrderCautionToo() {
 		// The other direction's chip is built at its own call site, so it needs its own case: the drug in
 		// play is the CAUSE here (stavudine, held only as an ended order) and the rated partner is active.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shippedService()).injectRecords(
-			DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport.drugOrderRecord(1, "Stavudine 30mg",
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shippedService()).injectRecords(
+			DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(1, "Stavudine 30mg",
 				Boolean.FALSE, new java.util.Date(1767225600000L))),
 			onOrders("Metformin"), "Does stavudine interact with her medications?");
 
 		List<String> derived = new ArrayList<String>();
-		for (String text : DrugReferenceTestSupport.findingTexts(chart)) {
+		for (String text : DrugReferenceChartTestSupport.findingTexts(chart)) {
 			if (text.contains(DISCLAIMER)) {
 				derived.add(text);
 			}
 		}
-		assertEquals(1, derived.size(), DrugReferenceTestSupport.findingTexts(chart).toString());
+		assertEquals(1, derived.size(), DrugReferenceChartTestSupport.findingTexts(chart).toString());
 		assertTrue(derived.get(0).contains("The DDInter drug-disease note of Stavudine"),
 				"precondition: the cause-side chip: " + derived.get(0));
 		assertTrue(derived.get(0).endsWith(DrugReferenceInjector.STRENGTH_CAUTION_ENDED_ORDER.trim()),

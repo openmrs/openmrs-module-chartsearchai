@@ -65,7 +65,7 @@ public class CombinationProductProposalContextTest extends BaseModuleContextSens
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null,
 			new LinkedHashSet<String>(lopinavirRitonavir.getNames()),
 			new LinkedHashSet<String>(lopinavirRitonavir.getAtcCodes()), null, null, Arrays.asList(lopinavirRitonavir));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 }

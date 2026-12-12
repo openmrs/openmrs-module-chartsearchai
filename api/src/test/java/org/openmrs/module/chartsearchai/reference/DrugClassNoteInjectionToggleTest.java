@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ctx;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterService;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injectedClassNotes;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.injector;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.oneRecordChart;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injectedClassNotes;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.injector;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.oneRecordChart;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.set;
 
 import org.junit.jupiter.api.Test;

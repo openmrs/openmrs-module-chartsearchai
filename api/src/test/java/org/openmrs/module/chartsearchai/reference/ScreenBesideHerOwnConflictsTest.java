@@ -68,7 +68,7 @@ public class ScreenBesideHerOwnConflictsTest extends BaseModuleContextSensitiveT
 			"was: " + answer);
 		assertEquals(true, lines[3].startsWith("Prednisone is in the same ATC class (H02AB) as the patient's allergy to "
 				+ "Dexamethasone — possible cross-reactivity.") && lines[3].contains(" This finding is about a medication this patient is already taking. ["), "was: " + answer);
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 	}
 
 	/** A screen asked in words of no medication cue — "his treatment" — states his own conflicts as any screen does (ADR
@@ -161,7 +161,7 @@ public class ScreenBesideHerOwnConflictsTest extends BaseModuleContextSensitiveT
 				+ "medication to check it against.", lines[0], "was: " + answer);
 		assertEquals(true, lines[1].startsWith("The patient has a recorded allergy to Clarithromycin. This finding is about a medication this patient is already taking. ["),
 			"was: " + answer);
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 	}
 
 	private static String screen(String question, String allergen, PatientClinicalContext.ActiveDrugOrder... orders) {
@@ -171,8 +171,8 @@ public class ScreenBesideHerOwnConflictsTest extends BaseModuleContextSensitiveT
 		}
 		List<PatientClinicalContext.ActiveDrugOrder> list = new ArrayList<PatientClinicalContext.ActiveDrugOrder>(
 				Arrays.asList(orders));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null, names, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null, names, null,
 				DrugReferenceTestSupport.set(allergen), null, list), question).getModuleAnswer();
 	}
 }

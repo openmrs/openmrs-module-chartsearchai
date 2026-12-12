@@ -39,11 +39,11 @@ public class ProseWarningsTest {
 	}
 
 	private DrugReferenceInjector injector(List<DrugReference> entries) {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.serviceWith(entries));
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.serviceWith(entries));
 	}
 
 	private PatientChart oneRecordChart() {
-		return DrugReferenceTestSupport.oneRecordChart();
+		return DrugReferenceChartTestSupport.oneRecordChart();
 	}
 
 	private PatientClinicalContext ctx(Integer age) {

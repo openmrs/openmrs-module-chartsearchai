@@ -154,8 +154,8 @@ public class BriefScreenAnswerTest extends BaseModuleContextSensitiveTest {
 			names.addAll(order.getNames());
 			codes.addAll(order.getAtcCodes());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, codes, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, codes, null, null, orders),
 			question);
 	}
 

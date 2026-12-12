@@ -43,18 +43,18 @@ public class DrugReferenceRenderRobustnessTest {
 	}
 
 	private PatientChart oneRecordChart() {
-		return DrugReferenceTestSupport.oneRecordChart();
+		return DrugReferenceChartTestSupport.oneRecordChart();
 	}
 
 	/** The injected drug-reference mapping for {@code question}, via the real injector. */
 	private RecordMapping injectedReference(DrugReferenceInjector injector, String question) {
-		return DrugReferenceTestSupport.injectedReference(injector.injectRecords(oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectedReference(injector.injectRecords(oneRecordChart(),
 				DrugReferenceTestSupport.ctx(40, null, null, null, null, null), question));
 	}
 
 	@Test
 	public void nullAndBlankRuleElementsRenderBestEffortWithoutThrowing() throws IOException {
-		DrugReferenceInjector injector = DrugReferenceTestSupport
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(fixtureEntries()));
 
 		PatientChart result = injector.injectRecords(oneRecordChart(),
@@ -104,7 +104,7 @@ public class DrugReferenceRenderRobustnessTest {
 		// citation field, so blank must coalesce to "no attribution" rather than travel to a client as
 		// whitespace it would render as a visible-but-empty provenance line. Same operator-editable
 		// boundary the rest of this class covers, on the field that boundary now reaches.
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(DrugReferenceTestSupport
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(BLANK_SOURCE_FIXTURE)));
 
 		RecordMapping blank = injectedReference(injector, "is blanksource safe here?");

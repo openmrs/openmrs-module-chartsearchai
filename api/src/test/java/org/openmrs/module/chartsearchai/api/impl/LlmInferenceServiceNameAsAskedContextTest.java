@@ -28,7 +28,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -51,7 +51,7 @@ public class LlmInferenceServiceNameAsAskedContextTest extends BaseModuleContext
 	public void aDrugAskedAboutByAnotherNameIsSaidToBeTheDataNamedDrugTheAnswerNames() {
 		answerFromFindings(true);
 		String question = "Is it safe to start glibenclamide?";
-		PatientChart chart = DrugReferenceTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg", "Metformin 500mg",
+		PatientChart chart = DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg", "Metformin 500mg",
 			"Hydrochlorothiazide 25mg");
 		assertNotNull(chart.getModuleAnswer(), "precondition: the module answers it");
 		String composed = serviceOver(chart, "unused").search(patient(), question).getAnswer();
@@ -60,7 +60,7 @@ public class LlmInferenceServiceNameAsAskedContextTest extends BaseModuleContext
 
 		// The model's answer, and the module's own sentence after it, name it by the data's name alike.
 		answerFromFindings(false);
-		ChartAnswer model = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"),
+		ChartAnswer model = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"),
 			"Glyburide interacts with active order Lisinopril 10mg [1].").search(patient(), question);
 		assertTrue(model.getAnswer().startsWith("Glyburide interacts with active order Lisinopril 10mg [1]. "),
 			model.getAnswer());
@@ -72,28 +72,28 @@ public class LlmInferenceServiceNameAsAskedContextTest extends BaseModuleContext
 	public void nothingIsSaidWhereTheAnswerNamesTheDrugAsAskedOrNotByTheDataName() {
 		answerFromFindings(false);
 		String question = "Is it safe to start glibenclamide?";
-		ChartAnswer named = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
+		ChartAnswer named = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
 			"Glyburide can be given [1].").search(patient(), question);
 		assertTrue(named.getAnswer().endsWith("[1]. " + SAID), "precondition: the data's name alone is said: "
 				+ named.getAnswer());
 
-		ChartAnswer asAsked = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
+		ChartAnswer asAsked = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
 			"Glibenclamide (glyburide) can be given [1].").search(patient(), question);
 		assertFalse(asAsked.getAnswer().contains("as the question names it"), asAsked.getAnswer());
 
-		ChartAnswer unnamed = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
+		ChartAnswer unnamed = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Amlodipine 5mg"),
 			"The records do not address it.").search(patient(), question);
 		assertFalse(unnamed.getAnswer().contains("as the question names it"), unnamed.getAnswer());
 
 		// The data's own name, punctuated otherwise, is no other name: on the 3.7.1 standalone "Can I give him St John's
 		// wort?" was told "St John's wort, as the question names it, is named St. John's Wort".
 		String punctuated = "Can I give him St John's wort?";
-		ChartAnswer wort = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(punctuated, "Warfarin 5mg"),
+		ChartAnswer wort = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(punctuated, "Warfarin 5mg"),
 			"St. John's Wort interacts with active order Warfarin 5mg [1].").search(patient(), punctuated);
 		assertFalse(wort.getAnswer().contains("as the question names it"), wort.getAnswer());
 
 		String byItsLabel = "Is it safe to start glyburide?";
-		ChartAnswer label = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(byItsLabel, "Amlodipine 5mg"),
+		ChartAnswer label = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(byItsLabel, "Amlodipine 5mg"),
 			"Glyburide can be given [1].").search(patient(), byItsLabel);
 		assertFalse(label.getAnswer().contains("as the question names it"), label.getAnswer());
 	}

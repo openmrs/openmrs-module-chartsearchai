@@ -133,8 +133,8 @@ public class DrugInPlayHerOwnOrderReferentTest {
 
 	private static List<String> findings(DrugReferenceService service, PatientClinicalContext context,
 			String question) {
-		return DrugReferenceTestSupport.findingTexts(DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question));
+		return DrugReferenceChartTestSupport.findingTexts(DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question));
 	}
 
 	private static String onlyFinding(DrugReferenceService service, PatientClinicalContext context,
@@ -935,8 +935,8 @@ public class DrugInPlayHerOwnOrderReferentTest {
 
 		boolean sawTheConjugate = false;
 		boolean sawTheParent = false;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(DrugReferenceTestSupport
-				.injectorWithSafety(service).injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question))) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(DrugReferenceChartTestSupport
+				.injectorWithSafety(service).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question))) {
 			if (finding.getText().startsWith("Safety finding — Trastuzumab deruxtecan:")) {
 				sawTheConjugate = true;
 				assertStatesTheProposalCall(finding.getText(), "the conjugate");

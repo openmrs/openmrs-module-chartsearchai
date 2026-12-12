@@ -66,8 +66,8 @@ public class ThreeGroupsOfHisTest extends BaseModuleContextSensitiveTest {
 			DrugReferenceTestSupport.activeOrder("order-sim", "Simvastatin"),
 			DrugReferenceTestSupport.activeOrder("order-flu", "Fluconazole"),
 			DrugReferenceTestSupport.activeOrder("order-aml", "Amlodipine"));
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Rifampicin", "Simvastatin", "Fluconazole", "Amlodipine")),
 				null, null, null, orders), question);
 	}

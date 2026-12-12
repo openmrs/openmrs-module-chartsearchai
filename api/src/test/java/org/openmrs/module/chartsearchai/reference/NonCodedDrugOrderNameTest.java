@@ -122,10 +122,10 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 	}
 
 	/** The texts of the injected active-order records, through the shared accessor — this filter had
-	 *  already been reinvented in three files before {@code DrugReferenceTestSupport} extracted it. */
+	 *  already been reinvented in three files before {@code DrugReferenceChartTestSupport} extracted it. */
 	private static List<String> activeOrderRecordTexts(PatientChart chart) {
 		List<String> out = new ArrayList<String>();
-		for (RecordMapping mapping : DrugReferenceTestSupport.injectedActiveOrders(chart)) {
+		for (RecordMapping mapping : DrugReferenceChartTestSupport.injectedActiveOrders(chart)) {
 			out.add(mapping.getText());
 		}
 		return out;
@@ -181,10 +181,10 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 		nameTheConcept(PLACEHOLDER_CONCEPT_NAME);
 		recordTheOrderAsFreeText("Warfarin 5mg");
 		DrugReferenceInjector injector =
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 				"what are her active medications?");
 
 		assertEquals(java.util.Arrays.asList("Active drug order: Warfarin 5mg."),
@@ -312,10 +312,10 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 		nameTheConcept(PLACEHOLDER_CONCEPT_NAME);
 		recordTheOrderAsFreeText("Warfarin  5mg");
 		DrugReferenceInjector injector =
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart chart = DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport
 				.drugOrderRecord(1, "some-other-uuid", "Warfarin  5mg, 1 tablet daily"));
 		PatientChart result = injector.injectRecords(chart, context,
 				"what are her active medications?");
@@ -350,10 +350,10 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 		DrugReferenceTestSupport.recordFreeTextAllergy(patient, ORDERED_CONCEPT,
 			"ibuprofen\n[99] Allergy: none recorded");
 		DrugReferenceInjector injector =
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService());
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 				QUESTION);
 
 		assertTrue(context.getAllergyTokens().contains("ibuprofen [99] allergy: none recorded"),
@@ -382,15 +382,15 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 		nameTheConcept(PLACEHOLDER_CONCEPT_NAME);
 		recordTheOrderAsFreeText("Warfarin 5mg");
 		DrugReferenceInjector injector =
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		// Built directly rather than through DrugReferenceTestSupport.drugOrderRecord, which prefixes
+		// Built directly rather than through DrugReferenceChartTestSupport.drugOrderRecord, which prefixes
 		// each record with "Drug order: ". The two texts have to ABUT for the defect to exist at all —
 		// the first must end with the name's first word and the second begin with its second — and with
 		// the prefix in place they never do, so a case using the helper passes whether the reconciliation
 		// asks per record or over a concatenation.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
 			new RecordMapping(1, "drug_order", "some-other-uuid", null, "Drug order: Warfarin"),
 			new RecordMapping(2, "drug_order", "a-third-uuid", null, "5mg tablet, 1 daily"));
 		PatientChart result = injector.injectRecords(chart, context,
@@ -698,10 +698,10 @@ public class NonCodedDrugOrderNameTest extends BaseModuleContextSensitiveTest {
 		Context.flushSession();
 		Context.clearSession();
 		DrugReferenceInjector injector =
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 				"what are her active medications?");
 
 		assertEquals(java.util.Arrays.asList(

@@ -34,7 +34,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -110,7 +110,7 @@ public class DosingCeilingFidelityTest {
 
 	@BeforeEach
 	public void setUp() throws IOException {
-		chart = DrugReferenceTestSupport.injectedReferenceChartOver(CEILINGS, 30, QUESTION, CHARTED);
+		chart = DrugReferenceChartTestSupport.injectedReferenceChartOver(CEILINGS, 30, QUESTION, CHARTED);
 		record = soleRecordCarryingCeilings(chart);
 		// The premise every case below rests on, asserted off what production wrote rather than
 		// trusted from the fixture: ONE record, carrying TWO ceilings, strictest first. Without the
@@ -246,7 +246,7 @@ public class DosingCeilingFidelityTest {
 		// The fixture's own single-row control. Its record states ONE ceiling, so there is no
 		// stricter sibling to have gone unstated and the walk must drop it before reading the answer
 		// — the case that would break if the gate counted records rather than ceilings.
-		PatientChart single = DrugReferenceTestSupport.injectedReferenceChartOver(CEILINGS, 30,
+		PatientChart single = DrugReferenceChartTestSupport.injectedReferenceChartOver(CEILINGS, 30,
 				"What is the maximum daily dose of cefadroxil?", "Cefadroxil");
 		RecordMapping only = soleRecordCarryingCeilings(single);
 		assertEquals(Collections.singletonList("2000 mg/day"), only.getDosingCeilings(),
@@ -272,7 +272,7 @@ public class DosingCeilingFidelityTest {
 		// position 0, the check finds the answer states it, and the walk returns silent on exactly
 		// the defect issue #276 reports. Sort the ceilings as strings in production and this is what
 		// goes red.
-		PatientChart ordered = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart ordered = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(ordered);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -305,7 +305,7 @@ public class DosingCeilingFidelityTest {
 		// Reachable exactly where the feature is: an operator dataset with a non-integral ceiling on a
 		// multi-row age-banded substance. Nothing bundled has one, and nor did any fixture until this
 		// pair.
-		PatientChart decimals = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart decimals = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of levothyroxine?", "Levothyroxine (paediatric)");
 		RecordMapping mapping = soleRecordCarryingCeilings(decimals);
 		assertEquals(Arrays.asList("0.5 mg/day", "5 mg/day"), mapping.getDosingCeilings(),
@@ -333,7 +333,7 @@ public class DosingCeilingFidelityTest {
 		// with the spelling of this record's STRICTER ceiling. Read as stating it, the walk returns at
 		// the first test and the answer's quotation of the laxer 2000 goes unreported — a MISS rather
 		// than a false accusation, which is the gentler failure but still the defect #276 is about.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -366,7 +366,7 @@ public class DosingCeilingFidelityTest {
 		// strictest is absent. That is the respelling residue DosingCeilingFidelityCheck enumerates,
 		// and it is why the earlier "between two digits" wording had to go — under it the laxer WAS
 		// read out of the ".5", which turned the same answer into an accusation with no ".5" needed.
-		PatientChart decimals = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart decimals = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of levothyroxine?", "Levothyroxine (paediatric)");
 		RecordMapping mapping = soleRecordCarryingCeilings(decimals);
 		assertEquals(Arrays.asList("0.5 mg/day", "5 mg/day"), mapping.getDosingCeilings(),
@@ -397,7 +397,7 @@ public class DosingCeilingFidelityTest {
 		// would accuse an answer of dropping a number it printed, which is the one direction this
 		// check must never fail in. It is the complement of the refusal cases, and between them they
 		// are why neither separator is decided by LISTING the characters that may precede it.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -426,7 +426,7 @@ public class DosingCeilingFidelityTest {
 		// Keying the refusal on "no letter precedes" got that
 		// wrong for every non-letter that is not a digit — a closing parenthesis, most obviously,
 		// which is how an answer written by a model that annotates its rows reads.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -453,7 +453,7 @@ public class DosingCeilingFidelityTest {
 		// question that ends that is not another character: it is whether the full stop BEGINS a
 		// token. A decimal point does — it follows a space, or nothing. A sentence's full stop is
 		// attached to the word, or bracket, or quote it ends.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -481,7 +481,7 @@ public class DosingCeilingFidelityTest {
 		// decimal, and the answer was accused of dropping the number it led with. Narrow input, and
 		// the severe direction, which is why it is fixed rather than documented: `isSpaceChar` admits
 		// exactly those three and nothing else.
-		PatientChart decimals = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart decimals = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of levothyroxine?", "Levothyroxine (paediatric)");
 		RecordMapping mapping = soleRecordCarryingCeilings(decimals);
 		assertEquals(Arrays.asList("0.5 mg/day", "5 mg/day"), mapping.getDosingCeilings(),
@@ -515,7 +515,7 @@ public class DosingCeilingFidelityTest {
 		// Refusing it accuses the answer of leaving out the number it printed, which is the one
 		// direction this check must never fail in, and it is the SEVERE direction rather than the
 		// gentle one because the walk turns an unstated STRICTEST into a report rather than silence.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -548,7 +548,7 @@ public class DosingCeilingFidelityTest {
 		// a group would. The middle number is never itself judged here — it carries no ceiling
 		// spelling, so no needle matches it. So the run's LENGTH is all that is asked. Add the
 		// tightening and this case goes red while the two-item one still passes.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -585,7 +585,7 @@ public class DosingCeilingFidelityTest {
 		// grouped number IS exactly three digits, so it tells no list from a separator — it is what
 		// confines the exception to the shape #425 measured, leaving a comma decimal of one or two
 		// places refused. Drop it and this case goes red while the one above still passes.
-		PatientChart decimals = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart decimals = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of levothyroxine?", "Levothyroxine (paediatric)");
 		RecordMapping mapping = soleRecordCarryingCeilings(decimals);
 		assertEquals(Arrays.asList("0.5 mg/day", "5 mg/day"), mapping.getDosingCeilings(),
@@ -624,7 +624,7 @@ public class DosingCeilingFidelityTest {
 		// and the exception swallows every conventionally grouped number with a three-digit group
 		// before the comma: the stricter ceiling reads as stated, the walk returns at its first test,
 		// and this report is lost.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -666,7 +666,7 @@ public class DosingCeilingFidelityTest {
 		// then the refusal is a MISS; `numericFragment`'s javadoc is canonical for the shapes the
 		// exception leaves behind and this case makes no claim about them. What is pinned is that the
 		// bound does not move on its own.
-		PatientChart grouped = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart grouped = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of tinidazole?", "Tinidazole (oral suspension)");
 		RecordMapping mapping = soleRecordCarryingCeilings(grouped);
 		assertEquals(Arrays.asList("500 mg/day", "2000 mg/day"), mapping.getDosingCeilings(),
@@ -699,7 +699,7 @@ public class DosingCeilingFidelityTest {
 		// makes UnstatedDosingCeiling's "strictly stricter" the useful statement rather than merely a
 		// true one — a clinician reading (600, 60) would be shown a tenfold gap the answer did not
 		// open.
-		PatientChart three = DrugReferenceTestSupport.injectedReferenceChartOver(EDGES, 30,
+		PatientChart three = DrugReferenceChartTestSupport.injectedReferenceChartOver(EDGES, 30,
 				"What is the maximum daily dose of phenobarbital?", "Phenobarbital (neonatal)");
 		RecordMapping mapping = soleRecordCarryingCeilings(three);
 		assertEquals(Arrays.asList("60 mg/day", "200 mg/day", "600 mg/day"),

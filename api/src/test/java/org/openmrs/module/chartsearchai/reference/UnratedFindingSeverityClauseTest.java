@@ -45,8 +45,8 @@ public class UnratedFindingSeverityClauseTest {
 	private static String onlyFinding(String fixture, PatientClinicalContext context, String question)
 			throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(fixture);
-		List<String> findings = DrugReferenceTestSupport.findingTexts(DrugReferenceTestSupport
-				.injectorWithSafety(service).injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question));
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(DrugReferenceChartTestSupport
+				.injectorWithSafety(service).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question));
 		assertEquals(1, findings.size(), "the arrangement is ONE finding: " + findings);
 		return findings.get(0);
 	}

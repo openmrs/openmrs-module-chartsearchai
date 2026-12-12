@@ -505,14 +505,14 @@ public class SubstanceNameRowTest {
 		List<DrugReference> group = service.findImpliedByQuery(ESTRADIOL_QUESTION);
 		assertEquals(3, group.size(), "precondition: the whole family must be in play, was: " + group);
 		
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, ESTRADIOL_QUESTION);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Estradiol");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, ESTRADIOL_QUESTION);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Estradiol");
 		
 		assertNotNull(record, "a drug-reference record naming Estradiol must be injected, was: "
-		        + DrugReferenceTestSupport.referenceTexts(chart));
-		assertNull(DrugReferenceTestSupport.referenceTextNaming(chart, TRACER),
-		    "and none naming the tracer, was: " + DrugReferenceTestSupport.referenceTexts(chart));
+		        + DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertNull(DrugReferenceChartTestSupport.referenceTextNaming(chart, TRACER),
+		    "and none naming the tracer, was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
 		assertEquals("Estradiol", DrugSafetyValidator.interactionSubject(group, context).getName(),
 		    "and the row the chips name the substance by must be that same row, was: " + group);
 	}
@@ -546,13 +546,13 @@ public class SubstanceNameRowTest {
 		    "precondition: the question must resolve ONLY the row the fold no longer elects, or the "
 		            + "record and the chip would name the same row and there would be nothing to say");
 		
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
 		
 		assertNotNull(record, "precondition: the record must be rendered from the row the question named, "
-		        + "was: " + DrugReferenceTestSupport.referenceTexts(chart));
-		assertTrue(record.contains(DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD),
+		        + "was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertTrue(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
 		    "a record whose row the chart claims less strongly than a sibling must say so, was: " + record);
 		assertTrue(record.contains("not for Botulinum toxin type A"),
 		    "and must name the row the chart does claim, was: " + record);
@@ -690,13 +690,13 @@ public class SubstanceNameRowTest {
 		    "precondition: and the chart's alias must move the subject onto the row the record does NOT "
 		            + "render, which is the claim the floor's level admits");
 		
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Clobetasol");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Clobetasol");
 		
 		assertNotNull(record, "precondition: the record must be rendered from the fold's row, was: "
-		        + DrugReferenceTestSupport.referenceTexts(chart));
-		assertTrue(record.contains(DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD
+		        + DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertTrue(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD
 		        + " Clobetasol, not for Clobetasol (topical) — the row this patient's record names"),
 		    "a record whose sibling the chart names by an alias must say so, was: " + record);
 	}
@@ -739,14 +739,14 @@ public class SubstanceNameRowTest {
 		    "a chart naming the bare substance must now agree with the fold, so the row the record renders "
 		            + "IS the row the chips name");
 		
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceTestSupport.oneRecordChart(), onTheSubstance,
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), onTheSubstance,
 		            ESTRADIOL_QUESTION);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Estradiol");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Estradiol");
 		
 		assertNotNull(record, "precondition: a record must be rendered for the substance, was: "
-		        + DrugReferenceTestSupport.referenceTexts(chart));
-		assertFalse(record.contains(DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD),
+		        + DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertFalse(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
 		    "and it must attribute its row to nobody, since it renders the row the chips name, was: "
 		            + record);
 		
@@ -831,13 +831,13 @@ public class SubstanceNameRowTest {
 		    "precondition: and the fold must name the substance by the OTHER row, or this record has "
 		            + "nothing it could wrongly attribute and the assertion below is vacuous");
 
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, DAXI_QUESTION);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, DAXI_QUESTION);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
 
 		assertNotNull(record, "precondition: the record must be rendered from the row the question named, "
-		        + "was: " + DrugReferenceTestSupport.referenceTexts(chart));
-		assertFalse(record.contains(DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD),
+		        + "was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertFalse(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
 		    "and it must attribute its row to nobody, since the chart claims both rows alike, was: "
 		            + record);
 	}

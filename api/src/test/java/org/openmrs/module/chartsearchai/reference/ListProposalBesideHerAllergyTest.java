@@ -79,8 +79,8 @@ public class ListProposalBesideHerAllergyTest extends BaseModuleContextSensitive
 		for (PatientClinicalContext.ActiveDrugOrder order : BETTY) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set("acetylsalicylate sodium", "ketoconazole", "lidocaine"), null, BETTY),
 					question).getModuleAnswer();
 	}

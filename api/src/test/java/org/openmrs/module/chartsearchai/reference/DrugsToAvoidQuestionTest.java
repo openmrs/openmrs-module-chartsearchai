@@ -66,8 +66,8 @@ public class DrugsToAvoidQuestionTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null, names, null, allergies, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null, names, null, allergies, null,
 				ORDERS), question).getModuleAnswer();
 	}
 }

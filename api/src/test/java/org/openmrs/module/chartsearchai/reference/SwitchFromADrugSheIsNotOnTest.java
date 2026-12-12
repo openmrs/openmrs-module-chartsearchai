@@ -110,8 +110,8 @@ public class SwitchFromADrugSheIsNotOnTest extends BaseModuleContextSensitiveTes
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-apap", "Acetaminophen", "Acetaminophen"));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set("ibuprofen"), null, orders), "Can I give him ibuprofen instead of paracetamol?")
 				.getModuleAnswer();
 		assertNotNull(answer, "the module answers");
@@ -133,8 +133,8 @@ public class SwitchFromADrugSheIsNotOnTest extends BaseModuleContextSensitiveTes
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),
 			question).getModuleAnswer();
 	}
 }

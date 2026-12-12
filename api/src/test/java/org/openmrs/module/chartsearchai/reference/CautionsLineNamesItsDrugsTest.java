@@ -65,8 +65,8 @@ public class CautionsLineNamesItsDrugsTest extends BaseModuleContextSensitiveTes
 		for (int n = 1; n <= 4; n++) {
 			orders.add(DrugReferenceTestSupport.activeOrder("order-nvp-" + n, "Nevirapine", "Nevirapine"));
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Lamivudine", "Zidovudine", "Stavudine",
 				"Nevirapine"), null, null, null, orders),
 			question);

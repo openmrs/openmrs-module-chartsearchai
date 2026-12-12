@@ -49,13 +49,13 @@ public class ChartOrderClauseSentenceCaseContextTest extends BaseModuleContextSe
 			DrugReferenceTestSupport.set("J01EE01"));
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, cotrimoxazole.getNames(),
 				cotrimoxazole.getAtcCodes(), null, null, Arrays.asList(cotrimoxazole));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 			DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, "Can I start her on rifampicin?");
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, "Can I start her on rifampicin?");
 
 		String lead = DrugReferenceInjector.FINDING_CHART_ORDER_LEAD;
 		boolean bridged = false;
-		for (String finding : DrugReferenceTestSupport.findingTexts(chart)) {
+		for (String finding : DrugReferenceChartTestSupport.findingTexts(chart)) {
 			int at = finding.indexOf(lead);
 			if (at < 0) {
 				continue;

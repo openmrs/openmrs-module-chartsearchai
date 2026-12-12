@@ -47,6 +47,7 @@ import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.querystore.QueryStoreConstants;
 import org.openmrs.module.querystore.api.QueryStoreService;
 import org.openmrs.module.querystore.api.impl.QueryStoreServiceImpl;
@@ -165,7 +166,7 @@ public class LlmInferenceServiceModuleBudgetContextTest extends BaseModuleContex
 		LlmInferenceService service = new LlmInferenceService();
 		service.setChartBuildingStrategy(strategy);
 		DrugReferenceService reference = DrugReferenceTestSupport.ddinterServiceWithGroups();
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		service.setTokenCounter(counter);
 		return service;

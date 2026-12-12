@@ -31,7 +31,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  */
 public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleContextSensitiveTest {
 
-	private static final String TAIL = DrugReferenceTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
+	private static final String TAIL = DrugReferenceChartTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
 
 	@Test
 	public void aRaisedFloorMovesAPartnerFromThePromotedSegmentToTheHeadOfTheTail() {
@@ -50,13 +50,13 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Metformin", "Ibuprofen"), null, null, null),
 						"is it safe to give lisinopril?");
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Lisinopril"));
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Lisinopril"));
 
 		assertTrue(interactions.startsWith("interactions: metformin (moderate. limited data"),
 				"the raised floor promotes neither, so the first partner the chart names leads the tail "
@@ -84,13 +84,13 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Sertraline", "Digoxin"), null, null, null),
 						"is it safe to give lisinopril?");
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Lisinopril"));
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Lisinopril"));
 
 		assertEquals("interactions: sertraline (unknown severity interaction (ddinter 2.0; no mechanism "
 				+ "description on file).); digoxin (moderate)." + TAIL + "metformin (moderate).",
@@ -117,14 +117,14 @@ public class InjectedInteractionRelevanceOrderContextTest extends BaseModuleCont
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
 
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(
 								"Acetylsalicylic acid 81mg", "Lisinopril", "Sertraline"), null, null, null),
 						"Is it safe to give ibuprofen?");
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Acetylsalicylic acid"));
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Acetylsalicylic acid"));
 
 		assertTrue(interactions.contains("lisinopril (moderate. "),
 				"the first partner of the filtered segment carries its note, on a record no question "

@@ -247,11 +247,11 @@ public class SubstanceCandidateSetTest {
 		// The other consumer of the prose leg (DrugReferenceInjector.matchingEntries): a superset put a
 		// citable reference record about the ester into the prompt as well, which no chip stood behind.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<RecordMapping> references = DrugReferenceTestSupport
-				.injectedReferences(injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		List<RecordMapping> references = DrugReferenceChartTestSupport
+				.injectedReferences(injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Dexamethasone"), null),
 						"Is hydrocortisone safe for her?"));

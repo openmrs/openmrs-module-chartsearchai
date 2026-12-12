@@ -49,13 +49,13 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 	private static final String QUESTION = "Is it safe to start her on clarithromycin?";
 
 	private static List<RecordMapping> findingsFor(String... activeOrders) {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.ddinterServiceWithGroups()).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(),
+						DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set(activeOrders), null, null, null),
 						QUESTION);
-		return DrugReferenceTestSupport.injectedFindings(chart);
+		return DrugReferenceChartTestSupport.injectedFindings(chart);
 	}
 
 	/** The rating carried by the single finding the arrangement raises, asserted to BE single so a
@@ -115,14 +115,14 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 		// needle with spaces in it, so an answer that plainly states "Major" is accused of dropping
 		// the rating — a false accusation on a clinician-facing key, silently, for every finding an
 		// operator's dataset raises. Drop the trim in `statableRating` and this reddens.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.serviceWithGroups(DrugReferenceTestSupport.fixtureEntries(
 						"chartsearchai-test/drug-reference-padded-severity.json"))).injectRecords(
-								DrugReferenceTestSupport.oneRecordChart(),
+								DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null,
 										DrugReferenceTestSupport.set("Warfarin"), null, null, null),
 								"Is it safe to give her aspirin?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the premise: the padded rating still clears the floor, so the arrangement raises a "
 						+ "finding at all. Chart was: " + chart.getText());
@@ -140,14 +140,14 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 		// no rating at all — and an answer cannot have dropped a word it was never given. Carrying
 		// the rating here would report the most faithful answer possible, the record reproduced
 		// verbatim, on a clinician-facing key.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.serviceWithGroups(DrugReferenceTestSupport.fixtureEntries(
 						"chartsearchai-test/drug-reference-rating-not-in-note.json"))).injectRecords(
-								DrugReferenceTestSupport.oneRecordChart(),
+								DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null,
 										DrugReferenceTestSupport.set("Warfarin"), null, null, null),
 								"Is it safe to give her aspirin?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the premise: the rule is rated Major, so it clears the floor and raises a finding. "
 						+ "Chart was: " + chart.getText());
@@ -170,14 +170,14 @@ public class SafetyFindingSeverityCarriedContextTest extends BaseModuleContextSe
 		// (clearsSeverityFloor exempts it, which is why this arrangement raises a finding at all),
 		// and the rating handed on must agree. The note restates the word, so the record-states-it
 		// condition is live and this case turns on statableRating alone.
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.serviceWithGroups(DrugReferenceTestSupport.fixtureEntries(
 						"chartsearchai-test/drug-reference-unrecognised-severity.json"))).injectRecords(
-								DrugReferenceTestSupport.oneRecordChart(),
+								DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null,
 										DrugReferenceTestSupport.set("Warfarin"), null, null, null),
 								"Is it safe to give her aspirin?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the premise: an unrecognised rating is exempt from the floor, so the arrangement "
 						+ "raises a finding. Chart was: " + chart.getText());

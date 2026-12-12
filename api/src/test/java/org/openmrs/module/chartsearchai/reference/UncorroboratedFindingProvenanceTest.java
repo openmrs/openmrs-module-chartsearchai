@@ -106,13 +106,13 @@ public class UncorroboratedFindingProvenanceTest {
 			throws IOException {
 		DrugReferenceService service =
 				DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.fixtureEntries(fixture));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(allergens), null),
 						question);
 		List<String> texts = new ArrayList<String>();
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			texts.add(finding.getText());
 		}
 		return texts;
@@ -346,20 +346,20 @@ public class UncorroboratedFindingProvenanceTest {
 		// and reaching it is what makes this finding corroborated.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(MID_WORD_TOKEN));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Opium"),
 								null, DrugReferenceTestSupport.set("Tiotropium", "Papaveretum"), null),
 						"Is tiotropium suitable for her?");
 
 		List<String> opium = new ArrayList<String>();
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains("Opium is contraindicated")) {
 				opium.add(finding.getText());
 			}
 		}
 		List<String> all = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			all.add(f.getText());
 		}
 		assertEquals(1, opium.size(), "the gated order-driven branch must raise this rule once, was: "
@@ -392,14 +392,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// (`!corroboratedClauses.containsKey(key)`), which is the OR the fold is for.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(COLLAPSED_KEY));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
 						"Is it safe to give her levoketoconazole?");
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Levoketoconazole");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Levoketoconazole");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -451,15 +451,15 @@ public class UncorroboratedFindingProvenanceTest {
 		// rule-clause leg is pinned on its own.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(BORROWED_ALIAS));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Dihydrocodeine"),
 								DrugReferenceTestSupport.set("Respiratory depression")),
 						"Is it safe to give her codeine?");
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Codeine");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Codeine");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -509,14 +509,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// on hedging `opioid reaction` and states nothing as recorded, beside a finding that hedges it.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(BORROWED_ALIAS));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Dihydrocodeine"), null),
 						"Is it safe to give her codeine?");
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Codeine");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Codeine");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -570,15 +570,15 @@ public class UncorroboratedFindingProvenanceTest {
 		// the trim asserted in prose and pinned by nothing.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(COLLAPSED_KEY_JOINED_CLAUSE));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Levocetirizine"),
 								DrugReferenceTestSupport.set("Respiratory depression")),
 						"Is it safe to give her levoketoconazole?");
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Levoketoconazole");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Levoketoconazole");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -625,14 +625,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// rendered row's own and the two channels are speaking about one row.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(RULE_ROWS_ONE_SUBSTANCE));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
 						"Is it safe to give her levoketoconazole?");
-		String tablets = DrugReferenceTestSupport.referenceTextNaming(chart, "Levoketoconazole (tablets)");
+		String tablets = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Levoketoconazole (tablets)");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -671,14 +671,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// is deliberately monotone about. Read the trade-off in ADR Decision 44 before moving either.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(RULE_ROWS_RANK_CROSSING));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
 						"Is it safe to give her levoketoconazole?");
-		List<String> references = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> references = DrugReferenceChartTestSupport.referenceTexts(chart);
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -731,14 +731,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// (SELF_NAMED_RULE_MATCHED_BY_CONTAINMENT_ALONE against SELF_NAMED_RULE_WITHOUT_A_NOTE).
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 				DrugReferenceTestSupport.fixtureEntries(RULE_ROWS_RENDERED_ROW_CORROBORATED));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
 						"Is it safe to give her levoketoconazole?");
-		List<String> references = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> references = DrugReferenceChartTestSupport.referenceTexts(chart);
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -776,14 +776,14 @@ public class UncorroboratedFindingProvenanceTest {
 		// the corroborated one, named outright by a recorded `Ketoconazole` allergy — is not.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(COLLAPSED_KEY));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Levoketoconazole"), null,
 								DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
 						"Is levocetirizine safe here?");
 		List<String> findings = new ArrayList<String>();
-		for (RecordMapping f : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping f : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(f.getText());
 		}
 
@@ -800,7 +800,7 @@ public class UncorroboratedFindingProvenanceTest {
 		// The other type that reaches renderFinding today. It states the strength its rating licenses
 		// and nothing else; no interaction is matched against the chart's allergy list at all, so there
 		// is no match for this clause to be about.
-		String finding = DrugReferenceTestSupport
+		String finding = DrugReferenceChartTestSupport
 				.injectedSafetyFinding("Is it safe to give warfarin?", "Aspirin", "B01AC06").getText();
 
 		assertFalse(finding.contains(CLAUSE),

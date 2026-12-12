@@ -54,7 +54,7 @@ public class InjectedInteractionRelevanceOrderTest {
 
 	private static final String METFORMIN_QUESTION = "is it safe to give metformin?";
 
-	private static final String TAIL = DrugReferenceTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
+	private static final String TAIL = DrugReferenceChartTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
 
 	/**
 	 * The excerpt's Metformin x Fluconazole row is {@code Unknown} with mechanism id {@code -1}, i.e.
@@ -68,17 +68,17 @@ public class InjectedInteractionRelevanceOrderTest {
 
 	/** The lowercased {@code Interactions:} section of the record rendered for {@code drug} — selected
 	 *  by name and never assumed, because a question about one drug can inject an order-driven record
-	 *  for another. Both the selector and the extraction are {@link DrugReferenceTestSupport}'s, which
+	 *  for another. Both the selector and the extraction are {@link DrugReferenceChartTestSupport}'s, which
 	 *  is where this project's instructions require a test helper of this kind to live. */
 	private static String interactionsFor(String question, PatientClinicalContext context, String drug) {
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		return DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, drug));
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, drug));
 	}
 
 	private static int noteAt(String section, String partner) {
-		return DrugReferenceTestSupport.noteAt(section, partner);
+		return DrugReferenceChartTestSupport.noteAt(section, partner);
 	}
 
 	@Test
@@ -238,12 +238,12 @@ public class InjectedInteractionRelevanceOrderTest {
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null,
 				DrugReferenceTestSupport.set("B01AA07"), null, null);
 
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(entries))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 						"is it safe to give voriconazole?");
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Voriconazole"));
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Voriconazole"));
 
 		assertEquals(0, noteAt(interactions, "warfarin") - "interactions: ".length(),
 				"the partner must be led by the row whose drug the chart records, not dropped because "
@@ -262,11 +262,11 @@ public class InjectedInteractionRelevanceOrderTest {
 		// naming a drug she is on precedes every note naming one she is not.
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(38, null,
 				DrugReferenceTestSupport.set("Lamivudine", "Nevirapine", "Stavudine"), null, null, null);
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.shippedEntries()))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, METFORMIN_QUESTION);
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Metformin"));
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, METFORMIN_QUESTION);
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Metformin"));
 
 		int lastHers = -1;
 		for (String hers : new String[] { "lamivudine", "nevirapine", "stavudine" }) {
@@ -329,13 +329,13 @@ public class InjectedInteractionRelevanceOrderTest {
 				"expected the shipped KB's large Metformin Unknown-only partner list, was only: "
 						+ unknownOnlyPartners.size());
 
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(entries))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, unknownOnlyPartners, null, null, null),
 						METFORMIN_QUESTION);
-		String interactions = DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, "Metformin"));
+		String interactions = DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, "Metformin"));
 
 		List<String> missing = new ArrayList<String>();
 		for (String partner : unknownOnlyPartners) {

@@ -356,8 +356,8 @@ public class ListedRegimenAnswerTest extends BaseModuleContextSensitiveTest {
 			names.addAll(order.getNames());
 			codes.addAll(order.getAtcCodes());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(40, null, names, codes, null, null, orders), question);
 	}
 

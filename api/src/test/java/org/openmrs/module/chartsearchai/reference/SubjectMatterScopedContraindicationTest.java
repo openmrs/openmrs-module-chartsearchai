@@ -73,7 +73,7 @@ public class SubjectMatterScopedContraindicationTest {
 
 	/** The order record the patient's chart carries, and the one an answer about her medications cites. */
 	private static final RecordMapping ORDER_RECORD =
-			DrugReferenceTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
 
 	/** A chart record about something else entirely — the shape of the cancer question that prompted this. */
 	private static final RecordMapping TUMOUR_RECORD = new RecordMapping(1,
@@ -132,7 +132,7 @@ public class SubjectMatterScopedContraindicationTest {
 	}
 
 	private static PatientChart chart(RecordMapping... records) {
-		return DrugReferenceTestSupport.chartOf(records);
+		return DrugReferenceChartTestSupport.chartOf(records);
 	}
 
 	private static List<String> detailsOf(List<SafetyWarning> warnings) {

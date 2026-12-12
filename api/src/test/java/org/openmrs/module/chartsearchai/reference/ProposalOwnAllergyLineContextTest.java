@@ -42,8 +42,8 @@ public class ProposalOwnAllergyLineContextTest extends BaseModuleContextSensitiv
 
 	@Test
 	public void theAllergyToTheDrugProposedIsTheFirstLineUnderTheNo() throws IOException {
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(),
 					"Is it safe to start her on clarithromycin?").getModuleAnswer();
 
 		String[] lines = answer.split("\n");

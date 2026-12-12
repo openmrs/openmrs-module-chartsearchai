@@ -62,8 +62,8 @@ public class AntibioticsAndTbDrugsTest extends BaseModuleContextSensitiveTest {
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine"), other);
 		LinkedHashSet<String> names = new LinkedHashSet<String>(Arrays.asList("Nevirapine"));
 		names.addAll(other.getNames());
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, names, null, null, null, orders),
 			question).getModuleAnswer();
 	}
 }

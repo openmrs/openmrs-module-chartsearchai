@@ -134,7 +134,7 @@ public class DrugSafetyChipLabelTest {
 		// what is pinned: the SAFETY_FINDING record does carry the label, because renderFinding copies a
 		// chip detail verbatim and interactionWarning builds it from displayLabel(). displayLabel's own
 		// javadoc used to claim it never enters prompt text at all, which is corrected there.
-		String rendered = DrugReferenceTestSupport
+		String rendered = DrugReferenceChartTestSupport
 				.injectedDdinterReferenceText("Is it safe to give her aspirin?");
 		assertTrue(rendered.contains("Acetylsalicylic acid"),
 				"precondition: the aspirin reference record renders its display name");

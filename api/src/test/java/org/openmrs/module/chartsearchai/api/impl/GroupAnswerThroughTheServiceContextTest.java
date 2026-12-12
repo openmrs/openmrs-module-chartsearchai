@@ -33,6 +33,7 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -207,7 +208,7 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy());
 		service.setLlmProvider(new NoModel());
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		return service;
 	}
@@ -259,7 +260,7 @@ public class GroupAnswerThroughTheServiceContextTest extends BaseModuleContextSe
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport.obsRecord(1, "BP 120/80"));
+			return DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"));
 		}
 
 		@Override

@@ -67,14 +67,14 @@ public class InjectedContraindicationPatientReadingTest {
 			"active peptic ulcer disease");
 
 	private static String ibuprofenRecord(PatientClinicalContext context) {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.curatedService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, QUESTION);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, QUESTION);
 		// Through the shared terminator rule, not a bare startsWith: that also accepts a route-qualified
 		// sibling, and every case here asserts the content of ONE named entry's record.
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Ibuprofen");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Ibuprofen");
 		assertNotNull(record, "no ibuprofen reference record was injected: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 		return record;
 	}
 
@@ -94,7 +94,7 @@ public class InjectedContraindicationPatientReadingTest {
 		// NEGATIVE half and still pass. Asserted rather than relied on.
 		assertFalse(NOT_RECORDED_MARKER.contains(RECORDED_MARKER),
 				"the two leads must stay distinguishable by indexOf");
-		return DrugReferenceTestSupport.sectionAfter(record, marker);
+		return DrugReferenceChartTestSupport.sectionAfter(record, marker);
 	}
 
 	/** The clauses the record states the patient's chart records. */
@@ -247,9 +247,9 @@ public class InjectedContraindicationPatientReadingTest {
 				DrugReferenceTestSupport.set("Chronic kidney disease stage 5",
 						"Severe hepatic impairment"));
 
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, QUESTION);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Ibuprofen");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, QUESTION);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Ibuprofen");
 		assertNotNull(record, "precondition: the ibuprofen record must be injected");
 
 		assertEquals("NSAID hypersensitivity", recordedReading(record),
@@ -332,7 +332,7 @@ public class InjectedContraindicationPatientReadingTest {
 		// statement about it. An unconditional sentence would spend characters on every reference record
 		// the shipped configuration injects — which is every one of them, since ddinter is the shipped
 		// source format — to say nothing.
-		String record = DrugReferenceTestSupport.injectedDdinterReferenceText("is warfarin safe to add?");
+		String record = DrugReferenceChartTestSupport.injectedDdinterReferenceText("is warfarin safe to add?");
 
 		assertNotNull(record, "precondition: a ddinter record must be injected");
 		assertFalse(record.contains(RULE_LIST_MARKER.trim()),

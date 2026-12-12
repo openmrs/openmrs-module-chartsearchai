@@ -89,8 +89,8 @@ public class InteractionScreenSilenceNoteTest {
 			names.add(order);
 			codes.addAll(one.getAtcCodes());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, names, codes, null, null, orders),
 				SCREENING_QUESTION);
 	}
@@ -115,7 +115,7 @@ public class InteractionScreenSilenceNoteTest {
 	public void aScreenThatRelatedNothingStatesThatItRanAndRelatedNothing() throws IOException {
 		PatientChart chart = injected(UNRELATED_PAIR_FIXTURE, "Prednisolone", "Methylprednisolone");
 
-		assertTrue(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: the screen must relate nothing above the floor, or this arrangement is "
 						+ "not the silent one: " + chart.getText());
 
@@ -222,7 +222,7 @@ public class InteractionScreenSilenceNoteTest {
 	public void aScreenThatRelatedAPairStatesNoNote() throws IOException {
 		PatientChart chart = injected(RELATED_PAIR_FIXTURE, "Methylphenidate", "Modafinil");
 
-		assertEquals(1, DrugReferenceTestSupport.injectedFindings(chart).size(),
+		assertEquals(1, DrugReferenceChartTestSupport.injectedFindings(chart).size(),
 				"precondition: this fixture's pair clears the floor, so the screen relates it: "
 						+ chart.getText());
 		assertTrue(screenNotes(chart).isEmpty(),

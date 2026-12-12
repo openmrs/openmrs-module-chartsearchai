@@ -37,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -79,9 +80,9 @@ public class LlmInferenceServiceScheduledOrderContextTest extends BaseModuleCont
 		DrugReferenceService references = DrugReferenceTestSupport.ddiFixtureService(SLICE);
 		Recorder recorder = new Recorder(modelAnswer);
 		TestableService service = new TestableService();
-		service.setChartBuildingStrategy(new StubStrategy(DrugReferenceTestSupport.obsRecord(1, "BP 120/80")));
+		service.setChartBuildingStrategy(new StubStrategy(DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80")));
 		service.setLlmProvider(recorder);
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(references));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(references));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(references));
 		recorder.service = service;
 		return recorder;
@@ -309,7 +310,7 @@ public class LlmInferenceServiceScheduledOrderContextTest extends BaseModuleCont
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(records);
+			return DrugReferenceChartTestSupport.chartOf(records);
 		}
 
 		@Override

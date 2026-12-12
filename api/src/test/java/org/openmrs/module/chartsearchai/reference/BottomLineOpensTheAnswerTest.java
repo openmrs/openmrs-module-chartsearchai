@@ -68,8 +68,8 @@ public class BottomLineOpensTheAnswerTest extends BaseModuleContextSensitiveTest
 				orders.add(DrugReferenceTestSupport.activeOrder("order-" + drug + "-" + n, drug, drug));
 			}
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(70, null, DrugReferenceTestSupport.set("Lamivudine", "Nevirapine", "Stavudine"), null,
 				null, null, orders),
 			question);

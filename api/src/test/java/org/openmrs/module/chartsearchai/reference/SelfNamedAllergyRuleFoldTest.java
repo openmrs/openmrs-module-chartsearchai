@@ -143,11 +143,11 @@ public class SelfNamedAllergyRuleFoldTest {
 		// context window. Real injector wired to the real validator, so the record count follows the
 		// chips rather than being asserted separately.
 		DrugReferenceService service = DrugReferenceTestSupport.curatedService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
+				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("ibuprofen"), null),
 						"Is it safe to give her ibuprofen?"));

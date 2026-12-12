@@ -53,8 +53,8 @@ public class NsaidCrossReactivityGroupTest extends BaseModuleContextSensitiveTes
 	public void aScreenOfThreeNsaidsSaysSoOnce() throws IOException {
 		Context.getAdministrationService().setGlobalProperty(
 			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(Arrays.asList(
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(Arrays.asList(
 					DrugReferenceTestSupport.activeOrder("order-ibuprofen", "Ibuprofen 400mg"),
 					DrugReferenceTestSupport.activeOrder("order-diclofenac", "Diclofenac 50mg"),
 					DrugReferenceTestSupport.activeOrder("order-celecoxib", "Celecoxib 200mg")), null),

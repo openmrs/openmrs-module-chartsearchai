@@ -156,8 +156,8 @@ public class SwitchingHerDrugContextTest extends BaseModuleContextSensitiveTest 
 			DrugReferenceTestSupport.activeOrder("order-3tc", "Lamivudine"),
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("order-d4t", "Stavudine"));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(66, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(66, null,
 				new LinkedHashSet<String>(Arrays.asList("Lamivudine", "Nevirapine", "Stavudine")), null, null, null, orders),
 			question);
 	}

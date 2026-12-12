@@ -37,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.OrderStart;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
@@ -130,17 +131,17 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	@Test
 	public void search_statesHerOrdersInTheNamedClassWhereItsAtcGroupIsTheClass() {
 		String question = "Is it safe to give her a statin?";
-		ChartAnswer onOne = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Simvastatin 20mg",
+		ChartAnswer onOne = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Simvastatin 20mg",
 			"Lisinopril 10mg")).search(patient(), question);
 		assertTrue(onOne.getAnswer().endsWith(" Already among this patient's active medication orders in that class (ATC group "
 				+ "C10AA): Simvastatin 20mg."), onOne.getAnswer());
 
-		ChartAnswer onNone = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"))
+		ChartAnswer onNone = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"))
 				.search(patient(), question);
 		assertTrue(onNone.getAnswer().endsWith(" None of this patient's active medication orders is in that class (ATC group "
 				+ "C10AA)."), onNone.getAnswer());
 
-		ChartAnswer oral = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(CLASS_QUESTION, "Simvastatin 20mg"))
+		ChartAnswer oral = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(CLASS_QUESTION, "Simvastatin 20mg"))
 				.search(patient(), CLASS_QUESTION);
 		assertTrue(!oral.getAnswer().contains("in that class (ATC group"), oral.getAnswer());
 	}
@@ -153,14 +154,14 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	@Test
 	public void search_namesAnOrderKnownOnlyByItsCodesAndOneNotYetStartedInTheNamedClass() {
 		String question = "Is it safe to give her a statin?";
-		ChartAnswer codesOnly = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, Arrays.asList(
+		ChartAnswer codesOnly = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, Arrays.asList(
 			DrugReferenceTestSupport.namedOrder("order-0", "Lisinopril 10mg"),
 			DrugReferenceTestSupport.codesOnlyOrder("order-1", "C10AA01")))).search(patient(), question);
 		assertTrue(codesOnly.getAnswer().endsWith(" Already among this patient's active medication orders in that class (ATC "
 				+ "group C10AA): an order recorded only by its codes [ATC C10AA01]."), codesOnly.getAnswer());
 
 		Date start = new GregorianCalendar(2099, Calendar.MARCH, 1).getTime();
-		ChartAnswer scheduled = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, Arrays.asList(
+		ChartAnswer scheduled = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, Arrays.asList(
 			DrugReferenceTestSupport.namedOrder("order-0", "Lisinopril 10mg"),
 			DrugReferenceTestSupport.notStartedOrder("order-1", "Simvastatin 20mg", start)))).search(patient(), question);
 		assertTrue(scheduled.getAnswer().endsWith(" Already among this patient's active medication orders in that class (ATC "
@@ -174,7 +175,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	 */
 	@Test
 	public void search_statesTheClassEvenThoughTheAnswerCitesNothing() {
-		PatientChart injected = DrugReferenceTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
+		PatientChart injected = DrugReferenceChartTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
 		assertNotNull(ChartSearchAiUtils.unresolvedDrugClass(injected.getMappings()),
 				"the premise: the real injector put a class note in this chart");
 
@@ -194,7 +195,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	 */
 	@Test
 	public void searchStreaming_statesTheClassOnTheUngroundedAnswerTooAndNotOnlyOnTheFinalOne() {
-		PatientChart injected = DrugReferenceTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
+		PatientChart injected = DrugReferenceChartTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
 		final List<String> ungrounded = new ArrayList<String>();
 
 		ChartAnswer answer = serviceOver(injected).searchStreaming(patient(), CLASS_QUESTION,
@@ -215,7 +216,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	 */
 	@Test
 	public void search_statesTheClassNoteAfterAnAnswerThatDoesNotCiteIt() {
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION))
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION))
 				.search(patient(), CLASS_QUESTION);
 
 		assertEquals(StubProvider.ANSWER + " " + CLASS_STATEMENT, answer.getAnswer());
@@ -226,7 +227,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	public void searchStreaming_statesTheClassNoteOnTheUngroundedAnswerAndTheFinalOne() {
 		final List<String> ungrounded = new ArrayList<String>();
 
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION))
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION))
 				.searchStreaming(patient(), CLASS_QUESTION, token -> { }, reasoning -> { }, citations -> { },
 						early -> ungrounded.add(early.getAnswer()));
 
@@ -237,7 +238,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	/** An answer that cites the note already relays it, so nothing is stated twice. */
 	@Test
 	public void anAnswerCitingTheClassNoteIsLeftAsItIs() {
-		PatientChart injected = DrugReferenceTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
+		PatientChart injected = DrugReferenceChartTestSupport.injectedDrugClassNoteChart(CLASS_QUESTION);
 		Integer note = null;
 		for (RecordMapping mapping : injected.getMappings()) {
 			if (ChartSearchAiConstants.RESOURCE_TYPE_DRUG_CLASS_NOTE.equals(mapping.getResourceType())) {
@@ -287,7 +288,7 @@ public class LlmInferenceServiceUnresolvedDrugClassTest extends BaseModuleContex
 	 */
 	@Test
 	public void aQuestionTheReferenceDataResolvesStatesNoClass() {
-		PatientChart injected = DrugReferenceTestSupport.injectedSafetyFindingChart(
+		PatientChart injected = DrugReferenceChartTestSupport.injectedSafetyFindingChart(
 				"is it safe to give clarithromycin?", "simvastatin", "C10AA01");
 		assertTrue(ChartSearchAiUtils.referenceSlice(injected.getMappings()).getRecords() > 0,
 				"the premise: this arrangement injects reference material of its own");

@@ -49,9 +49,9 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	private String opiumRecord() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport
 				.fixtureEntries("chartsearchai-test/drug-reference-mid-word-allergy-token.json"));
-		return DrugReferenceTestSupport.referenceTextNaming(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.referenceTextNaming(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+						DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Tiotropium"), null),
 						QUESTION),

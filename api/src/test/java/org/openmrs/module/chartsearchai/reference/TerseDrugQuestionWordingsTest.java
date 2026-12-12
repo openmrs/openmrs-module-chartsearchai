@@ -215,8 +215,8 @@ public class TerseDrugQuestionWordingsTest extends BaseModuleContextSensitiveTes
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-asa", "Aspirin 81mg", "Aspirin"));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set("ibuprofen"), null, orders), "Can I give her ibuprofen, naproxen and aspirin?");
 		String answer = chart.getModuleAnswer();
 		assertNotNull(answer, "the module answers");
@@ -249,8 +249,8 @@ public class TerseDrugQuestionWordingsTest extends BaseModuleContextSensitiveTes
 		}
 		for (String question : new String[] { "Is it ok to give fluconazole with rifampicin and nevirapine?",
 				"Fluconazole, rifampicin and nevirapine together?" }) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders), question);
 			String answer = chart.getModuleAnswer();
 			assertNotNull(answer, "the module answers " + question);
@@ -292,16 +292,16 @@ public class TerseDrugQuestionWordingsTest extends BaseModuleContextSensitiveTes
 
 	private static String askAllergicTo(String allergen, String question, LinkedHashSet<String> names,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set(allergen), null, orders), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}
 
 	private static String askAllergic(String question, LinkedHashSet<String> names,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set("aspirin"), null, orders), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}
@@ -321,8 +321,8 @@ public class TerseDrugQuestionWordingsTest extends BaseModuleContextSensitiveTes
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}

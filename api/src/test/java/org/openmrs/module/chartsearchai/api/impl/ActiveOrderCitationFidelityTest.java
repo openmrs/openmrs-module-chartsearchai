@@ -37,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
@@ -125,7 +126,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 		// Decision 131). Set first, because the property is read when a chart is injected.
 		Context.getAdministrationService().setGlobalProperty(
 				ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "false");
-		chart = DrugReferenceTestSupport.injectedFindingsOver(baseChart(), QUESTION,
+		chart = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), QUESTION,
 				setOf(PARTNERS), setOf(PARTNER_ATC));
 		assertTrue(findingsStatingThePhrase().size() >= 3,
 				"the premise: the real pipeline injects one active-order interaction finding per "
@@ -443,7 +444,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 		// is the only chart record such an order has, the retrieved chart carrying none. Built by the
 		// real injector off an order the base chart cannot substantiate, not by typing a record
 		// active_drug_order by hand.
-		PatientChart withInjectedOrder = DrugReferenceTestSupport.injectedFindingsOver(baseChart(),
+		PatientChart withInjectedOrder = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(),
 				QUESTION, setOf(PARTNERS), setOf(PARTNER_ATC),
 				Collections.singletonList(new PatientClinicalContext.ActiveDrugOrder(
 						"order-uuid-unsubstantiated", "Simvastatin Co 20mg", setOf("Simvastatin"))));
@@ -459,7 +460,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 				+ withInjectedOrder.getText());
 		TestableService onInjected = newService(withInjectedOrder);
 		int finding = -1;
-		for (RecordMapping mapping : DrugReferenceTestSupport.injectedFindings(withInjectedOrder)) {
+		for (RecordMapping mapping : DrugReferenceChartTestSupport.injectedFindings(withInjectedOrder)) {
 			if (mapping.getText() != null && mapping.getText().contains(PHRASE)) {
 				finding = mapping.getIndex();
 				break;
@@ -502,7 +503,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 				"order-uuid-stopped", "Simvastatin 20mg tablet, stopped 2026-01-04", null,
 				Collections.<String> emptyList(), null, null, Boolean.FALSE,
 				STOPPED_ORDER_END, null));
-		PatientChart stopped = DrugReferenceTestSupport.injectedFindingsOver(
+		PatientChart stopped = DrugReferenceChartTestSupport.injectedFindingsOver(
 				new PatientChartSerializer().serialize(null, records,
 						Collections.<String> emptySet()),
 				QUESTION, setOf(PARTNERS), setOf(PARTNER_ATC));
@@ -892,7 +893,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 	 *  file chose. */
 	private List<Integer> findingsStatingThePhrase() {
 		List<Integer> out = new ArrayList<Integer>();
-		for (RecordMapping mapping : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping mapping : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (mapping.getText() != null && mapping.getText().contains(PHRASE)) {
 				out.add(Integer.valueOf(mapping.getIndex()));
 			}

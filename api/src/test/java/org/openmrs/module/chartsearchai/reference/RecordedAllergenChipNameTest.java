@@ -408,11 +408,11 @@ public class RecordedAllergenChipNameTest {
 		// safety_finding, so a corrected chip and an uncorrected record would put the false sentence into
 		// the context window with nothing on screen to contradict it.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(SHARED_CIEL_LIST);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
+				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(KADCYLA), null),
 						"Is it safe to give her trastuzumab deruxtecan?"));

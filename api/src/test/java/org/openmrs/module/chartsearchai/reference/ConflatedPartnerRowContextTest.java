@@ -67,8 +67,8 @@ public class ConflatedPartnerRowContextTest extends BaseModuleContextSensitiveTe
 	@Test
 	public void theRecordBesideTheChipNamesHisOmeprazoleByItsOwnName() throws IOException {
 		loaded();
-		String prompt = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), context(
+		String prompt = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), context(
 				DrugReferenceTestSupport.activeOrder("order-omeprazole", "Omeprazole 20mg", "Omeprazole")),
 			"Can I give him diazepam?").getText();
 

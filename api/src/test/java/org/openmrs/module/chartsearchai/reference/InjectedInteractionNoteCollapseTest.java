@@ -61,24 +61,24 @@ public class InjectedInteractionNoteCollapseTest {
 	private static final String FIXTURE = DrugReferenceTestSupport.DDI_ROUTE_VARIANTS;
 
 	private static DrugReferenceInjector injector() throws Exception {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
 	}
 
 	/** The record the real injector emits for the drug the question names. */
 	private static RecordMapping injectedRecord(String question, PatientClinicalContext context)
 			throws Exception {
-		PatientChart chart = injector().injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = injector().injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				context, question);
-		List<RecordMapping> references = DrugReferenceTestSupport.injectedReferences(chart);
+		List<RecordMapping> references = DrugReferenceChartTestSupport.injectedReferences(chart);
 		assertEquals(1, references.size(),
 				"precondition: exactly one reference record must be injected, was: " + chart.getText());
 		return references.get(0);
 	}
 
-	/** The lowercased {@code Interactions:} section of a rendered record — {@link DrugReferenceTestSupport}'s
+	/** The lowercased {@code Interactions:} section of a rendered record — {@link DrugReferenceChartTestSupport}'s
 	 *  rule, which is where it lives now that a third class wanted it and its own copy had drifted. */
 	private static String interactionsOf(RecordMapping record) {
-		return DrugReferenceTestSupport.interactionsSectionOf(record);
+		return DrugReferenceChartTestSupport.interactionsSectionOf(record);
 	}
 
 	/**
@@ -86,11 +86,11 @@ public class InjectedInteractionNoteCollapseTest {
 	 * followed by the rendering's own {@code " ("}, not of the bare name, because a mechanism
 	 * paragraph legitimately mentions the drugs it is about ("…exposure to sirolimus, which is
 	 * primarily metabolized…") and counting those would make this assert something else.
-	 * {@link DrugReferenceTestSupport}'s rule, shared with the case that asks WHERE such a note begins
+	 * {@link DrugReferenceChartTestSupport}'s rule, shared with the case that asks WHERE such a note begins
 	 * rather than how many there are.
 	 */
 	private static int notesHeadedBy(String section, String partner) {
-		return DrugReferenceTestSupport.notesHeadedBy(section, partner);
+		return DrugReferenceChartTestSupport.notesHeadedBy(section, partner);
 	}
 
 	@Test
@@ -214,11 +214,11 @@ public class InjectedInteractionNoteCollapseTest {
 
 	private static RecordMapping curatedRecord(String question, PatientClinicalContext context)
 			throws Exception {
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport
 						.serviceWith(DrugReferenceTestSupport.fixtureEntries(CURATED_FIXTURE)))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		return DrugReferenceTestSupport.injectedReferences(chart).get(0);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectedReferences(chart).get(0);
 	}
 
 	@Test
@@ -315,12 +315,12 @@ public class InjectedInteractionNoteCollapseTest {
 				"precondition: the chip must quote the row whose ATC the patient matches, was: "
 						+ warnings.get(0).getDetail());
 
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(entries))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 						"is it safe to give voriconazole?");
 		String interactions =
-				interactionsOf(DrugReferenceTestSupport.injectedReferences(chart).get(0));
+				interactionsOf(DrugReferenceChartTestSupport.injectedReferences(chart).get(0));
 
 		assertEquals(1, notesHeadedBy(interactions, "warfarin"),
 				"the partner the chip warns about must be named exactly once in the record: "
@@ -370,11 +370,11 @@ public class InjectedInteractionNoteCollapseTest {
 		assertEquals(1, warnings.size(),
 				"precondition: the chip side is already ONE chip for this pair, was: " + warnings);
 
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(entries))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 		String interactions =
-				interactionsOf(DrugReferenceTestSupport.injectedReferences(chart).get(0));
+				interactionsOf(DrugReferenceChartTestSupport.injectedReferences(chart).get(0));
 
 		assertEquals(1, notesHeadedBy(interactions, "warfarin") + notesHeadedBy(interactions, "coumadin"),
 				"one partner entry is one note however many of its names the rules use: " + interactions);
@@ -387,12 +387,12 @@ public class InjectedInteractionNoteCollapseTest {
 		// render byte-for-byte as it did before the collapse. Pinned as the exact string rather than
 		// a length, because a collapse keyed wrongly (on the note, say, or on the severity) would
 		// change WHICH partner survives while leaving the length alone.
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("ibuprofen"), null, null, null),
 						"is it safe to give lisinopril?");
-		RecordMapping record = DrugReferenceTestSupport.injectedReferences(chart).get(0);
+		RecordMapping record = DrugReferenceChartTestSupport.injectedReferences(chart).get(0);
 
 		assertEquals("Drug reference — Lisinopril (ATC C09AA03). Interactions: ibuprofen (Moderate. "
 				+ "Nonsteroidal anti-inflammatory drugs (NSAIDs) may attenuate the antihypertensive "

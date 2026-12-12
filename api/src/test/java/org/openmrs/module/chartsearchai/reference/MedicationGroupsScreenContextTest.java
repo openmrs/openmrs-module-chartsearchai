@@ -119,8 +119,8 @@ public class MedicationGroupsScreenContextTest extends BaseModuleContextSensitiv
 			DrugReferenceTestSupport.activeOrder("order-ddi", "Didanosine"));
 		for (String[] asked : new String[][] { { "Do any of his ARVs interact with each other?", "among them" },
 				{ "Do his ARVs clash with each other?", "among them" }, { "Do his ARVs interact?", "them to" } }) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 					Arrays.asList("Zidovudine", "Lopinavir", "Ritonavir", "Didanosine")), null, null, null, orders), asked[0]);
 			String answer = chart.getModuleAnswer();
 
@@ -144,8 +144,8 @@ public class MedicationGroupsScreenContextTest extends BaseModuleContextSensitiv
 			DrugReferenceTestSupport.activeOrder("order-lpvr", "Lopinavir / ritonavir", "Lopinavir", "Ritonavir"));
 		for (String question : Arrays.asList("Any interactions between his TB drugs?",
 			"Any interactions between his ARVs and TB drugs?")) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null,
 						new LinkedHashSet<String>(Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir")), null, null, null,
 						orders), question);
 
@@ -166,8 +166,8 @@ public class MedicationGroupsScreenContextTest extends BaseModuleContextSensitiv
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("order-rhz", "Isoniazid / pyrazinamide / rifampin", "Isoniazid",
 				"Pyrazinamide", "Rifampin"));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(58, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(58, null,
 				new LinkedHashSet<String>(Arrays.asList("Nevirapine", "Isoniazid", "Pyrazinamide", "Rifampin")), null, null,
 				null, orders), question);
 	}

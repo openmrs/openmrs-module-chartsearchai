@@ -153,8 +153,8 @@ public class PartnerOrderCountTest extends BaseModuleContextSensitiveTest {
 			names.addAll(order.getNames());
 			codes.addAll(order.getAtcCodes());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null, names, codes, null, null, orders),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null, names, codes, null, null, orders),
 			question);
 	}
 
@@ -181,8 +181,8 @@ public class PartnerOrderCountTest extends BaseModuleContextSensitiveTest {
 	}
 
 	private static PatientChart ask(List<PatientClinicalContext.ActiveDrugOrder> orders, String drug, String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(drug), null, null, null, orders), question);
 	}
 }

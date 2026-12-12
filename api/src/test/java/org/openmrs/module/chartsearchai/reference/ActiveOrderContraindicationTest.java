@@ -114,7 +114,7 @@ public class ActiveOrderContraindicationTest {
 	/** The patient's real querystore {@code drug_order} chart record for that order — the record an
 	 *  answer about her medications cites, and so the record echo scoping attributes the mention to. */
 	private static final RecordMapping ORDER_RECORD =
-			DrugReferenceTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
 
 	/** An answer that names the drug ONLY by reciting the cited drug-order record — the echo the
 	 *  scoping attributes to that record, and so the answer shape the defect needs. */
@@ -132,8 +132,8 @@ public class ActiveOrderContraindicationTest {
 
 	/** A chart holding an obs and that drug-order record, as the serializer numbers them. */
 	private static PatientChart chartWithTheOrderRecord() {
-		return DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"), ORDER_RECORD);
+		return DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"), ORDER_RECORD);
 	}
 
 	private static List<SafetyWarning> contraindications(List<SafetyWarning> warnings) {
@@ -251,11 +251,11 @@ public class ActiveOrderContraindicationTest {
 		// this case uses NO_DRUG_QUESTION rather than SCREENING_QUESTION.) Real injector wired to the
 		// real validator.
 		DrugReferenceService service = DrugReferenceTestSupport.curatedService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
+				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						ctx(DrugReferenceTestSupport.set("ibuprofen"), null), NO_DRUG_QUESTION));
 
 		assertEquals(1, findings.size(), "the chip must be injected as a citable record, was: " + findings);
@@ -414,12 +414,12 @@ public class ActiveOrderContraindicationTest {
 		// one of them.
 		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
 		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
-		PatientChart chart = DrugReferenceTestSupport.injector(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injector(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),
 						DrugReferenceTestSupport.set("N02BA01"), null, null),
 				"Can she take ibuprofen?");
-		RecordMapping reference = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping reference = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(reference.getText().toLowerCase().contains("lisinopril"),
 				"precondition: the real rendered ibuprofen record must name lisinopril");
 

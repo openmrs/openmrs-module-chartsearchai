@@ -136,8 +136,8 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 	private PatientChart askBesideAnAllergy(String allergen, String question) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 				new PatientClinicalContext.ActiveDrugOrder("order-nvp", "Nevirapine", DrugReferenceTestSupport.set("Nevirapine")));
-		return DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(35, null, DrugReferenceTestSupport.set("Nevirapine"), DrugReferenceTestSupport.set(),
 						DrugReferenceTestSupport.set(allergen), null, orders),
 				question);
@@ -153,8 +153,8 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 						DrugReferenceTestSupport.set("Hepatitis B vaccination")),
 				new PatientClinicalContext.ActiveDrugOrder("order-hepb-2", "Hepatitis B vaccination",
 						DrugReferenceTestSupport.set("Hepatitis B vaccination")));
-		return DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Polio vaccination, oral", "Measles vaccination", "Hepatitis B vaccination"),
 						DrugReferenceTestSupport.set(), null, null, orders),
@@ -174,8 +174,8 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 						DrugReferenceTestSupport.set("Polio vaccination, oral")),
 				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-coded", "J07BC01",
 						DrugReferenceTestSupport.set("J07BC01")));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),
 						DrugReferenceTestSupport.set("B01AC06"), null, null, orders),
 				"Can I give her ibuprofen?");
@@ -204,8 +204,8 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 						DrugReferenceTestSupport.set("B01AC06")),
 				new PatientClinicalContext.ActiveDrugOrder("order-formula-1", "Infant formula",
 						DrugReferenceTestSupport.set("Infant formula")));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),
 						DrugReferenceTestSupport.set("B01AC06"), null, null, orders),
 				"Can I give her rifampicine?");

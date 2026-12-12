@@ -35,7 +35,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -121,7 +121,7 @@ public class LlmInferenceServiceReferenceSliceTest extends BaseModuleContextSens
 	}
 
 	private static PatientChart injectedChart() {
-		return DrugReferenceTestSupport.injectedSafetyFindingChart(
+		return DrugReferenceChartTestSupport.injectedSafetyFindingChart(
 				"is it safe to give clarithromycin?", "simvastatin", "C10AA01");
 	}
 

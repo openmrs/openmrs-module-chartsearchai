@@ -44,7 +44,7 @@ public class InteractionFindingOrderProvenanceTest {
 	private static PatientChart injected(PatientChart base) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Collections.singletonList(
 				DrugReferenceTestSupport.activeOrder(ISONIAZID_ORDER, "Isoniazid 300mg tablet", "Isoniazid"));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
 				.injectRecords(base, DrugReferenceTestSupport.ctx(60, null,
 						new LinkedHashSet<String>(Arrays.asList("Isoniazid")), new LinkedHashSet<String>(), null, null,
 						orders), "can i give Samuel Panadol?");
@@ -52,7 +52,7 @@ public class InteractionFindingOrderProvenanceTest {
 
 	private static List<RecordMapping> interactionFindings(PatientChart chart) {
 		List<RecordMapping> out = new ArrayList<RecordMapping>();
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains("interacts with active order Isoniazid")) {
 				out.add(finding);
 			}
@@ -62,14 +62,14 @@ public class InteractionFindingOrderProvenanceTest {
 
 	@Test
 	public void aCitedInteractionFindingNamesTheRecordOfTheOrderItsSentenceIsAbout() {
-		PatientChart chart = injected(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
-				DrugReferenceTestSupport.drugOrderRecord(2, ISONIAZID_ORDER, "Isoniazid 300mg tablet")));
+		PatientChart chart = injected(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, ISONIAZID_ORDER, "Isoniazid 300mg tablet")));
 
 		List<RecordMapping> findings = interactionFindings(chart);
 		assertEquals(1, findings.size(), "the premise: Acetaminophen against her Isoniazid order raises one "
 				+ "interaction finding over the shipped data, as on the demo. Findings were: "
-				+ DrugReferenceTestSupport.injectedFindings(chart));
+				+ DrugReferenceChartTestSupport.injectedFindings(chart));
 		assertTrue(findings.get(0).getText().contains("Moderate"),
 				"the premise: it is the demo's Moderate finding. Was: " + findings.get(0).getText());
 		assertEquals(Collections.singletonList(Integer.valueOf(2)), findings.get(0).getDerivedFrom(),
@@ -81,12 +81,12 @@ public class InteractionFindingOrderProvenanceTest {
 	 *  finding publishes exactly what it did before. */
 	@Test
 	public void aChartCarryingNoRecordOfTheOrderNamesNothing() {
-		PatientChart chart = injected(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80")));
+		PatientChart chart = injected(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80")));
 
 		List<RecordMapping> findings = interactionFindings(chart);
 		assertEquals(1, findings.size(), "the premise, as above. Findings were: "
-				+ DrugReferenceTestSupport.injectedFindings(chart));
+				+ DrugReferenceChartTestSupport.injectedFindings(chart));
 		for (RecordMapping record : chart.getMappings()) {
 			if (!findings.get(0).getDerivedFrom().contains(Integer.valueOf(record.getIndex()))) {
 				continue;

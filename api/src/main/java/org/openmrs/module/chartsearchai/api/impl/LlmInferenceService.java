@@ -1702,8 +1702,8 @@ public class LlmInferenceService implements ChartSearchService {
 	 * refinement of it.</b> The sentence reads "Where more than one finding names <em>it</em>", and
 	 * its {@code it} is a drug; a chart whose findings name several drugs offers no single referent
 	 * for it, so the sentence describes an arrangement that chart does not have. Measured over the
-	 * bundled DDInter knowledge base through {@code DrugReferenceTestSupport.injectorWithSafety(
-	 * ddinterServiceWithGroups()).injectRecords}, with the subjects read back by the same
+	 * bundled DDInter knowledge base through {@code DrugReferenceChartTestSupport.injectorWithSafety(
+	 * DrugReferenceTestSupport.ddinterServiceWithGroups()).injectRecords}, with the subjects read back by the same
 	 * {@code findingSubjects} this method calls, on a two-order chart with six resolved active
 	 * drugs: {@code "do any of her meds interact?"} —
 	 * an issue #113 interaction SCREEN, which needs no drug in the question at all — injects ten

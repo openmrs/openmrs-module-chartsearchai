@@ -439,11 +439,11 @@ public class ContraindicationRouteVariantTest {
 		// chips rather than being asserted separately.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<?> findings = DrugReferenceTestSupport.injectedFindings(injector.injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		List<?> findings = DrugReferenceChartTestSupport.injectedFindings(injector.injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Dexamethasone"), null),
 				"Is it safe to give dexamethasone?"));

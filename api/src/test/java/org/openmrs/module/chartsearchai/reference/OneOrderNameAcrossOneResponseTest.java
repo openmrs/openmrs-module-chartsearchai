@@ -1185,11 +1185,11 @@ public class OneOrderNameAcrossOneResponseTest {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
 			DrugReferenceTestSupport.ddiFixtureEntries(TWO_RULES_ONE_NOTE_FIXTURE));
 		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart =
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(), truvadaChart(),
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+					DrugReferenceChartTestSupport.oneRecordChart(), truvadaChart(),
 					"Can I give her bedaquiline?");
 
-		List<String> findings = DrugReferenceTestSupport.findingTexts(chart);
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(chart);
 		assertEquals(1, findings.size(),
 			"one relationship, one citable safety_finding: two records the model cannot tell apart are"
 					+ " one piece of evidence counted twice (issue #339 review round 12), was: "

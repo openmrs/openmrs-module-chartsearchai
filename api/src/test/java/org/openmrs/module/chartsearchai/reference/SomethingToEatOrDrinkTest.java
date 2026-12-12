@@ -97,8 +97,8 @@ public class SomethingToEatOrDrinkTest extends BaseModuleContextSensitiveTest {
 	public void aFoodTheDataCarriesOnlyAsAnAllergenExtractRaisesNothingOfTheExtract() {
 		for (String question : Arrays.asList("Can she have peanut butter?", "Can she have peanut?", "Is peanut ok for her?")) {
 			PatientChart chart = ask(question, NSAIDS);
-			assertTrue(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
-				question + " — " + DrugReferenceTestSupport.injectedFindings(chart));
+			assertTrue(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
+				question + " — " + DrugReferenceChartTestSupport.injectedFindings(chart));
 			assertNull(chart.getModuleAnswer(), question + " — the chart answer: " + chart.getModuleAnswer());
 		}
 		LinkedHashSet<String> names = new LinkedHashSet<String>();
@@ -122,8 +122,8 @@ public class SomethingToEatOrDrinkTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders), question);
 	}
 }

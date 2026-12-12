@@ -113,8 +113,8 @@ public class CombinationNamedAsOneDrugTest extends BaseModuleContextSensitiveTes
 		for (PatientClinicalContext.ActiveDrugOrder order : list) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(38, null, names, null, null, null, list),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(38, null, names, null, null, null, list),
 			question).getModuleAnswer();
 	}
 }

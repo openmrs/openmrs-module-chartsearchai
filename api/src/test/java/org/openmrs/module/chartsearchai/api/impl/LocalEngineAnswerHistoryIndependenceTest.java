@@ -35,7 +35,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
@@ -134,7 +134,7 @@ public class LocalEngineAnswerHistoryIndependenceTest extends BaseModuleContextS
 		service = new HistoryService();
 		service.setChartBuildingStrategy(strategy);
 		service.setLlmProvider(llmProvider);
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.ddinterInjector());
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.ddinterInjector());
 		service.setDrugSafetyValidator(new DrugSafetyValidator() {
 
 			@Override

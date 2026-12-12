@@ -23,7 +23,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.CitedFindingPartnerCompletionTest.OverShippedData;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -142,7 +142,7 @@ public class ConditionMediatedFindingPartnerCompletionContextTest extends BaseMo
 				new String[][] { { "Warfarin", null }, { "Simvastatin", null } });
 		boolean chain = false;
 		boolean interaction = false;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(arrangement.chart())) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(arrangement.chart())) {
 			chain |= finding.getResourceUuid().startsWith("condition-mediated:");
 			interaction |= finding.getResourceUuid().startsWith("interaction:");
 			assertEquals(Boolean.FALSE, finding.getFindingWithholds(), "precondition: every finding is a caution");

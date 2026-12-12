@@ -328,11 +328,11 @@ public class InteractionRouteVariantTest {
 		// safety-finding record, so N duplicate chips were N near-identical records in the context window
 		// too. Real injector wired to the real validator, so the record count follows the chips.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<?> findings = DrugReferenceTestSupport.injectedFindings(injector.injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		List<?> findings = DrugReferenceChartTestSupport.injectedFindings(injector.injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Diclofenac 50mg"),
 						null, null, null),
 				"Is it safe to give hydrocortisone?"));

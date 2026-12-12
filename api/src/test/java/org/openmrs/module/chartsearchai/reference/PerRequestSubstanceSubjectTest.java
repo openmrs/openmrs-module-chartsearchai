@@ -161,9 +161,9 @@ public class PerRequestSubstanceSubjectTest {
 		DrugReferenceService service = service();
 		PatientClinicalContext context = onWarfarin(service);
 
-		PatientChart injected = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, QUESTION);
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(injected);
+		PatientChart injected = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, QUESTION);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(injected);
 		assertEquals(1, findings.size(),
 				"precondition: the pre-answer pass must inject exactly one citable finding, or this "
 						+ "case asserts nothing: " + injected.getText());
@@ -194,7 +194,7 @@ public class PerRequestSubstanceSubjectTest {
 		DrugReferenceService service = service();
 		PatientClinicalContext context = onWarfarin(service);
 
-		List<SafetyWarning> preAnswer = DrugReferenceTestSupport.injectorWithSafety(service)
+		List<SafetyWarning> preAnswer = DrugReferenceChartTestSupport.injectorWithSafety(service)
 				.preAnswerFindings(context, QUESTION);
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
 				.validate(ANSWER, reading(QUESTION), context);
@@ -280,7 +280,7 @@ public class PerRequestSubstanceSubjectTest {
 				"precondition: the answer must reach the family's OTHER row, or nothing can move between "
 						+ "the passes");
 
-		List<SafetyWarning> preAnswer = DrugReferenceTestSupport.injectorWithSafety(service)
+		List<SafetyWarning> preAnswer = DrugReferenceChartTestSupport.injectorWithSafety(service)
 				.preAnswerFindings(context, question);
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
 				.validate(answer, reading(question), context);

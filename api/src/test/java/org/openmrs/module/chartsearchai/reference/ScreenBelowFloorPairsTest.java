@@ -105,8 +105,8 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 				orders.add(DrugReferenceTestSupport.activeOrder("order-" + drug + "-" + n, drug, drug));
 			}
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(loaded()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(loaded()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null,
 				DrugReferenceTestSupport.set("Lamivudine", "Nevirapine", "Stavudine"), null, null, null, orders),
 			CONTRAINDICATIONS).getModuleAnswer();
 
@@ -192,8 +192,8 @@ public class ScreenBelowFloorPairsTest extends BaseModuleContextSensitiveTest {
 			orders.add(DrugReferenceTestSupport.activeOrder("order-" + drug, drug, drug));
 			names.add(drug);
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(loaded())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(loaded())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(70, null, names, null, null, null, orders), question)
 				.getModuleAnswer();
 	}

@@ -77,8 +77,8 @@ public class DrugSafetyValidatorEchoScopingTest {
 
 	/** Real chart with the ibuprofen reference injected by the REAL injector for the shared question. */
 	private static PatientChart injectedIbuprofenChart() {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), aspirinOrderCtx(), QUESTION_IBUPROFEN);
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), aspirinOrderCtx(), QUESTION_IBUPROFEN);
 	}
 
 	@Test
@@ -88,7 +88,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// echo scoping the recitation raised a Lisinopril chip against the aspirin order even
 		// though nobody proposed lisinopril.
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(refMapping.getText().toLowerCase().contains("lisinopril"),
 				"precondition: the real rendered ibuprofen record names lisinopril");
 
@@ -112,7 +112,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// happened to end in a marker and raised none. Whether a clinician saw three spurious Major
 		// warnings was decided by whether the model wrote "[7]".
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(refMapping.getText().toLowerCase().contains("lisinopril"),
 				"precondition: the real rendered ibuprofen record names lisinopril");
 
@@ -152,15 +152,15 @@ public class DrugSafetyValidatorEchoScopingTest {
 		DrugReferenceService shipped = DrugReferenceTestSupport.serviceWith(
 				DrugReferenceTestSupport.shippedEntries());
 		PatientClinicalContext screened = DrugReferenceTestSupport.screenedSixOrderChart();
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), screened,
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), screened,
 				DrugReferenceTestSupport.SCREENING_QUESTION);
-		assertTrue(DrugReferenceTestSupport.injectedReferences(chart).isEmpty(),
+		assertTrue(DrugReferenceChartTestSupport.injectedReferences(chart).isEmpty(),
 				"precondition: a screening question injects no drug_reference record, so a finding is "
 						+ "the only recitable record this case can be attributed to, was: "
-						+ DrugReferenceTestSupport.referenceTexts(chart));
+						+ DrugReferenceChartTestSupport.referenceTexts(chart));
 		RecordMapping recited = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().toLowerCase().contains("lovastatin")) {
 				recited = finding;
 				break;
@@ -168,7 +168,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		}
 		assertNotNull(recited, "precondition: the pre-answer pass must render a finding whose mechanism "
 				+ "prose names lovastatin, or this case asserts nothing — findings were: "
-				+ DrugReferenceTestSupport.findingTexts(chart));
+				+ DrugReferenceChartTestSupport.findingTexts(chart));
 
 		String answer = recited.getText();
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
@@ -194,7 +194,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// row, so the chip is available; only attribution can withhold it, and nothing attributes this
 		// mention to anything.
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertFalse(refMapping.getText().toLowerCase().contains("sertraline"),
 				"precondition: the rendered ibuprofen record must NOT name sertraline, or this case "
 						+ "asserts nothing — it was: " + refMapping.getText());
@@ -229,13 +229,13 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// question is, so no safety_finding could exist in the fixture and the precondition below
 		// would be structural.
 		String question = "what other drugs are contraindicated with clarithromicin?";
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), simvastatinOrderCtx(), question);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), simvastatinOrderCtx(), question);
 		String answer = "Clarithromycin should be avoided.";
 		assertTrue(ChartSearchAiUtils.citedIndexes(answer).isEmpty(),
 				"precondition: this answer must carry no inline citation marker at all");
-		assertTrue(DrugReferenceTestSupport.injectedReferenceGroupRecords(chart).isEmpty(),
+		assertTrue(DrugReferenceChartTestSupport.injectedReferenceGroupRecords(chart).isEmpty(),
 				"precondition: a question naming no drug must inject no RECITABLE record — neither a "
 						+ "drug_reference nor a safety_finding — or the corpus would have something to "
 						+ "attribute the answer's mention to, was: " + chart.getMappings());
@@ -264,10 +264,10 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// assumed, because a KB or budget change that put the name in would silently turn this case into
 		// a restatement of the residue aPartnerTheAnswerProposesRatherThanRecitesIsWithheldToo pins.
 		String question = "Is clarithromicin safe with her ibuprofen?";
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), simvastatinOrderCtx(), question);
-		List<RecordMapping> recitable = DrugReferenceTestSupport.injectedReferenceGroupRecords(chart);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), simvastatinOrderCtx(), question);
+		List<RecordMapping> recitable = DrugReferenceChartTestSupport.injectedReferenceGroupRecords(chart);
 		assertFalse(recitable.isEmpty(),
 				"precondition: the correctly-spelled drug must put a recitable record in the corpus, or "
 						+ "this case is the empty-corpus control again, was: " + chart.getMappings());
@@ -308,9 +308,9 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// there.
 		DrugReferenceService shipped = DrugReferenceTestSupport.serviceWith(
 				DrugReferenceTestSupport.shippedEntries());
-		PatientChart chart = DrugReferenceTestSupport.injector(shipped).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), aspirinOrderCtx(), QUESTION_IBUPROFEN);
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		PatientChart chart = DrugReferenceChartTestSupport.injector(shipped).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), aspirinOrderCtx(), QUESTION_IBUPROFEN);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(refMapping.getText().toLowerCase().contains("naproxen"),
 				"precondition: the rendered record must carry naproxen in its mechanism prose");
 		String answer = "Naproxen would be a reasonable alternative.";
@@ -345,7 +345,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// refuted by measurement on the real chart, where the model paraphrases and misspells the very
 		// prose it is copying.
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(refMapping.getText().toLowerCase().contains("lisinopril"),
 				"precondition: the real rendered ibuprofen record names lisinopril");
 
@@ -370,7 +370,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// contraindication about a drug nobody proposed. What #360 changes is that it no longer turns
 		// on whether the model emitted a bracket.
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 		assertTrue(refMapping.getText().toLowerCase().contains("lisinopril"),
 				"precondition: the real rendered ibuprofen record names lisinopril");
 		PatientClinicalContext allergicToLisinopril = DrugReferenceTestSupport.ctx(60, null,
@@ -463,7 +463,7 @@ public class DrugSafetyValidatorEchoScopingTest {
 		// Question-side naming always wins: even when every answer mention of the drug is an
 		// echo of the cited reference record, the clinician asked about it, so it is checked.
 		PatientChart chart = injectedIbuprofenChart();
-		RecordMapping refMapping = DrugReferenceTestSupport.injectedReference(chart);
+		RecordMapping refMapping = DrugReferenceChartTestSupport.injectedReference(chart);
 
 		String answer = "Record [" + refMapping.getIndex() + "] lists interactions for Ibuprofen.";
 		List<SafetyWarning> warnings = validator().validate(answer, reading(QUESTION_IBUPROFEN),

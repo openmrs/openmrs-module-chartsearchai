@@ -35,6 +35,7 @@ import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -73,7 +74,7 @@ import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
  * orchestration over real merged chips the real {@code DrugSafetyValidator} raised from the shared
  * fixture ({@code DrugReferenceTestSupport.sharedMechanismInteractionChips}), and over the
  * {@code safety_finding} records the real injector writes for the same arrangement
- * ({@code DrugReferenceTestSupport.sharedMechanismFindingsOver}). Four collaborators are stubbed.
+ * ({@code DrugReferenceChartTestSupport.sharedMechanismFindingsOver}). Four collaborators are stubbed.
  * The model, set per case, because answer prose is not reproducible on a live engine and the answer is
  * the one input this check reads. And, in {@link #newService}, the chart-building strategy, which
  * returns the hand-built {@link #chart()}, and the injector and the validator, which return what
@@ -144,7 +145,7 @@ public class FindingPartnerLogDisclosureTest {
 		}
 		// The arranged answers are the MODEL's: since ADR Decision 140 the module answers this caution-only proposal
 		// itself wherever the property is on, which a plain case cannot switch off.
-		injected = DrugReferenceTestSupport.withTheModelAnswering(DrugReferenceTestSupport.sharedMechanismFindingsOver(chart()));
+		injected = DrugReferenceChartTestSupport.withTheModelAnswering(DrugReferenceChartTestSupport.sharedMechanismFindingsOver(chart()));
 		service = newService();
 	}
 
@@ -153,7 +154,7 @@ public class FindingPartnerLogDisclosureTest {
 	 *  about the orders of all of them. */
 	private String citingEveryFinding(String prose) {
 		StringBuilder sb = new StringBuilder(prose.substring(0, prose.length() - 1));
-		for (PatientChartSerializer.RecordMapping finding : DrugReferenceTestSupport.injectedFindings(injected)) {
+		for (PatientChartSerializer.RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(injected)) {
 			sb.append(" [").append(finding.getIndex()).append("]");
 		}
 		return sb.append(".").toString();

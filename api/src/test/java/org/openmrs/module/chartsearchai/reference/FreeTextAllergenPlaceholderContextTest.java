@@ -109,7 +109,7 @@ public class FreeTextAllergenPlaceholderContextTest extends BaseModuleContextSen
 	}
 
 	private PatientChart ask(int patientId, String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 			PatientClinicalContextBuilder.build(Context.getPatientService().getPatient(patientId)), question);
 	}
 }

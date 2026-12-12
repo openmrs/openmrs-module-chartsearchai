@@ -234,12 +234,12 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 				{ "Any interactions between his ARVs and klarizom?", "klarizom" } };
 		for (String[] c : cases) {
 			for (boolean everyOrderARecord : new boolean[] { false, true }) {
-				PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-						.injectRecords(everyOrderARecord ? DrugReferenceTestSupport.chartOf(
-							DrugReferenceTestSupport.drugOrderRecord(1, "order-lpvr", "Lopinavir / ritonavir"),
-							DrugReferenceTestSupport.drugOrderRecord(2, "order-azt", "Retrovir"),
-							DrugReferenceTestSupport.drugOrderRecord(3, "order-ctx", "Sulfamethoxazole and Trimethoprim"))
-								: DrugReferenceTestSupport.oneRecordChart(),
+				PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+						.injectRecords(everyOrderARecord ? DrugReferenceChartTestSupport.chartOf(
+							DrugReferenceChartTestSupport.drugOrderRecord(1, "order-lpvr", "Lopinavir / ritonavir"),
+							DrugReferenceChartTestSupport.drugOrderRecord(2, "order-azt", "Retrovir"),
+							DrugReferenceChartTestSupport.drugOrderRecord(3, "order-ctx", "Sulfamethoxazole and Trimethoprim"))
+								: DrugReferenceChartTestSupport.oneRecordChart(),
 							DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(Arrays.asList("Lopinavir", "Ritonavir",
 								"Retrovir", "Zidovudine", "Sulfamethoxazole", "Trimethoprim")), null, null, null, orders), c[0]);
 				String where = c[0] + (everyOrderARecord ? " (every order a record)" : "");
@@ -281,8 +281,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			for (int i = 0; i < 2; i++) {
 				Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
 					i == 0 ? String.valueOf(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS) : "100");
-				PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+				PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+					DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 						Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Rifampicin", "Isoniazid", "Fluconazole",
 							"Simvastatin", "Amlodipine")), null, null, null, orders), question);
 				answers[i] = chart.getModuleAnswer();
@@ -517,8 +517,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("order-azt", "Retrovir", "Zidovudine"),
 			DrugReferenceTestSupport.activeOrder("order-ctx", "Sulfamethoxazole and Trimethoprim", "Sulfamethoxazole",
 				"Trimethoprim"));
-		java.util.function.Function<String, String> ask = question -> DrugReferenceTestSupport.injectorWithSafety(
-			new DrugReferenceService()).injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40,
+		java.util.function.Function<String, String> ask = question -> DrugReferenceChartTestSupport.injectorWithSafety(
+			new DrugReferenceService()).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40,
 				null, new LinkedHashSet<String>(Arrays.asList("Lopinavir", "Ritonavir", "Zidovudine", "Sulfamethoxazole",
 					"Trimethoprim")), null, null, null, orders), question).getModuleAnswer();
 		String rifampicin = ask.apply("Does rifampicin in his TB drugs interact with his ARVs?");
@@ -545,8 +545,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("o4", "Abacavir", "Abacavir"),
 			DrugReferenceTestSupport.activeOrder("o5", "Nevirapine", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("o6", "Trimethoprim and sulfamethoxazole", "Trimethoprim", "Sulfamethoxazole"));
-		String answer = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Lamivudine", "Stavudine", "Abacavir", "Nevirapine", "Trimethoprim", "Sulfamethoxazole")), null,
 				null, null, orders), "Does lamivudine interact with his ARVs?").getModuleAnswer();
 		assertNotNull(answer);
@@ -571,8 +571,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("o5", "Warfarin", "Warfarin"));
 		for (String question : Arrays.asList("Can she take co-trimoxazole with her ARVs?",
 			"Is it safe to give her co-trimoxazole with her ARVs?", "Can I add co-trimoxazole to her ARVs?")) {
-			String answer = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+			String answer = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 					Arrays.asList("Lamivudine", "Stavudine", "Nevirapine", "Trimethoprim", "Sulfamethoxazole", "Warfarin")), null,
 					null, null, orders), question).getModuleAnswer();
 			assertNotNull(answer, question);
@@ -621,8 +621,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("o-efv", "Efavirenz", "Efavirenz"),
 			DrugReferenceTestSupport.activeOrder("o-war", "Warfarin", "Warfarin"));
 		for (String question : Arrays.asList("Is rifampicin safe with her TB drugs?", "Does rifampicin interact with her TB drugs?")) {
-			String answer = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+			String answer = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 					Arrays.asList("Rifampicin", "Isoniazid", "Pyrazinamide", "Ethambutol", "Efavirenz", "Warfarin")), null, null,
 					null, orders), question).getModuleAnswer();
 			assertNotNull(answer, question);
@@ -651,8 +651,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("o-asa", "Aspirin 81mg", "Aspirin"),
 			DrugReferenceTestSupport.activeOrder("o-ibu", "Advil 400mg", "Ibuprofen"));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Aspirin", "Ibuprofen")), null, null, null, orders), "Does aspirin interact with his blood thinners?");
 		assertNotNull(chart.getModuleAnswer(), "left to the model");
 		assertTrue(chart.getModuleAnswer().startsWith("Acetylsalicylic acid (aspirin) is this patient's only blood thinner"),
@@ -821,8 +821,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("order-flu", "Fluconazole"),
 			DrugReferenceTestSupport.activeOrder("order-sim", "Simvastatin"),
 			DrugReferenceTestSupport.activeOrder("order-aml", "Amlodipine"));
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Rifampicin", "Isoniazid", "Fluconazole", "Simvastatin",
 					"Amlodipine")), null, null, null, orders), question);
 	}
@@ -833,8 +833,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("order-lpvr", "Lopinavir / ritonavir", "Lopinavir", "Ritonavir"),
 			DrugReferenceTestSupport.activeOrder("order-flu", "Fluconazole"),
 			DrugReferenceTestSupport.activeOrder("order-sim", "Simvastatin"));
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Fluconazole", "Simvastatin")), null, null, null, orders),
 			question);
 	}
@@ -853,11 +853,11 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			DrugReferenceTestSupport.activeOrder("order-ddi", "Didanosine"));
 		for (String question : new String[] { "Any interactions between his rifampcin and his ARVs?",
 				"Do his TB drugs interact with anything in his diet?", "When were his ARVs last changed?" }) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.chartOf(
-						DrugReferenceTestSupport.drugOrderRecord(1, "order-lpvr", "Lopinavir / ritonavir"),
-						DrugReferenceTestSupport.drugOrderRecord(2, "order-azt", "Retrovir"),
-						DrugReferenceTestSupport.drugOrderRecord(3, "order-ddi", "Didanosine")),
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.chartOf(
+						DrugReferenceChartTestSupport.drugOrderRecord(1, "order-lpvr", "Lopinavir / ritonavir"),
+						DrugReferenceChartTestSupport.drugOrderRecord(2, "order-azt", "Retrovir"),
+						DrugReferenceChartTestSupport.drugOrderRecord(3, "order-ddi", "Didanosine")),
 						DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(Arrays.asList("Lopinavir", "Ritonavir",
 							"Retrovir", "Zidovudine", "Didanosine")), null, null, null, orders), question);
 

@@ -41,6 +41,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
@@ -167,7 +168,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy());
 		service.setLlmProvider(provider);
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		return service;
 	}
@@ -336,7 +337,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		assertTrue(answer.isAnsweredByTheModule(), "and the answer says no model wrote it");
 		assertFalse(answer.getSafetyWarnings().isEmpty(), "the chips are produced as before");
 		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
-			assertTrue(answer.getAnswer().contains("[" + DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation() + "]"),
+			assertTrue(answer.getAnswer().contains("[" + DrugReferenceChartTestSupport.chipOf(answer, chip).getFindingCitation() + "]"),
 					"every chip beside a composed answer is a finding it cites. Missing: " + chip.getDetail());
 		}
 		assertNotNull(answer.getPairChipExtent(), "and so is the pair extent");
@@ -373,7 +374,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 			} else {
 				brief++;
 			}
-			assertEquals(carried, DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "stated exactly where the answer carries the detail: "
+			assertEquals(carried, DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "stated exactly where the answer carries the detail: "
 					+ chip.getDetail());
 		}
 		assertTrue(whole > 0 && brief > 0, "precondition: one chip stated whole and one briefly, chips were: "
@@ -400,7 +401,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		assertTrue(answer.isAnsweredByTheModule(), "precondition: the module composed this answer");
 		assertFalse(answer.getSafetyWarnings().isEmpty(), "precondition: the answer carries chips");
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
-			assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "a brief line does not state the chip in full: " + chip.getDetail());
+			assertFalse(DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "a brief line does not state the chip in full: " + chip.getDetail());
 		}
 	}
 
@@ -414,7 +415,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		assertFalse(answer.isAnsweredByTheModule(), "precondition: the model wrote this answer");
 		assertFalse(answer.getSafetyWarnings().isEmpty(), "precondition: the answer carries chips");
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
-			assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the model's answer states none of them: " + chip.getDetail());
+			assertFalse(DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the model's answer states none of them: " + chip.getDetail());
 		}
 	}
 
@@ -761,7 +762,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 				+ "significance of this interaction is unknown. [" + aspirin.index + "] ["
 				+ recordOf(answer, ASPIRIN_ORDER_UUID) + "]", answer.getAnswer());
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
-			assertFalse(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(),
+			assertFalse(DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(),
 					"the answer states no chip's detail in full, so each is shown beside it: " + chip);
 		}
 	}
@@ -1798,7 +1799,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		boolean published = false;
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
 			published |= chip.getDetail().startsWith("Ibuprofen interacts with active order Warfarin — Major")
-					&& lines[3].contains("[" + DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation() + "]") && !chip.isAboutADrugOtherThanTheOneProposed();
+					&& lines[3].contains("[" + DrugReferenceChartTestSupport.chipOf(answer, chip).getFindingCitation() + "]") && !chip.isAboutADrugOtherThanTheOneProposed();
 		}
 		assertTrue(published, "the chip of the finding the answer states: " + answer.getSafetyWarnings());
 	}
@@ -2015,7 +2016,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	public void aHistoryQuestionWhoseDrugAChartRecordNamesStillAsksTheModel() {
 		RecordingProvider provider = new RecordingProvider();
 		ChartAnswer answer = serviceWithChart(provider, shipped(),
-				DrugReferenceTestSupport.obsRecord(1, "Mebendazole 100 mg given at the clinic")).search(patient,
+				DrugReferenceChartTestSupport.obsRecord(1, "Mebendazole 100 mg given at the clinic")).search(patient,
 						"Has she ever taken mebendazole?");
 		assertEquals(1, provider.calls, "the model is asked: " + answer.getAnswer());
 	}
@@ -2040,7 +2041,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	@Test
 	public void aHistoryQuestionAboutADrugSheIsOnStatesEveryOrderAndWhichIsInForce() {
 		RecordingProvider provider = new RecordingProvider();
-		ChartAnswer answer = serviceWithChart(provider, shipped(), DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWithChart(provider, shipped(), DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 				new RecordMapping(2, ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER, ASPIRIN_ORDER_UUID,
 						day("2008-08-15"), "Drug order: Aspirin", null, 0, Boolean.TRUE),
 				new RecordMapping(3, ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER, FIRST_ASPIRIN_ORDER_UUID,
@@ -2886,7 +2887,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
 			if (chip.getDetail().contains("is already in active order")) {
 				sawIt = true;
-				assertTrue(DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the lead states it: " + chip.getDetail());
+				assertTrue(DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the lead states it: " + chip.getDetail());
 			}
 		}
 		assertTrue(sawIt, "precondition: the already-ordered chip is raised: " + answer.getSafetyWarnings());
@@ -2937,9 +2938,9 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		for (org.openmrs.module.chartsearchai.reference.SafetyWarning chip : answer.getSafetyWarnings()) {
 			boolean interaction = org.openmrs.module.chartsearchai.reference.SafetyWarning.TYPE_INTERACTION.equals(
 					chip.getType());
-			assertEquals(!interaction, DrugReferenceTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the interaction's mechanism stays on its chip, "
+			assertEquals(!interaction, DrugReferenceChartTestSupport.chipOf(answer, chip).isStatedInTheAnswer(), "the interaction's mechanism stays on its chip, "
 					+ "so only the allergy, stated whole, is stated: " + chip.getDetail());
-			assertTrue(answer.getAnswer().contains("[" + DrugReferenceTestSupport.chipOf(answer, chip).getFindingCitation() + "]"),
+			assertTrue(answer.getAnswer().contains("[" + DrugReferenceChartTestSupport.chipOf(answer, chip).getFindingCitation() + "]"),
 					"every chip is a finding the answer cites: " + chip.getDetail());
 		}
 	}
@@ -4379,13 +4380,13 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 
 		private StubStrategy(RecordMapping... records) {
 			this.records = records.length == 0
-					? new RecordMapping[] { DrugReferenceTestSupport.obsRecord(1, "BP 120/80") }
+					? new RecordMapping[] { DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80") }
 					: records;
 		}
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(records);
+			return DrugReferenceChartTestSupport.chartOf(records);
 		}
 
 		@Override

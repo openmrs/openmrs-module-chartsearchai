@@ -110,8 +110,8 @@ public class ConditionRuleBoundaryCorroborationTest {
 	 *  because one case's witness is an allergy arrangement. */
 	private static PatientChart chart(DrugReferenceService service, String question,
 			Set<String> allergens, Set<String> conditions) {
-		return DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, allergens, conditions),
 						question);
 	}
@@ -128,22 +128,22 @@ public class ConditionRuleBoundaryCorroborationTest {
 
 	private static String recordFrom(DrugReferenceService service, String question,
 			String... conditions) {
-		RecordMapping reference = DrugReferenceTestSupport.injectedReference(
+		RecordMapping reference = DrugReferenceChartTestSupport.injectedReference(
 				chart(service, question, null, DrugReferenceTestSupport.set(conditions)));
 		return reference == null ? "" : reference.getText();
 	}
 
 	/** The injected {@code safety_finding} texts for the same arrangement — the second channel, which
 	 *  since issue #308 states the same answer and must not disagree with the record. Through
-	 *  {@link DrugReferenceTestSupport#findingTexts}, whose javadoc asks callers to stop writing this
+	 *  {@link DrugReferenceChartTestSupport#findingTexts}, whose javadoc asks callers to stop writing this
 	 *  loop out; it is not written again here. */
 	private static List<String> findings(String question, String... conditions) throws IOException {
-		return DrugReferenceTestSupport.findingTexts(
+		return DrugReferenceChartTestSupport.findingTexts(
 				chart(fixtureService(), question, null, DrugReferenceTestSupport.set(conditions)));
 	}
 
 	/** Which patient-specific section {@code clause} sits in, by asking each section whether it CONTAINS
-	 *  the clause — through the shared {@link DrugReferenceTestSupport#sectionAfter}, rather than a
+	 *  the clause — through the shared {@link DrugReferenceChartTestSupport#sectionAfter}, rather than a
 	 *  backward scan of its own. An earlier version read only two of the three leads and then, once
 	 *  taught the third, still had to bound itself against the trailing rule list, because it located
 	 *  the clause with {@code indexOf} and attributed it to the nearest preceding lead — so a clause
@@ -154,7 +154,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 	private static String clauseSection(String record, String clause) {
 		assertTrue(record.contains(clause), "the record does not carry the clause at all: " + record);
 		for (String lead : new String[] { RECORDED, NOT_RECORDED, UNCORROBORATED }) {
-			String section = DrugReferenceTestSupport.sectionAfter(record, lead);
+			String section = DrugReferenceChartTestSupport.sectionAfter(record, lead);
 			if (section != null && section.contains(clause)) {
 				return lead;
 			}
@@ -331,7 +331,7 @@ public class ConditionRuleBoundaryCorroborationTest {
 	 *  arrangement, because the guard it re-pins is one the condition leg cannot reach. */
 	private static List<String> allergyFindings(String question, String... allergens)
 			throws IOException {
-		return DrugReferenceTestSupport.findingTexts(
+		return DrugReferenceChartTestSupport.findingTexts(
 				chart(fixtureService(), question, DrugReferenceTestSupport.set(allergens), null));
 	}
 

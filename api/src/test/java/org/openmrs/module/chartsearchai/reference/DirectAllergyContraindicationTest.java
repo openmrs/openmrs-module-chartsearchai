@@ -118,11 +118,11 @@ public class DirectAllergyContraindicationTest {
 		// numbered, citable safety-finding record, so the answer can ground a refusal on it instead of
 		// having to notice the allergy record on its own. Real injector, real validator, real fixture.
 		DrugReferenceService service = fixtureService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
+				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(UNCLASSIFIED), null),
 						"Is it safe to give her ledipasvir?"));

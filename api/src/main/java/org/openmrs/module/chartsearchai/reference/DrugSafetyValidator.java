@@ -12008,7 +12008,7 @@ public class DrugSafetyValidator {
 	 *         decided in the injector, so an injector wired to a validator holding a different
 	 *         {@code DrugReferenceService} would give the two channels different answers about one
 	 *         chart — the divergence #308 exists to close, reappearing through the wiring. Both are
-	 *         Spring singletons in production and {@code DrugReferenceTestSupport.injectorWithSafety}
+	 *         Spring singletons in production and {@code DrugReferenceChartTestSupport.injectorWithSafety}
 	 *         wires one service into both, which is what makes the condition hold rather than anything
 	 *         either class checks.
 	 */
@@ -12078,7 +12078,7 @@ public class DrugSafetyValidator {
 	 *         toward; the key is then a string and two services would agree, so what this condition is
 	 *         really about is the identity case rather than every dataset. Not constructible today —
 	 *         both beans are Spring singletons in one context and
-	 *         {@code DrugReferenceTestSupport.injectorWithSafety} wires one service into both — and that
+	 *         {@code DrugReferenceChartTestSupport.injectorWithSafety} wires one service into both — and that
 	 *         is what makes the condition hold, rather than anything either class checks.
 	 *
 	 *         <p><b>This answers about one RULE. A collapsed KEY is a fold over its rules</b>, and that

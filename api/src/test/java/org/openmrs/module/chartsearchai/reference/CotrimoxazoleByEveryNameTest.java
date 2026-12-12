@@ -69,8 +69,8 @@ public class CotrimoxazoleByEveryNameTest extends BaseModuleContextSensitiveTest
 	private static String ask(String question) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-warfarin", "Warfarin 5mg"));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(70, null,
 				new LinkedHashSet<String>(orders.get(0).getNames()), null, null, null, orders), question).getModuleAnswer();
 	}
 }

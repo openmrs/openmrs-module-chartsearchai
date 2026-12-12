@@ -38012,3 +38012,114 @@ chip of each line it wrote.
 
 Pinned by `GroupAnswerThroughTheServiceContextTest` and
 `ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt`.
+
+## Decision 841: The drug-reference test helpers are split between the side and chartsearchai
+
+**Status: Accepted** (December 2026).
+`DrugReferenceTestSupport`, the one class of drug-reference test helpers, is now two. The 66 of its 173 members that
+build or read chartsearchai's chart are `DrugReferenceChartTestSupport`'s: the injector over a reference service, the
+charts and chart records it is handed, the records it injects, read back, and an answer's chips. The drug-safety side's
+107 keep the class: the reference services its tests build, a validator over one, patient contexts and their orders,
+and runs of the check over them. The side's members that chartsearchai's tests reach, the side's test API, keep their
+visibility until the move publishes them.
+No test moves, and no production code changes but five javadoc citations. It is the first of the test changes the move
+of Decision 829 needs, after Decision 840.
+
+### Context
+
+The move takes chartsearchai's nine classes out of the `reference` package, and a test goes where its subject is: with
+the side, or with the nine. `DrugReferenceTestSupport` served both. 266 of the package's test files used it, with 41
+test files of the api module outside the package. It reached six of the injector's package-private
+members, which the move puts out of the side's reach, and its fixtures are what chartsearchai's tests build on, so
+neither half could move with the class.
+
+### Decision
+
+- A member is chartsearchai's when what it runs reaches chartsearchai: one of the nine's classes, other than through
+  `QuestionSafetyCheckRequest.reading`; chartsearchai's main code outside `reference`; or its test code outside
+  `reference`, other than `LogCapture` and `ModuleSourceRoot`, which the side's tests use as any module's would. The
+  builders a side test also uses to hand the check its chart records, `chartOf`, `oneRecordChart`, `obsRecord` and
+  `drugOrderRecord`, are chartsearchai's by that rule: they build its `RecordMapping`. So is a member that reads what
+  chartsearchai renders, though what it runs reaches nothing of it: `namesDrug`, `sectionAfter`, `sectionItems`,
+  `noteHeads` with its pattern, `noteAt`, `notesHeadedBy`, `ROW_ATTRIBUTION_LEAD` and `OTHER_ROW_DOSING_LEAD` parse the
+  text of the records the injector writes.
+- A test is chartsearchai's by the same rule, except that what a side test hands the check does not count until the side
+  has its own: a chart's records, which reach the check as the side's `ChartRecord` (`RecordMapping`, the
+  `RESOURCE_TYPE_` names it carries, and a `PatientChart`'s constructor and `getMappings`). `ModelManifest.sha256`
+  counts as `LogCapture` does. So `ActiveOrderContraindicationTest`'s tests that hand the check `chartOf`'s records are
+  the side's, and `detailContains`, which only the side's tests reach, is no part of the side's test API.
+- The four helpers that run the side's check over a request read from a question, `chipsOverAnswer`,
+  `chipsOverAnswerFromDataset`, `chipsOverOrders` and `sharedMechanismInteractionChips`, stay with the side. The
+  request is chartsearchai's, as Decision 837 records for the side's tests, until the side has one of its own.
+- The members left with the side that chartsearchai's code reaches, or will once its tests move, are the side's test
+  API: what the new class, the api module's tests outside `reference` and each test of chartsearchai's reach, through
+  any helper of theirs. That is 78 of the class's 107 members, 23 of them public. They keep their visibility, but for
+  the two private ones the new class calls, `contextOverOrders` and `sharedMechanismContext`, which become
+  package-private. None is production code, so the side's API is what it was.
+- A member that moved keeps its code, the new class importing statically the side's members it calls, and each caller
+  names the class the member is now in, by its qualifier, static import or import. The one exception is
+  `injectedCodesOnlyActiveOrderMapping`, which builds its order through the side's public `codesOnlyOrder` rather than
+  the side's package-private `namedByCodesOnly` and `codeOnlyDisplay`, so that the new class reaches no production
+  member of the side's that is not public. Javadoc follows. A link from one class to a member of the other names that
+  class, the side's in `{@code}` so that its javadoc depends on no class of chartsearchai's.
+  `injectedReferenceChartOver`'s names the three of the five pieces it composes that are package-private, where main's
+  called all five so and two were public. The javadoc of `PatientChartSerializer`, `LlmInferenceService`,
+  `DrugSafetyValidator` and `PatientClinicalContextBuilder` that named a moved helper by its old class names the new
+  one. The decisions before this one are left as written: Decision 839, for one, names `chipOf` by the class it has
+  left.
+
+### Rejected
+
+- **Splitting by what the move refuses alone**, each member that reaches a package-private member of the nine. 33
+  members would move. The chart builders and readers, which reach only chartsearchai's public types, would stay, and
+  the side's test helpers would go on building chartsearchai's charts.
+- **Publishing the nine's members the tests reach**, so that the tests could stay in `reference` until the module step:
+  47 of the nine's package-private members and types, each overload and constant counted, published for tests alone. The
+  side's tests would still reach chartsearchai's injector, so the split would come later, not be spared.
+- **Publishing the side's test API here**, so that the move would change packages and nothing else. The API's 55
+  members that are not public would be made public with no caller outside the package yet, `fixtureEntries`,
+  `serviceWith` and `contextNaming` among them, which main keeps package-private so that a case in another package
+  takes `injectedReferenceChartOver`'s arrangement rather than assembling it. Nor would it be the whole API: the split
+  of the test classes that hold tests of both sides gives the two halves the fixtures they share, and the move decides
+  whether chartsearchai's tests go on composing those pieces.
+- **Leaving the record builders with the side** because a side test hands their records to the check. They build
+  chartsearchai's `RecordMapping`, and eleven of chartsearchai's test files outside `reference` build charts with
+  `obsRecord`.
+
+### Measured
+
+- Attributed by javac on main and on this change, the `reference` package's tests are the same 2,290 test methods,
+  each in its class, and every other test file the change touches differs from main only in its imports and in which
+  of the two classes it names for a helper. The side's class reaches chartsearchai through
+  `QuestionSafetyCheckRequest.reading` alone, in three places, and its code names nothing of the new class, which 177
+  of the package's test files use and 39 outside it. The new class reaches no production member of the side's that is
+  not public; of the side's test helpers it reaches 24, 16 of them package-private.
+- The decision's counts of members, files and tests come from the same attribution, in which a constant javac inlines
+  counts where it is read and a test reaches what its helpers reach, to the end: on this change, the API's 78
+  members, 23 of them public, and the 22 tests that hand the check the new class's records; on main, the 33 members
+  a split by what the move refuses would move; on both, the 47 of the nine's package-private members and types.
+- Each member the side keeps that chartsearchai's code alone uses builds the check's inputs or runs the check, as
+  `codesOnlyOrder` and `chipsOverOrders` do.
+- The two classes' code is the old class's, line for line, but for the new class's declaration and private constructor,
+  the two members no longer private, and the order `injectedCodesOnlyActiveOrderMapping` builds through
+  `codesOnlyOrder`.
+  Their javadoc is the old class's but for each class's own and what the decision says follows.
+- The api and omod suites pass, all of main's tests.
+
+### Not yet
+
+- The package's test classes that hold tests of both sides split next. Their two halves share private fixtures, which
+  the split has to give both without a copy that can drift.
+- A test that reaches chartsearchai only through `reading` is not always the side's.
+  `DrugSafetyScreeningPhrasingCorpusTest` varies a question's words and nothing else, so its subject is chartsearchai's
+  reading of them.
+- 22 of the side's tests, in three classes, hand the check records they build with the new class's `chartOf`,
+  `drugOrderRecord`, `obsRecord` or `oneRecordChart`. They are the side's by the rule above, so until the side has
+  records of its own, its tests name a helper class of chartsearchai's.
+- Some of chartsearchai's tests reach the side's package-private production members themselves, as
+  `DrugReferenceInjectorTest` reaches `PatientClinicalContextBuilder.codeOnlyDisplay`, and need a public route before
+  they can leave the package.
+- `ProjectInstructionsGuardTest` finds a cited test by the last segment of its name anywhere in the sources, so it
+  cannot tell that a cited test has moved to another class.
+- The side's test API is published with the move, whole, and nothing pins the split yet: a list of what the side's
+  tests reach of chartsearchai, held as Decision 827's ratchet holds what its code reaches, comes with it too.

@@ -120,9 +120,9 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 	/** The chart records a querystore index carries for those two orders: ONE name each, the one
 	 *  {@code DrugOrderRecordSerializer} renders, which for both of these is the drug row's. */
 	private static PatientChart ticketRecords() {
-		return DrugReferenceTestSupport.chartOf(
-			DrugReferenceTestSupport.drugOrderRecord(1, "order-warf", "Coagubrand"),
-			DrugReferenceTestSupport.drugOrderRecord(2, "order-aspirin", "Aspirin 81mg"));
+		return DrugReferenceChartTestSupport.chartOf(
+			DrugReferenceChartTestSupport.drugOrderRecord(1, "order-warf", "Coagubrand"),
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-aspirin", "Aspirin 81mg"));
 	}
 
 	private static PatientChart injected() throws IOException {
@@ -132,7 +132,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 	private static PatientChart injected(PatientClinicalContext chart) throws IOException {
 		DrugReferenceService service =
 				DrugReferenceTestSupport.ddiFixtureService(BRAND_NAMED_ORDERS);
-		return DrugReferenceTestSupport.injectorWithSafety(service)
+		return DrugReferenceChartTestSupport.injectorWithSafety(service)
 				.injectRecords(ticketRecords(), chart, SCREENING_QUESTION);
 	}
 
@@ -143,7 +143,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 	}
 
 	private static String onlyFinding(PatientClinicalContext chart) throws IOException {
-		List<String> findings = DrugReferenceTestSupport.findingTexts(injected(chart));
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(injected(chart));
 		assertEquals(1, findings.size(), "one pair is one citable record, was: " + findings);
 		return findings.get(0);
 	}
@@ -156,7 +156,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 		// answer-versus-chip split.
 		String finding = onlyFinding();
 
-		assertEquals("Warfarin from Coagubrand.", DrugReferenceTestSupport.bridgeOf(finding),
+		assertEquals("Warfarin from Coagubrand.", DrugReferenceChartTestSupport.bridgeOf(finding),
 			"the brand-named order must be bridged to the substance the chip names it by, was: "
 					+ finding);
 	}
@@ -191,7 +191,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 		// states: Acetylsalicylic acid's rxnorm_name is aspirin, so the display "Aspirin 81mg" reaches
 		// it and the chart's own words therefore carry a name of it. A clause here would be noise in a
 		// record whose whole budget is evidence.
-		String bridge = DrugReferenceTestSupport.bridgeOf(onlyFinding());
+		String bridge = DrugReferenceChartTestSupport.bridgeOf(onlyFinding());
 
 		assertNotNull(bridge, "the brand-named order is bridged, so there is a clause to bound");
 		assertFalse(bridge.contains("Aspirin"),
@@ -261,7 +261,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 	public void aBrandNamedOrderJoinedByItsBridgedConceptIsBridgedToTheSubstanceToo() throws Exception {
 		String finding = onlyFinding(ticketChart(DrugReferenceTestSupport.set(), WARFARIN_CONCEPT));
 
-		assertEquals("Warfarin from Coagubrand.", DrugReferenceTestSupport.bridgeOf(finding),
+		assertEquals("Warfarin from Coagubrand.", DrugReferenceChartTestSupport.bridgeOf(finding),
 			"an order joined to the substance by its bridged concept states the prescription the"
 					+ " substance came from, was: " + finding);
 	}

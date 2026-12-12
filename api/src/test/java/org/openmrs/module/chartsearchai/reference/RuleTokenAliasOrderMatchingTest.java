@@ -290,13 +290,13 @@ public class RuleTokenAliasOrderMatchingTest {
 		// from a record that omits the interaction the clinician is being shown. Real injector over the
 		// real fixture, with the real validator behind it.
 		DrugReferenceService service = service();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		PatientChart chart = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				onOrders("Acetylsalicylic acid"), WARFARIN_QUESTION);
 
-		String reference = DrugReferenceTestSupport.injectedReference(chart).getText();
+		String reference = DrugReferenceChartTestSupport.injectedReference(chart).getText();
 		assertTrue(reference.contains("Interactions: aspirin (Major"),
 				"the promoted segment must lead with the partner the chip names, was: " + reference);
 	}

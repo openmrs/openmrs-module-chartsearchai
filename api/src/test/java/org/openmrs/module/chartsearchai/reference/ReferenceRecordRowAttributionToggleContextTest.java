@@ -66,13 +66,13 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 				Collections.singletonList(DrugReferenceTestSupport.activeOrder("o1", charted, charted)));
 		PatientClinicalContext context =
 				service.withReferenceNames(raw, service.findForActiveOrders(raw));
-		return DrugReferenceTestSupport.referenceTextNaming(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(), context, QUESTION),
+		return DrugReferenceChartTestSupport.referenceTextNaming(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+						DrugReferenceChartTestSupport.oneRecordChart(), context, QUESTION),
 				"Ceftriaxone");
 	}
 
-	private static final String CLAUSE = DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD + " Ceftriaxone, "
+	private static final String CLAUSE = DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD + " Ceftriaxone, "
 			+ "not for Ceftriaxone (intramuscular) — the row this patient's record names, filed separately "
 			+ "for the same substance.";
 
@@ -81,7 +81,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 	 *  behind the dose switch" is a plausible later edit, and it would drop the stricter ceiling out of
 	 *  citable evidence for every deployment running with the chips off — where the record is the only
 	 *  thing a clinician has, so there is not even a warning left to disagree with it. */
-	private static final String SECTION = DrugReferenceTestSupport.OTHER_ROW_DOSING_LEAD
+	private static final String SECTION = DrugReferenceChartTestSupport.OTHER_ROW_DOSING_LEAD
 			+ "Ceftriaxone (intramuscular) 20-50 mg/kg per dose, maximum 2000 mg/day (ages 0-120).";
 
 	@Test

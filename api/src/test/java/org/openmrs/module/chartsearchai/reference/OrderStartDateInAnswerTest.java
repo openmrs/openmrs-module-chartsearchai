@@ -157,7 +157,7 @@ public class OrderStartDateInAnswerTest extends BaseModuleContextSensitiveTest {
 					order.getDisplay() + ", 1 daily", null));
 		}
 		PatientChart base = new PatientChartSerializer().serialize(null, records, Collections.<String> emptySet());
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
 				.injectRecords(base, context, question);
 	}
 }

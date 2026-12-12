@@ -249,10 +249,10 @@ public class SelfInteractionTest {
 		// The other prompt surface. render() writes every interaction row as "label (note)", so a
 		// self-pair put the drug's own name in its own Interactions: list — a reference record telling
 		// the model that lidocaine interacts with lidocaine.
-		String text = DrugReferenceTestSupport
-				.injectedReference(DrugReferenceTestSupport
+		String text = DrugReferenceChartTestSupport
+				.injectedReference(DrugReferenceChartTestSupport
 						.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
 								"Is it safe to give lidocaine?"))
 				.getText();

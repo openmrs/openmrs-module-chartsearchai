@@ -72,8 +72,8 @@ public class TwoUnrecognisedDrugNamesTest extends BaseModuleContextSensitiveTest
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS), question);
 		assertNull(chart.getModuleAnswer(), question + " — the chart answer: " + chart.getModuleAnswer());
 		return chart.getUncheckedWordStatement();

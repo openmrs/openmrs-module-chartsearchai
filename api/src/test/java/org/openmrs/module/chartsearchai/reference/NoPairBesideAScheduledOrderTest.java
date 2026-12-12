@@ -50,8 +50,8 @@ public class NoPairBesideAScheduledOrderTest extends BaseModuleContextSensitiveT
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					null, null, orders), "Is colchicine safe for him?").getModuleAnswer();
 		assertNotNull(answer, "the module answers");
 		assertTrue(answer.matches("The interaction check relates Colchicine to none of this patient's 2 medication orders "

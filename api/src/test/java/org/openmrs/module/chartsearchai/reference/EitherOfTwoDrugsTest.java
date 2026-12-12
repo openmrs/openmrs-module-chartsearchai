@@ -113,8 +113,8 @@ public class EitherOfTwoDrugsTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, allergies, null, orders), question)
 				.getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");

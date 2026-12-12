@@ -38,7 +38,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveTest {
 
 	private static void assertNoScopeLine(String answer) {
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 		assertFalse(answer.contains("anything beyond drug interactions"), "no scope line; was: " + answer);
 	}
 
@@ -167,8 +167,8 @@ public class ClosingLineScreenedCoverageTest extends BaseModuleContextSensitiveT
 			orders.add(DrugReferenceTestSupport.activeOrder("order-" + drug, drug, drug));
 			names.add(drug);
 		}
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(66, null, names, null,
 				allergies, null, orders),
 			question);

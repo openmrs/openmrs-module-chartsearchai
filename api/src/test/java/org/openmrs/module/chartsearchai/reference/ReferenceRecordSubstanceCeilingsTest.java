@@ -78,21 +78,21 @@ public class ReferenceRecordSubstanceCeilingsTest {
 	private static final String ROWS = "chartsearchai-test/drug-reference-substance-dosing-rows.json";
 
 	/** The section's lead, shared by every POSITIVE expectation and every NEGATIVE guard in the suite —
-	 *  defined in {@link DrugReferenceTestSupport#OTHER_ROW_DOSING_LEAD}, which explains why it may not be
+	 *  defined in {@link DrugReferenceChartTestSupport#OTHER_ROW_DOSING_LEAD}, which explains why it may not be
 	 *  written out per file. */
-	private static final String SECTION_LEAD = DrugReferenceTestSupport.OTHER_ROW_DOSING_LEAD;
+	private static final String SECTION_LEAD = DrugReferenceChartTestSupport.OTHER_ROW_DOSING_LEAD;
 
 	/** The clause issue #237 added, asserted here only where this section must be able to speak WITHOUT
 	 *  it (and vice versa) — the two are independent and one guard must not silence the other. Shared for
-	 *  the reason {@link DrugReferenceTestSupport#ROW_ATTRIBUTION_LEAD} gives. */
-	private static final String ATTRIBUTION_LEAD = DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD;
+	 *  the reason {@link DrugReferenceChartTestSupport#ROW_ATTRIBUTION_LEAD} gives. */
+	private static final String ATTRIBUTION_LEAD = DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD;
 
 	/** The injected reference record naming {@code drug}, through the real injector. */
 	private static String record(DrugReferenceService service, PatientClinicalContext context,
 			String question, String drug) {
-		String text = DrugReferenceTestSupport.referenceTextNaming(
-				DrugReferenceTestSupport.injectorWithSafety(service)
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question),
+		String text = DrugReferenceChartTestSupport.referenceTextNaming(
+				DrugReferenceChartTestSupport.injectorWithSafety(service)
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question),
 				drug);
 		assertNotNull(text, "precondition: a record must be injected for " + drug);
 		return text;

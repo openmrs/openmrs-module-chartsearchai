@@ -89,7 +89,7 @@ public class ConditionsLimitIsNotRepeatedInAnswersTest extends BaseModuleContext
 				orders.add(DrugReferenceTestSupport.activeOrder("order-" + drug + "-" + n, drug, drug));
 			}
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.ctx(66, null, DrugReferenceTestSupport.set("Lamivudine", "Nevirapine", "Stavudine"), null,
 				allergies, DrugReferenceTestSupport.set("Dental caries"), orders),
 			question);

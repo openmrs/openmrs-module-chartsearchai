@@ -29,7 +29,7 @@ import org.openmrs.module.chartsearchai.api.impl.LlmEngine.ReferenceRecords;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -78,7 +78,7 @@ public class ReferenceRecordsReachTheEngineTest extends BaseModuleContextSensiti
 	}
 
 	private static PatientChart chartWithReferenceRecords() {
-		return DrugReferenceTestSupport.injectedFindingsOver(chartWithoutReferenceRecords(), QUESTION,
+		return DrugReferenceChartTestSupport.injectedFindingsOver(chartWithoutReferenceRecords(), QUESTION,
 			new LinkedHashSet<String>(Arrays.asList("Simvastatin", "Digoxin")),
 			new LinkedHashSet<String>(Arrays.asList("C10AA01", "C01AA05")));
 	}

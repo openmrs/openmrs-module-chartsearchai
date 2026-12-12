@@ -66,8 +66,8 @@ public class ConditionStatedAfterAProposalTest extends BaseModuleContextSensitiv
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS),
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS),
 			question).getModuleAnswer();
 	}
 }

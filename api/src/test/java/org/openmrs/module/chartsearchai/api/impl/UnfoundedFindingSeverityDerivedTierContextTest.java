@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.UnfoundedFindingSeverity;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -53,7 +54,7 @@ public class UnfoundedFindingSeverityDerivedTierContextTest extends BaseModuleCo
 		PatientChart chart = chart();
 		int unrated = UnfoundedFindingSeverityTest.findingWhoseText(chart, "No severity is rated for this finding.");
 		int derived = UnfoundedFindingSeverityTest.findingWhoseText(chart, "is rated Major in");
-		assertNull(DrugReferenceTestSupport.findingAt(chart, derived).getFindingSeverity(),
+		assertNull(DrugReferenceChartTestSupport.findingAt(chart, derived).getFindingSeverity(),
 				"precondition: the condition-mediated finding carries no rating of its own");
 		LlmInferenceService service = UnfoundedFindingSeverityTest.serviceOver(chart,
 				"Metformin is rated Major for lactic acidosis with her stavudine and lamivudine, and she is "
@@ -100,15 +101,15 @@ public class UnfoundedFindingSeverityDerivedTierContextTest extends BaseModuleCo
 		// other unrated findings do (ConditionMediatedFindingTest.theInjectedRecordSaysItHasNoSeverityOnce).
 		PatientChart chart = chart();
 		int derived = UnfoundedFindingSeverityTest.findingWhoseText(chart, "is rated Major in");
-		assertTrue(DrugReferenceTestSupport.findingAt(chart, derived).getText().contains("no severity of its own"),
+		assertTrue(DrugReferenceChartTestSupport.findingAt(chart, derived).getText().contains("no severity of its own"),
 				"precondition: its record says so");
-		assertEquals(Boolean.TRUE, DrugReferenceTestSupport.findingAt(chart, derived).getFindingUnrated());
+		assertEquals(Boolean.TRUE, DrugReferenceChartTestSupport.findingAt(chart, derived).getFindingUnrated());
 	}
 
 	/** Metformin proposed for a patient on stavudine and lamivudine (the derived tier's own case, ADR
 	 *  Decision 111) who is allergic to metformin, which raises an unrated contraindication beside it. */
 	private static PatientChart chart() {
-		return DrugReferenceTestSupport.injectedFindingsOverOrdersWithRecordedAllergies(
+		return DrugReferenceChartTestSupport.injectedFindingsOverOrdersWithRecordedAllergies(
 				DrugReferenceTestSupport.shippedServiceWithGroups(),
 				UnfoundedFindingSeverityTest.chartOf("Stavudine 30mg capsule", "Lamivudine 150mg tablet"), QUESTION,
 				new LinkedHashSet<String>(Arrays.asList("metformin")), "Stavudine", "Lamivudine");

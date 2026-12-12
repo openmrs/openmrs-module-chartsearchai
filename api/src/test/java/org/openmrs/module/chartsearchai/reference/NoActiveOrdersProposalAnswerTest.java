@@ -53,8 +53,8 @@ public class NoActiveOrdersProposalAnswerTest extends BaseModuleContextSensitive
 
 	@Test
 	public void aContextCarryingNoActiveDrugIsAnsweredThatTheCheckHadNothingToRelateTheDrugTo() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null), QUESTION);
 
 		String answer = chart.getModuleAnswer();
@@ -63,8 +63,8 @@ public class NoActiveOrdersProposalAnswerTest extends BaseModuleContextSensitive
 
 	@Test
 	public void aContextCarryingFlattenedActiveDrugsWithNoOrderIsNotAnsweredThatItHasNone() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Nystatin"),
 						DrugReferenceTestSupport.set("A07AA02"), null, null),
 				QUESTION);
@@ -98,7 +98,7 @@ public class NoActiveOrdersProposalAnswerTest extends BaseModuleContextSensitive
 	}
 
 	private String noOrdersAnswer(String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(shipped()).injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null), question).getModuleAnswer();
 	}
 }

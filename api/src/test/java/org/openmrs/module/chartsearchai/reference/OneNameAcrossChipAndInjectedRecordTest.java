@@ -76,16 +76,16 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	 *  bundled cross-reactivity groups — the arrangement {@code preAnswerFindings} needs before a chip
 	 *  can become a citable safety-finding record beside the reference one. */
 	private static PatientChart inject(PatientClinicalContext context, String question) {
-		return DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 
 	/** The injected {@code drug_reference} record rendered for {@code drug} in {@code chart}. */
 	private static String recordFor(PatientChart chart, String drug) {
-		String text = DrugReferenceTestSupport.referenceTextNaming(chart, drug);
+		String text = DrugReferenceChartTestSupport.referenceTextNaming(chart, drug);
 		assertNotNull(text, "precondition: a drug_reference record must be injected for " + drug
-				+ ", was: " + DrugReferenceTestSupport.referenceTexts(chart));
+				+ ", was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
 		return text;
 	}
 
@@ -103,7 +103,7 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 		PatientChart chart = inject(
 			oneOrder("Aspirin 81mg", DrugReferenceTestSupport.set("N02BA01")), QUESTION);
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertTrue(finding.contains("active order Acetylsalicylic acid (aspirin)"),
 			"precondition: the fold must have reconciled, or there is no second name to remove, was: "
 					+ finding);
@@ -171,7 +171,7 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 			oneOrder("Warfarin 5mg", DrugReferenceTestSupport.set("B01AA03")),
 			"Is methotrexate safe here?");
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertFalse(finding.contains("is in the same"),
 			"precondition: nothing may have folded here, was: " + finding);
 
@@ -213,12 +213,12 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	public void aRefusedFoldLeavesTheNoteOnTheRulesOwnToken() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.ddiFixtureEntries(AMBIGUOUS_TOKEN_FIXTURE));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			oneOrder("Omeprazole 20mg", DrugReferenceTestSupport.set("A02BC05")),
 			"Is pantoprazole safe here?");
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertTrue(finding.contains("interacts with active order Esomeprazole"),
 			"precondition: the fold must have REFUSED, keeping the rule's own token, was: " + finding);
 
@@ -250,11 +250,11 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	public void aPartnerRowPublishingABlankNameStillNamesItselfInTheNote() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.ddiFixtureEntries(BLANK_PARTNER_NAME_FIXTURE));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			oneOrder("Naproxen 500mg", DrugReferenceTestSupport.set("M01AE02")), QUESTION);
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertTrue(finding.contains("interacts with active order") && finding.contains("is in the same"),
 			"precondition: the ENTRY rung must have folded, or the blank name never reaches the note,"
 					+ " was: " + finding);
@@ -284,12 +284,12 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	 */
 	@Test
 	public void aNamelessOrdersNoteKeepsTheRulesTokenAndNeverItsCodeList() {
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.curatedService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.namelessAspirinOrder(), QUESTION);
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertTrue(finding.contains("interacts with active order Aspirin")
 				&& finding.contains("cross-reactivity group (NSAID) as active order Aspirin"),
 			"precondition: the ladder found no name, so both sentences take the rule's token, was: "
@@ -328,11 +328,11 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	public void anOrderRungFoldStillLeavesTheNoteOnTheRulesOwnToken() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(DrugReferenceTestSupport.RENAMED_PARTNER_FIXTURE));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.renamedByItsOwnNaproxenOrder(), QUESTION);
 
-		String finding = DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 		assertTrue(finding.contains("interacts with active order Naproxen 500mg")
 				&& finding.contains("is in the same"),
 			"precondition: the ORDER rung must have reconciled a FOLDED chip, was: " + finding);

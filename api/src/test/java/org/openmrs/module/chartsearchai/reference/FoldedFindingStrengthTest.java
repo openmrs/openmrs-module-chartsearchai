@@ -74,7 +74,7 @@ public class FoldedFindingStrengthTest {
 
 	/** Pinned as literals here rather than taken from {@code DrugReferenceInjector}'s constants, and
 	 *  deliberately alongside the copies in {@link SafetyFindingSeverityStrengthTest} rather than
-	 *  hoisted into {@code DrugReferenceTestSupport}: the clause is the sentence a safety answer's
+	 *  hoisted into {@code DrugReferenceChartTestSupport}: the clause is the sentence a safety answer's
 	 *  strength now rests on, and a test comparing that constant to itself would stay green through a
 	 *  reword that changed what the model reads. Two files pinning it independently is the same
 	 *  arrangement {@code LlmProviderTest} documents for the finding prefix. */
@@ -94,12 +94,12 @@ public class FoldedFindingStrengthTest {
 		// curated parser reads a different schema — handed this file it yields no entries at all, so the
 		// case passes its own preconditions vacuously and asserts nothing.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set(CO_MEDICATION),
 						DrugReferenceTestSupport.set("N06BA07"), null, null),
 				QUESTION);
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the fold is the arrangement under test: two arms about one co-medication must be ONE "
 						+ "finding, was: " + chart.getText());
@@ -128,12 +128,12 @@ public class FoldedFindingStrengthTest {
 	@Test
 	public void aModerateRuleFoldedWithAClassRelationshipStillStatesTheStrongerClaim() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(MODERATE_FIXTURE);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Nevirapine"),
 						DrugReferenceTestSupport.set("J05AG01"), null, null),
 				"Can I give this patient efavirenz?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the fold is the arrangement under test: two arms about one co-medication must be ONE "
 						+ "finding, was: " + chart.getText());
@@ -203,8 +203,8 @@ public class FoldedFindingStrengthTest {
 	public void aRatedPairSharingOnlyAPurposeSubgroupButACuratedGroupStillWithholds() {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-ibuprofen", "Ibuprofen 400mg"));
-		String folded = foldedIn(DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
+		String folded = foldedIn(DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
 					new LinkedHashSet<String>(orders.get(0).getNames()), null, null, null, orders), "Can I give her diclofenac?"),
 			"same ATC class (M02AA)");
 		assertTrue(folded.contains("— Moderate."), "precondition: the rule is rated Moderate: " + folded);
@@ -214,8 +214,8 @@ public class FoldedFindingStrengthTest {
 	/** The injected finding over the shipped knowledge base that folds {@code classSentence}, for a patient on one order
 	 *  named {@code order} and coded {@code code}. */
 	private static String foldedOverTheShippedData(String question, String order, String code, String classSentence) {
-		return foldedIn(DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
+		return foldedIn(DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set(order), DrugReferenceTestSupport.set(code), null, null), question),
 			classSentence);
 	}
@@ -223,7 +223,7 @@ public class FoldedFindingStrengthTest {
 	/** The injected finding of {@code chart} that folds {@code classSentence}. */
 	private static String foldedIn(PatientChart chart, String classSentence) {
 		String folded = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains(classSentence)) {
 				folded = finding.getText();
 			}
@@ -247,13 +247,13 @@ public class FoldedFindingStrengthTest {
 	public void theScreeningArmStatesTheWeakerClaimForTheSamePairBecauseItRunsNoClassArm()
 			throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(40, null,
 						DrugReferenceTestSupport.set("Methylphenidate", CO_MEDICATION),
 						DrugReferenceTestSupport.set("N06BA04", "N06BA07"), null, null),
 				"are there any drug interactions with her current medications?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 
 		assertEquals(1, findings.size(),
 				"the screen must reach this one pair, or the comparison below is against nothing: "

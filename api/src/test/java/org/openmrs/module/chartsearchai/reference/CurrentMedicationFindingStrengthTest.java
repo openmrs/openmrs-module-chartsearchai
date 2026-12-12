@@ -156,8 +156,8 @@ public class CurrentMedicationFindingStrengthTest {
 	private static List<String> findings(String fixture, PatientClinicalContext context,
 			String question) throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(fixture);
-		return DrugReferenceTestSupport.findingTexts(DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question));
+		return DrugReferenceChartTestSupport.findingTexts(DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question));
 	}
 
 	private static String onlyFinding(PatientClinicalContext context, String question)
@@ -396,9 +396,9 @@ public class CurrentMedicationFindingStrengthTest {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(
 				"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json"));
-		List<String> findings = DrugReferenceTestSupport.findingTexts(
-			DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
+			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("Levoketoconazole (gel)"), null,
 					DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
@@ -441,9 +441,9 @@ public class CurrentMedicationFindingStrengthTest {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(
 				"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json"));
-		List<String> findings = DrugReferenceTestSupport.findingTexts(
-			DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
+			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("Levoketoconazole (gel)"), null,
 					DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null),
@@ -491,9 +491,9 @@ public class CurrentMedicationFindingStrengthTest {
 	public void aCuratedRuleAboutHerOwnPrescriptionOnAnAllergyQuestionStatesTheCurrentMedicationCall()
 			throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.curatedService();
-		List<String> findings = DrugReferenceTestSupport.findingTexts(
-			DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
+			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("Ibuprofen 400mg"), null,
 					DrugReferenceTestSupport.set("ibuprofen"), null),
@@ -565,9 +565,9 @@ public class CurrentMedicationFindingStrengthTest {
 	private static String onlyDivergentAtcFinding(String question) throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(DIVERGENT_ATC_FIXTURE));
-		List<String> findings = DrugReferenceTestSupport.findingTexts(
-			DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), onTheGelWithTheKanamycinAllergy(), question));
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
+			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), onTheGelWithTheKanamycinAllergy(), question));
 		assertEquals(1, findings.size(),
 				"one substance is one chip and one finding, was: " + findings);
 		assertTrue(findings.get(0).contains("is in the same ATC class (J01GB)")
@@ -676,10 +676,10 @@ public class CurrentMedicationFindingStrengthTest {
 	@Test
 	public void aCrossReactivityGroupFindingAboutHerOwnPrescriptionStatesTheCurrentMedicationCall()
 			throws IOException {
-		List<String> findings = DrugReferenceTestSupport.findingTexts(
-			DrugReferenceTestSupport.injectorWithSafety(
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
+			DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.ddinterServiceWithGroups()).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(),
+					DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Ibuprofen"),
 						null, DrugReferenceTestSupport.set("Aspirin"), null),
 					ALLERGY_QUESTION));

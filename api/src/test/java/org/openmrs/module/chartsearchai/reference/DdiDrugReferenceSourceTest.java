@@ -27,7 +27,8 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
 
 /**
  * Exercises the real {@link DdiDrugReferenceSource} and its behaviour through the real injector
- * and validator (via {@link DrugReferenceTestSupport}). With no OpenMRS context available the
+ * and validator (via {@link DrugReferenceChartTestSupport} and
+ * {@link DrugReferenceTestSupport}). With no OpenMRS context available the
  * source falls back to the bundled {@code /chartsearchai/ddi-knowledge-base.json} — the production
  * default, and since ADR Decision 36 the whole 2283-substance knowledge base rather than the 16-drug
  * excerpt it used to be — so these run the real load/parse/inject/validate paths against the data a
@@ -92,7 +93,7 @@ public class DdiDrugReferenceSourceTest {
 	/** The injected drug-reference record's mapping — the carrier of the citation metadata that is
 	 *  deliberately absent from the record text (issue #117). */
 	private RecordMapping injectedReference(PatientChart chart) {
-		return DrugReferenceTestSupport.injectedReference(chart);
+		return DrugReferenceChartTestSupport.injectedReference(chart);
 	}
 
 	@Test
@@ -161,8 +162,8 @@ public class DdiDrugReferenceSourceTest {
 		// the injected record — that overruns the LLM context window. The render caps what it
 		// renders and reports the remainder as a count on the mapping, NOT as a summary sentence in
 		// the record (issue #117); the validator still sees every interaction (tested below).
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddinterService());
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService());
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null), "is warfarin safe to add?");
 		String text = result.getText();
 		assertTrue(text.contains("Drug reference — Warfarin"), "the Warfarin reference should be injected");
@@ -332,10 +333,10 @@ public class DdiDrugReferenceSourceTest {
 		// cites, so the marker reached the prompt as well. One fix at the parse boundary covers
 		// every consumer, because the mechanism text has a single point of consumption; this pins
 		// the reference record, and the test below pins the other prompt renderer.
-		DrugReferenceInjector injector = DrugReferenceTestSupport
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.serviceWith(markerFixtureEntries()));
 
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron"), null, null, null),
 				"Can I start dolutegravir?");
 
@@ -358,14 +359,14 @@ public class DdiDrugReferenceSourceTest {
 		// order iron — Major. INTERVAL: Coadministration ...", the marker in the highest-signal line
 		// of the prompt.
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(markerFixtureEntries());
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron"), null, null, null),
 				"Can I start dolutegravir?");
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(result);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(result);
 
 		assertEquals(1, findings.size(),
 				"the fixture pair must yield exactly one citable safety finding, was: " + result.getText());

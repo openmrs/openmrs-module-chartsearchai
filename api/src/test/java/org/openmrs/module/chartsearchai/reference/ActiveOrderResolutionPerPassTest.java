@@ -124,13 +124,13 @@ public class ActiveOrderResolutionPerPassTest {
 	@Test
 	public void theInjectorResolvesTheActiveOrdersOncePerPass() {
 		ResolutionCountingService service = service();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injectorWithSafety(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injectorWithSafety(service);
 
 		service.resolutions = 0;
-		PatientChart injected = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart injected = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				chartWithOrders(), QUESTION);
 
-		assertFalse(DrugReferenceTestSupport.findingTexts(injected).isEmpty(), "the arrangement must reach the pre-answer "
+		assertFalse(DrugReferenceChartTestSupport.findingTexts(injected).isEmpty(), "the arrangement must reach the pre-answer "
 				+ "findings pass, or the count below is satisfied by an injection that never calls "
 				+ "validate at all and this case asserts nothing");
 		assertEquals(1, service.resolutions, "one injection pass resolved the patient's active orders "
@@ -159,16 +159,16 @@ public class ActiveOrderResolutionPerPassTest {
 	@Test
 	public void theInjectedFindingsAreThoseTheSelfResolvingPassProduces() {
 		ResolutionCountingService service = service();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injectorWithSafety(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injectorWithSafety(service);
 		PatientClinicalContext context = chartWithOrders();
 
-		PatientChart injected = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart injected = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				context, SCREENING_QUESTION);
 		List<String> selfResolved = rendered(injector.preAnswerFindings(context, SCREENING_QUESTION));
 
 		assertFalse(selfResolved.isEmpty(), "the arrangement must produce pre-answer findings, or the "
 				+ "comparison below is between two empty lists");
-		assertEquals(selfResolved, DrugReferenceTestSupport.findingTexts(injected), "the findings the pass injected are not "
+		assertEquals(selfResolved, DrugReferenceChartTestSupport.findingTexts(injected), "the findings the pass injected are not "
 				+ "the ones it produces when validate resolves the patient's orders for itself, so the "
 				+ "list threaded down (issue #255) is not that resolution. A wrong list here changes "
 				+ "which co-medications the class arm reasons about, and reaches the model as citable "
@@ -240,7 +240,7 @@ public class ActiveOrderResolutionPerPassTest {
 	@Test
 	public void theResolutionIsTheSameWhicheverContextItIsAskedOf() {
 		ResolutionCountingService service = service();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injectorWithSafety(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injectorWithSafety(service);
 		PatientClinicalContext raw = chartWithOrders();
 		PatientClinicalContext enriched = service.withReferenceNames(raw);
 

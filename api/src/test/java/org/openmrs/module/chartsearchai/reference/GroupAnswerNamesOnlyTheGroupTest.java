@@ -84,8 +84,8 @@ public class GroupAnswerNamesOnlyTheGroupTest extends BaseModuleContextSensitive
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine"),
 			DrugReferenceTestSupport.activeOrder("order-lpvr", "Lopinavir / ritonavir", "Lopinavir", "Ritonavir"),
 			DrugReferenceTestSupport.activeOrder("order-flu", "Fluconazole"));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Fluconazole")), null, null, null, orders),
 			"Any interactions between his ARVs and methadone?");
 		String answer = chart.getModuleAnswer();
@@ -101,8 +101,8 @@ public class GroupAnswerNamesOnlyTheGroupTest extends BaseModuleContextSensitive
 			DrugReferenceTestSupport.activeOrder("o2", "Lamivudine / zidovudine"),
 			DrugReferenceTestSupport.activeOrder("o3", "Rifampicin isoniazid pyrazinamide and ethambutol"),
 			DrugReferenceTestSupport.activeOrder("o4", "Trimethoprim and sulfamethoxazole"));
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Efavirenz", "Lamivudine / zidovudine", "Rifampicin isoniazid pyrazinamide and ethambutol",
 					"Trimethoprim and sulfamethoxazole")), null, null, null, orders), question);
 	}

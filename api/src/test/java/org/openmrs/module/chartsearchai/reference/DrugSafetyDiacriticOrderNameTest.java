@@ -263,13 +263,13 @@ public class DrugSafetyDiacriticOrderNameTest {
 		// record: the reconciliation would call a substantiated order unrepresented and inject a
 		// second citable line for the one prescription (issue #118).
 		DrugReferenceService service = diacriticService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Dexaméthasone"), null, null, null,
 				Collections.singletonList(DrugReferenceTestSupport.activeOrder(
 						"11111111-aaaa-bbbb-cccc-222222222222", "Dexaméthasone")));
-		PatientChart chart = DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport.drugOrderRecord(
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(
 				1, "a-different-order-uuid", "Dexamethasone. Dose: 4 Milligram Oral Once daily"));
 
 		PatientChart result = injector.injectRecords(chart, context, "what are her active medications?");

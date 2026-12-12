@@ -76,7 +76,7 @@ public class AuthoritativeEndedOrderSubstantiationTest {
 			"Drug order: Simvastatin Co 20mg. Dose: 20 Milligram Oral Once daily";
 
 	private DrugReferenceInjector injector() {
-		return DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups());
 	}
 
@@ -109,7 +109,7 @@ public class AuthoritativeEndedOrderSubstantiationTest {
 	public void aRecordTheModuleKnowsIsNotActiveDoesNotSubstantiateALiveOrder() {
 		// The case prose cannot reach, and the reason this change ships with #317 rather than after
 		// it. Nothing in this text says the order ended; only the module knows.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
 				drugOrderRecord(1, "lapsed-order-uuid", LAPSED_RECORD_TEXT, Boolean.FALSE));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -128,7 +128,7 @@ public class AuthoritativeEndedOrderSubstantiationTest {
 		// order could not be attributed — would report every active order as unrepresented and the
 		// reconciliation would WARN and inject on every query, which is the loudest possible failure
 		// and the thing the fallback was added to prevent.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
 				drugOrderRecord(1, "some-other-uuid", LAPSED_RECORD_TEXT, null));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),
@@ -144,7 +144,7 @@ public class AuthoritativeEndedOrderSubstantiationTest {
 		// order for it, so there is nothing to repair — and a change that excluded records by the
 		// PRESENCE of the mark rather than by its value would inject a second record for every
 		// prescription the chart already carries.
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
 				drugOrderRecord(1, "some-other-uuid", LAPSED_RECORD_TEXT, Boolean.TRUE));
 
 		PatientChart result = injector().injectRecords(chart, oneActiveOrder(),

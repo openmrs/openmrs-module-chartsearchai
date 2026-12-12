@@ -115,9 +115,9 @@ public class InjectedContraindicationCorroborationTest {
 
 	private static final String RULE_LIST_LEAD = " Contraindicated with: ";
 
-	/** Call-site alias for {@link DrugReferenceTestSupport#sectionAfter}, which carries the contract. */
+	/** Call-site alias for {@link DrugReferenceChartTestSupport#sectionAfter}, which carries the contract. */
 	private static String sectionAfter(String record, String lead) {
-		return DrugReferenceTestSupport.sectionAfter(record, lead);
+		return DrugReferenceChartTestSupport.sectionAfter(record, lead);
 	}
 
 	/** A service over {@code fixture}, parsed by the real production parser — and with cross-reactivity
@@ -140,11 +140,11 @@ public class InjectedContraindicationCorroborationTest {
 	 *  reach this helper instead of re-inlining it. */
 	private static String record(DrugReferenceService service, String drug, String question,
 			PatientClinicalContext context) {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, drug);
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, drug);
 		assertNotNull(record, "no " + drug + " reference record was injected: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 		// Every case below turns on which SECTION a clause is in, so a record that lists no clause at
 		// all would make each of them pass vacuously.
 		assertNotNull(sectionAfter(record, RULE_LIST_LEAD),
@@ -225,18 +225,18 @@ public class InjectedContraindicationCorroborationTest {
 		// changes. UncorroboratedFindingProvenanceTest owns the finding channel; what this case keeps is
 		// that the two channels answer ONE chart together.
 		DrugReferenceService service = fixtureService(MID_WORD_TOKEN);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Tiotropium"), null),
 				"Is it safe to give her opium?");
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 
 		// The PAIRING is what this case owns, so it reads BOTH records of the one injection — the
 		// finding's own text is pinned in UncorroboratedFindingProvenanceTest and asserting only that
 		// here would make this a copy of it, green even if the section beside it were deleted outright.
 		assertEquals("documented opium allergy",
-				sectionAfter(DrugReferenceTestSupport.referenceTextNaming(chart, "Opium"),
+				sectionAfter(DrugReferenceChartTestSupport.referenceTextNaming(chart, "Opium"),
 						UNCORROBORATED_LEAD),
 				"the drug_reference record must still hedge the clause the finding qualifies");
 		assertEquals(1, findings.size(), "one fact is one citable record, was: " + findings);

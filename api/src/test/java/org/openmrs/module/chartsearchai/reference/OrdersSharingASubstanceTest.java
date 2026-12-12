@@ -226,11 +226,11 @@ public class OrdersSharingASubstanceTest {
 		for (String drug : Arrays.asList("Rifampicin", "Metformin")) {
 			String question = "The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
 					+ " sulfamethoxazole is it safe to give " + drug + "?";
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(), context, question);
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+					DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 
 			List<String> texts = new ArrayList<String>();
-			for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 				if (finding.getText().contains(SHARED_BY_BOTH)) {
 					texts.add(finding.getText().trim());
 				}
@@ -372,12 +372,12 @@ public class OrdersSharingASubstanceTest {
 		// knowledge base the two orders' substances, amlodipine and valsartan, relate nothing.
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
 				DrugReferenceTestSupport.shippedEntries());
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(),
 			DrugReferenceTestSupport.contextNaming(service, 60, null, "Amlodipine", "Amlodipine / valsartan"),
 			DrugReferenceTestSupport.SCREENING_QUESTION);
 
-		List<String> findings = DrugReferenceTestSupport.findingTexts(chart);
+		List<String> findings = DrugReferenceChartTestSupport.findingTexts(chart);
 		assertEquals(1, findings.size(), "precondition: this finding and no pair: " + findings);
 		assertTrue(findings.get(0).contains("Amlodipine is in active orders Amlodipine and Amlodipine / valsartan"),
 				"was: " + findings.get(0));
@@ -395,13 +395,13 @@ public class OrdersSharingASubstanceTest {
 		// Through the real injector: a duplicate of her own therapy is a reason to change it, which is
 		// the current-medication counterpart of the unrated default, and never the caution's "not a
 		// reason to change it".
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
 				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(), twoTuberculosisCombinations(),
+					DrugReferenceChartTestSupport.oneRecordChart(), twoTuberculosisCombinations(),
 					DrugReferenceTestSupport.SCREENING_QUESTION);
 
 		List<String> texts = new ArrayList<String>();
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains(SHARED_BY_BOTH)) {
 				texts.add(finding.getText().trim());
 			}

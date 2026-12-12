@@ -37,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -203,12 +204,12 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 		// A rated finding carries its rating and no other: on the shipped knowledge base Clarithromycin's
 		// Major rule with Lumateperone says "strong or moderate inhibitors of CYP450 3A4", and that word is
 		// not a Moderate rating the unrated erythromycin cross-reactivity beside it could borrow.
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
 				chartOf("Lumateperone 42mg capsule"), CLARITHROMYCIN_QUESTION, setOf("Lumateperone 42mg"),
 				setOf("N05AD10"), setOf("erythromycin"));
 		int major = ratedFinding(chart, "Major");
 		int erythromycin = unratedFindingNaming(chart, "Erythromycin");
-		assertTrue(DrugReferenceTestSupport.findingAt(chart, major).getText().contains("moderate inhibitors"),
+		assertTrue(DrugReferenceChartTestSupport.findingAt(chart, major).getText().contains("moderate inhibitors"),
 				"precondition: the Major finding's mechanism says moderate: " + chart.getText());
 		LlmInferenceService service = serviceOver(chart,
 				"Clarithromycin interacts with active order Lumateperone, and her erythromycin allergy is a "
@@ -223,15 +224,15 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 		// produces: getFindingSeverity() is null for a finding that DOES carry a rating, so nullness is not
 		// "carries none", and the mechanism's "moderate" still lends nothing to the unrated finding.
 		String question = "Can I give her ibuprofen?";
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverOrdersWithRecordedAllergies(
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverOrdersWithRecordedAllergies(
 				DrugReferenceTestSupport.curatedFixtureService(
 						"chartsearchai-test/drug-reference-rated-note-omits-its-rating.json"),
-				DrugReferenceTestSupport.oneRecordChart(), question, setOf("ibuprofen"), "Warfarin");
+				DrugReferenceChartTestSupport.oneRecordChart(), question, setOf("ibuprofen"), "Warfarin");
 		int allergy = unratedFindingNaming(chart, "Ibuprofen");
 		int interaction = findingWhoseText(chart, "moderate doses");
-		assertEquals(null, DrugReferenceTestSupport.findingAt(chart, interaction).getFindingSeverity(),
+		assertEquals(null, DrugReferenceChartTestSupport.findingAt(chart, interaction).getFindingSeverity(),
 				"precondition: its record does not state its Major rating, so the field is null");
-		assertEquals(Boolean.FALSE, DrugReferenceTestSupport.findingAt(chart, interaction).getFindingUnrated(),
+		assertEquals(Boolean.FALSE, DrugReferenceChartTestSupport.findingAt(chart, interaction).getFindingUnrated(),
 				"precondition: and it still carries a rating");
 		LlmInferenceService service = serviceOver(chart,
 				"Ibuprofen interacts with active order Warfarin, and her ibuprofen allergy is a Moderate concern ["
@@ -267,11 +268,11 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 		// An operator dataset's note can put a rating word inside the unrated finding's own record. An
 		// answer reproducing it has attached nothing the finding lacks, so the exemption asks that record
 		// too, and not only the other findings the sentence cites.
-		PatientChart chart = DrugReferenceTestSupport.injectedCuratedAllergyFindingChart(
+		PatientChart chart = DrugReferenceChartTestSupport.injectedCuratedAllergyFindingChart(
 				"chartsearchai-test/drug-reference-unrated-note-states-a-rating.json", "Can I give her carbamazepine?",
 				Collections.singletonList("carbamazepine"));
 		int unrated = unratedFindingNaming(chart, "Carbamazepine");
-		assertTrue(DrugReferenceTestSupport.findingAt(chart, unrated).getText().contains("major hypersensitivity"),
+		assertTrue(DrugReferenceChartTestSupport.findingAt(chart, unrated).getText().contains("major hypersensitivity"),
 				"precondition: the note's rating word is in the unrated finding's own record: " + chart.getText());
 		LlmInferenceService service = serviceOver(chart,
 				"Her carbamazepine allergy carries a risk of a major hypersensitivity reaction [" + unrated + "].");
@@ -309,14 +310,14 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 		// This arrangement injects no unrated finding, and even with the stamp written TRUE on every
 		// finding each one's Major is carried by another cited in the same sentence, so it stays green.
 		// The stamp, the unit and the exemption are held by the other cases here.
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
 				chartOf("Methylprednisolone 4mg tablet", "Budesonide 3mg capsule", "Simvastatin 20mg tablet"),
 				CLARITHROMYCIN_QUESTION,
 				setOf("Methylprednisolone 4mg", "Budesonide 3mg", "Simvastatin 20mg"),
 				setOf("H02AB04", "A07EA06", "C10AA01"), null);
 		StringBuilder prose = new StringBuilder("No — Clarithromycin should not be started");
 		String separator = ": ";
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			assertEquals("Major", finding.getFindingSeverity(),
 					"precondition: the control injects Major findings only. Record: " + finding.getText());
 			prose.append(separator).append("a Major interaction [").append(finding.getIndex()).append("]");
@@ -429,11 +430,11 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 	 */
 	private static PatientChart sarahTaylor(String question, boolean onClarithromycin) {
 		PatientChart chart = onClarithromycin
-				? DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
+				? DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
 						chartOf("Prednisone Co 5mg tablet", "Clarithromycin 500mg tablet"), question,
 						setOf("Prednisone Co 5mg", "Clarithromycin 500mg"), setOf("H02AB07", "J01FA09"),
 						setOf("dexamethasone", "hydrocortisone"))
-				: DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
+				: DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(SHIPPED,
 						chartOf("Prednisone Co 5mg tablet"), question, setOf("Prednisone Co 5mg"),
 						setOf("H02AB07"), setOf("dexamethasone", "hydrocortisone"));
 		return chart;
@@ -442,7 +443,7 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 	/** The injected finding carrying no rating whose record names {@code allergen}, located by what the
 	 *  record SAYS rather than by the stamp under test. */
 	private static int unratedFindingNaming(PatientChart chart, String allergen) {
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getFindingSeverity() == null && finding.getText().contains(allergen)
 					&& finding.getText().contains("No severity is rated for this finding.")) {
 				return finding.getIndex();
@@ -453,7 +454,7 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 
 	/** The injected finding whose record states {@code needle}, the first in chart order. */
 	static int findingWhoseText(PatientChart chart, String needle) {
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains(needle)) {
 				return finding.getIndex();
 			}
@@ -462,7 +463,7 @@ public class UnfoundedFindingSeverityTest extends BaseModuleContextSensitiveTest
 	}
 
 	private static int ratedFinding(PatientChart chart, String rating) {
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (rating.equals(finding.getFindingSeverity())) {
 				return finding.getIndex();
 			}

@@ -187,13 +187,13 @@ public class OnADrugGroupQuestionTest extends BaseModuleContextSensitiveTest {
 	}
 
 	private static String askOverAQueryScopedSlice(String question, PatientClinicalContext.ActiveDrugOrder... orders) {
-		PatientChart slice = DrugReferenceTestSupport.oneRecordChart();
+		PatientChart slice = DrugReferenceChartTestSupport.oneRecordChart();
 		slice.markQueryScoped();
 		return ask(slice, question, orders);
 	}
 
 	private static String ask(String question, PatientClinicalContext.ActiveDrugOrder... orders) {
-		return ask(DrugReferenceTestSupport.oneRecordChart(), question, orders);
+		return ask(DrugReferenceChartTestSupport.oneRecordChart(), question, orders);
 	}
 
 	private static String ask(PatientChart chart, String question, PatientClinicalContext.ActiveDrugOrder... orders) {
@@ -203,7 +203,7 @@ public class OnADrugGroupQuestionTest extends BaseModuleContextSensitiveTest {
 		}
 		List<PatientClinicalContext.ActiveDrugOrder> list = new ArrayList<PatientClinicalContext.ActiveDrugOrder>(
 				Arrays.asList(orders));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
 			chart, DrugReferenceTestSupport.ctx(70, null, names, null, null, null, list),
 			question).getModuleAnswer();
 	}

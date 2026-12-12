@@ -180,7 +180,7 @@ public class OrdersSharingASubstanceModuleAnswerContextTest extends BaseModuleCo
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null,
 				new LinkedHashSet<String>(names), null, null, null, Arrays.asList(orders));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 }

@@ -103,14 +103,14 @@ public class ClassOnlyFindingStrengthTest {
 	private static String onlyFinding(String question, java.util.Set<String> allergies)
 			throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null,
 						allergies == null ? DrugReferenceTestSupport.set(CO_MEDICATION) : null,
 						allergies == null ? DrugReferenceTestSupport.set(CO_MEDICATION_CODE) : null,
 						allergies, null),
 				question);
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(1, findings.size(),
 				"the arrangement under test is ONE finding, or the assertions below are about the wrong "
 						+ "one: " + chart.getText());

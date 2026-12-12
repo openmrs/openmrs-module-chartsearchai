@@ -72,12 +72,12 @@ public class SafetyFindingSeverityStrengthTest {
 	private static final String CAUTION = "This finding is a caution to note, not a reason to withhold it.";
 
 	private static String findingFor(DrugReferenceService service, String question, String activeOrder) {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(activeOrder), null,
 						null, null),
 				question);
-		return DrugReferenceTestSupport.safetyFindingIn(chart).getText();
+		return DrugReferenceChartTestSupport.safetyFindingIn(chart).getText();
 	}
 
 	@Test
@@ -143,9 +143,9 @@ public class SafetyFindingSeverityStrengthTest {
 
 	@Test
 	public void aRecordedAllergyContraindicationSaysItIsAReasonToWithholdTheDrug() {
-		String finding = DrugReferenceTestSupport.safetyFindingIn(
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null, null, null,
 										DrugReferenceTestSupport.set("ibuprofen"), null),
 								"Is it safe to give ibuprofen?")).getText();
@@ -161,10 +161,10 @@ public class SafetyFindingSeverityStrengthTest {
 
 	@Test
 	public void aCrossReactivityContraindicationSaysItIsAReasonToWithholdTheDrug() {
-		String finding = DrugReferenceTestSupport.safetyFindingIn(
-				DrugReferenceTestSupport.injectorWithSafety(
+		String finding = DrugReferenceChartTestSupport.safetyFindingIn(
+				DrugReferenceChartTestSupport.injectorWithSafety(
 						DrugReferenceTestSupport.ddinterServiceWithGroups())
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null, null, null,
 										DrugReferenceTestSupport.set("Aspirin"), null),
 								"Is it safe to give ibuprofen?")).getText();
@@ -226,9 +226,9 @@ public class SafetyFindingSeverityStrengthTest {
 		assertEquals(SafetyWarning.TYPE_OVERDOSE, withAnswer.get(0).getType(),
 				"and it must be the overdose one, the type that states neither clause: " + withAnswer);
 
-		List<RecordMapping> injected = DrugReferenceTestSupport.injectedFindings(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(), context, question));
+		List<RecordMapping> injected = DrugReferenceChartTestSupport.injectedFindings(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+						DrugReferenceChartTestSupport.oneRecordChart(), context, question));
 		List<String> overdose = new ArrayList<String>();
 		for (RecordMapping finding : injected) {
 			if (finding.getResourceUuid().startsWith(SafetyWarning.TYPE_OVERDOSE + ":")) {
@@ -260,10 +260,10 @@ public class SafetyFindingSeverityStrengthTest {
 	 */
 	@Test
 	public void everyInjectedFindingStatesExactlyOneStrengthClause() {
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(
-				DrugReferenceTestSupport.injectorWithSafety(
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
+				DrugReferenceChartTestSupport.injectorWithSafety(
 						DrugReferenceTestSupport.ddinterServiceWithGroups())
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null,
 										DrugReferenceTestSupport.set("Ciprofloxacin", "Methotrexate"),
 										null, DrugReferenceTestSupport.set("Aspirin"), null),

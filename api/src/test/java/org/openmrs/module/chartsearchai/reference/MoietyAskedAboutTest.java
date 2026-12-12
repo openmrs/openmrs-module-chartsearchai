@@ -91,8 +91,8 @@ public class MoietyAskedAboutTest extends BaseModuleContextSensitiveTest {
 	private static String answer(String question, String order) {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-1", order));
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
 					new LinkedHashSet<String>(orders.get(0).getNames()), null, null, null, orders), question)
 				.getModuleAnswer();
 		assertNotNull(answer, question + ": the module answers");

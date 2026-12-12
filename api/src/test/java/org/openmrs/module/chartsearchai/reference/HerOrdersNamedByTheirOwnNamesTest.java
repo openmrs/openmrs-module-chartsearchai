@@ -137,8 +137,8 @@ public class HerOrdersNamedByTheirOwnNamesTest extends BaseModuleContextSensitiv
 	 */
 	@Test
 	public void twoOfHisDrugsByTheirOwnNamesOneOrderedTwiceAreAnsweredAsTwoDrugs() {
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("Zolvimix", "Klarizom"), DrugReferenceTestSupport.set("C10AA01", "J01FA09"),
 					null, null, Arrays.asList(
 						DrugReferenceTestSupport.activeOrder("order-zolvimix-1", "Zolvimix",
@@ -161,8 +161,8 @@ public class HerOrdersNamedByTheirOwnNamesTest extends BaseModuleContextSensitiv
 	 */
 	@Test
 	public void oneOfHisDrugsByItsOwnNameBesideAnUnrecognisedWordIsNoScreen() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("Zolvimix"), DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
 					Arrays.asList(DrugReferenceTestSupport.activeOrder("order-zolvimix", "Zolvimix",
 						DrugReferenceTestSupport.set("Zolvimix"), DrugReferenceTestSupport.set("C10AA01", "J01FA09")))),
@@ -174,8 +174,8 @@ public class HerOrdersNamedByTheirOwnNamesTest extends BaseModuleContextSensitiv
 	}
 
 	private static PatientChart ask(String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Zolvimix", "Klarizom"), DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null,
 				null, Arrays.asList(
 					DrugReferenceTestSupport.activeOrder("order-zolvimix", "Zolvimix", DrugReferenceTestSupport.set("Zolvimix"),

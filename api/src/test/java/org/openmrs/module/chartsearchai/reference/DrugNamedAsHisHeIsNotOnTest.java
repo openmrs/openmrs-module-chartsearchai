@@ -113,8 +113,8 @@ public class DrugNamedAsHisHeIsNotOnTest extends BaseModuleContextSensitiveTest 
 			DrugReferenceTestSupport.activeOrder("order-rif", "Rifampicin"),
 			DrugReferenceTestSupport.activeOrder("order-efv", "Efavirenz"),
 			DrugReferenceTestSupport.activeOrder("order-war", "Warfarin"));
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 				Arrays.asList("Rifampicin", "Efavirenz", "Warfarin")), null, null, null, orders),
 			question);
 	}

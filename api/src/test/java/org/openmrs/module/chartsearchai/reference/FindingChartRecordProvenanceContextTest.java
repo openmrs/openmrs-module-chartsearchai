@@ -58,7 +58,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * change. A real {@link Allergy} is saved through {@code PatientService} and a real {@link Condition}
  * through {@code ConditionService}, and the chart carries the querystore record shape for each — the
  * resource uuid being the {@code Allergy}/{@code Condition} uuid, which is
- * {@code DrugReferenceTestSupport.allergyRecord}'s measured contract.
+ * {@code DrugReferenceChartTestSupport.allergyRecord}'s measured contract.
  *
  * <p>Patient 7 is the arrangement, and its single active drug order (order 111, concept 88 "ASPIRIN")
  * is left in place rather than voided: it raises an INTERACTION finding beside the contraindication
@@ -165,7 +165,7 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	 */
 	private static List<RecordMapping> findings(PatientChart chart, boolean interaction) {
 		List<RecordMapping> out = new ArrayList<RecordMapping>();
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (finding.getText().contains("interacts with") == interaction) {
 				out.add(finding);
 			}
@@ -177,8 +177,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	private static RecordMapping contraindicationFinding(PatientChart chart) {
 		List<RecordMapping> found = findings(chart, false);
 		assertEquals(1, found.size(), "exactly one contraindication finding was expected, of the "
-				+ DrugReferenceTestSupport.injectedFindings(chart).size() + " raised: "
-				+ DrugReferenceTestSupport.injectedFindings(chart));
+				+ DrugReferenceChartTestSupport.injectedFindings(chart).size() + " raised: "
+				+ DrugReferenceChartTestSupport.injectedFindings(chart));
 		return found.get(0);
 	}
 
@@ -187,7 +187,7 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	}
 
 	private PatientChart inject(PatientChart chart, String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
 				.injectRecords(chart, PatientClinicalContextBuilder.build(patient), question);
 	}
 
@@ -200,9 +200,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aFindingRaisedByARecordedAllergyNamesTheChartRecordThatAllergyIs() {
 		String allergyUuid = recordAllergyTo("Ibuprofen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
-				DrugReferenceTestSupport.allergyRecord(2, allergyUuid, "Allergy: Ibuprofen (drug)")));
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
+				DrugReferenceChartTestSupport.allergyRecord(2, allergyUuid, "Allergy: Ibuprofen (drug)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
 		assertEquals(Collections.singletonList(Integer.valueOf(2)), finding.getDerivedFrom(),
@@ -222,9 +222,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aFindingRaisedByARecordedConditionNamesTheChartRecordThatConditionIs() {
 		String conditionUuid = recordConditionOf("Peptic ulcer disease");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
-				DrugReferenceTestSupport.conditionRecord(2, conditionUuid,
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
+				DrugReferenceChartTestSupport.conditionRecord(2, conditionUuid,
 						"Condition: Peptic ulcer disease (active)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -243,8 +243,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aCodedConditionsRecordIsNamedToo() {
 		String conditionUuid = recordCodedConditionOf("Peptic ulcer");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.conditionRecord(1, conditionUuid,
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.conditionRecord(1, conditionUuid,
 						"Condition: Peptic ulcer (active)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -271,9 +271,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 		String allergyUuid = recordAllergyTo("Ibuprofen");
 		String conditionUuid = recordConditionOf("Ibuprofen-induced gastritis");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)"),
-				DrugReferenceTestSupport.conditionRecord(2, conditionUuid,
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)"),
+				DrugReferenceChartTestSupport.conditionRecord(2, conditionUuid,
 						"Condition: Ibuprofen-induced gastritis (active)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -295,8 +295,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void anInteractionFindingNamesNoContraindicationRecord() {
 		String allergyUuid = recordAllergyTo("Ibuprofen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)")));
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)")));
 
 		List<RecordMapping> interactions = findings(injected, true);
 		assertEquals(1, interactions.size(), "the active aspirin order must raise one interaction "
@@ -328,8 +328,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 		Context.getAdministrationService().setGlobalProperty("allergy.concept.otherNonCoded",
 				Context.getConceptService().getConcept(5089).getUuid());
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, allergyUuid, "Allergy: Amoxicillin (drug)")),
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, allergyUuid, "Allergy: Amoxicillin (drug)")),
 				"Can I give amoxicillin?");
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -349,8 +349,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aFindingWhoseRecordThisChartDoesNotCarryNamesNothing() {
 		recordAllergyTo("Ibuprofen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.obsRecord(1, "BP 120/80")));
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80")));
 
 		RecordMapping finding = contraindicationFinding(injected);
 		assertTrue(finding.getDerivedFrom().isEmpty(),
@@ -372,9 +372,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aUuidTwoRecordsOfThisChartBothCarryNamesNeither() {
 		String allergyUuid = recordAllergyTo("Ibuprofen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)"),
-				DrugReferenceTestSupport.allergyRecord(2, allergyUuid, "Allergy: Ibuprofen (drug)")));
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)"),
+				DrugReferenceChartTestSupport.allergyRecord(2, allergyUuid, "Allergy: Ibuprofen (drug)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
 		assertTrue(finding.getDerivedFrom().isEmpty(),
@@ -409,9 +409,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 		String first = recordAllergyTo("Acetaminophen");
 		String second = recordCodedAllergyTo("Panadol");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, first, "Allergy: Acetaminophen (drug)"),
-				DrugReferenceTestSupport.allergyRecord(2, second, "Allergy: Panadol (drug)")),
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, first, "Allergy: Acetaminophen (drug)"),
+				DrugReferenceChartTestSupport.allergyRecord(2, second, "Allergy: Panadol (drug)")),
 				"Can I give paracetamol?");
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -446,9 +446,9 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 		String matchedByTheRule = recordAllergyTo("Ibuprofen");
 		String reachedOnlyByTheAllergenArm = recordCodedAllergyTo("Brufen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, matchedByTheRule, "Allergy: Ibuprofen (drug)"),
-				DrugReferenceTestSupport.allergyRecord(2, reachedOnlyByTheAllergenArm,
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, matchedByTheRule, "Allergy: Ibuprofen (drug)"),
+				DrugReferenceChartTestSupport.allergyRecord(2, reachedOnlyByTheAllergenArm,
 						"Allergy: Brufen (drug)")));
 
 		RecordMapping finding = contraindicationFinding(injected);
@@ -467,8 +467,8 @@ public class FindingChartRecordProvenanceContextTest extends BaseModuleContextSe
 	public void aChartRecordNamesNoProvenanceOfItsOwn() {
 		String allergyUuid = recordAllergyTo("Ibuprofen");
 
-		PatientChart injected = inject(DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)")));
+		PatientChart injected = inject(DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.allergyRecord(1, allergyUuid, "Allergy: Ibuprofen (drug)")));
 
 		// Control first, for the reason the interaction case gives: this walk asserts emptiness of
 		// everything BUT the finding, so it has to be run on a chart where the finding itself is

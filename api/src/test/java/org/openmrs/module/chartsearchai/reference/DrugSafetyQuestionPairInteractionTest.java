@@ -201,10 +201,10 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// orderedInteractionNotes' invariant intact — its promotion predicate still mirrors the
 		// active-order chip decision exactly — while the model gets a line it can report.
 		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				patientOnNeitherDrug(), PAIR_QUESTION);
 
 		RecordMapping finding = null;
@@ -542,10 +542,10 @@ public class DrugSafetyQuestionPairInteractionTest {
 		// injector: every chip becomes its own citable record, so an unbounded chip list is an
 		// unbounded question-controlled prompt expansion.
 		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
-		PatientChart result = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 				patientOnNeitherDrug(), POLYPHARMACY_QUESTION);
 
 		int findings = 0;

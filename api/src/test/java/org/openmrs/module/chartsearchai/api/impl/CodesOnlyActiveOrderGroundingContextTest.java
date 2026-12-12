@@ -33,6 +33,7 @@ import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -180,7 +181,7 @@ public class CodesOnlyActiveOrderGroundingContextTest extends BaseModuleContextS
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy());
 		service.setLlmProvider(provider);
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		TestableVerifier verifier = new TestableVerifier();
 		verifier.setLlmProvider(judge);
@@ -343,7 +344,7 @@ public class CodesOnlyActiveOrderGroundingContextTest extends BaseModuleContextS
 	 * unrepresented and the reconciliation injects it. Deliberately NOT a drug-order record — the
 	 * injection under measurement happens only for an order the retrieved chart substantiates none of,
 	 * which is what {@code unrepresentedActiveOrders} looks for. Taken from
-	 * {@link DrugReferenceTestSupport#oneRecordChart} rather than assembled here, so the numbered
+	 * {@link DrugReferenceChartTestSupport#oneRecordChart} rather than assembled here, so the numbered
 	 * {@code "[N] text"} rendering the answer's citation number is parsed back out of is the one the
 	 * serializer produces.
 	 */
@@ -351,7 +352,7 @@ public class CodesOnlyActiveOrderGroundingContextTest extends BaseModuleContextS
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.oneRecordChart();
+			return DrugReferenceChartTestSupport.oneRecordChart();
 		}
 
 		@Override

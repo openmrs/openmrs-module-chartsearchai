@@ -40,6 +40,7 @@ import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
@@ -299,10 +300,10 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// Clarithromycin names the claim's partner, but it is not about which of her orders Amiodarone
 		// interacts with, so the claim stays uncited and is judged — Clarithromycin × Amiodarone being a
 		// pair a finding relates — rather than silenced by what it cannot compare.
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
 				LISTING_QUESTION, ORDERS, ORDER_ATC, setOf("Clarithromycin"));
 		RecordMapping contraindication = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(ChartSearchAiUtils.findingType(finding))) {
 				contraindication = finding;
 			}
@@ -326,7 +327,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// every finding, that one included. It is left unjudged rather than called unfounded.
 		String question = "is it safe to give ciprofloxacin?";
 		Arrangement arrangement = new Arrangement(question, setOf("levofloxacin"), setOf("J01MA12"), null);
-		assertTrue(DrugReferenceTestSupport.injectedFindings(arrangement.chart).stream()
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(arrangement.chart).stream()
 				.anyMatch(finding -> finding.getFindingPartners().isEmpty()
 						&& ChartSearchAiUtils.findingSubject(finding).equalsIgnoreCase("ciprofloxacin")),
 				"the premise: a class-only finding about ciprofloxacin, chart was: " + arrangement.chart.getText());
@@ -361,7 +362,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// is one it cannot judge.
 		Arrangement arrangement = new Arrangement(LISTING_QUESTION, ORDERS, ORDER_ATC, null);
 		String answer = "Clarithromycin interacts with active order Heparin ["
-				+ DrugReferenceTestSupport.injectedReference(arrangement.chart).getIndex() + "].";
+				+ DrugReferenceChartTestSupport.injectedReference(arrangement.chart).getIndex() + "].";
 
 		InteractionClaimPairs pairs = arrangement.service(answer).search(patient(), LISTING_QUESTION)
 				.getInteractionClaimPairs();
@@ -406,9 +407,9 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		Arrangement arrangement = new Arrangement(SINGLE_DRUG_QUESTION,
 				setOf("Coumadin 5mg", "Simvastatin 20mg"), setOf("B01AA03", "C10AA01"), orders);
 		int finding = arrangement.finding("Clarithromycin", "Warfarin");
-		assertTrue(DrugReferenceTestSupport.findingAt(arrangement.chart, finding).getText().contains("Coumadin 5mg"),
+		assertTrue(DrugReferenceChartTestSupport.findingAt(arrangement.chart, finding).getText().contains("Coumadin 5mg"),
 				"the premise: the finding's record names the prescription, was: "
-						+ DrugReferenceTestSupport.findingAt(arrangement.chart, finding).getText());
+						+ DrugReferenceChartTestSupport.findingAt(arrangement.chart, finding).getText());
 		String answer = "Clarithromycin interacts with active order Coumadin 5mg [" + finding + "].";
 
 		InteractionClaimPairs pairs = arrangement.service(answer).search(patient(), SINGLE_DRUG_QUESTION)
@@ -425,7 +426,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		Arrangement arrangement = new Arrangement("is it safe to give ciprofloxacin?",
 				setOf("levofloxacin"), setOf("J01MA12"), null);
 		RecordMapping classOnly = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(arrangement.chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(arrangement.chart)) {
 			if (finding.getFindingPartners().isEmpty()) {
 				classOnly = finding;
 			}
@@ -493,10 +494,10 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// one offered something this check cannot compare — and it must not then be judged against the
 		// other findings and called unfounded. The claim names neither side of the contraindication, so
 		// no other silence can be what keeps it quiet.
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
 				LISTING_QUESTION, ORDERS, ORDER_ATC, setOf("Clarithromycin"));
 		RecordMapping contraindication = null;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(ChartSearchAiUtils.findingType(finding))) {
 				contraindication = finding;
 			}
@@ -519,9 +520,9 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// allergy to Clarithromycin says nothing about which of her orders it interacts with, so a claim
 		// about Clarithromycin is still judged — a finding naming no order about its drug would leave it
 		// unjudged (anUncitedClaimAboutADrugAClassOnlyFindingIsAboutIsNotJudged).
-		PatientChart chart = DrugReferenceTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
+		PatientChart chart = DrugReferenceChartTestSupport.injectedFindingsOverWithRecordedAllergies(baseChart(),
 				LISTING_QUESTION, ORDERS, ORDER_ATC, setOf("Clarithromycin"));
-		assertTrue(DrugReferenceTestSupport.injectedFindings(chart).stream().anyMatch(finding ->
+		assertTrue(DrugReferenceChartTestSupport.injectedFindings(chart).stream().anyMatch(finding ->
 				SafetyWarning.TYPE_CONTRAINDICATION.equals(ChartSearchAiUtils.findingType(finding))),
 				"the premise: a contraindication finding about the claim's drug, chart was: " + chart.getText());
 		String answer = "Clarithromycin interacts with active order Digoxin.";
@@ -649,7 +650,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		// Clarithromycin's Digoxin finding for a Warfarin × Digoxin pair, which that finding does not relate.
 		Arrangement arrangement = new Arrangement(SINGLE_DRUG_QUESTION, ORDERS, ORDER_ATC, null);
 		int finding = arrangement.finding("Clarithromycin", "Digoxin");
-		for (RecordMapping carried : DrugReferenceTestSupport.injectedFindings(arrangement.chart)) {
+		for (RecordMapping carried : DrugReferenceChartTestSupport.injectedFindings(arrangement.chart)) {
 			assertFalse(ChartSearchAiUtils.findingSubject(carried).equalsIgnoreCase("Warfarin"),
 					"the premise: no carried finding is about Warfarin, chart was: " + arrangement.chart.getText());
 		}
@@ -1178,7 +1179,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 					Collections.singletonList(new PatientClinicalContext.ActiveDrugOrder("order-rifampicin",
 							display, setOf(display), setOf("J04AB02"))));
 			int finding = arrangement.finding("Clarithromycin", "Rifampicin (rifampin)");
-			RecordMapping record = DrugReferenceTestSupport.findingAt(arrangement.chart, finding);
+			RecordMapping record = DrugReferenceChartTestSupport.findingAt(arrangement.chart, finding);
 			assertEquals(Arrays.asList(display, "Rifampicin (rifampin)"), record.getFindingBridgeNames(),
 					"the premise: no name through her order but the display itself and the label of the substance "
 							+ "it resolves — the display names the substance, so the finding states no chart-order "
@@ -1710,9 +1711,9 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 	@Test
 	public void aFindingMatchedAgainstACombinationOrderGoesByTheLabelOfEverySubstanceInIt() {
 		Arrangement arrangement = ticketChart();
-		RecordMapping rhz = DrugReferenceTestSupport.findingAt(arrangement.chart,
+		RecordMapping rhz = DrugReferenceChartTestSupport.findingAt(arrangement.chart,
 				arrangement.finding("Metformin", TICKET_RHZ));
-		RecordMapping trimethoprim = DrugReferenceTestSupport.findingAt(arrangement.chart,
+		RecordMapping trimethoprim = DrugReferenceChartTestSupport.findingAt(arrangement.chart,
 				arrangement.finding("Metformin", "Trimethoprim and sulfamethoxazole"));
 		assertFalse(rhz.getText().contains("Rifampicin"), "the premise: the finding prints no label of the order's "
 				+ "substances, was: " + rhz.getText());
@@ -1810,9 +1811,9 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 
 		private SeveralOrders() throws Exception {
 			chips = DrugReferenceTestSupport.chipsOverOrders(FIXTURE, QUESTION, RHZ, RHZE);
-			chart = DrugReferenceTestSupport.findingsOverOrders(baseChart(), FIXTURE, QUESTION, RHZ, RHZE);
+			chart = DrugReferenceChartTestSupport.findingsOverOrders(baseChart(), FIXTURE, QUESTION, RHZ, RHZE);
 			RecordMapping found = null;
-			for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 				if (finding.getText().contains("is already in active orders")) {
 					found = finding;
 				}
@@ -1860,8 +1861,8 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 			this.atc = atc;
 			this.orders = orders;
 			this.chart = dataset == null
-					? DrugReferenceTestSupport.injectedFindingsOver(baseChart(), question, drugs, atc, orders)
-					: DrugReferenceTestSupport.injectedFindingsOverDataset(dataset, baseChart(), question, drugs, atc,
+					? DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), question, drugs, atc, orders)
+					: DrugReferenceChartTestSupport.injectedFindingsOverDataset(dataset, baseChart(), question, drugs, atc,
 							orders);
 		}
 
@@ -1899,7 +1900,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		}
 
 		private RecordMapping findingOrNull(String subject, String partner) {
-			for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 				if (ChartSearchAiUtils.findingSubject(finding).equalsIgnoreCase(subject)
 						&& finding.getFindingPartners().contains(partner)) {
 					return finding;

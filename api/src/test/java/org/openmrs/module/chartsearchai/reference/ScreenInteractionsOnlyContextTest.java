@@ -58,7 +58,7 @@ public class ScreenInteractionsOnlyContextTest extends BaseModuleContextSensitiv
 		assertFalse(answer.contains("allergy"), "no contraindication line: " + answer);
 		// It closes on that line: no scope line follows it (ADR Decision 573).
 		assertEquals(3, answer.split("\n").length, "was: " + answer);
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 	}
 
 	@Test
@@ -90,8 +90,8 @@ public class ScreenInteractionsOnlyContextTest extends BaseModuleContextSensitiv
 	}
 
 	private static String answer(String question) throws IOException {
-		return DrugReferenceTestSupport.injectorWithSafety(service())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(), question).getModuleAnswer();
+		return DrugReferenceChartTestSupport.injectorWithSafety(service())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(), question).getModuleAnswer();
 	}
 
 	private static DrugReferenceService service() throws IOException {

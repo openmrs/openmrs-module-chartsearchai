@@ -47,8 +47,8 @@ public class UnrecognisedVitaminNameTest extends BaseModuleContextSensitiveTest 
 		for (String[] asked : new String[][] { { "Can I give him vitamin B6?", "vitamin B6" },
 			{ "Is vitamin C safe with his medications?", "vitamin C" },
 			{ "Is zorbaflex safe with his medications?", "zorbaflex" } }) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(), asked[0]);
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(), asked[0]);
 
 			assertNull(chart.getModuleAnswer(), asked[0] + " — no screen answers it");
 			assertEquals("No interaction check was run: \"" + asked[1] + "\" is not a drug name the interaction data "
@@ -62,8 +62,8 @@ public class UnrecognisedVitaminNameTest extends BaseModuleContextSensitiveTest 
 	/** "Everything" is no drug: whether everything is safe with his medications is still his screen. */
 	@Test
 	public void everythingIsNoDrugsName() {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(), "Is everything safe with his medications?");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(), "Is everything safe with his medications?");
 
 		assertNull(chart.getUncheckedWordStatement(), "was: " + chart.getModuleAnswer());
 	}

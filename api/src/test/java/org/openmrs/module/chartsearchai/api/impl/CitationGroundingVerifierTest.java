@@ -812,7 +812,7 @@ public class CitationGroundingVerifierTest {
 	 *  sample, load → parse → injectRecords → render) — no hand-assembled imitation of the
 	 *  renderer's format. */
 	private static String realReferenceRecordText(String drugName) {
-		return org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport
+		return org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
 				.injectedDdinterReferenceText("Can the patient take " + drugName + "?");
 	}
 
@@ -964,7 +964,7 @@ public class CitationGroundingVerifierTest {
 	 * answer sentence has to cite, and its real resource type is what the carve-out keys on.
 	 */
 	private static RecordMapping realSafetyFinding() {
-		return org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport
+		return org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
 				.injectedSafetyFinding("is it safe to give clarithromycin?", "simvastatin", "C10AA01");
 	}
 
@@ -1089,9 +1089,9 @@ public class CitationGroundingVerifierTest {
 	/** The real active-order {@code RecordMapping} the production injector mints for a NAMED order —
 	 *  the whole mapping off the real reconciliation → render chain, never hand-built, because the
 	 *  per-record stamps the injector writes are what decide how such a citation is graded (issue
-	 *  #294). {@code DrugReferenceTestSupport}'s accessor says the same thing on its own side. */
+	 *  #294). {@code DrugReferenceChartTestSupport}'s accessor says the same thing on its own side. */
 	private static RecordMapping namedActiveDrugOrderMapping(String uuid, String display) {
-		return org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport
+		return org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
 				.injectedNamedActiveOrderMapping(uuid, display);
 	}
 
@@ -1192,7 +1192,7 @@ public class CitationGroundingVerifierTest {
 	 * exactly what these cases are about.
 	 */
 	private static RecordMapping codesOnlyActiveOrderMapping() {
-		return org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport
+		return org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
 				.injectedCodesOnlyActiveOrderMapping(CODES_ONLY_ORDER_UUID, CODES_ONLY_ATC);
 	}
 
@@ -2787,7 +2787,7 @@ public class CitationGroundingVerifierTest {
 		// arrangement and is not what these cases are about.
 		return new RecordMapping(finding.getIndex() + 1,
 				ChartSearchAiConstants.RESOURCE_TYPE_ACTIVE_DRUG_ORDER, "order-uuid-simvastatin", null,
-				org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport
+				org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
 						.injectedActiveOrderText("order-uuid-simvastatin", "Simvastatin 20mg"),
 				null, 0, null, null, null, null, null, null, null, null, null, null, null, null, Boolean.TRUE);
 	}

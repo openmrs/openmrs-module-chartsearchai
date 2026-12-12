@@ -223,9 +223,9 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		broken.setSource(() -> {
 			throw new RuntimeException("boom");
 		});
-		DrugReferenceInjector brokenInjector = DrugReferenceTestSupport.injector(broken);
+		DrugReferenceInjector brokenInjector = DrugReferenceChartTestSupport.injector(broken);
 		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart =
-				DrugReferenceTestSupport.oneRecordChart();
+				DrugReferenceChartTestSupport.oneRecordChart();
 		assertTrue(brokenInjector.inject(chart, patient, "is ibuprofen safe?", null) == chart,
 				"a throwing dataset source must return the chart unchanged, not break the query");
 	}

@@ -61,7 +61,7 @@ public class CrossReactivityGroupsTest {
 	}
 
 	private DrugReferenceInjector injector(DrugReferenceService svc) {
-		return DrugReferenceTestSupport.injector(svc);
+		return DrugReferenceChartTestSupport.injector(svc);
 	}
 
 	private PatientClinicalContext ctx(Integer age, Set<String> activeAtc, Set<String> allergies) {
@@ -81,7 +81,7 @@ public class CrossReactivityGroupsTest {
 	}
 
 	private PatientChart oneRecordChart() {
-		return DrugReferenceTestSupport.oneRecordChart();
+		return DrugReferenceChartTestSupport.oneRecordChart();
 	}
 
 	// --- The groups dataset itself ---

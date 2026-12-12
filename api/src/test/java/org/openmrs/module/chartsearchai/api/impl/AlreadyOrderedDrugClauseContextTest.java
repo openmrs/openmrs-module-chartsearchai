@@ -31,6 +31,7 @@ import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
@@ -101,7 +102,7 @@ public class AlreadyOrderedDrugClauseContextTest extends BaseModuleContextSensit
 					new LinkedHashSet<String>(Arrays.asList(display))),
 			new PatientClinicalContext.ActiveDrugOrder("order-warfarin", "Warfarin 5mg",
 					new LinkedHashSet<String>(Arrays.asList("Warfarin 5mg"))));
-		return DrugReferenceTestSupport.injectedFindingsOverDataset(service, baseChart(display), question,
+		return DrugReferenceChartTestSupport.injectedFindingsOverDataset(service, baseChart(display), question,
 			new LinkedHashSet<String>(Arrays.asList(display, "Warfarin 5mg")),
 			Collections.<String> emptySet(), orders);
 	}

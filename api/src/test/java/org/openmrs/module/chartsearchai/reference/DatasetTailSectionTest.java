@@ -38,7 +38,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  */
 public class DatasetTailSectionTest {
 
-	private static final String TAIL_LEAD = DrugReferenceTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
+	private static final String TAIL_LEAD = DrugReferenceChartTestSupport.DATASET_TAIL_LEAD_IN_SECTION;
 
 	/** The lowercased {@code Interactions:} section onward of the record rendered for {@code drug},
 	 *  for a patient on {@code drugs}. */
@@ -46,10 +46,10 @@ public class DatasetTailSectionTest {
 			String... drugs) {
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(12, null,
 				DrugReferenceTestSupport.set(drugs), null, null, null);
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.serviceWith(entries))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		return DrugReferenceTestSupport.interactionsSectionOf(
-				DrugReferenceTestSupport.referenceMappingNaming(chart, drug));
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.serviceWith(entries))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.interactionsSectionOf(
+				DrugReferenceChartTestSupport.referenceMappingNaming(chart, drug));
 	}
 
 	@Test
@@ -69,11 +69,11 @@ public class DatasetTailSectionTest {
 
 		String list = section.substring("interactions: ".length(), lead);
 		assertTrue(list.endsWith("."), "her list closes before the lead opens: " + section);
-		assertEquals(hers, DrugReferenceTestSupport.noteHeads(list),
+		assertEquals(hers, DrugReferenceChartTestSupport.noteHeads(list),
 				"the list holds her partners, in order, and nothing else: " + section);
 
 		String tail = section.substring(lead + TAIL_LEAD.length());
-		List<String> tailHeads = DrugReferenceTestSupport.noteHeads(tail);
+		List<String> tailHeads = DrugReferenceChartTestSupport.noteHeads(tail);
 		assertEquals(1, tailHeads.size(), "one representative of everything else: " + section);
 		assertFalse(hers.contains(tailHeads.get(0)), "and it is a drug she is not on: " + section);
 		assertTrue(tail.endsWith(")."), "and it is the record's last note: " + section);

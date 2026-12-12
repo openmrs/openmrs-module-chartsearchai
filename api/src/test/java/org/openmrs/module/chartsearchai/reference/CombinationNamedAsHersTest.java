@@ -67,8 +67,8 @@ public class CombinationNamedAsHersTest extends BaseModuleContextSensitiveTest {
 		LinkedHashSet<String> names = new LinkedHashSet<String>(alone.get(0).getNames());
 		for (String question : Arrays.asList("Is her sulfamethoxazole / trimethoprim safe?",
 				"What interacts with her sulfamethoxazole / trimethoprim?")) {
-			String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(45, null, names, null, null, null, alone), question).getModuleAnswer();
 			assertNotNull(answer, question + " — the module answers");
 			assertTrue(answer.replaceAll("\\[\\d+\\]", "[n]").endsWith(" is one of this patient's active medications "
@@ -86,8 +86,8 @@ public class CombinationNamedAsHersTest extends BaseModuleContextSensitiveTest {
 		LinkedHashSet<String> names = new LinkedHashSet<String>(alone.get(0).getNames());
 		for (String question : Arrays.asList("Is her isoniazid / rifapentine safe?",
 				"What interacts with her isoniazid / rifapentine?")) {
-			String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(45, null, names, null, null, null, alone), question).getModuleAnswer();
 			assertNotNull(answer, question + " — the module answers");
 			assertTrue(answer.replaceAll("\\[\\d+\\]", "[n]").endsWith(" is one of this patient's active medications "
@@ -101,8 +101,8 @@ public class CombinationNamedAsHersTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, ORDERS), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}

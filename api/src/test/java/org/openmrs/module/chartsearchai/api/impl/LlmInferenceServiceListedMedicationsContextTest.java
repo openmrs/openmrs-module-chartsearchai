@@ -36,6 +36,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -107,14 +108,14 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 		service.setChartBuildingStrategy(new StubStrategy(chartRecords));
 		service.setLlmProvider(recorder);
 		// One service behind both, as production autowires it.
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(references));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(references));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(references));
 		recorder.service = service;
 		return recorder;
 	}
 
 	private static RecordMapping obs() {
-		return DrugReferenceTestSupport.obsRecord(1, "BP 120/80");
+		return DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80");
 	}
 
 	/**
@@ -353,7 +354,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	@Test
 	public void aListedDrugADrugOrderRecordNamesIsNotNamed() throws IOException {
 		Recorder recorder = serviceAnswering(AMLODIPINE_CAUTION_LEAD, obs(),
-			DrugReferenceTestSupport.drugOrderRecord(2, "Stavudine 30mg", Boolean.FALSE, null));
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Stavudine 30mg", Boolean.FALSE, null));
 		ChartAnswer answer = recorder.service.search(patient, AMLODIPINE_QUESTION);
 
 		assertEquals(AMLODIPINE_CAUTION_LEAD + ownOrderMajor(recorder.prompt, answer, "Amlodipine")
@@ -367,8 +368,8 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	 */
 	@Test
 	public void aListedDrugOnlyARecordThatIsNotADrugOrderNamesIsNamed() throws IOException {
-		Recorder recorder = serviceAnswering(AMLODIPINE_CAUTION_LEAD, obs(), DrugReferenceTestSupport.filedAsObs(
-			DrugReferenceTestSupport.drugOrderRecord(2, "Stavudine 30mg", Boolean.FALSE, null)));
+		Recorder recorder = serviceAnswering(AMLODIPINE_CAUTION_LEAD, obs(), DrugReferenceChartTestSupport.filedAsObs(
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Stavudine 30mg", Boolean.FALSE, null)));
 		ChartAnswer answer = recorder.service.search(patient, AMLODIPINE_QUESTION);
 
 		assertEquals(AMLODIPINE_CAUTION_LEAD + ownOrderMajor(recorder.prompt, answer, "Amlodipine") + NONE_OF_THE_LIST,
@@ -569,7 +570,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 				{ "Rifampicin 600mg", "The patient is currently on Rifampicin, is it safe to give Nevirapine?",
 						"Rifampicin (rifampin)", "nevirapine" } }) {
 			Recorder recorder = serviceAnswering("No.", obs(),
-					DrugReferenceTestSupport.drugOrderRecord(2, cell[0], Boolean.FALSE, null));
+					DrugReferenceChartTestSupport.drugOrderRecord(2, cell[0], Boolean.FALSE, null));
 			recorder.service.search(Context.getPatientService().getPatient(6), cell[1]);
 
 			findingNumber(recorder.prompt, cell[2], cell[3] + ", also named in the question",
@@ -619,7 +620,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	public void aWithholdingFindingAboutAnEndedOrderBesideACautionLeadOnItsDrugIsReported() throws IOException {
 		String lead = "Amlodipine can be given, with one caution: it may interact with rifampicin.";
 		Recorder recorder = serviceAnswering(lead, obs(),
-			DrugReferenceTestSupport.drugOrderRecord(2, "Amlodipine 5mg", Boolean.FALSE, null));
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Amlodipine 5mg", Boolean.FALSE, null));
 		ChartAnswer answer = recorder.service.search(patient,
 				"Her current medications are rifampicin and amlodipine. Any interactions?");
 
@@ -926,7 +927,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(records);
+			return DrugReferenceChartTestSupport.chartOf(records);
 		}
 
 		@Override
@@ -980,7 +981,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	@Test
 	public void anEndedOrderARecordStatesIsNotReported() throws IOException {
 		ChartAnswer answer = serviceAnswering(INVENTED_ENDED_ORDER, obs(),
-				DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
 						Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 		assertEquals(Collections.emptyList(), answer.getUnsupportedEndedOrderClaims());
@@ -993,8 +994,8 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	 */
 	@Test
 	public void anEndedOrderOnlyARecordThatIsNotADrugOrderStatesIsReported() throws IOException {
-		ChartAnswer answer = serviceAnswering(INVENTED_ENDED_ORDER, obs(), DrugReferenceTestSupport.filedAsObs(
-			DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null))).service.search(
+		ChartAnswer answer = serviceAnswering(INVENTED_ENDED_ORDER, obs(), DrugReferenceChartTestSupport.filedAsObs(
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null))).service.search(
 					Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 		assertEquals(Collections.singletonList("Nevirapine"), answer.getUnsupportedEndedOrderClaims());
@@ -1005,7 +1006,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	public void aRecordThatDoesNotMarkTheOrderEndedDoesNotSupportTheClaim() throws IOException {
 		for (Boolean active : new Boolean[] { Boolean.TRUE, null }) {
 			ChartAnswer answer = serviceAnswering(INVENTED_ENDED_ORDER, obs(),
-					DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", active, null)).service.search(
+					DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", active, null)).service.search(
 							Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 			assertEquals(Collections.singletonList("Nevirapine"), answer.getUnsupportedEndedOrderClaims(),
@@ -1039,7 +1040,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	@Test
 	public void theModulesOwnEndedOrderSentenceIsNotReadAsAClaim() throws IOException {
 		ChartAnswer answer = serviceAnswering("No — Rifampicin should not be given [51].", obs(),
-				DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
 						Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 		assertTrue(answer.getAnswer().contains("no longer in force"),
@@ -1126,7 +1127,7 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 	@Test
 	public void aPairFindingWhosePartnerIsProposedIsAboutTheProposedDrug() throws IOException {
 		ChartAnswer answer = serviceAnswering("No.", obs(),
-				DrugReferenceTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null)).service.search(
 						Context.getPatientService().getPatient(6), RIFAMPICIN_LIST_QUESTION);
 
 		assertFalse(chip(answer, "Nevirapine", "rifampicin (rifampin), also named in the question", "Major")
@@ -1161,8 +1162,8 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 				DrugReferenceInjector.STRENGTH_CAUTION);
 		assertTrue(againstRifampicin != againstNevirapine, "precondition: two records");
 		assertEquals(Integer.valueOf(againstRifampicin),
-				DrugReferenceTestSupport.chipOf(answer, chip(answer, "Fluconazole", "rifamp", "Major")).getFindingCitation());
+				DrugReferenceChartTestSupport.chipOf(answer, chip(answer, "Fluconazole", "rifamp", "Major")).getFindingCitation());
 		assertEquals(Integer.valueOf(againstNevirapine),
-				DrugReferenceTestSupport.chipOf(answer, chip(answer, "Fluconazole", "nevirapine", "Moderate")).getFindingCitation());
+				DrugReferenceChartTestSupport.chipOf(answer, chip(answer, "Fluconazole", "nevirapine", "Moderate")).getFindingCitation());
 	}
 }

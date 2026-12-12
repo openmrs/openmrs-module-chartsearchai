@@ -36,7 +36,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
@@ -180,9 +180,9 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 		// Decision 131). Set first, because the property is read when a chart is injected.
 		Context.getAdministrationService().setGlobalProperty(
 				ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "false");
-		chart = DrugReferenceTestSupport.injectedSafetyFindingChart(QUESTION, ACTIVE_DRUG, ACTIVE_ATC);
-		finding = DrugReferenceTestSupport.safetyFindingIn(chart);
-		reference = DrugReferenceTestSupport.injectedReference(chart);
+		chart = DrugReferenceChartTestSupport.injectedSafetyFindingChart(QUESTION, ACTIVE_DRUG, ACTIVE_ATC);
+		finding = DrugReferenceChartTestSupport.safetyFindingIn(chart);
+		reference = DrugReferenceChartTestSupport.injectedReference(chart);
 		recordTokens = finding.getText().split("\\s+");
 		// The premises, asserted rather than assumed — every case below slices this text.
 		assertTrue(finding.getText().contains(DrugReferenceInjector.STRENGTH_WITHHOLD),
@@ -996,7 +996,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void theCapturedAnswerOfIssue338IsBelowTheFloorAndTheSameSentenceWithoutItsRepetitionIsReported()
 			throws Exception {
-		PatientChart chart = DrugReferenceTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
 				ISSUE_338_QUESTION, Arrays.asList(ISSUE_338_ALLERGY));
 		RecordMapping record = crossReactivityFinding(chart);
 		TestableService local = newService(chart);
@@ -1055,7 +1055,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	 */
 	@Test
 	public void anAnswerLeavingOutOnlyTheNoSeveritySentenceIsNotReported() throws Exception {
-		PatientChart chart = DrugReferenceTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
 				ISSUE_338_QUESTION, Arrays.asList(ISSUE_338_ALLERGY));
 		RecordMapping record = crossReactivityFinding(chart);
 		TestableService local = newService(chart);
@@ -1095,7 +1095,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aTruncatedDrugNameDecidesTheReportWhereTheRestOfTheReproductionIsFaithful()
 			throws Exception {
-		PatientChart chart = DrugReferenceTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedAllergyFindingChart(ISSUE_338_FIXTURE,
 				ISSUE_338_QUESTION, Arrays.asList(ISSUE_338_ALLERGY));
 		RecordMapping record = crossReactivityFinding(chart);
 		TestableService local = newService(chart);

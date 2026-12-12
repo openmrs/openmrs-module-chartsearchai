@@ -37,6 +37,7 @@ import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
@@ -72,7 +73,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aSentenceTheSummaryStatesWholeIsNotRepeatedUnderIt() {
 		String question = "The patient is currently on Amoxicillin, is it safe to give ascorbic acid?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
 				.search(aPatient(), question);
 		String[] lines = answer.getAnswer().split("\n");
 		assertEquals(3, lines.length, "precondition: two sentences and the line appended — " + answer.getAnswer());
@@ -100,7 +101,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aLineWhoseNameCarriesABracketedNameIsNotRepeatedUnderTheSummary() {
 		String question = "Can I give her fluconazole and aspirin?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Nevirapine"), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Nevirapine"), "unused")
 				.search(aPatient(), question);
 		String first = "Fluconazole and Acetylsalicylic acid (aspirin), asked about together; neither is one of this patient's "
 				+ "active medications.";
@@ -146,7 +147,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aLineTheSentenceSplitterCutsStaysUnderTheSummary() {
 		String question = "The patient is currently on Efavirenz, is it safe to give St. John's wort?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
 				.search(aPatient(), question);
 		String[] lines = answer.getAnswer().split("\n");
 		assertTrue(lines[0].contains("St. John's Wort"), "precondition: the line names it — " + answer.getAnswer());
@@ -163,7 +164,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aLineWhoseMarkerCitesOneOfSeveralThingsStaysUnderTheSummary() {
 		String question = "Can I stop her isoniazid / rifapentine?";
-		PatientChart chart = DrugReferenceTestSupport.injectedChartOverOrders(question,
+		PatientChart chart = DrugReferenceChartTestSupport.injectedChartOverOrders(question,
 			"Isoniazid / pyrazinamide / rifampin", "Rifampicin isoniazid pyrazinamide and ethambutol",
 			"Ethambutol and isoniazid");
 		ChartAnswer answer = serviceOver(chart, "unused").search(aPatient(), question);
@@ -182,7 +183,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void noHeadingLosesItsItems() {
 		String question = "Can I give him ibuprofen and omeprazole?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lamivudine",
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lamivudine",
 			"Nevirapine", "Stavudine"), "unused").search(aPatient(), question);
 		String whole = answer.getAnswer();
 		assertTrue(whole.contains("\nFor Ibuprofen:\n") && whole.contains("\nFor Omeprazole:\n"), "precondition: " + whole);
@@ -231,7 +232,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aLeadTheSummaryFoldsInIsNotRepeatedUnderIt() {
 		String question = "Which of her medications are high risk?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Warfarin", "Aspirin"),
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Warfarin", "Aspirin"),
 			"unused").search(aPatient(), question);
 		String[] lines = answer.getAnswer().split("\n");
 		assertTrue(lines[0].startsWith("This check does not rate a medication's risk:"), "precondition — " + answer.getAnswer());
@@ -253,7 +254,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aPairTheQuestionNamesIsNamedWholeInTheSummary() {
 		String question = "Can I give her warfarin and ibuprofen together?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Aspirin"), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Aspirin"), "unused")
 				.search(aPatient(), question);
 		assertTrue(answer.getAnswer().contains("Warfarin interacts with Ibuprofen, also named in the question — Major."),
 			"precondition: the pair's finding — " + answer.getAnswer());
@@ -271,7 +272,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void anOrderWhoseDisplayHasBracketsIsDroppedWithItsAside() {
 		String question = "Does her dexamethasone interact with her hydrocortisone?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Dexamethasone",
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Dexamethasone",
 			"Hydrocortisone (topical)"), "unused").search(aPatient(), question);
 		assertTrue(answer.isAnsweredByTheModule(), "precondition: the module answers — " + answer.getAnswer());
 		assertTrue(answer.getAnswer().contains(" (Hydrocortisone (topical) ["),
@@ -290,7 +291,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void aClassProposalsDetailsDoNotRepeatTheLinesItsSummaryStates() {
 		String question = "Can I give her a statin?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lamivudine"), "unused")
 				.search(aPatient(), question);
 		assertTrue(answer.isAnsweredByTheModule(), "precondition: the module answers — " + answer.getAnswer());
 		String[] lines = answer.getAnswer().split("\n");
@@ -308,7 +309,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 		String question = "What medications is she on?";
 		String list = "The patient is on the following medications:\n- Lisinopril 10mg [1]\n- Metformin 500mg [1]\n"
 				+ "- Warfarin 5mg [1]";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"), list)
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg"), list)
 				.search(aPatient(), question);
 		assertFalse(answer.isAnsweredByTheModule(), "precondition: the model answered");
 		assertEquals("The patient is on the following medications — 3 listed.", answer.getAnswerSummary(), "precondition");
@@ -326,7 +327,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 		answerFromFindings(false);
 		String question = "Is it safe to start glibenclamide?";
 		String list = "Glyburide interacts with:\n- Lisinopril 10mg [1]\n- Metformin 500mg [1]";
-		PatientChart chart = DrugReferenceTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg", "Metformin 500mg");
+		PatientChart chart = DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lisinopril 10mg", "Metformin 500mg");
 		List<ChartAnswer> early = new ArrayList<ChartAnswer>();
 		ChartAnswer answer = serviceOver(chart, list).searchStreaming(aPatient(), question, text -> { }, reasoning -> { },
 			citations -> { }, early::add);
@@ -345,7 +346,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 	@Test
 	public void anAnswerWithNoSummaryHasNoDetails() {
 		String question = "Can I give him St. John's wort?";
-		ChartAnswer answer = serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question), "unused")
+		ChartAnswer answer = serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question), "unused")
 				.search(aPatient(), question);
 		assertNull(answer.getAnswerSummary(), "precondition: one sentence — " + answer.getAnswer());
 
@@ -397,7 +398,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 
 	/** {@code question} over the replica's Kamwara (dd74dc61): active orders for lamivudine, nevirapine and stavudine. */
 	private static ChartAnswer overKamwarasOrders(String question) {
-		return serviceOver(DrugReferenceTestSupport.injectedChartOverOrders(question, "Lamivudine", "Nevirapine", "Stavudine"),
+		return serviceOver(DrugReferenceChartTestSupport.injectedChartOverOrders(question, "Lamivudine", "Nevirapine", "Stavudine"),
 			"unused").search(aPatient(), question);
 	}
 
@@ -425,7 +426,7 @@ public class AnswerDetailsContextTest extends BaseModuleContextSensitiveTest {
 		TestableService service = new TestableService();
 		service.setChartBuildingStrategy(new StubStrategy());
 		service.setLlmProvider(new StubProvider("unused"));
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(reference));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(reference));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(reference));
 		return service;
 	}

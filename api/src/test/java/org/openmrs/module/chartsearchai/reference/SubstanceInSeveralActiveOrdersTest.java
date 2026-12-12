@@ -352,12 +352,12 @@ public class SubstanceInSeveralActiveOrdersTest {
 	 *  where it ends with none of the four, so a fifth clause fails the comparison by name. */
 	private static List<String> clauses(String question) throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), twoTuberculosisCombinations(), question);
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), twoTuberculosisCombinations(), question);
 
 		List<String> clauses = new ArrayList<String>();
 		boolean sawTheFinding = false;
-		for (RecordMapping finding : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			String text = finding.getText().trim();
 			sawTheFinding |= text.contains(ALREADY_IN);
 			String clause = text.substring(Math.max(0, text.length() - 120));

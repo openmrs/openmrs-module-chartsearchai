@@ -27,6 +27,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -87,11 +88,11 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	}
 
 	private static RecordMapping endedIbuprofen() {
-		return DrugReferenceTestSupport.drugOrderRecord(2, "Ibuprofen 400mg", Boolean.FALSE, STOPPED);
+		return DrugReferenceChartTestSupport.drugOrderRecord(2, "Ibuprofen 400mg", Boolean.FALSE, STOPPED);
 	}
 
 	private static RecordMapping endedOmeprazole() {
-		return DrugReferenceTestSupport.drugOrderRecord(2, "Omeprazole 20mg", Boolean.FALSE, STOPPED);
+		return DrugReferenceChartTestSupport.drugOrderRecord(2, "Omeprazole 20mg", Boolean.FALSE, STOPPED);
 	}
 
 	private static TestableService serviceWith(String modelAnswer, RecordMapping... chartRecords) {
@@ -100,7 +101,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 		service.setLlmProvider(new AnsweringProvider(modelAnswer));
 		// One service behind both, as production autowires it (injectorWithSafety's javadoc).
 		DrugReferenceService references = DrugReferenceTestSupport.ddinterServiceWithGroups();
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(references));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(references));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(references));
 		return service;
 	}
@@ -117,7 +118,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 
 	@Test
 	public void search_anAnswerTreatingAnEndedOrderAsCurrentIsCompletedWithWhatTheChartRecords() {
-		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -128,7 +129,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	@Test
 	public void searchStreaming_theFinalAnswerIsCompletedTheSameWay() {
 		final List<ChartAnswer> early = new ArrayList<ChartAnswer>();
-		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).searchStreaming(patient, QUESTION, token -> { }, reasoning -> { },
 				citations -> { }, early::add);
 
@@ -146,7 +147,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void theModulesOwnAnswerStatesTheEndedOrderOnALineOfItsOwn() {
 		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS,
 			"true");
-		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, "Does ibuprofen interact with her medications?");
 		assertTrue(answer.isAnsweredByTheModule(), "precondition: the module answers: " + answer.getAnswer());
 		assertTrue(answer.getAnswer().endsWith("]\n" + STATEMENT.trim()), answer.getAnswer());
@@ -156,7 +157,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void anAnswerThatAlreadySaysTheOrderIsNoLongerInForceIsReturnedByteForByte() {
 		String stated = "Ibuprofen's order is no longer in force [2]. It interacts with her Acetylsalicylic "
 				+ "acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -175,9 +176,9 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void anAnswerNamingTheEndedDrugByANameItsChipLabelOnlyAppendsIsReturnedByteForByte() {
 		String stated = "Aspirin's order is no longer in force, not as a current medication [2]. "
 				+ "Ibuprofen's order is no longer in force, not as a current medication [3].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
-			DrugReferenceTestSupport.drugOrderRecord(2, "Aspirin 81mg", Boolean.FALSE, STOPPED),
-			DrugReferenceTestSupport.drugOrderRecord(3, "Ibuprofen 400mg", Boolean.FALSE, STOPPED))
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "Aspirin 81mg", Boolean.FALSE, STOPPED),
+			DrugReferenceChartTestSupport.drugOrderRecord(3, "Ibuprofen 400mg", Boolean.FALSE, STOPPED))
 				.search(Context.getPatientService().getPatient(6), QUESTION);
 
 		boolean labelledByTheGeneric = false;
@@ -199,7 +200,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aPhraseWhoseClauseNamesAnotherDrugDoesNotStateThisOnesEnd() {
 		String answer = "Yes, there are interactions recorded for these medications: ibuprofen interacts "
 				+ "with Acetylsalicylic acid (aspirin) [1]; her metformin order is no longer in force.";
-		ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(completed);
@@ -212,7 +213,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aPhraseInACommaJoinedClauseNamingAnotherDrugDoesNotStateThisOnesEnd() {
 		String answer = "Yes, there are interactions recorded for these medications: ibuprofen interacts "
 				+ "with Acetylsalicylic acid (aspirin) [1], and her metformin order is no longer in force.";
-		ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(completed);
@@ -227,7 +228,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 			String answer = "Yes, there are interactions recorded for these medications: ibuprofen interacts "
 					+ "with Acetylsalicylic acid (aspirin) [1]" + boundary + " her metformin order is no longer "
 					+ "in force.";
-			ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+			ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 				endedIbuprofen()).search(patient, QUESTION);
 
 			assertAnEndedChip(completed);
@@ -249,7 +250,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 				"; her metformin order (500 mg, twice daily) is no longer in force." }) {
 			String answer = "Yes, there are interactions recorded for these medications: ibuprofen interacts "
 					+ "with Acetylsalicylic acid (aspirin) [1]" + tail;
-			ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+			ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 				endedIbuprofen()).search(patient, QUESTION);
 
 			assertAnEndedChip(completed);
@@ -272,7 +273,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 				" − her metformin order is no longer in force." }) {
 			String answer = "Yes, there are interactions recorded for these medications: ibuprofen interacts "
 					+ "with Acetylsalicylic acid (aspirin) [1]" + tail;
-			ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+			ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 				endedIbuprofen()).search(patient, QUESTION);
 
 			assertAnEndedChip(completed);
@@ -291,7 +292,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 				"ibuprofen/warfarin/metformin", "ibuprofen / warfarin / metformin" }) {
 			String stated = "Her " + joined + " order is no longer in force [2]. It interacts with her "
 					+ "Acetylsalicylic acid (aspirin) [1].";
-			ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+			ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 				endedIbuprofen()).search(patient, QUESTION);
 
 			assertAnEndedChip(answer);
@@ -308,7 +309,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aPhraseAfterACombinationNameOfOtherDrugsDoesNotStateThisOnesEnd() {
 		String answer = "Ibuprofen interacts with metformin/warfarin, whose order is no longer in force; it "
 				+ "also interacts with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(completed);
@@ -327,7 +328,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aCombinationNameIncludingThisDrugAfterAnotherDrugNamedEarlierStatesIt() {
 		String stated = "Her metformin and ibuprofen/warfarin order is no longer in force [2]. It interacts with "
 				+ "her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -340,7 +341,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aDrugNamedOnlyAfterThePhraseIsStillReadAsStated() {
 		String stated = "The order no longer in force is her ibuprofen [2]. It interacts with her "
 				+ "Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -356,7 +357,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aDrugNamedAfterThePhraseDoesNotTakeItFromThisDrugNamedBefore() {
 		String stated = "Ibuprofen's order is no longer in force; metformin interacts with her "
 				+ "Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -372,7 +373,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void thisDrugNamedAfterThePhraseDoesNotTakeItFromADrugNamedBefore() {
 		String answer = "Her metformin order is no longer in force; ibuprofen interacts with her "
 				+ "Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(completed);
@@ -389,7 +390,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aPhraseAheadOfAnotherDrugDoesNotStateThisOnesEnd() {
 		String answer = "The order no longer in force is her metformin; ibuprofen interacts with her "
 				+ "Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer completed = serviceWith(answer, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer completed = serviceWith(answer, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(completed);
@@ -406,7 +407,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aNameThisDrugSharesWithAnotherAfterThePhraseStatesIt() {
 		String stated = "The order no longer in force is her Clarithromycin / Esomeprazole / Levofloxacin "
 				+ "combination kit [2]. Omeprazole interacts with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedOmeprazole()).search(patient, OMEPRAZOLE_QUESTION);
 
 		assertAnEndedChip(answer);
@@ -422,7 +423,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aNameThisDrugSharesWithAnotherBeforeThePhraseStatesIt() {
 		String stated = "Her Clarithromycin / Esomeprazole / Levofloxacin combination kit order is no longer in "
 				+ "force [2]. Omeprazole interacts with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedOmeprazole()).search(patient, OMEPRAZOLE_QUESTION);
 
 		assertAnEndedChip(answer);
@@ -440,7 +441,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aNameThisDrugSharesWithAnotherJoinedToANearerDrugStatesIt() {
 		String stated = "Her Clarithromycin / Esomeprazole / Levofloxacin combination kit/metformin order is no "
 				+ "longer in force [2]. Omeprazole interacts with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedOmeprazole()).search(patient, OMEPRAZOLE_QUESTION);
 
 		assertAnEndedChip(answer);
@@ -453,7 +454,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aHyphenInsideAWordDoesNotEndTheClause() {
 		String stated = "Her ibuprofen-metformin order is no longer in force [2]. It interacts with her "
 				+ "Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -465,7 +466,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aLaterOccurrenceInTheSameSentenceThatIsAboutThisDrugStatesIt() {
 		String stated = "Her metformin order is no longer in force; ibuprofen's order is no longer in force "
 				+ "too [2]. It interacts with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -481,7 +482,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 	public void aPronounAfterAClauseBoundaryStillStatesTheDrugItsSentenceNames() {
 		String stated = "Ibuprofen was prescribed, but its order is no longer in force [2]. It interacts "
 				+ "with her Acetylsalicylic acid (aspirin) [1].";
-		ChartAnswer answer = serviceWith(stated, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"),
+		ChartAnswer answer = serviceWith(stated, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"),
 			endedIbuprofen()).search(patient, QUESTION);
 
 		assertAnEndedChip(answer);
@@ -490,7 +491,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 
 	@Test
 	public void aChartHoldingNoEndedOrderOfTheDrugAddsNothing() {
-		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceTestSupport.obsRecord(1, "BP 120/80"))
+		ChartAnswer answer = serviceWith(MODEL_ANSWER, DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"))
 				.search(patient, QUESTION);
 
 		for (SafetyWarning chip : answer.getSafetyWarnings()) {
@@ -553,7 +554,7 @@ public class LlmInferenceServiceEndedOrderStatementContextTest extends BaseModul
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(records);
+			return DrugReferenceChartTestSupport.chartOf(records);
 		}
 
 		@Override

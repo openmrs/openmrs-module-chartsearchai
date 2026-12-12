@@ -351,11 +351,11 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 		makeTheOrderNameless();
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart result = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.curatedService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		PatientChart result = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.curatedService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 					"what are her active medications?");
 
-		List<RecordMapping> orders = DrugReferenceTestSupport.injectedActiveOrders(result);
+		List<RecordMapping> orders = DrugReferenceChartTestSupport.injectedActiveOrders(result);
 		assertEquals(1, orders.size(),
 				"the unrepresented order must be injected as exactly one record: " + result.getText());
 		assertEquals("Active drug order: [ATC M01AE02, M01AE04].", orders.get(0).getText());

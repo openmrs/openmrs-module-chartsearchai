@@ -159,16 +159,16 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	private static PatientChart chartNaming(String... orderUuidAndText) {
 		RecordMapping[] records = new RecordMapping[orderUuidAndText.length / 2];
 		for (int n = 0; n < records.length; n++) {
-			records[n] = DrugReferenceTestSupport.drugOrderRecord(n + 1, orderUuidAndText[2 * n],
+			records[n] = DrugReferenceChartTestSupport.drugOrderRecord(n + 1, orderUuidAndText[2 * n],
 				orderUuidAndText[2 * n + 1]);
 		}
-		return DrugReferenceTestSupport.chartOf(records);
+		return DrugReferenceChartTestSupport.chartOf(records);
 	}
 
 	private static List<String> findings(String fixture, PatientChart chart,
 			PatientClinicalContext context, String question) throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(fixture);
-		return DrugReferenceTestSupport.findingTexts(DrugReferenceTestSupport
+		return DrugReferenceChartTestSupport.findingTexts(DrugReferenceChartTestSupport
 				.injectorWithSafety(service).injectRecords(chart, context, question));
 	}
 
@@ -198,7 +198,7 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	 *         arrangements below and {@link #CHANGE_CURRENT} for the screening ones (issue #348).
 	 *
 	 *         <p>Asserted rather than assumed. This class mixes both question shapes, and
-	 *         {@link DrugReferenceTestSupport#bridgeOf} stops at whichever strength clause the record
+	 *         {@link DrugReferenceChartTestSupport#bridgeOf} stops at whichever strength clause the record
 	 *         states: a record ending in neither call would make that helper return the whole tail, so
 	 *         every case here would compare a bridge against a bridge plus a clause and the diff would
 	 *         read as a bridge defect. Asserting the call here is what turns that into a named failure
@@ -217,13 +217,13 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	/**
 	 * @return the bridge clause of {@code finding}, without its lead — or null where it carries none.
 	 *
-	 *         <p>Issue #347 moved the extraction itself into {@link DrugReferenceTestSupport#bridgeOf},
+	 *         <p>Issue #347 moved the extraction itself into {@link DrugReferenceChartTestSupport#bridgeOf},
 	 *         so where the clause sits inside a finding is decided once; this wrapper stays for
 	 *         {@link #callOf}, which is this class's own assertion and not the extractor's job.
 	 */
 	private static String bridgeOf(String finding) {
 		callOf(finding);
-		return DrugReferenceTestSupport.bridgeOf(finding);
+		return DrugReferenceChartTestSupport.bridgeOf(finding);
 	}
 
 	@Test
@@ -545,9 +545,9 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void anOrderTheChartHadNoRecordForIsCitedByTheOneInjectedForIt() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
-				DrugReferenceTestSupport.obsRecord(2, "Clinical observation: (2026-03-18) pulse 72")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
+				DrugReferenceChartTestSupport.obsRecord(2, "Clinical observation: (2026-03-18) pulse 72")),
 			ticketChart(), SCREENING_QUESTION);
 
 		assertEquals("Simvastatin from Zolvimix [3]; Clarithromycin from Klarizom [1].",
@@ -568,9 +568,9 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void anOrderTheChartRecordsUnderAnotherUuidIsCitedByTheRecordThatNamesIt() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix")),
 			ticketChart(), SCREENING_QUESTION);
 
 		assertEquals("Simvastatin from Zolvimix [2]; Clarithromycin from Klarizom [1].",
@@ -588,10 +588,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void anOrderTwoRecordsNameIsCitedByNeither() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "another-stale-uuid", "Zolvimix 20mg")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "another-stale-uuid", "Zolvimix 20mg")),
 			ticketChart(), SCREENING_QUESTION);
 
 		assertEquals("Simvastatin from Zolvimix; Clarithromycin from Klarizom [1].",
@@ -652,9 +652,9 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void oneRecordTwoPrescriptionsWouldBothCiteIsCitedByNeither() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "stale-index-uuid", "Zolvimix"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-klarizom", "Klarizom")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "stale-index-uuid", "Zolvimix"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-klarizom", "Klarizom")),
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Zolvimix", "Klarizom"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
@@ -688,9 +688,9 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void twoPrescriptionsSharingADisplayAndOneRecordCiteNeither() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "stale-index-uuid", "Zolvimix"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-klarizom", "Klarizom")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "stale-index-uuid", "Zolvimix"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-klarizom", "Klarizom")),
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Zolvimix", "Klarizom"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
@@ -867,10 +867,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	public void anOrderTheChartHoldsTheUuidRecordOfDoesNotContestItsSiblingsDriftedRecord()
 			throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-zolvimix-20", "Zolvimix 20mg"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix 40mg"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-zolvimix-20", "Zolvimix 20mg"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "stale-index-uuid", "Zolvimix 40mg"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Zolvimix", "Klarizom"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
@@ -911,10 +911,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void aRecordTwoOrdersNameIsCitedByNeitherEvenWhereOnlyOneOfThemResolvedIt() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "stale-index-uuid", "Simvastatin"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "another-stale-uuid", "Statibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "stale-index-uuid", "Simvastatin"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "another-stale-uuid", "Statibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Zolvimix", "Statibrand", "Klarizom"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
@@ -949,8 +949,8 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	 */
 	@Test
 	public void aQueryScopedSliceStillNumbersTheRecordsItDoesCarry() throws Exception {
-		PatientChart scoped = DrugReferenceTestSupport.chartOf(
-			DrugReferenceTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"));
+		PatientChart scoped = DrugReferenceChartTestSupport.chartOf(
+			DrugReferenceChartTestSupport.drugOrderRecord(1, "order-klarizom", "Klarizom"));
 		scoped.markQueryScoped();
 
 		String finding = onlyFinding(scoped, ticketChart(), SCREENING_QUESTION);
@@ -979,10 +979,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	@Test
 	public void aRecordUuidTwoOfThisChartsRecordsCarryIsCitedByNeither() throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-zolvimix", "Zolvimix"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-zolvimix", "Zolvimix"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-zolvimix", "Zolvimix"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-zolvimix", "Zolvimix"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "order-klarizom", "Klarizom")),
 			ticketChart(), SCREENING_QUESTION);
 
 		assertEquals("Simvastatin from Zolvimix; Clarithromycin from Klarizom [3].", bridgeOf(finding),
@@ -1019,10 +1019,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	public void aRecordOneOrdersUuidIsCannotBeCitedByANeighbourWhereTwoRecordsCarryThatUuid()
 			throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-aspibrand", "Coagubrand"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "order-aspibrand", "Aspibrand")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-aspibrand", "Coagubrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "order-aspibrand", "Aspibrand")),
 			twoBrandNamedOrders(),
 			SCREENING_QUESTION);
 
@@ -1055,11 +1055,11 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	public void anOrderWhoseUuidTwoRecordsCarryDoesNotFallBackToARecordThatMerelyNamesIt()
 			throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-aspibrand", "Aspibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "stale-index-uuid", "Aspibrand 81mg"),
-				DrugReferenceTestSupport.drugOrderRecord(4, "order-coagubrand", "Coagubrand")),
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-aspibrand", "Aspibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "stale-index-uuid", "Aspibrand 81mg"),
+				DrugReferenceChartTestSupport.drugOrderRecord(4, "order-coagubrand", "Coagubrand")),
 			twoBrandNamedOrders(),
 			SCREENING_QUESTION);
 
@@ -1090,10 +1090,10 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	public void anOrderWhoseUuidTwoRecordsCarryStillContestsNothingItsNeighbourNames()
 			throws Exception {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.chartOf(
-				DrugReferenceTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(2, "order-aspibrand", "Aspibrand"),
-				DrugReferenceTestSupport.drugOrderRecord(3, "stale-index-uuid",
+			DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.drugOrderRecord(1, "order-aspibrand", "Aspibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "order-aspibrand", "Aspibrand"),
+				DrugReferenceChartTestSupport.drugOrderRecord(3, "stale-index-uuid",
 					"Coagubrand Aspibrand combination")),
 			twoBrandNamedOrders(),
 			SCREENING_QUESTION);

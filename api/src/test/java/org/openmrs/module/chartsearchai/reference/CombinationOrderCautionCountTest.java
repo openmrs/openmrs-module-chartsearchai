@@ -41,8 +41,8 @@ public class CombinationOrderCautionCountTest extends BaseModuleContextSensitive
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Collections.singletonList(
 			DrugReferenceTestSupport.activeOrder("order-cotrimoxazole", "Trimethoprim and sulfamethoxazole"));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders), "Can I give her rifampicin?")
 				.getModuleAnswer();
 
@@ -60,8 +60,8 @@ public class CombinationOrderCautionCountTest extends BaseModuleContextSensitive
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null, null, null, orders),
 					"Does she have any drug interactions?")
 				.getModuleAnswer();

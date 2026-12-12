@@ -107,7 +107,7 @@ public class InjectedContraindicationClauseTest {
 	}
 
 	/** As {@link #contraindicationClauses}, over a record located by the drug it names rather than by
-	 *  position — {@code DrugReferenceTestSupport.referenceTextNaming}, which is what a case over a
+	 *  position — {@code DrugReferenceChartTestSupport.referenceTextNaming}, which is what a case over a
 	 *  fixture carrying several entries has to use. Package-visible for
 	 *  {@code InjectedContraindicationReadingToggleContextTest}, which reads the same list under a real
 	 *  global property. */
@@ -151,9 +151,9 @@ public class InjectedContraindicationClauseTest {
 		assertEquals(1, chips.size(),
 				"precondition: the chip side collapses the re-spelling to one chip, was: " + chips);
 
-		PatientChart chart = DrugReferenceTestSupport.injector(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, QUESTION);
-		RecordMapping record = DrugReferenceTestSupport.injectedReferences(chart).get(0);
+		PatientChart chart = DrugReferenceChartTestSupport.injector(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, QUESTION);
+		RecordMapping record = DrugReferenceChartTestSupport.injectedReferences(chart).get(0);
 
 		assertEquals(1, contraindicationClauses(record).size(),
 				"one rule authored twice is ONE clause, as it is one chip, was: " + record.getText());
@@ -172,9 +172,9 @@ public class InjectedContraindicationClauseTest {
 		// prompt ever carries it — the chip drops it (ContraindicationRouteVariantTest
 		// .oneCuratedRuleAuthoredTwiceRaisesOneChip pins that, ties keeping the incumbent), so a record
 		// that dropped it too would remove it from the deployment altogether.
-		PatientChart chart = DrugReferenceTestSupport.injector(service())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), allergicToIbuprofen(), QUESTION);
-		RecordMapping record = DrugReferenceTestSupport.injectedReferences(chart).get(0);
+		PatientChart chart = DrugReferenceChartTestSupport.injector(service())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), allergicToIbuprofen(), QUESTION);
+		RecordMapping record = DrugReferenceChartTestSupport.injectedReferences(chart).get(0);
 		List<String> clauses = contraindicationClauses(record);
 
 		assertEquals(1, clauses.size(), "precondition: one clause, was: " + record.getText());
@@ -190,9 +190,9 @@ public class InjectedContraindicationClauseTest {
 		// distinct (type, token) pairs, so nothing may collapse and the record must read exactly as it
 		// always has. Without this the collapse could key on something coarser — the type alone, say —
 		// and merge two genuinely different contraindications into one clause.
-		PatientChart chart = DrugReferenceTestSupport.injector(DrugReferenceTestSupport.curatedService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), allergicToIbuprofen(), QUESTION);
-		RecordMapping record = DrugReferenceTestSupport.injectedReferences(chart).get(0);
+		PatientChart chart = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.curatedService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), allergicToIbuprofen(), QUESTION);
+		RecordMapping record = DrugReferenceChartTestSupport.injectedReferences(chart).get(0);
 
 		assertEquals(Arrays.asList("NSAID hypersensitivity", "documented ibuprofen allergy",
 				"active gastrointestinal bleeding", "active peptic ulcer disease"),
@@ -225,10 +225,10 @@ public class InjectedContraindicationClauseTest {
 
 		List<SafetyWarning> chips = ruleChips(
 				DrugReferenceTestSupport.validator(service).validate("", reading(question), context));
-		PatientChart chart = DrugReferenceTestSupport.injector(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		PatientChart chart = DrugReferenceChartTestSupport.injector(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 		List<String> clauses = contraindicationClauses(
-				DrugReferenceTestSupport.injectedReferences(chart).get(0));
+				DrugReferenceChartTestSupport.injectedReferences(chart).get(0));
 
 		assertEquals(1, chips.size(), "one fact is one chip, was: " + chips);
 		assertEquals(1, clauses.size(), "and one clause beside it, was: " + clauses);
@@ -236,9 +236,9 @@ public class InjectedContraindicationClauseTest {
 				"joined, so the note the chip drops still reaches the prompt, was: " + clauses);
 	}
 
-	/** Call-site alias for {@link DrugReferenceTestSupport#sectionItems}, which carries the contract. */
+	/** Call-site alias for {@link DrugReferenceChartTestSupport#sectionItems}, which carries the contract. */
 	private static List<String> sectionItems(String record, String lead) {
-		return DrugReferenceTestSupport.sectionItems(record, lead);
+		return DrugReferenceChartTestSupport.sectionItems(record, lead);
 	}
 
 	/** How many collapsed keys {@code ref}'s rules land on — {@link DrugSafetyValidator#contraindicationFinding}'s
@@ -269,11 +269,11 @@ public class InjectedContraindicationClauseTest {
 	 *  injector directly. */
 	static String recordFor(DrugReferenceService service, String question,
 			PatientClinicalContext context, String drug) {
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, drug);
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, drug);
 		assertNotNull(record, "no " + drug + " reference record was injected: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 		return record;
 	}
 
@@ -444,7 +444,7 @@ public class InjectedContraindicationClauseTest {
 				"Nalbuphine");
 
 		assertEquals("avoid in pregnancy",
-				DrugReferenceTestSupport.sectionAfter(record, DrugReferenceInjector.RECORDED_READING_LEAD),
+				DrugReferenceChartTestSupport.sectionAfter(record, DrugReferenceInjector.RECORDED_READING_LEAD),
 				"the lower-cased clause is the RECORDED one; folding case retracts that reading, was: "
 						+ record);
 		assertEquals(Arrays.asList("Avoid in pregnancy", "avoid in pregnancy", "Avoid  in  pregnancy"),
@@ -487,7 +487,7 @@ public class InjectedContraindicationClauseTest {
 		// sectionAfter rather than sectionItems so an absent section reads as the retraction it is and
 		// not as a stale precondition.
 		assertEquals("opioid reaction",
-				DrugReferenceTestSupport.sectionAfter(record, DrugReferenceInjector.RECORDED_READING_LEAD),
+				DrugReferenceChartTestSupport.sectionAfter(record, DrugReferenceInjector.RECORDED_READING_LEAD),
 				"the shorter clause is the RECORDED one; losing it retracts a chart reading, was: "
 						+ record);
 

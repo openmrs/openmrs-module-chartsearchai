@@ -59,9 +59,9 @@ public class EndedOrderDrugAskedAboutTest extends BaseModuleContextSensitiveTest
 	private static String ask(String question) throws IOException {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-simva", "Simvastatin 20mg", "Simvastatin"));
-		return DrugReferenceTestSupport.injectorWithSafety(
+		return DrugReferenceChartTestSupport.injectorWithSafety(
 			DrugReferenceTestSupport.ddiFixtureService("chartsearchai-test/ddi-alias-drug-names.json")).injectRecords(
-				DrugReferenceTestSupport.chartOf(DrugReferenceTestSupport.drugOrderRecord(1, "Clarithromycin 500mg",
+				DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(1, "Clarithromycin 500mg",
 					Boolean.FALSE, STOPPED)),
 				DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Simvastatin"), null, null, null, orders),
 				question).getModuleAnswer();

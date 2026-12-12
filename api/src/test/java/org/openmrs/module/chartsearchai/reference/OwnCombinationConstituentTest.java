@@ -116,7 +116,7 @@ public class OwnCombinationConstituentTest extends BaseModuleContextSensitiveTes
 	}
 
 	private static String answer(String question, PatientClinicalContext.ActiveDrugOrder... orders) {
-		return DrugReferenceTestSupport.injectorWithSafety(new DrugReferenceService())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(orders), question).getModuleAnswer();
+		return DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(orders), question).getModuleAnswer();
 	}
 }

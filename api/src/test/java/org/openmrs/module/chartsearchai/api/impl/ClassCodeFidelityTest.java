@@ -30,7 +30,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -137,9 +137,9 @@ public class ClassCodeFidelityTest {
 		// safety-finding record inside it whose citation index the canned answers cite.
 		// The canned answers are the MODEL's: since ADR Decision 140 the module answers this caution-only proposal
 		// itself wherever the property is on, which a plain case cannot switch off.
-		chart = DrugReferenceTestSupport.withTheModelAnswering(
-				DrugReferenceTestSupport.injectedSafetyFindingChart(QUESTION, ACTIVE_DRUG, ACTIVE_ATC));
-		finding = DrugReferenceTestSupport.safetyFindingIn(chart);
+		chart = DrugReferenceChartTestSupport.withTheModelAnswering(
+				DrugReferenceChartTestSupport.injectedSafetyFindingChart(QUESTION, ACTIVE_DRUG, ACTIVE_ATC));
+		finding = DrugReferenceChartTestSupport.safetyFindingIn(chart);
 		assertTrue(ClassCodeFidelityCheck.classCodesIn(finding.getText()).contains(TRUE_CODE),
 				"the premise: the real injected finding states the class code the answer must copy — "
 						+ "read by the production predicate, not by a rendering detail. Was: "

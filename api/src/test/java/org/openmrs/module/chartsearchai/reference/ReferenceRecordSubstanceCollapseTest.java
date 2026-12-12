@@ -38,7 +38,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * (issues #95, #99), and handing the model several differently-worded copies of one fact is the setup
  * for the miscopying #142 records. The REST response returns only CITED references, so the cost is
  * only visible in what gets injected — which is why these cases measure the injected slice itself
- * ({@code DrugReferenceTestSupport.injectedReferences}) rather than inferring it from chip counts.
+ * ({@code DrugReferenceChartTestSupport.injectedReferences}) rather than inferring it from chip counts.
  *
  * <p>Driven through the real {@link DrugReferenceInjector#injectRecords} over KB slices.
  */
@@ -55,8 +55,8 @@ public class ReferenceRecordSubstanceCollapseTest {
 			"chartsearchai-test/ddi-interaction-route-variants.json";
 
 	private static PatientChart inject(String question) throws IOException {
-		return DrugReferenceTestSupport.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null), question);
 	}
 
@@ -84,7 +84,7 @@ public class ReferenceRecordSubstanceCollapseTest {
 
 	@Test
 	public void aSubstanceFiledAsFourRowsInjectsOneRecord() throws IOException {
-		List<String> texts = DrugReferenceTestSupport.referenceTexts(inject("Is it safe to give dexamethasone?"));
+		List<String> texts = DrugReferenceChartTestSupport.referenceTexts(inject("Is it safe to give dexamethasone?"));
 
 		assertEquals(1, texts.size(),
 				"four route variants of one substance are one reference record, was: " + texts);
@@ -99,8 +99,8 @@ public class ReferenceRecordSubstanceCollapseTest {
 		// The budget statement, as a comparison rather than as a number, so it cannot rot: what the
 		// collapse buys is that the number of rows a KB happens to file a substance under stops being
 		// something a clinician's question pays for.
-		List<String> variants = DrugReferenceTestSupport.referenceTexts(inject("Is it safe to give dexamethasone?"));
-		List<String> singleRow = DrugReferenceTestSupport.referenceTexts(inject("Is it safe to give phenytoin?"));
+		List<String> variants = DrugReferenceChartTestSupport.referenceTexts(inject("Is it safe to give dexamethasone?"));
+		List<String> singleRow = DrugReferenceChartTestSupport.referenceTexts(inject("Is it safe to give phenytoin?"));
 
 		assertEquals(1, singleRow.size(), "the control drug is one row, was: " + singleRow);
 		assertEquals(singleRow.size(), variants.size(),
@@ -117,15 +117,15 @@ public class ReferenceRecordSubstanceCollapseTest {
 		// words and the patient's own orders — and a collapse in one leg alone would let the other inject
 		// the siblings. The order leg is relevance-scoped to a question drug sharing an ATC subgroup, so
 		// this arrangement makes both legs resolve the dexamethasone family.
-		PatientChart chart = DrugReferenceTestSupport
+		PatientChart chart = DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Dexamethasone 4mg"),
 								DrugReferenceTestSupport.set("H02AB02"), null, null),
 						"Is it safe to give dexamethasone?");
 
-		List<String> texts = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> texts = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(1, texts.size(),
 				"one substance is one record however many legs reach it, was: " + texts);
 	}
@@ -142,9 +142,9 @@ public class ReferenceRecordSubstanceCollapseTest {
 		// word resolving both, which put a record for a substance nobody had named into the prompt — the
 		// injector leg of that issue. The vehicle changed; the property did not, and this is still the case
 		// that fails if `substanceKey` ever merges the two PPIs into one record.
-		List<String> texts = DrugReferenceTestSupport.referenceTexts(DrugReferenceTestSupport
+		List<String> texts = DrugReferenceChartTestSupport.referenceTexts(DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.ddiFixtureService(INTERACTION_FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
 						"Is it safe to give omeprazole or esomeprazole?"));
 
@@ -168,13 +168,13 @@ public class ReferenceRecordSubstanceCollapseTest {
 		// shared LogCapture, which needed a level parameter to see below INFO — this is the first output
 		// in the module whose only surface is a DEBUG line.
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(INTERACTION_FIXTURE);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
 		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
 
 		PatientChart chart;
 		List<String> logged;
 		try (LogCapture capture = LogCapture.on(DrugReferenceTestSupport.REFERENCE_LOGGER, Level.DEBUG)) {
-			chart = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+			chart = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(60, null,
 							DrugReferenceTestSupport.set("Diclofenac 50mg"), null, null, null),
 					"Is it safe to give hydrocortisone?");
@@ -183,8 +183,8 @@ public class ReferenceRecordSubstanceCollapseTest {
 
 		// Preconditions: the chart must carry records of the OTHER two kinds with text of their own, or
 		// the "only those" half of this assertion is vacuous — a total that counted everything would pass.
-		int references = characters(DrugReferenceTestSupport.referenceTexts(chart));
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		int references = characters(DrugReferenceChartTestSupport.referenceTexts(chart));
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: a safety-finding record must be injected beside the reference records");
 		assertTrue(references > 0, "precondition: and reference records with text");
 		int everything = 0;
@@ -215,9 +215,9 @@ public class ReferenceRecordSubstanceCollapseTest {
 		// — so a bare count here says less than the family it names. A
 		// first-wins collapse injects "Chloroprocaine (ophthalmic)" for a question about chloroprocaine,
 		// i.e. an ophthalmic monograph as the profile of a drug asked about by its bare name.
-		List<String> texts = DrugReferenceTestSupport.referenceTexts(DrugReferenceTestSupport
+		List<String> texts = DrugReferenceChartTestSupport.referenceTexts(DrugReferenceChartTestSupport
 				.injector(DrugReferenceTestSupport.ddiFixtureService(INTERACTION_FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
 						"Is it safe to give chloroprocaine?"));
 

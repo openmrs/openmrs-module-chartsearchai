@@ -118,7 +118,7 @@ public class CombinationOrderConstituentLineContextTest extends BaseModuleContex
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null,
 				new LinkedHashSet<String>(names), codes, null, null, Arrays.asList(orders));
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 }

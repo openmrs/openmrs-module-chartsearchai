@@ -152,10 +152,10 @@ public class SharedMechanismChipCollapseTest {
 		// reaches a record, never a chip — so each injected finding's record carries its own chip's
 		// orders, written where the record is, and every other record carries none.
 		List<SafetyWarning> chips = interactionsFor(new PairChipExtent.Sink());
-		PatientChart chart = DrugReferenceTestSupport.sharedMechanismFindingsOver(
-				DrugReferenceTestSupport.oneRecordChart());
+		PatientChart chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(
+				DrugReferenceChartTestSupport.oneRecordChart());
 
-		List<RecordMapping> findings = DrugReferenceTestSupport.injectedFindings(chart);
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 		assertEquals(chips.size(), findings.size(),
 				"the premise: one record per chip, was: " + chart.getText());
 		for (SafetyWarning chip : chips) {

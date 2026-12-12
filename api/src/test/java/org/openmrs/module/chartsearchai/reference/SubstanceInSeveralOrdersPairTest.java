@@ -115,8 +115,8 @@ public class SubstanceInSeveralOrdersPairTest extends BaseModuleContextSensitive
 		orders.add(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ,
 			new LinkedHashSet<String>(Arrays.asList(RHZ, "Rifampicin isoniazid and pyrazinamide", "Rifater")),
 			new LinkedHashSet<String>(Arrays.asList("J04AC51"))));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(loaded())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(orders),
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(loaded())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(orders),
 					"Does he have any drug contraindications?");
 		String answer = chart.getModuleAnswer();
 
@@ -151,8 +151,8 @@ public class SubstanceInSeveralOrdersPairTest extends BaseModuleContextSensitive
 		}
 		orders.add(DrugReferenceTestSupport.activeOrder("order-emb", "Ethambutol",
 			new LinkedHashSet<String>(Arrays.asList("Ethambutol")), new LinkedHashSet<String>()));
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(loaded())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context(orders), "Any red flags with her meds?");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(loaded())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(orders), "Any red flags with her meds?");
 
 		assertNotNull(chart.getModuleAnswer(), "the module answers");
 		assertTrue(chart.getText().contains("Isoniazid interacts with active order Ethambutol — "),

@@ -25,6 +25,7 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
@@ -81,7 +82,7 @@ public class LlmInferenceServiceCurrentMedicationReferentContextTest extends Bas
 	private static RecordMapping allergicToAspirin(Patient patient) {
 		String allergyUuid = DrugReferenceTestSupport.recordFreeTextAllergy(patient, OTHER_NON_CODED_CONCEPT,
 			"Aspirin");
-		return DrugReferenceTestSupport.allergyRecord(ALLERGY_RECORD, allergyUuid, "Allergy: Aspirin (drug)");
+		return DrugReferenceChartTestSupport.allergyRecord(ALLERGY_RECORD, allergyUuid, "Allergy: Aspirin (drug)");
 	}
 
 	private static TestableService serviceWith(String modelAnswer, RecordMapping... chartRecords) {
@@ -90,7 +91,7 @@ public class LlmInferenceServiceCurrentMedicationReferentContextTest extends Bas
 		service.setLlmProvider(new AnsweringProvider(modelAnswer));
 		// One service behind both, as production autowires it (injectorWithSafety's javadoc).
 		DrugReferenceService references = DrugReferenceTestSupport.ddinterServiceWithGroups();
-		service.setDrugReferenceInjector(DrugReferenceTestSupport.injectorWithSafety(references));
+		service.setDrugReferenceInjector(DrugReferenceChartTestSupport.injectorWithSafety(references));
 		service.setDrugSafetyValidator(DrugReferenceTestSupport.validator(references));
 		return service;
 	}
@@ -117,7 +118,7 @@ public class LlmInferenceServiceCurrentMedicationReferentContextTest extends Bas
 		RecordMapping allergy = allergicToAspirin(patient);
 		String modelAnswer = "Yes — an allergy is recorded: Aspirin (drug) [" + ALLERGY_RECORD + "].";
 		ChartAnswer answer = serviceWith(modelAnswer, allergy,
-			DrugReferenceTestSupport.drugOrderRecord(ORDER_RECORD, "Aspirin 81mg", Boolean.TRUE, null))
+			DrugReferenceChartTestSupport.drugOrderRecord(ORDER_RECORD, "Aspirin 81mg", Boolean.TRUE, null))
 				.search(patient, "Any allergies?");
 		assertTrue(answer.getAnswer().startsWith(modelAnswer),
 			"precondition: the answer names the drug its chip is about, citing the allergy record, as the "
@@ -212,7 +213,7 @@ public class LlmInferenceServiceCurrentMedicationReferentContextTest extends Bas
 
 		@Override
 		PatientChart buildChart(Patient patient, String question) {
-			return DrugReferenceTestSupport.chartOf(records);
+			return DrugReferenceChartTestSupport.chartOf(records);
 		}
 
 		@Override

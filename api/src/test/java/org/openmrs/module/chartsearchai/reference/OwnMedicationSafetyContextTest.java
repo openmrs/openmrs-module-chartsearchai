@@ -54,7 +54,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		assertTrue(lines[1].matches("Ibuprofen interacts with active order Prednisone and Dexamethasone — Moderate\\. \\[\\d+\\].*"),
 			"was: " + answer);
 		assertTrue(lines[2].matches("Ibuprofen interacts with active order Celecoxib — Moderate\\. \\[\\d+\\].*"), "was: " + answer);
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 		assertTrue(!answer.contains("adding it") && !answer.contains("withhold") && !answer.contains("safe"),
 			"no proposal wording and no verdict: " + answer);
 	}
@@ -69,7 +69,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		// The lead has said it is her medication, so the line does not say it again.
 		assertTrue(answer.matches("(?s).*\nThe patient has a recorded allergy to Ibuprofen\\. \\[\\d+\\]\n.*"),
 			"was: " + answer);
-		DrugReferenceTestSupport.assertNoScopeLine(answer);
+		DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 	}
 
 	@Test
@@ -130,7 +130,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			String[] lines = answer.split("\n");
 			assertTrue(lines[0].matches("Ibuprofen is one of this patient's active medications \\(Ibuprofen 400mg \\[\\d+\\]\\)\\. "
 					+ "3 interactions with this patient's other active medications:"), question + " was: " + answer);
-			DrugReferenceTestSupport.assertNoScopeLine(answer);
+			DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 		}
 	}
 
@@ -310,7 +310,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			// Its own two orders are stated once: by the lead ("2 orders"), and as a line where the question did not propose it.
 			// Her prednisone in two orders is about prednisone, which the question does not name (ADR Decision 387).
 			assertTrue(!answer.contains("Prednisone is in active orders"), question + " was: " + answer);
-			DrugReferenceTestSupport.assertNoScopeLine(answer);
+			DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 		}
 	}
 
@@ -510,7 +510,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			assertTrue(lines[2].matches("Ibuprofen and Celecoxib are in one drug group \\(NSAID\\) — possible duplicate therapy\\."
 					+ " \\[\\d+\\] \\[\\d+\\]"), question + " was: " + answer);
 			assertEquals(3, lines.length, question + " — no scope line (ADR Decision 573); was: " + answer);
-			DrugReferenceTestSupport.assertNoScopeLine(answer);
+			DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 			assertTrue(!answer.contains("can be") && !answer.contains("Celecoxib interacts with active order Ibuprofen"),
 				"no clearance, and the pair once: " + answer);
 		}
@@ -617,8 +617,8 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			allergies, null, ALL_FOUR);
 		try {
-			return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+			return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 		}
 		catch (IOException e) {
 			throw new IllegalStateException(e);
@@ -638,8 +638,8 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(fixture))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question).getModuleAnswer();
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(fixture))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question).getModuleAnswer();
 	}
 
 	/** As {@link #answerOver}, over the knowledge base the module ships. */
@@ -650,8 +650,8 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question).getModuleAnswer();
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question).getModuleAnswer();
 	}
 
 	private static String answer(String question, java.util.Set<String> allergies,
@@ -662,7 +662,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			allergies, null, orders);
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question).getModuleAnswer();
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question).getModuleAnswer();
 	}
 }

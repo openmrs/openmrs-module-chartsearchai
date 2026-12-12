@@ -73,7 +73,7 @@ public class ActiveOrderReconciliationContextTest extends BaseModuleContextSensi
 				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
 		// Wired as production wires it, so a finding record would surface here too — a medication-list
 		// question names no drug, so the only records injected must be the active orders.
-		injector = DrugReferenceTestSupport
+		injector = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups());
 		patient = Context.getPatientService().getPatient(2);
 	}
@@ -105,7 +105,7 @@ public class ActiveOrderReconciliationContextTest extends BaseModuleContextSensi
 		// record (on the standalone because the querystore index was behind; here because the chart
 		// supplied has none), the safety layer reads the orders anyway, and the answer was left able
 		// to state "No active medications are recorded." while a chip named one of them.
-		PatientChart result = injector.inject(DrugReferenceTestSupport.oneRecordChart(), patient,
+		PatientChart result = injector.inject(DrugReferenceChartTestSupport.oneRecordChart(), patient,
 				MEDICATION_QUESTION, null);
 
 		Set<String> injected = injectedUuids(result, ChartSearchAiConstants.RESOURCE_TYPE_ACTIVE_DRUG_ORDER);
@@ -130,13 +130,13 @@ public class ActiveOrderReconciliationContextTest extends BaseModuleContextSensi
 		// record, no extra citation for a prescription the chart already carries. A reconciliation
 		// that fired here would fire on essentially every query for every medicated patient.
 		List<RecordMapping> records = new ArrayList<RecordMapping>();
-		records.add(DrugReferenceTestSupport.obsRecord(1, "BP 120/80"));
-		records.add(DrugReferenceTestSupport.drugOrderRecord(2, TRIOMUNE_ORDER_UUID, "Triomune-30"));
-		records.add(DrugReferenceTestSupport.drugOrderRecord(3, TRIOMUNE_OTHER_SETTING_ORDER_UUID,
+		records.add(DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"));
+		records.add(DrugReferenceChartTestSupport.drugOrderRecord(2, TRIOMUNE_ORDER_UUID, "Triomune-30"));
+		records.add(DrugReferenceChartTestSupport.drugOrderRecord(3, TRIOMUNE_OTHER_SETTING_ORDER_UUID,
 				"Triomune-30"));
-		records.add(DrugReferenceTestSupport.drugOrderRecord(4, ASPIRIN_ORDER_UUID, "ASPIRIN 325mg"));
-		records.add(DrugReferenceTestSupport.drugOrderRecord(5, NYQUIL_ORDER_UUID, "NYQUIL"));
-		PatientChart chart = DrugReferenceTestSupport.chartOf(
+		records.add(DrugReferenceChartTestSupport.drugOrderRecord(4, ASPIRIN_ORDER_UUID, "ASPIRIN 325mg"));
+		records.add(DrugReferenceChartTestSupport.drugOrderRecord(5, NYQUIL_ORDER_UUID, "NYQUIL"));
+		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
 				records.toArray(new RecordMapping[records.size()]));
 
 		assertSame(chart, injector.inject(chart, patient, MEDICATION_QUESTION, null),

@@ -118,9 +118,9 @@ public class DrugClassProposalTest extends BaseModuleContextSensitiveTest {
 	 *  give her a statin 20 mg?" was answered on the 3.7.1 standalone with no word of the dose. */
 	@Test
 	public void aDoseStatedBesideTheClassIsMarkedAsStated() {
-		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = DrugReferenceTestSupport
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = DrugReferenceChartTestSupport
 				.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-					DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
+					DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null,
 						new LinkedHashSet<String>(Arrays.asList("Metronidazole")), null, null, null,
 						Arrays.asList(DrugReferenceTestSupport.activeOrder("order-mtz", "Metronidazole", "Metronidazole"))),
 					"Is it safe to give her a statin 20 mg?");
@@ -298,8 +298,8 @@ public class DrugClassProposalTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
-			DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, allergies, null,
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups()).injectRecords(
+			DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null, allergies, null,
 				orders), question);
 	}
 }

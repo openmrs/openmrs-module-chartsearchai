@@ -102,8 +102,8 @@ public class ScreenSharedMechanismContextTest extends BaseModuleContextSensitive
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, "Can I give her ibuprofen?");
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, "Can I give her ibuprofen?");
 
 		String answer = chart.getModuleAnswer();
 		assertNotNull(answer, "the module answers the proposal");
@@ -123,8 +123,8 @@ public class ScreenSharedMechanismContextTest extends BaseModuleContextSensitive
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, "Can I give her ibuprofen?").getModuleAnswer();
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, "Can I give her ibuprofen?").getModuleAnswer();
 
 		assertNotNull(answer, "the module answers the proposal");
 		assertEquals("2 interaction cautions for Ibuprofen — Moderate, with Prednisone and Dexamethasone.",
@@ -145,8 +145,8 @@ public class ScreenSharedMechanismContextTest extends BaseModuleContextSensitive
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 					"The patient is currently on Celecoxib, Prednisone and Dexamethasone, is it safe to give Ibuprofen?")
 				.getModuleAnswer();
 
@@ -171,7 +171,7 @@ public class ScreenSharedMechanismContextTest extends BaseModuleContextSensitive
 		}
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(fixture))
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, DrugReferenceTestSupport.SCREENING_QUESTION);
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(fixture))
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, DrugReferenceTestSupport.SCREENING_QUESTION);
 	}
 }

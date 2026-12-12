@@ -54,9 +54,9 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 	/** The shipped curated seed, a recorded ibuprofen allergy, and a question naming ibuprofen — the
 	 *  arrangement that renders a reading naming one clause and withholding three. */
 	private String ibuprofenRecord() {
-		return DrugReferenceTestSupport.referenceTextNaming(
-				DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
-						.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		return DrugReferenceChartTestSupport.referenceTextNaming(
+				DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.curatedService())
+						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 								DrugReferenceTestSupport.ctx(60, null, null, null,
 										DrugReferenceTestSupport.set("Ibuprofen"), null),
 								QUESTION),
@@ -144,7 +144,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 
 		String record = sharedNoteCodeineRecord();
 		assertEquals("opioid reaction",
-				DrugReferenceTestSupport.sectionAfter(record, DrugReferenceInjector.UNCORROBORATED_READING_LEAD),
+				DrugReferenceChartTestSupport.sectionAfter(record, DrugReferenceInjector.UNCORROBORATED_READING_LEAD),
 				"with the switches on, this chart's uncorroborated match must be read, was: " + record);
 		assertEquals(Arrays.asList("opioid reaction"), InjectedContraindicationClauseTest.clausesIn(record),
 				"was: " + record);

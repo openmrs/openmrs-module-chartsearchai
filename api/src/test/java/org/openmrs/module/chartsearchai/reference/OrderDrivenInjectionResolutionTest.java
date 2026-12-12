@@ -74,8 +74,8 @@ public class OrderDrivenInjectionResolutionTest {
 	 *  family the aspirin/ibuprofen pair below needs), with the real validator behind the real injector
 	 *  so {@code preAnswerFindings} runs the same deterministic pass the chips come from. */
 	private static PatientChart inject(PatientClinicalContext context, String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 
 	/** An order known only by its display NAME — the majority shape on the 3.7.1 demo dictionary, where
@@ -132,13 +132,13 @@ public class OrderDrivenInjectionResolutionTest {
 
 		// The chip is the premise of the complaint: the deterministic layer already knows this patient is
 		// on the partner, because it screens the union.
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: the deterministic layer must raise a finding about this pair");
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(2, injected.size(), "exactly the question's drug and the order, was: " + injected);
-		assertTrue(DrugReferenceTestSupport.namesDrug(injected, "Ibuprofen"),
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(injected, "Ibuprofen"),
 				"the question's own drug is injected, as it always was, was: " + injected);
-		assertTrue(DrugReferenceTestSupport.namesDrug(injected, "Acetylsalicylic acid"),
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(injected, "Acetylsalicylic acid"),
 				"and so is the active order the question's drug shares a cross-reactivity family with — "
 						+ "the record the injector's own relevance rule entitles this question to, and "
 						+ "which an ATC-only candidate set could never supply for an order whose concept "
@@ -153,14 +153,14 @@ public class OrderDrivenInjectionResolutionTest {
 		// key. Two and not three — the join has carried a bridged-concept key since issue #353, and
 		// this case says nothing about it; BridgedConceptOrderResolutionTest is where that one is
 		// pinned.
-		List<String> byName = DrugReferenceTestSupport
+		List<String> byName = DrugReferenceChartTestSupport
 				.referenceTexts(inject(byName(ASPIRIN_ORDER), IBUPROFEN_QUESTION));
-		List<String> byAtc = DrugReferenceTestSupport
+		List<String> byAtc = DrugReferenceChartTestSupport
 				.referenceTexts(inject(byAtc("N02BA01"), IBUPROFEN_QUESTION));
-		List<String> byBoth = DrugReferenceTestSupport
+		List<String> byBoth = DrugReferenceChartTestSupport
 				.referenceTexts(inject(byNameAndAtc(ASPIRIN_ORDER, "N02BA01"), IBUPROFEN_QUESTION));
 
-		assertTrue(DrugReferenceTestSupport.namesDrug(byAtc, "Acetylsalicylic acid"),
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(byAtc, "Acetylsalicylic acid"),
 				"precondition: the ATC-keyed context has always injected it, was: " + byAtc);
 		assertEquals(byAtc, byName,
 				"and the name-keyed context must inject the same records — the chip layer resolves both "
@@ -181,15 +181,15 @@ public class OrderDrivenInjectionResolutionTest {
 		// relevant. Without this case the fix could not be told from "inject every active order".
 		PatientChart chart = inject(byName("Warfarin 5mg"), IBUPROFEN_QUESTION);
 
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: this pair really does raise a finding, so the absence below is the gate's "
 						+ "doing and not an empty pass");
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(1, injected.size(),
 				"the question's drug and nothing else — a count, so the absence below cannot rest on a "
 						+ "name match alone, was: " + injected);
-		assertTrue(DrugReferenceTestSupport.namesDrug(injected, "Ibuprofen"), "was: " + injected);
-		assertFalse(DrugReferenceTestSupport.namesDrug(injected, "Warfarin"),
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(injected, "Ibuprofen"), "was: " + injected);
+		assertFalse(DrugReferenceChartTestSupport.namesDrug(injected, "Warfarin"),
 				"an active order sharing no family with the question's drug stays out of the prompt "
 						+ "however it resolved, was: " + injected);
 	}
@@ -207,7 +207,7 @@ public class OrderDrivenInjectionResolutionTest {
 		// code for either.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injectorWithSafety(service);
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injectorWithSafety(service);
 		PatientClinicalContext context = byName("Iron 65mg");
 
 		// Premises: the order really does resolve an entry, and that entry really does publish no ATC
@@ -220,18 +220,18 @@ public class OrderDrivenInjectionResolutionTest {
 							+ ref.normalizedAtcCodes());
 		}
 
-		PatientChart chart = injector.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context,
+		PatientChart chart = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
 				"Is it safe to give dolutegravir?");
 
-		assertFalse(DrugReferenceTestSupport.injectedFindings(chart).isEmpty(),
+		assertFalse(DrugReferenceChartTestSupport.injectedFindings(chart).isEmpty(),
 				"precondition: iron x dolutegravir is Major in this fixture, so a finding IS raised — the "
 						+ "absence below is the relevance gate's answer, not an empty pass");
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(1, injected.size(),
 				"the question's drug and nothing else — the count is what makes this case able to fail, "
 						+ "since an ATC-less entry renders with no parenthesis at all, was: " + injected);
-		assertTrue(DrugReferenceTestSupport.namesDrug(injected, "Dolutegravir"), "was: " + injected);
-		assertFalse(DrugReferenceTestSupport.namesDrug(injected, "Iron"),
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(injected, "Dolutegravir"), "was: " + injected);
+		assertFalse(DrugReferenceChartTestSupport.namesDrug(injected, "Iron"),
 				"an entry the knowledge base places in no class and no curated group is relevant to "
 						+ "nothing, so widening the candidate set cannot admit it: " + injected);
 	}
@@ -246,9 +246,9 @@ public class OrderDrivenInjectionResolutionTest {
 		// which passes both keys and so, since this change, no longer isolates the ATC one.
 		DrugReferenceService service = DrugReferenceTestSupport
 				.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceTestSupport.oneRecordChart(), byName("Dexamethasone 4mg"),
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+				DrugReferenceChartTestSupport.oneRecordChart(), byName("Dexamethasone 4mg"),
 				"Is it safe to give dexamethasone?"));
 
 		assertEquals(1, injected.size(),
@@ -268,10 +268,10 @@ public class OrderDrivenInjectionResolutionTest {
 		// silent loss of every record, from a null the compiler cannot see.
 		PatientChart chart = inject(null, IBUPROFEN_QUESTION);
 
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(1, injected.size(), "the question's own drug, and no order leg to add to it: "
 				+ injected);
-		assertTrue(DrugReferenceTestSupport.namesDrug(injected, "Ibuprofen"), "was: " + injected);
+		assertTrue(DrugReferenceChartTestSupport.namesDrug(injected, "Ibuprofen"), "was: " + injected);
 	}
 
 	@Test
@@ -281,7 +281,7 @@ public class OrderDrivenInjectionResolutionTest {
 		// screening question is the one that most obviously must not turn into a medication-list dump.
 		PatientChart chart = inject(byName(ASPIRIN_ORDER), DrugReferenceTestSupport.SCREENING_QUESTION);
 
-		List<String> injected = DrugReferenceTestSupport.referenceTexts(chart);
+		List<String> injected = DrugReferenceChartTestSupport.referenceTexts(chart);
 		assertEquals(0, injected.size(),
 				"a question naming no drug injects no reference record from the order leg, was: "
 						+ injected);

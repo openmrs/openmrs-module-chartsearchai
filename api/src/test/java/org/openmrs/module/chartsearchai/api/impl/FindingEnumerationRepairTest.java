@@ -34,7 +34,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -99,10 +99,10 @@ public class FindingEnumerationRepairTest extends BaseModuleContextSensitiveTest
 		// Decision 131). Set first, because the property is read when a chart is injected.
 		Context.getAdministrationService().setGlobalProperty(
 				ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "false");
-		chart = DrugReferenceTestSupport.injectedFindingsOver(baseChart(), QUESTION,
+		chart = DrugReferenceChartTestSupport.injectedFindingsOver(baseChart(), QUESTION,
 				setOf(PARTNERS), setOf(PARTNER_ATC));
 		findings = new ArrayList<Integer>();
-		for (RecordMapping mapping : DrugReferenceTestSupport.injectedFindings(chart)) {
+		for (RecordMapping mapping : DrugReferenceChartTestSupport.injectedFindings(chart)) {
 			findings.add(Integer.valueOf(mapping.getIndex()));
 		}
 		assertTrue(findings.size() > 2,
@@ -425,7 +425,7 @@ public class FindingEnumerationRepairTest extends BaseModuleContextSensitiveTest
 	 *  (issue #516: it covers the findings an answer CITES, and every answer here cites some). */
 	private String ordersOf(Integer index) {
 		return String.join(" and ",
-				DrugReferenceTestSupport.findingAt(chart, index.intValue()).getFindingPartners());
+				DrugReferenceChartTestSupport.findingAt(chart, index.intValue()).getFindingPartners());
 	}
 
 	private static Set<String> setOf(String... values) {

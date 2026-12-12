@@ -69,7 +69,7 @@ public class ReferenceRecordRowAttributionTest {
 	/**
 	 * The clause's opening words, shared by every POSITIVE expectation and every NEGATIVE guard here — and
 	 * since issue #259's section, across every file that asserts on them, which is why the value now lives
-	 * in {@link DrugReferenceTestSupport#ROW_ATTRIBUTION_LEAD} — so the two cannot come apart. They did:
+	 * in {@link DrugReferenceChartTestSupport#ROW_ATTRIBUTION_LEAD} — so the two cannot come apart. They did:
 	 * this file's silence cases were written against
 	 * {@code "Published for"} and the production wording later became {@code "Published by this dataset
 	 * for"} (a bare "published for X, not for Y" reads as a licensing claim — "indicated for X" — which
@@ -78,12 +78,12 @@ public class ReferenceRecordRowAttributionTest {
 	 * every record. Seven guards that could not fail, green, until this constant tied them to the same
 	 * words the positive cases assert.
 	 */
-	private static final String ATTRIBUTION_LEAD = DrugReferenceTestSupport.ROW_ATTRIBUTION_LEAD;
+	private static final String ATTRIBUTION_LEAD = DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD;
 
 	private static PatientChart inject(DrugReferenceService service, PatientClinicalContext context,
 			String question) {
-		return DrugReferenceTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), context, question);
+		return DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 
 	@Test
@@ -107,9 +107,9 @@ public class ReferenceRecordRowAttributionTest {
 				"precondition: the two rows must be ONE substance");
 
 		PatientChart chart = inject(service, context, question);
-		String record = DrugReferenceTestSupport.referenceTextNaming(chart, "Dexamethasone");
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Dexamethasone");
 		assertNotNull(record, "precondition: a record must be injected for the unqualified row, was: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 
 		// startsWith, not contains: WHERE the clause sits is itself the decision. It qualifies the whole
 		// record, so it goes in front of the content it qualifies — the same thing issue #208 item 2
@@ -162,7 +162,7 @@ public class ReferenceRecordRowAttributionTest {
 		// precedes the number it qualifies rather than merely appearing somewhere near it. Nothing else
 		// is rendered for this entry, so an exact equality costs nothing in brittleness here and buys
 		// the placement — a `contains` pair passed with the clause appended after the dosing sentence.
-		String record = DrugReferenceTestSupport
+		String record = DrugReferenceChartTestSupport
 				.referenceTextNaming(inject(service, context, question), "Amoxicillin");
 		assertEquals("Drug reference — Amoxicillin (ATC J01CA04). " + ATTRIBUTION_LEAD
 				+ " Amoxicillin, not for Amoxicillin (suspension) — the row this patient's record names, "
@@ -189,7 +189,7 @@ public class ReferenceRecordRowAttributionTest {
 		// append the clause unconditionally and read "for Dexamethasone, not for Dexamethasone".
 		DrugReferenceService service =
 				DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
 						"Is it safe to give her dexamethasone?"), "Dexamethasone");
 
@@ -204,7 +204,7 @@ public class ReferenceRecordRowAttributionTest {
 		// clause however the chart names it. This is every substance of every BUNDLED curated dataset.
 		DrugReferenceService service =
 				DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.fixtureEntries(CEILINGS));
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Cefadroxil"),
 						"What dose of cefadroxil?"), "Cefadroxil");
 
@@ -241,7 +241,7 @@ public class ReferenceRecordRowAttributionTest {
 		assertEquals(DrugReference.NAME_NO_MATCH, first.nameMatchStrength("zantac"),
 				"precondition: and must not reach the first, or the two tie and the fold decides");
 
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "zantac"),
 						"What dose of ranitidine?"), "Ranitidine");
 
@@ -290,10 +290,10 @@ public class ReferenceRecordRowAttributionTest {
 		DrugReferenceService service =
 				DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
 		String question = "Is it safe to give her dexamethasone?";
-		String unattributed = DrugReferenceTestSupport.referenceTextNaming(
+		String unattributed = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.ctx(60, null, null, null, null, null), question),
 				"Dexamethasone");
-		String attributed = DrugReferenceTestSupport.referenceTextNaming(inject(service,
+		String attributed = DrugReferenceChartTestSupport.referenceTextNaming(inject(service,
 				DrugReferenceTestSupport.contextNaming(service, 60, null, "Dexamethasone (ophthalmic)"),
 				question), "Dexamethasone");
 
@@ -330,12 +330,12 @@ public class ReferenceRecordRowAttributionTest {
 				DrugReferenceTestSupport.contextNaming(service, 60, null, "Dexamethasone (ophthalmic)"),
 				"Is it safe to give her dexamethasone or sirolimus?");
 
-		String dexamethasone = DrugReferenceTestSupport.referenceTextNaming(chart, "Dexamethasone");
-		String sirolimus = DrugReferenceTestSupport.referenceTextNaming(chart, "Sirolimus");
+		String dexamethasone = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Dexamethasone");
+		String sirolimus = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Sirolimus");
 		assertNotNull(dexamethasone, "precondition: both records must be injected, was: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 		assertNotNull(sirolimus, "precondition: both records must be injected, was: "
-				+ DrugReferenceTestSupport.referenceTexts(chart));
+				+ DrugReferenceChartTestSupport.referenceTexts(chart));
 
 		assertTrue(dexamethasone.contains(ATTRIBUTION_LEAD + " Dexamethasone, not for Dexamethasone "
 				+ "(ophthalmic)"), "the charted substance is attributed, was: " + dexamethasone);
@@ -370,7 +370,7 @@ public class ReferenceRecordRowAttributionTest {
 		assertEquals(unqualified.substanceGroupKey(), coated.substanceGroupKey(),
 				"precondition: one substance, or there is nothing to attribute");
 
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0,
 						"Acetylsalicylic acid (enteric-coated)"), "What dose of acetylsalicylic acid?"),
 				"Acetylsalicylic acid");
@@ -412,7 +412,7 @@ public class ReferenceRecordRowAttributionTest {
 						+ "really do differ — was: "
 						+ DrugReferenceTestSupport.names(service.findForActiveOrders(context)));
 
-		String record = DrugReferenceTestSupport
+		String record = DrugReferenceChartTestSupport
 				.referenceTextNaming(inject(service, context, question), "Mupirocin");
 
 		assertNotNull(record, "precondition: the unqualified row's record must be injected");
@@ -462,7 +462,7 @@ public class ReferenceRecordRowAttributionTest {
 				DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Clobetasol 0.05%"))).contains("Clobetasol"),
 				"precondition: the order must resolve the unqualified row into the pass");
 
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Clobetasol 0.05%"),
 						"What dose of clobex?"), "Clobetasol (topical)");
 
@@ -522,7 +522,7 @@ public class ReferenceRecordRowAttributionTest {
 				DrugReferenceTestSupport.names(service.findForActiveOrders(context)).toString(),
 				"precondition: and the order leg the OTHER row, or the guard is never reached");
 
-		String record = DrugReferenceTestSupport
+		String record = DrugReferenceChartTestSupport
 				.referenceTextNaming(inject(service, context, question), "Trimethoprim");
 
 		assertNotNull(record, "precondition: a record must still be injected");
@@ -544,7 +544,7 @@ public class ReferenceRecordRowAttributionTest {
 				"precondition: the seed publishes no substance name, which is WHY every substance in it "
 						+ "is one row");
 
-		String record = DrugReferenceTestSupport.referenceTextNaming(
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
 				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Ibuprofen"),
 						"What dose of ibuprofen?"), "Ibuprofen");
 		assertNotNull(record, "precondition: the record must be injected");
@@ -560,9 +560,9 @@ public class ReferenceRecordRowAttributionTest {
 		// path is pinned by OrderDrivenInjectionResolutionTest.
 		DrugReferenceService service =
 				DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		String record = DrugReferenceTestSupport.referenceTextNaming(
-				DrugReferenceTestSupport.injectorWithSafety(service).injectRecords(
-						DrugReferenceTestSupport.oneRecordChart(), null,
+		String record = DrugReferenceChartTestSupport.referenceTextNaming(
+				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
+						DrugReferenceChartTestSupport.oneRecordChart(), null,
 						"Is it safe to give her dexamethasone?"),
 				"Dexamethasone");
 
@@ -583,7 +583,7 @@ public class ReferenceRecordRowAttributionTest {
 		// The resource ids, extracted BEFORE the assertion so the failure message carries them:
 		// RecordMapping defines no toString, so a message built from the mappings prints identity
 		// hashes and a failure says nothing about which row was cited instead.
-		List<String> cited = DrugReferenceTestSupport
+		List<String> cited = DrugReferenceChartTestSupport
 				.injectedReferences(inject(service, DrugReferenceTestSupport.contextNaming(service, 60, null,
 						"Dexamethasone (ophthalmic)"), "Is it safe to give her dexamethasone?"))
 				.stream().map(m -> m.getResourceUuid()).collect(java.util.stream.Collectors.toList());

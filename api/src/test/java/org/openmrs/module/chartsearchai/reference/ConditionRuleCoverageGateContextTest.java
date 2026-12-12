@@ -63,7 +63,7 @@ public class ConditionRuleCoverageGateContextTest extends BaseModuleContextSensi
 
 		// ONE service, and the premise asserted off THAT one: `dataset` is a per-instance field, so a
 		// second service parses the file again and the premise would be about a different load than
-		// the verdict. DrugReferenceTestSupport's own javadoc warns against that shape.
+		// the verdict. DrugReferenceChartTestSupport's own javadoc warns against that shape.
 		DrugReferenceService service = new DrugReferenceService();
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(service);
 

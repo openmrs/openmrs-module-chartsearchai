@@ -86,8 +86,8 @@ public class HerOrderNamedByItsBrandAloneTest extends BaseModuleContextSensitive
 			"Metronidazole", "Metronidazole"));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
 		for (String question : Arrays.asList("Is his klarizom safe?", "What interacts with his klarizom?")) {
-			PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-					.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+					.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 						null, null, orders), question);
 			// No near name in the data, so it may be no drug at all: the chart answer, this after it (ADR Decision 384).
 			assertNull(chart.getModuleAnswer(), question + " — the chart answer: " + chart.getModuleAnswer());
@@ -111,8 +111,8 @@ public class HerOrderNamedByItsBrandAloneTest extends BaseModuleContextSensitive
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(DrugReferenceTestSupport.activeOrder("order-nvp",
 			"Nevirapine", "Nevirapine"));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
-		PatientChart chart = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					null, null, orders), "Can I give him fluconazole with his klarizom?");
 		String answer = chart.getModuleAnswer();
 		assertNotNull(answer, "the module answers");
@@ -130,8 +130,8 @@ public class HerOrderNamedByItsBrandAloneTest extends BaseModuleContextSensitive
 			"Clarithromycine Co 500mg", new LinkedHashSet<String>(Arrays.asList("clarithromycine co 500mg", "clarithromycine")),
 			new LinkedHashSet<String>(Arrays.asList("J01FA09"))));
 		LinkedHashSet<String> names = new LinkedHashSet<String>(orders.get(0).getNames());
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(45, null, names, null,
 					DrugReferenceTestSupport.set("clarithromycin"), null, orders), question).getModuleAnswer();
 		return answer == null ? null : answer.replaceAll("\\[\\d+\\]", "[n]");
 	}

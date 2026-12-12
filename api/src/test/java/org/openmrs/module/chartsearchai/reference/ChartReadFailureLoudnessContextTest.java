@@ -348,8 +348,8 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 		throwing.setSource(() -> {
 			throw new IllegalStateException("boom, after the chart was read");
 		});
-		DrugReferenceInjector injector = DrugReferenceTestSupport.injector(throwing);
-		PatientChart chart = DrugReferenceTestSupport.oneRecordChart();
+		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(throwing);
+		PatientChart chart = DrugReferenceChartTestSupport.oneRecordChart();
 
 		ChartReadStatus status = new ChartReadStatus();
 		DrugReferenceTestSupport.refusingPrivilege(PrivilegeConstants.GET_ALLERGIES, () -> {

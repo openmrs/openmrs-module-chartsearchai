@@ -60,8 +60,8 @@ public class InteractionQuestionWithOnlyAnAllergyFindingTest extends BaseModuleC
 		for (PatientClinicalContext.ActiveDrugOrder order : ORDERS) {
 			names.addAll(order.getNames());
 		}
-		String answer = DrugReferenceTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceTestSupport.oneRecordChart(),
+		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
 					DrugReferenceTestSupport.ctx(45, null, names, null,
 						new LinkedHashSet<String>(Arrays.asList("amoxicillin")), null, ORDERS), question)
 				.getModuleAnswer();

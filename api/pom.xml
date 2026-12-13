@@ -12,6 +12,10 @@
 	<name>Chart Search AI Module - API</name>
 	<description>API project for the Chart Search AI Module</description>
 
+	<properties>
+		<commonmarkVersion>0.28.0</commonmarkVersion>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.openmrs.api</groupId>
@@ -38,6 +42,19 @@
 			<groupId>org.openmrs.test</groupId>
 			<artifactId>openmrs-test</artifactId>
 			<type>pom</type>
+			<scope>test</scope>
+		</dependency>
+		<!-- The instruction files' blocks as CommonMark reads them, with GitHub's tables (ADR Decision 842). -->
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark</artifactId>
+			<version>${commonmarkVersion}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark-ext-gfm-tables</artifactId>
+			<version>${commonmarkVersion}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

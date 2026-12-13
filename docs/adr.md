@@ -38120,6 +38120,418 @@ neither half could move with the class.
   `DrugReferenceInjectorTest` reaches `PatientClinicalContextBuilder.codeOnlyDisplay`, and need a public route before
   they can leave the package.
 - `ProjectInstructionsGuardTest` finds a cited test by the last segment of its name anywhere in the sources, so it
-  cannot tell that a cited test has moved to another class.
+  cannot tell that a cited test has moved to another class. **Closed by Decision 842**, but for the spellings it leaves
+  to that search, as a test's class cited by its qualified name under a misspelled package.
 - The side's test API is published with the move, whole, and nothing pins the split yet: a list of what the side's
   tests reach of chartsearchai, held as Decision 827's ratchet holds what its code reaches, comes with it too.
+
+## Decision 842: A cited member resolves in the class it is cited under
+
+**Status: Accepted** (December 2026).
+`ProjectInstructionsGuardTest.everyCitedSymbolResolvesInTheSource` found a cited symbol by its last segment anywhere in
+the sources, so a test cited under a class that did not declare it went on passing, as did one cited under a class that
+no longer existed. A citation that names a type the guard finds, by its first segment or by its qualified name, now
+resolves only where a type of that name has the rest, and one whose first segment is spelled as a type but names none
+the guard finds is reported, a class cited alone among them; a qualified name it cannot place keeps the old check. It
+is the guard Decision 841 left wanting before the tests the move of Decision 829 needs start changing class.
+
+### Context
+
+The instruction files cite tests by class, `DrugClassQuestionNoteTest.theNoteNamesNoSubstanceTheReferenceDataCarries`
+among them, and the splits ahead move tests between classes and may rename the classes. Found by its method name
+anywhere, a moved test's citation went on resolving at the class it had left: with that test cited under
+`DrugReferenceInjectorTest` instead, main's guard passes. It passes too with `DrugClassQuestionNoteTest` renamed, its
+citations then naming a class that exists nowhere.
+
+### Decision
+
+- A citation is a span in backticks that is a name, as `ChartSearchAiUtils.cosineSimilarity`, or a call, as
+  `LlmAnswerExtractor.normalizeSlashCitations(text, citations)`, whose arguments are not read.
+- Where a citation names a type the guard finds, by its first segment or by the qualified name its segments spell
+  through the first that starts with a capital, as `java.text.Normalizer` does, each further segment must be what a
+  type of that name has: a
+  member type to descend into or, last, a method, field or enum constant, or `class`. A field, an enum constant or
+  `class` may have more segments after it, as `Locale.ROOT.toString` does: they name what its value has, which the guard
+  does not read, and keep the check the last bullet gives. What the guard's source roots, `api/src`, `omod/src` and
+  `eval`, hold that is not the module's is read by neither check: a build's `target`, a directory whose name starts
+  with a dot, and a Python environment, which holds `pyvenv.cfg` under whatever name it has, so pip's `String` and
+  `Link`, in a virtual environment under `eval`, are no classes of `eval`'s Python. The module's types, declared under
+  those roots, are read as javac parses them, in the language of the release the build compiles
+  the module for, whichever JDK runs the guard, and attributes nothing: a type has what it declares,
+  an enum its `values` and `valueOf` too, which the language declares in every enum, and a member it only inherits does
+  not resolve, an enum's `name` among them, but for `Object`'s methods, which every type has: `SafetyWarning.equals`
+  stays a citation of the method the reference rules say `SafetyWarning` deliberately does not declare. A public type
+  from outside the module, or a public or protected member type of one, found by its simple name where the sources
+  import it, import a type from its package and the api's test classpath holds it, as core's `OrderService` is, or have
+  it from `java.lang`, the guard's own imports apart, which serve its reading of the instruction files, and by its
+  qualified name anywhere else, the JDK's
+  included, has its public and protected members, inherited ones too, but for an
+  interface's static methods, which no type inherits: the JDK's as javac declares them for the release the build
+  compiles the module for, read off the guard's own class file, in the packages it exports to every module,
+  `com.sun.source`'s among them, and any other's as reflection reads them, but for what one inherits from a type of the
+  JDK's, which is the release's too, so JDKs 17 and 21 read them alike, off the release's API data, and JDK 11,
+  compiling for its own release, off its own image, which holds too what an update of it added, as
+  `com.sun.jndi.ldap.spi`. Where the production code
+  declares a type that decides the name, a top-level type, or a public or protected member type of one that decides, a
+  member of an interface being public, as `ChartSearchService.ChartAnswer` is, those are the ones read, and a type of
+  the name declared elsewhere, the module's or from outside it, is cited through the type that declares it, or by its
+  qualified name, as an outside type of the name is. Else the types of the name stand side by side, and any one that has
+  the rest resolves it: the module's other types, a test's, top-level or not, and the production code's other member
+  types, as a test's own `Order` would beside core's, those from outside it, a class `eval`'s Python declares or a name
+  it imports that is spelled as a type is, as `HTTPServer`, which has each name `eval`'s Python spells as a word, in a
+  comment or a string too, what follows that name being its value's, and a type the guard knows by its name alone, one
+  the sources import that the api's test classpath cannot load, as omod's `RestConstants` is, which cannot be read, so
+  where none of the others has the rest the citation keeps the check the last bullet gives. A type a source comes to
+  import, or a test to declare, so adds to the types of its name and takes none away.
+- A citation whose first segment is spelled as a type is, a capital first, a lower-case letter in it, no underscore, and
+  none of Python's keywords so spelled, `False`, `None` and `True`, and names no type the guard finds is reported, a
+  class cited alone among them, and so is a qualified name that no type has, where it is in a package whose every type
+  the guard finds, one of the production code's or one under one of them, or one the release exports to every module,
+  or where its simple name is that of a type that decides it, under a package that type is not in. A type from outside
+  the module that the guard does not find, as core's `ValidateUtil`, is cited by its qualified name, as the violation
+  says. A span that names a file from the repository root or in one of the source roots, with the dot it starts with
+  where it starts with one, as `.gitignore`, by its name as its directory spells it, is a path: on a disk that ignores
+  case, `Readme.md` names no file.
+- A span that starts with a dot continues the class the last span before it names, in its block, as CommonMark reads the
+  file with GitHub's tables, through commonmark-java and its tables extension, on which the api's tests now depend: a
+  heading, a paragraph, a table's row, any other block at the top level, or an item of a list at the top level with all
+  it holds but its tables' rows, whose class holds on past a table in it, a block quote's blocks read as those at the
+  top level are. Only a span that does not start with a dot, is no path or a `.java` file's name, and names a type, or
+  is spelled as one, by its first segment or its qualified name sets the class, a call as its name does and a `.java`
+  file's name as the class it spells, so a class cited by a name no type has sets it, and its list is reported with
+  it. The class is the longest run of the span's segments, from its first, that names a type, else the segments that
+  name its type, so `PatientChartSerializer.RecordMapping` sets the member type, and a citation that runs through a
+  field, as `ChartSearchAiUtils.INLINE_CITATION.matcher(text)`, the class that declares the field. A global property's
+  name, a constant's, a word in capitals that names no type, as `TRUE`, one of Python's keywords spelled with a
+  capital, as `None`, and any other path do not set it, nor does a span that starts with a dot:
+  in `PatientChartSerializer` (`.PatientChart`, `.startedOn`) both are `PatientChartSerializer`'s. One with no class
+  before it is reported.
+- The check is shown the miscites this decision measured, each with what each of its violations says, in the order they
+  are reported, so that one reported too few or too many times fails, a span that continues no class with the line it
+  is on, and the citations it must pass that the instruction files do not write:
+  `ProjectInstructionsGuardTest.everyMisciteShownToTheSymbolCheckIsReported` and
+  `.everyCitationShownToTheSymbolCheckPasses`. The instruction files cite nothing wrongly, so without them a change that
+  let every citation through would leave the build green. They call the check whole, as
+  `everyCitedSymbolResolvesInTheSource` does, on texts in place of the instruction files: no step of it is called alone,
+  and a miscite cannot come from files that must cite nothing wrongly. The root rule against calling an internal method
+  with hand-made inputs is about the module's pipeline, which the check is no part of: its input is a text, as an
+  instruction file is. Some texts cite core's, querystore's and Spring's types, as only such types show how one from
+  outside the module is read; an upgrade that renames such a member fails the test at that text, as it fails an
+  instruction file that cites it, and so can a new build of core's or querystore's snapshot, which the module builds
+  against, with no change here, and so does a source that comes to declare or import a type of a name a text cites by
+  its simple name, where that changes what the text is reported for, or to spell a name a text expects found nowhere,
+  as `getUnsafe`, or that stops importing what a text finds a type by its simple name through, or that renames or
+  removes a type of the module's a text rests on, as renaming `DdiDrugReferenceSource`'s private `Link` fails the
+  miscite test at `Link.getDestination`, or that raises the release the build compiles the module for: four texts show
+  what release 11 lacks, `java.util.HexFormat`, `Stream.toList`, `com.sun.source.tree.ClassTree.getPermitsClause` and
+  `AutoPopulatingList.getFirst`, and `GuardSourceLevelProbe`, which is Java 11 alone, then stops compiling. So the
+  texts cite by their qualified names the types one source alone reaches:
+  the JDK's compiler types, which only the drug-safety boundary's ratchet test imports, and core's
+  `ProcessHL7InQueueTask`, from whose package only one task imports; those on omod's imports, `RestConstants` and
+  `HtmlUtils`, rest on the REST controller's, which is what they show; and those that rest on the drug-safety side's
+  types, `DrugReferenceValidity.Finding`, `DdiDrugReferenceSource`'s `Link`, `DateFormatUtil` and
+  `DrugSafetyEvalTest`'s `EvalCase`, change with them where the moves of Decision 829 rename those types or take them
+  out of the source roots, as the instruction files that cite them do. The
+  guard's own source, which spells those miscites, is left out of the sources the last bullet searches, as the
+  instruction files are, and its imports out of those the guard reads: they serve its reading of the instruction files,
+  not the module. A member of the guard's own cited alone, as `SIZE_BUDGETS` or its test
+  `noBulletCarriesMoreProseThanItsBudget`, is so reported, where main's guard passes it; cited with its class, it
+  resolves.
+- Every other symbol, a global property's name, a constant or one of Python's keywords cited alone, a member of a type
+  the guard cannot read, as Spring's `AbstractDecoder`, which reflection reads only with Reactor, or of a field's value,
+  a qualified name it cannot place, as `com.example.Nothing.cosineSimilarity` or one whose package and class are both
+  misspelled, a citation whose first segment is in capitals and names no type, as `UUIDX.randomUUID`, or one with no
+  segment that starts with a capital, as `chartSearchAiUtils.cosineSimilarity`, keeps the check it had: its last
+  segment or whole name anywhere in the sources, where the last segment is longer than six characters.
+
+### Rejected
+
+- **Finding the member's name in a file that declares the class**, the textual form of the same rule. A call or a
+  comment naming the member in such a file passes it, so it says the class's file mentions the member, not that the
+  class declares it.
+- **Attributing the sources**, which would resolve an inherited member of the module's types too. No citation on main
+  names one but `Object`'s methods, and attribution needs every type the sources name to load, where a parse needs the
+  sources alone.
+- **Keeping the six-character floor for a citation scoped to its class.** The floor keeps a short name from matching
+  ordinary words in a search of the whole source; scoped to the class it names, a short name cannot. On main at
+  e25e0caca nine citations are checked that were not, `String` and eight members cited with their class; of one of
+  them, `SafetyWarning.equals`, what is checked is its class, every type having the method.
+- **Reporting a citation whose first segment names no type of the module's only when a type of the module's declares
+  its member.** Knowing no type from outside the module, it reports `Concept.getName`, two of the module's types
+  declaring a `getName`; knowing them, it needs what the rule above needs, and leaves to the check on the whole source
+  a class cited by a name no type has whose member no type of the module's declares.
+- **Leaving a member of a type from outside the module to the check on the whole source.** Where a type of the module's
+  shares that type's name, a member the module's lacks then passes wherever the word occurs: so did
+  `ModelFileResolver.extractCitedReferences`, querystore shipping a `ModelFileResolver` of its own.
+- **Leaving a class cited alone to the check on the whole source**, as main's guard does, and as a draft of this
+  decision did for Python's `None` and `True`, which are spelled as types. A class cited alone that no longer exists
+  then passed wherever a comment kept its name, and a comment usually does: of the 66 test classes the instruction files
+  cite alone, a search of the source roots on 2026-12-14 found 61 spelled in a source other than their own, and with
+  the root rules' `DosingCeilingFidelityTest` renamed in the sources, main's guard passes their citation of it, as it
+  passes
+  `ProposalSaysHerConditionsWereNotCheckedTest`, which a test's javadoc spells and no class declares. Python's three
+  keywords spelled with a capital are no type's spelling instead. The rule kept costs a word spelled as a type that
+  names none, as `OpenMRS`, or a value so spelled, as the severity `Major`, each reported where main's guard passes
+  it: the violation says to write such a word without backticks, and a value as the string it is, in quotes, as
+  `"Major"`, which the guard does not read as a citation.
+- **Reading a word the sources spell in quotes as a value**, a reviewer's proposal, so that a severity cited alone, as
+  `Major`, passes as on main. A search of the source roots on 2026-12-15 found 7,543 distinct words spelled as types
+  that they spell so, 26 of the module's type names among them, as `ChartSearchAiUtils` and `DrugReferenceInjector`,
+  and one test class the instruction files cite alone, `ConditionMediatedFindingTest`: renamed, each would pass cited
+  alone wherever a string kept its name, the hole the rule above closes.
+- **Setting the class only from a citation of a type the guard finds**, a reviewer's proposal. A class cited by a name
+  no type has then leaves its list to the class cited before it: with `SafetyVerdictSeverityGradationTest` renamed in
+  the sources, the reference rules' list of its tests is reported as not declared by `LlmProviderTest`, which their
+  bullet cites for another reason. The rule kept costs the other way: a list after a word spelled as a type that names
+  none is reported, though its class came before the word, and the word with it.
+- **Reporting a type the guard cannot load as naming no type.** The guard runs on the api's test classpath, which holds
+  none of the types only omod imports, so `RestConstants.VERSION_1`, a constant the REST controller reads, was
+  reported; and `eval`'s Python class `Handler`, sharing its name with the JDK's `java.util.logging.Handler`, had
+  `Handler.do_POST` reported as not declared.
+- **Parsing the sources in the language of the JDK that runs the guard**, as a draft of this decision did. Java 11
+  that a later language reads otherwise then failed the guard on JDKs 17 and 21 alone: an unqualified call of a method
+  named `yield`, which Java 14 on reads as a switch expression's, though the build compiles it. The test source
+  `GuardSourceLevelProbe` holds such a call, so each JDK the build runs on parses it; javac warns at it, compiling
+  at source 11, that `yield` may become a restricted identifier, one warning more in the build's output.
+- **Reading the JDK's types off the JDK that runs the guard**, by reflection. `HexFormat.of` then resolves on JDK 21
+  and is reported on JDK 11, and the build runs on both. And a JDK running its own release shows javac its private and
+  package-private members too, `String.value` among them, where a later JDK reads the release's API data, which leaves
+  them out, so only the public and protected ones count.
+- **Leaving a citation spelled with its package to the check on the whole source.** Such a span set no class, so a
+  list after `org.openmrs.Order` was read under the class cited before it: `.getOrderActive`, which core's `Order`
+  lacks, passed under `PatientChartSerializer.RecordMapping`.
+- **Letting a class `eval`'s Python declares or imports, or a type the guard knows by its name alone, stand beside a
+  type of the module's that decides its name.** A Python import named as such a type then let through what the type
+  lacks and `eval`'s Python spells: with `from chartsearchai_wire import ChartAnswer` added to `eval`,
+  `ChartAnswer.split` passed. The rule kept costs the other way: a member of a Python class that shares its name with a
+  type of the module's that decides it is reported, where main's guard passes it.
+- **Letting a class `eval`'s Python declares or imports, or a type the guard knows by its name alone, count only where
+  no type of its name is found**, as a draft of this decision did. An edit to another source then reported a citation
+  nobody touched: with a file importing `java.util.logging.Logger` added, `java.util.logging.Handler` was found by its
+  package, and `eval`'s `Handler.do_POST` was reported as not declared, the outcome rejected above for a type the guard
+  cannot load. The rule kept costs a member that a type the guard reads lacks, cited under a name it shares with a type
+  known by its name alone, which then keeps the check on the whole source, or with a class `eval`'s Python declares or
+  imports, which then passes where `eval`'s Python spells the member: no name is shared so.
+- **Letting only a top-level type decide its name**, as a draft of this decision did, once a class `eval`'s Python
+  declares or imports stands beside the others: with `from chartsearchai_wire import ChartAnswer` added to `eval`,
+  `ChartAnswer.split` passed, `ChartAnswer` being a member type of `ChartSearchService`. A public or protected
+  member type of the production code's, which the instruction files cite by its simple name as they cite a top-level
+  type, so decides its name; a test's types and the production code's other member types do not. The rule kept costs a
+  member of another type of such a name, cited by that name, as `Finding.relatesDrugs`, which only
+  `InteractionClaimPairFidelityCheck`'s private `Finding` declares, under the name of `DrugReferenceValidity.Finding`;
+  cited through its class, it resolves.
+- **Letting a test's top-level type decide its name**, as a draft of this decision did. A helper a test declares then
+  hid the other types of its name: with `final class Proxy { int port; }` added to the api's tests, the local-LLM rules'
+  `Proxy.NO_PROXY` was reported, `java.net.Proxy` no longer read under the name, and with a top-level `Finding`
+  declaring `bogusTestOnlyMember` added, `Finding.bogusTestOnlyMember` passed under the name of
+  `DrugReferenceValidity.Finding`. The instruction files are about the production code, and a test's types are helpers,
+  so only the production code's types decide a name, and a test's, as those the sources import, only add to the types of
+  theirs. Nor does a test's package or type count for more elsewhere: on that draft, a test placed in core's
+  `org.openmrs.api` dropped that package from those the guard reads by a simple name, and `OrderService.getActiveOrders`
+  named no type; one placed in `org.openmrs` made every package under it one whose every type the guard finds, so a
+  qualified name under it that the api's test classpath cannot load was reported; and a test's type, for sharing its
+  simple name, made such a qualified name under another module's package a misspelling of its own. A type the module
+  declares is read as the module's alone, never as one from outside it through a package a source imports from, where it
+  would have the members it inherits. The rule kept costs a member of another type of a name a test's top-level type
+  has, cited by that name, which passes, as on main: `EvalCase.conditions`, which only `DrugSafetyEvalTest.EvalCase`
+  declares, passes under the name of the test helper `org.openmrs.module.chartsearchai.eval.EvalCase`; and a test's
+  class cited by its qualified name under a misspelled package outside the module's keeps the check on the whole source
+  rather than being reported.
+- **Taking every name `eval`'s Python imports for a type.** A constant it imports, as `YESNO_TOPICS`, then set the
+  class, and the list after it was read under it: `.startedOn` passed after `ChartAnswer` and `YESNO_TOPICS`, though
+  `ChartAnswer` lacks it.
+- **Leaving a member of a class `eval`'s Python declares or imports to the check on the whole source**, as one of a
+  type the guard knows by its name alone is, which a draft of this decision did. A Python import then turned off the
+  check of a type of its name: with `from typing import List, Optional` added to `eval`, `List.cosineSimilarity` and
+  `Optional.extractCitedReferences` passed, and main's guard passes `HTTPServer.cosineSimilarity`. The rule kept costs
+  a member of such a class that `eval`'s Python does not spell, as `HTTPServer.shutdown`, which is reported where
+  main's guard passes it; cited by its qualified name, as `http.server.HTTPServer.shutdown`, it keeps the check on the
+  whole source.
+- **Taking a package the sources import types from, each of which the api's test classpath loads, for one whose every
+  type the guard finds**, as a draft of this decision did. A library's package may be split across jars, of which the
+  api's test classpath holds the api's alone: omod's `openmrs-web` adds `OpenmrsCharacterEscapes` to core's
+  `org.openmrs`, and `org.openmrs.OpenmrsCharacterEscapes`, with a source spelling it, was reported as naming no type.
+  The rule kept costs a misspelled class under such a package, cited by its qualified name with a member the sources
+  spell, as `org.openmrs.Ordr.isActive`, which keeps the check on the whole source and passes, as on main.
+- **Reading the guard's own imports as those of the module's sources**, as a draft of this decision did. They serve its
+  reading of the instruction files, and commonmark-java's then stood beside the module's types of their names:
+  `Link.getDestination`, which `DdiDrugReferenceSource`'s private `Link` lacks, passed by commonmark-java's `Link`,
+  where main's guard reports it. Left out, they drop commonmark-java's types alone: the guard's other imports are of
+  packages other sources import from.
+- **Reading a block quote whole, as any other block at the top level is**, as a draft of this decision did. A list in a
+  block quote whose first item cites `ChartSearchAiUtils` and whose second starts with `.cosineSimilarity` then passed,
+  where the same list without the quote is reported: its items and its paragraphs are blocks as the top level's are.
+- **Looking a simple name up in every package of the JDK's.** A JDK type no source imports then resolved what a type of
+  the module's of that name lacks: `Result.getSystemId` passed, by `javax.xml.transform.Result`, where main's guard
+  reports it. Nor are the JDK's packages read only for a name no other type the guard knows has, as a draft of this
+  decision did: a type of the module's of the name then turned that search off, a test's own member type among them, so
+  with a private `Cipher` declared in a test, `Cipher.getInstance` was reported. A JDK type no source imports, or
+  reaches through its package, is cited by its qualified name, as `javax.crypto.Cipher.getInstance`; cited by its simple
+  name, it is reported where main's guard passes it.
+- **Reading by reflection a type of the JDK's that the release does not hold.** A JDK type in a package the release
+  does not export then resolved by its qualified name off the JDK that runs the guard, `jdk.internal.misc.Unsafe` on
+  each, `com.sun.tools.javac.code.Source.Feature.RECORDS` on JDKs 17 and 21 but not 11; and what a type read by
+  reflection inherits from one of the JDK's was that JDK's, so Spring's `AutoPopulatingList.getFirst`, which
+  `java.util.List` declares from JDK 21 on, resolved there alone.
+- **Reading a span that starts with a dot and names a file's extension as a path.** An extension and a member can be
+  spelled alike, as `.json` is, and a member of that name would then go unchecked. The cost kept is loud: an extension
+  cited alone, as `.py`, is reported, where main's guard passes it, and one after a class, as `.json` after
+  `DrugReferenceInjector`, is read as a member the class lacks.
+- **Letting a type from outside the module stand beside a top-level type of the module's of its name.** A member the
+  module's type lacks then passed by the outside one: `ConceptNameUtil.getMappingCodes` by querystore's
+  `ConceptNameUtil`, which a test imports, and `DateFormatUtil.formatDateTime` by querystore's `DateFormatUtil`, which
+  the guard found only because its package is imported for another type; main's guard reports both. A member type of
+  the module's that decides no name, a test's or one of the production code's neither public nor protected, still
+  stands beside an outside type of its name: else a test's own `Order` would make the root rules' `Order.isActive()`
+  fail. One that decides its name, a public or protected member type of the production code's, does not, as a
+  top-level type does not: with a public `Order` and a public `Proxy` added to `ChartSearchAiUtils`, the root rules'
+  `Order.isActive` and `Order.getEffectiveStopDate` and the local-LLM rules' `Proxy.NO_PROXY` are reported, to be
+  cited then by the outside types' qualified names.
+- **Reading a package the sources import from only for a name no type they import has.** `Proxy.NO_PROXY`, which the
+  local-LLM rules cite, then failed: three test sources import `java.lang.reflect.Proxy`, and `java.net.Proxy`, which
+  `LocalLlmEngine` names by its qualified name, is found only by its package.
+- **Reading the blocks a line at a time**, as a draft of this decision did, restating what of CommonMark the instruction
+  files use. Each review found forms it misread: its Not yet named ten, and four more came after, a paragraph after a
+  blank line indented less than its item's content, one after an item that starts with a blank line, a table in an item,
+  and a table whose rows start with no `|`, each letting a span that starts with a dot continue a class out of its
+  block. Two of its texts pinned misreadings: it read `95.` at the margin, after an item's paragraph, as that
+  paragraph's, where GitHub renders a list of its own, and two lines that start with `|` and have no delimiter row as a
+  table's two rows, where GitHub renders one paragraph. Over the three instruction files the parse and that reading put
+  every line in the same block.
+- **Reading what follows a field as a member of the field's type.** A type of the module's has a field's type only as
+  its declaration spells it, which only Java's scoping of a simple name resolves, the file's imports, its package and
+  the types around it: the attribution rejected above. No citation on main follows a field.
+- **Looking a simple name up on the whole test classpath**, so that a type the guard does not find, as core's
+  `ValidateUtil`, resolves by its simple name. On 2026-12-15 eighteen public classes on the api's test classpath were
+  named `StringUtils`, and any one of them would resolve a member the one meant lacks, the shape rejected above for a
+  type from outside the module beside one of the module's. The rule kept costs such a type cited by its simple name,
+  which is reported where main's guard passes it.
+- **Reading a constructor as a member named after its class.** A constructor is no member of its class, the JDK's are
+  under no simple name in javac's elements, and no citation on main names one so. The rule kept costs a constructor
+  cited as `ChartAnswer.ChartAnswer`, which is reported where main's guard passes it; the class cited alone, or as a
+  call, resolves.
+- **Reading every type of the module's of a name where a type that decides it has it.** A member another type of the
+  name declares then passed under the name of the one that decides it, which lacks it: `Finding.relatesDrugs`, which
+  only `InteractionClaimPairFidelityCheck`'s private `Finding` declares, passed under the name of
+  `DrugReferenceValidity.Finding`. A type of a name no type of the production code's decides still stands beside the
+  module's other types of that name, and beside those from outside it.
+- **Matching a path as the disk matches it.** On a disk that ignores case, `Readme.md` then named `README.md` and
+  `.Gitignore` named `.gitignore`, so a run there passed what a run on Linux reports.
+- **Reading a file in a source root as a path only where it is a `.java` file.** A resource's name, as
+  `ChartSearchAiTestData.xml`, then drew a type's remedy beside the path check's, and the name of a file that starts
+  with a dot, as the drift metric's `.d.json`, the remedy of a span that continues no class.
+- **Leaving a span `everyCitedPathResolvesFromTheRepositoryRoot` reads as a path to it alone**, so that a misspelled
+  file's name, as `ChartSearchAiTestDta.xml`, drew that check's remedy alone. It matches a path as the disk does, so on
+  a disk that ignores case `Readme.md` passed, which this check reports. The rule kept costs such a name a type's
+  remedy beside the path check's.
+- **A `.java` file's name setting no class.** A list after it then continued the class cited before it, so in
+  "`LlmAnswerExtractor` is cited; `ChartSearchAiUtils.java` (`.normalizeSlashCitations`)" the member was found in
+  `LlmAnswerExtractor`.
+
+### Measured
+
+- On main's three instruction files at e25e0caca, counting each file's distinct citations: 400 resolve in the class they
+  name, 8 of them short enough that the old check skipped them; 11 resolve in a type from outside the module,
+  `Order.isActive`, `OrderService` and `java.text.Normalizer`, the one citation spelled with its package, among them; 3
+  name a file at the repository root; 292 keep the check on the whole source, 39 of them too short for it. None fails.
+  Twenty-two spans are calls written with their arguments, which no guard read before. Two of the production code's
+  top-level type names, `ConceptNameUtil` and `DateFormatUtil`, are also the names of public types from outside the
+  module that the guard finds, querystore's, which it does not read under them, and none of the module's other type
+  names is; 26 are each the name of several of the module's own types, `StubStrategy` and `TestableService`
+  of 42 each, two of them decided by one of those types, `Finding` and `Sink`, by the production code's public one, and
+  none the name of two top-level types; 41 names are decided by a public member type of the production code's; the
+  guard knows 18 names alone, those of the 18 of the 307 types the sources import that the api's test classpath cannot
+  load, all imported by omod alone; and it reads 3 names as classes `eval`'s Python declares or imports, `Handler`,
+  `HTTPServer` and `BaseHTTPRequestHandler`, none of the 21 the name of another type the guard finds. No citation names
+  its type with any of them; four name it by a name several types from outside the module share, and resolve in the
+  one that has the member: `Order.isActive` and `Order.getEffectiveStopDate` in core's `Order`, which JUnit's and
+  Log4j's share,
+  `Proxy.NO_PROXY` in `java.net.Proxy`, which `java.lang.reflect.Proxy` shares, and `HttpClient.Builder.NO_PROXY` in
+  `java.net.http.HttpClient`, which core's `org.openmrs.util.HttpClient` shares. The instruction files hold headings,
+  lists and paragraphs, and no other block.
+- The miscites and citations `everyMisciteShownToTheSymbolCheckIsReported` and
+  `everyCitationShownToTheSymbolCheckPasses` show the check were measured so on JDKs 11, 17 and 21, and the build runs
+  them on each; with `GuardSourceLevelProbe` in the sources, the sources parsed in the language of the JDK that runs
+  the guard fail every test that reads them on JDKs 17 and 21, at its call of `yield`, and none on JDK 11. Main's
+  guard, run over the same texts on 2026-12-15, passes 56 of the 70 miscites and reports the other
+  fourteen, `ChartSearchAiUtils.cosineSimilarityz` after a member it has, `Result.getSystemId`, `Link.getDestination`,
+  `ConceptNameUtil.getMappingCodes`,
+  `DateFormatUtil.formatDateTime`, `Order.getEffectiveStopDateOf`, `java.util.HexFormat`,
+  `com.sun.source.tree.ClassTree.getPermitsClause`, `jdk.internal.misc.Unsafe`'s
+  `getUnsafe`, Spring's `DefaultTransactionDefinition.withDefaults`, `.Gitignore` after a class, a misspelled member of
+  `eval`'s `Handler`, and a misspelled member of omod's `RestConstants` and a misspelled name after a member of
+  `Handler`, whose check this guard keeps; and of the citations it reports `.gitignore`,
+  `org.openmrs.scheduler.tasks.ProcessHL7InQueueTask.taskDefinition`,
+  `javax.lang.model.type.DeclaredType.getTypeArguments` and querystore's two classes cited by their qualified names.
+  With the imports of the ratchet test, or of that task, unread, both tests still pass. Run by hand, since no text
+  alone shows them: `DrugClassQuestionNoteTest` renamed in
+  the sources, and `DosingCeilingFidelityTest`, which the root rules cite alone, a source javac cannot parse,
+  `ChartAnswer.startedOn` with a Python import, or a Python class, named `ChartAnswer` added to `eval`, and
+  `ChartAnswer.split` with the import, `List.cosineSimilarity` and `Optional.extractCitedReferences` with
+  `from typing import List, Optional` added, each fail the guard, and so do `Finding.bogusTestOnlyMember` with a test's
+  top-level `Finding` declaring it added, and a member a test's type only inherits; a test's own `Order` type beside
+  core's `Order.isActive` cited passes, as do `Handler.do_POST` with a source importing `java.util.logging.Logger`
+  added, `RestConstants.VERSION_1` with a test's type of that name added, `javax.crypto.Cipher.getInstance` with a
+  test's own `Cipher`, which changes what `Cipher.getInstance` is reported for, `Proxy.NO_PROXY` with a test's
+  top-level `Proxy`, `OrderService.getActiveOrders` with a test placed in core's `org.openmrs.api`, a qualified name
+  under another module's package that the api's test classpath cannot load with a test's type of its simple name added,
+  or a test placed in `org.openmrs`, `org.openmrs.OpenmrsCharacterEscapes` with a source spelling it, and
+  `http.server.HTTPServer.shutdown`. Main's guard passes both renamed classes. With a Python environment, or a
+  directory whose name starts with a dot, added to `eval`, a class `String` in it, the miscites still report
+  `String.value`, which a guard reading them passed. On 2026-12-15 GitHub's renderer, its
+  markdown API given each text alone, gave each of the texts the blocks commonmark-java gives it, and commonmark-java
+  without its tables extension differed from it on the four that hold a table.
+- Over 10,355 citations read off the compiled classes of the module and of the types its sources reach, by reflection
+  rather than by the guard's parse, and 18 of `eval`'s Python, written as an instruction file that each guard's
+  `everyCitedSymbolResolvesInTheSource` was run over, by a harness outside the repository, on 2026-12-14: every
+  misspelled member, 1,319 of them, is reported, 93 of which main's guard passes; every member a type of the module's
+  declares resolves under its type's qualified name, and under its simple name but for six members of member types whose
+  simple name a type that decides it has, of a `Finding` or a `Sink` of the production code's or a test's, under the
+  public `DrugReferenceValidity.Finding`'s or `PairChipExtent.Sink`'s; so do its class literal and an enum's `values`; a
+  member of a type from outside the module that the sources import, or import a type of its package, resolves, one no
+  source spells among them, as `Order.getCommentToFulfiller`, which main's guard reports, but for querystore's
+  `ConceptNameUtil` and `DateFormatUtil`; a JDK type they reach neither way is not found by its simple
+  name, 59 of the 60 sampled reported, 20 of which main's guard passes, and the sixtieth, `DTD.getEntity`, a name in
+  capitals, keeping the check on the whole source; and what follows a field is reported where main's guard reports it,
+  and where the field is such a member type's, as `Finding.names.removeIf`. Of those citations, the ones that name what
+  is there that main's guard passes and this one reports are of the shapes the rules above cost, and of no other: a
+  member a type of the module's only inherits, as `IncompleteChartException.getMessage`, a test stub's inherited
+  setter or an
+  enum's `name`; a constructor cited as a member of its class; a member of a member type of the module's, cited under a
+  name a type of the module's that decides it has; a type from outside the module that the guard does not find, the
+  JDK's among them, cited by its simple name; a type from outside the module, or a JDK type, under the name of a
+  top-level type of the module's, or of a type the sources import, cited by that name; a dotted citation of a Python
+  name `eval` neither declares nor imports by its name; and a member of a class `eval`'s Python declares or imports that
+  `eval`'s Python does not spell, `HTTPServer.shutdown`. So are those measured by hand: a member of a Python class that
+  shares its name with a type of the module's that decides it, a file extension cited alone, a member of the guard's
+  own cited alone, as `SIZE_BUDGETS`, and four shapes no class's members generate, which a review wrote and main's
+  guard passes: a word spelled as a type that names none, as `OpenMRS`, `Maven` or `GitHub`; a list after a Python
+  module's name or a package's, as `metric_score` (`.model_cited`), which continues the class cited before it, or none;
+  a member of what a method returns, cited after the method as a span that starts with a dot, as `.isEmpty()` after
+  `ChartAnswer.getAnswerChips()`, which continues the method's class; and a qualified name spelled from a package's
+  last segment, as `impl.LlmInferenceService.extractCitedReferences`, which names a type that decides its name under a
+  package it is not in.
+
+### Not yet
+
+- Javadoc and this record cite tests too, and nothing checks those citations: `AlwaysCollapsedAnswerTest`'s javadoc
+  cites `ProposalSaysHerConditionsWereNotCheckedTest`, which no class declares.
+- A span in backticks is read wherever a line holds one, as the instruction files' other checks read it, a code block's
+  lines and an HTML comment's among them, where CommonMark reads no span, and there it sets the class as any span does;
+  the instruction files hold neither.
+- A call written with what follows it, as `ChartAnswer.getSearchMode().name()`, is read up to its first call: what
+  follows names what the call returns, which the guard does not read, and main's guard did not read the span at all.
+- A file at the repository root that git does not track, as an editor's `.project`, is a path on the machine that has
+  it, so a span that starts with a dot and names it is not reported there; a clean checkout, as CI's, reports it. So is
+  one in a source root, but in a directory whose name starts with a dot or in a Python environment.
+- A Python name `eval` neither declares nor imports by its name, a builtin such as `ValueError` or a class it reaches
+  through its module, as `argparse.ArgumentParser`, is no type the guard finds, so a citation of one, as
+  `ArgumentParser.add_argument`, or `ValueError` alone, is reported, where main's guard passes it.
+- A member of a class `eval`'s Python declares or imports is any word `eval`'s Python spells, the guard reading no
+  Python, so `Handler.model_cited` passes, though `model_cited` is a function of `metric_score.py`'s.
+- Where types from outside the module share a simple name, a member any one of them has passes under it, whichever
+  the instruction file means: `Order.value` and `Order.DEFAULT`, JUnit's `@Order`'s, pass where core's `Order`, which
+  has neither, is meant, as main's guard passes them.
+- The root instruction file says `ProjectInstructionsGuardTest` fails the build on "a cited symbol, path or ADR decision
+  that does not resolve", and names none of the rules this decision sets for writing a citation, each violation naming
+  its remedy instead: a sentence more there takes the file over its budget, which a commit of its own must raise first.

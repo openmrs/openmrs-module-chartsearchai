@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * One recorded allergy is ONE chip, whichever of the two contraindication arms can see it (issue
@@ -57,18 +56,13 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * ({@code DrugSafetyText.firstNonBlank}) and says strictly less than the identity sentence, so it
  * ranks below and the identity wording survives instead.
  *
- * <p>Every case drives the real {@code validate} (and, for the prompt half, the real injector wired to
- * the real validator) over a dataset parsed by the real production parser. Nothing here calls an
- * internal or hand-builds a {@link DrugReference}.
+ * <p>Every case but {@link #theShippedCuratedFileCarriesThatShapeOnThreeOfItsFourEntries}, which reads the shape off
+ * the shipped curated file through the rule's own predicate, drives the real {@code validate} over a dataset parsed
+ * by the real production parser. Nothing here hand-builds a {@link DrugReference}, and only {@link
+ * #theShippedCuratedFileCarriesThatShapeOnThreeOfItsFourEntries} calls an internal: the package-private {@code
+ * DrugSafetyValidator.selfNamedAllergyRule}, the predicate whose shape it reads off the shipped file.
  */
-public class SelfNamedAllergyRuleFoldTest {
-
-	/** A curated fixture carrying the self-named-rule shapes the shipped file does not — one entry per
-	 *  shape, each described in the fixture's own {@code description} field. Shared with
-	 *  {@link InjectedContraindicationClauseTest}, which asks the same collapse question of the
-	 *  injected record instead of the chip. */
-	static final String SELF_NAMED_SHAPES =
-			"chartsearchai-test/drug-reference-self-named-rule-shapes.json";
+public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSupport {
 
 	/** Three rows of ONE substance, the rule-bearing ones FIRST — issue #145's shape, so the two
 	 *  collapses meet on it. Shared with {@code DrugReferenceValidityContextTest}, which asserts the
@@ -134,32 +128,6 @@ public class SelfNamedAllergyRuleFoldTest {
 				warnings.get(0).getDetail(),
 				"and the surviving chip is the one carrying the deployment's own wording — a fold that "
 						+ "kept the identity sentence would drop the operator's note, was: " + warnings);
-	}
-
-	@Test
-	public void theFoldedChipReachesThePromptAsOneCitableRecord() {
-		// The other half of a chip (issue #110): every chip is injected as a numbered, citable
-		// safety-finding record, so two chips for one fact were also two near-identical records in the
-		// context window. Real injector wired to the real validator, so the record count follows the
-		// chips rather than being asserted separately.
-		DrugReferenceService service = DrugReferenceTestSupport.curatedService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-						DrugReferenceTestSupport.ctx(60, null, null, null,
-								DrugReferenceTestSupport.set("ibuprofen"), null),
-						"Is it safe to give her ibuprofen?"));
-
-		assertEquals(1, findings.size(), "one fact is one citable record, was: " + findings);
-		// Plus the full stop and the strength clause a contraindication record states since #283, the
-		// clause from the constant — its literal is pinned in SafetyFindingSeverityStrengthTest. The
-		// property here, one fact as one record carrying the surviving chip's detail, is unchanged.
-		assertEquals(DrugReferenceInjector.FINDING_PREFIX + "Ibuprofen: Ibuprofen is contraindicated "
-				+ "by an active allergy: documented ibuprofen allergy."
-				+ DrugReferenceInjector.FINDING_NO_SEVERITY + DrugReferenceInjector.STRENGTH_WITHHOLD, findings.get(0).getText(),
-				"carrying the surviving chip's own detail verbatim");
 	}
 
 	@Test

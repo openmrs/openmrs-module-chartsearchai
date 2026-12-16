@@ -1,0 +1,61 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at http://mozilla.org/MPL/2.0/. OpenMRS is also distributed under
+ * the terms of the Healthcare Disclaimer located at http://openmrs.org/license.
+ *
+ * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
+ * graphic logo is a trademark of OpenMRS Inc.
+ */
+package org.openmrs.module.chartsearchai.reference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
+import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
+
+/**
+ * chartsearchai's case of the collapse {@code SharedMechanismChipCollapseTest} describes: the orders each injected
+ * finding's record carries.
+ */
+public class SharedMechanismChipCollapseChartTest extends SharedMechanismChipCollapseTestSupport {
+
+	@Test
+	public void eachFindingsRecordCarriesTheOrdersItsChipNames() throws IOException {
+		// Issue #516: ADR Decision 100 names the orders of the findings an answer CITES, and a marker
+		// reaches a record, never a chip — so each injected finding's record carries its own chip's
+		// orders, written where the record is, and every other record carries none.
+		List<SafetyWarning> chips = interactionsFor(new PairChipExtent.Sink());
+		PatientChart chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(
+				DrugReferenceChartTestSupport.oneRecordChart());
+
+		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
+		assertEquals(chips.size(), findings.size(),
+				"the premise: one record per chip, was: " + chart.getText());
+		for (SafetyWarning chip : chips) {
+			boolean merged = chip.getDetail().contains(CORTICOSTEROID_MECHANISM);
+			RecordMapping record = null;
+			for (RecordMapping finding : findings) {
+				if (finding.getText().contains(CORTICOSTEROID_MECHANISM) == merged) {
+					record = finding;
+				}
+			}
+			assertNotNull(record, "was: " + chart.getText());
+			assertEquals(chip.namedPartners(), record.getFindingPartners(),
+					"the record carries its OWN finding's orders, every one of them, was: " + record.getText());
+		}
+		for (RecordMapping mapping : chart.getMappings()) {
+			if (!findings.contains(mapping)) {
+				assertTrue(mapping.getFindingPartners().isEmpty(),
+						"a record that is not a finding names no order this way, was: "
+								+ mapping.getResourceType() + " " + mapping.getFindingPartners());
+			}
+		}
+	}
+}

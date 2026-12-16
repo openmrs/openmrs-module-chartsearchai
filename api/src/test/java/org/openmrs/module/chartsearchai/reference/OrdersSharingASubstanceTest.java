@@ -10,14 +10,12 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -25,10 +23,6 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * Whether two of the patient's OWN active orders carrying one substance are said to, on a screen of
@@ -46,23 +40,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * (ADR Decision 99's one-statement rule). It is raised on a screening question and on a question that
  * resolves a drug, and on no other question; ADR Decisions 114 and 116 carry why.
  */
-public class OrdersSharingASubstanceTest {
-
-	/** Verbatim shipped-KB rows for the four first-line TB substances — see the fixture's note. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-substance-in-several-orders.json";
-
-	private static final String RHZ = "Isoniazid / pyrazinamide / rifampin";
-
-	private static final String RHZE = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";
-
-	/** The two TB orders' finding, in full, so a reword is a decision. */
-	private static final String SHARED_BY_BOTH = "Isoniazid, Pyrazinamide and Rifampicin (rifampin) are in"
-			+ " active orders " + RHZ + " and " + RHZE + " — possible duplicate therapy";
-
-	/** Pinned as literals and not read off the injector's constants — see
-	 *  {@code SubstanceInSeveralActiveOrdersTest.CHANGE_CURRENT}. */
-	private static final String CHANGE_CURRENT =
-			"This finding is a reason to change a medication this patient is already taking.";
+public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupport {
 
 	@Test
 	public void aScreenNamesEverySubstanceTwoOfHerOrdersBothCarryOnce() throws IOException {
@@ -216,31 +194,6 @@ public class OrdersSharingASubstanceTest {
 	}
 
 	@Test
-	public void theModelReadsItAsAReasonToChangeHerTherapyOnADrugQuestionToo() {
-		// Through the real injector on the ticket's chart: the prompt carries the finding once, with the
-		// current-medication clause, for both of its questions.
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
-				DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 40, 60.0,
-				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
-		for (String drug : Arrays.asList("Rifampicin", "Metformin")) {
-			String question = "The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
-					+ " sulfamethoxazole is it safe to give " + drug + "?";
-			PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
-					DrugReferenceChartTestSupport.oneRecordChart(), context, question);
-
-			List<String> texts = new ArrayList<String>();
-			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
-				if (finding.getText().contains(SHARED_BY_BOTH)) {
-					texts.add(finding.getText().trim());
-				}
-			}
-			assertEquals(1, texts.size(), question + ": " + chart.getText());
-			assertTrue(texts.get(0).endsWith(CHANGE_CURRENT), "was: " + texts.get(0));
-		}
-	}
-
-	@Test
 	public void onAProposalTheFindingFollowsTheProposedDrugsCautions() throws IOException {
 		// Rifampicin proposed to a patient on two isoniazid orders and pyrazinamide: a Major against
 		// pyrazinamide, a Minor against isoniazid, and her two isoniazid orders. The finding is about
@@ -276,38 +229,6 @@ public class OrdersSharingASubstanceTest {
 		assertEquals(Arrays.asList("Rifampicin (rifampin) is already in active orders Rifampicin 150mg and"
 				+ " Rifampicin 300mg — possible duplicate therapy"), DrugReferenceTestSupport.details(warnings));
 		assertEquals(0, shared(warnings).size());
-	}
-
-	@Test
-	public void aQuestionNamingNoDrugThatIsNotAScreenStatesNothing() {
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
-				DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 40, 60.0,
-				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
-		String question = "What was her last blood pressure?";
-		assertTrue(service.findImpliedByQuery(question).isEmpty(), "precondition: no drug in play");
-		assertFalse(QueryScopeRouter.isInteractionScreening(question), "precondition: not a screen");
-
-		assertEquals(0, shared(DrugReferenceTestSupport.validator(service).validate("", reading(question), context)).size());
-	}
-
-	@Test
-	public void aQuestionNamingNoDrugThatIsNotAScreenStatesNothingWhereTheAnswerNamesOne() {
-		// The gate reads the QUESTION's drugs and never inPlay, which also holds the drugs the ANSWER
-		// names: the pre-answer pass validates an empty answer, so a gate on inPlay would raise the
-		// finding on the post-answer chips alone and the prose would never have been handed it.
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
-				DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 40, 60.0,
-				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
-		String question = "What was her last blood pressure?";
-		String answer = "She takes metformin.";
-		assertTrue(service.findImpliedByQuery(question).isEmpty(), "precondition: the question names no drug");
-		assertFalse(QueryScopeRouter.isInteractionScreening(question), "precondition: not a screen");
-		assertFalse(service.findImpliedByQuery(answer).isEmpty(), "precondition: the answer puts a drug in play");
-
-		assertEquals(0, shared(DrugReferenceTestSupport.validator(service).validate(answer, reading(question), context))
-				.size());
 	}
 
 	@Test
@@ -365,71 +286,8 @@ public class OrdersSharingASubstanceTest {
 		assertEquals(rated, sink.stated().getFound(), "the rated pairs and nothing else");
 	}
 
-	@Test
-	public void aScreenThatRelatedNoPairStillStatesThatItRanBesideThisFinding() {
-		// Issue #401's note says the screen ran and related nothing. This finding relates no pair either,
-		// so it must not stand in for a screen result and take the note's place: over the shipped
-		// knowledge base the two orders' substances, amlodipine and valsartan, relate nothing.
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
-				DrugReferenceTestSupport.shippedEntries());
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
-			DrugReferenceChartTestSupport.oneRecordChart(),
-			DrugReferenceTestSupport.contextNaming(service, 60, null, "Amlodipine", "Amlodipine / valsartan"),
-			DrugReferenceTestSupport.SCREENING_QUESTION);
-
-		List<String> findings = DrugReferenceChartTestSupport.findingTexts(chart);
-		assertEquals(1, findings.size(), "precondition: this finding and no pair: " + findings);
-		assertTrue(findings.get(0).contains("Amlodipine is in active orders Amlodipine and Amlodipine / valsartan"),
-				"was: " + findings.get(0));
-		int notes = 0;
-		for (RecordMapping mapping : chart.getMappings()) {
-			if (ChartSearchAiConstants.RESOURCE_TYPE_INTERACTION_SCREEN_NOTE.equals(mapping.getResourceType())) {
-				notes++;
-			}
-		}
-		assertEquals(1, notes, "the screen's own statement that it ran and related nothing: " + chart.getText());
-	}
-
-	@Test
-	public void theModelReadsItAsAReasonToChangeHerCurrentTherapy() throws IOException {
-		// Through the real injector: a duplicate of her own therapy is a reason to change it, which is
-		// the current-medication counterpart of the unrated default, and never the caution's "not a
-		// reason to change it".
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(
-				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).injectRecords(
-					DrugReferenceChartTestSupport.oneRecordChart(), twoTuberculosisCombinations(),
-					DrugReferenceTestSupport.SCREENING_QUESTION);
-
-		List<String> texts = new ArrayList<String>();
-		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
-			if (finding.getText().contains(SHARED_BY_BOTH)) {
-				texts.add(finding.getText().trim());
-			}
-		}
-		assertEquals(1, texts.size(), "precondition: the finding reached the prompt: " + chart.getText());
-		assertTrue(texts.get(0).endsWith(CHANGE_CURRENT), "was: " + texts.get(0));
-	}
-
 	private static List<SafetyWarning> screen(String fixture, PatientClinicalContext context) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
 				.validate("", reading(DrugReferenceTestSupport.SCREENING_QUESTION), context);
-	}
-
-	private static List<SafetyWarning> shared(List<SafetyWarning> warnings) {
-		return DrugReferenceTestSupport.ordersSharingASubstance(warnings);
-	}
-
-	private static PatientClinicalContext twoTuberculosisCombinations() {
-		return contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
-				DrugReferenceTestSupport.activeOrder("order-rhze", RHZE));
-	}
-
-	private static PatientClinicalContext contextOf(PatientClinicalContext.ActiveDrugOrder... orders) {
-		List<String> names = new ArrayList<String>();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-		}
-		return DrugReferenceTestSupport.ctx(40, null,
-				new LinkedHashSet<String>(names), null, null, null, Arrays.asList(orders));
 	}
 }

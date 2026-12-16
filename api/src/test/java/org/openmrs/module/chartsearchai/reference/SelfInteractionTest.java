@@ -49,14 +49,16 @@ import org.junit.jupiter.api.Test;
  * such a pair, so the leg cannot be exercised by any verbatim slice — the last three cases below use the
  * one fixture that authors that row, and say so.
  *
- * <p>Slices taken from the shipped KB — apart from that one authored row, which its fixture's
- * {@code metadata.note} identifies — through the real {@link DdiDrugReferenceSource} parser and the real
- * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}.
+ * <p>Slices taken from the shipped KB — apart from that one authored row, which its fixture's {@code metadata.note}
+ * identifies — through the real {@link DdiDrugReferenceSource} parser and the real {@link
+ * DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, but for five cases that
+ * check the slice itself or what the parser keeps of it and so stop short of the validator: {@link
+ * #theFixtureReallyCarriesBothSelfPairShapes}, {@link #aRowPairingADrugWithItselfIsNotLoaded}, {@link
+ * #aRowPairingTwoRouteVariantsOfOneSubstanceIsNotLoaded}, {@link
+ * #noEntryInTheSliceCarriesARuleNamingItsOwnSubstance} and {@link
+ * #theFixtureForTheIdLegReallyPublishesNoSubstanceNameOnEitherRow}.
  */
-public class SelfInteractionTest {
-
-	/** Verbatim KB rows and interaction rows — see the fixture's own {@code metadata.note}. */
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_SELF_INTERACTION;
+public class SelfInteractionTest extends SelfInteractionTestSupport {
 
 	/**
 	 * The shape only the guard's ID leg can catch: KB rows publishing NO {@code rxnorm_name},
@@ -242,24 +244,5 @@ public class SelfInteractionTest {
 		assertTrue(warnings.get(0).getDetail().startsWith(
 				"Liotrix interacts with active order Multivitamin with iron — Moderate. "),
 				"was: " + warnings.get(0).getDetail());
-	}
-
-	@Test
-	public void theInjectedReferenceRecordDoesNotListTheDrugAsItsOwnPartner() throws IOException {
-		// The other prompt surface. render() writes every interaction row as "label (note)", so a
-		// self-pair put the drug's own name in its own Interactions: list — a reference record telling
-		// the model that lidocaine interacts with lidocaine.
-		String text = DrugReferenceChartTestSupport
-				.injectedReference(DrugReferenceChartTestSupport
-						.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-						.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-								DrugReferenceTestSupport.ctx(60, null, null, null, null, null),
-								"Is it safe to give lidocaine?"))
-				.getText();
-
-		assertTrue(text.startsWith("Drug reference — Lidocaine"), "was: " + text);
-		String interactions = text.substring(text.indexOf("Interactions:"));
-		assertFalse(interactions.contains("lidocaine ("),
-				"the record must not list the drug as its own interaction partner, was: " + interactions);
 	}
 }

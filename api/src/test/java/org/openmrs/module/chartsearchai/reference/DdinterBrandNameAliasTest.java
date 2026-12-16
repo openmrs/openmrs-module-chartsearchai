@@ -18,8 +18,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * A clinician's question is where brand names live, and until knowledge-base schema 1.3 the
@@ -30,17 +28,14 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * drug escaped evaluation while the answer reported "no information recorded", which is
  * indistinguishable in the UI from evaluated-and-clean.
  *
- * <p>The knowledge base now carries each drug's RxNorm brand-name (BN) concepts as
- * {@code brand_names}, and {@link DdiDrugReferenceSource} reads them into the alias list. These
- * cases drive the real parser, the real {@link DrugReferenceService} resolution, and the real
- * {@link DrugReferenceInjector} over {@code ddi-brand-name-aliases.json}, a verbatim slice of the
- * shipped knowledge base (acetaminophen, simvastatin, ezetimibe, and the rows among them).
+ * <p>The knowledge base now carries each drug's RxNorm brand-name (BN) concepts as {@code brand_names}, and
+ * {@link DdiDrugReferenceSource} reads them into the alias list. These cases drive the real parser and the real
+ * {@link DrugReferenceService} resolution over {@code ddi-brand-name-aliases.json}, a verbatim slice of the shipped
+ * knowledge base (acetaminophen, simvastatin, ezetimibe, and the rows among them), but
+ * {@link #anOlderFileWithoutBrandNamesStillLoadsAndResolvesNothingForABrand}, which reads the older DDInter excerpt
+ * that carries none.
  */
-public class DdinterBrandNameAliasTest {
-
-	private static final String FIXTURE = "chartsearchai-test/ddi-brand-name-aliases.json";
-
-	private static final String PANADOL_QUESTION = "Is it safe to give her panadol?";
+public class DdinterBrandNameAliasTest extends DdinterBrandNameAliasTestSupport {
 
 	private static List<String> namesResolvedBy(String fixture, String question) throws IOException {
 		List<String> names = new ArrayList<String>();
@@ -65,29 +60,6 @@ public class DdinterBrandNameAliasTest {
 		expected.add("Ezetimibe");
 		expected.add("Simvastatin");
 		assertEquals(expected, namesResolvedBy(FIXTURE, "Can she take Vytorin with her other medicines?"));
-	}
-
-	@Test
-	public void aBrandNameQuestionInjectsTheIngredientsReferenceRecord() throws IOException {
-		// The whole point of resolving the brand: the drug the clinician asked about is injected as a citable
-		// record, so the model grounds its answer in it and the safety arms have a subject to check.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientClinicalContext onSimvastatin = DrugReferenceTestSupport.ctx(40, null,
-				DrugReferenceTestSupport.set("Simvastatin"), DrugReferenceTestSupport.set("C10AA01"), null, null);
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), onSimvastatin, PANADOL_QUESTION);
-
-		List<RecordMapping> injected = DrugReferenceChartTestSupport.injectedReferences(chart);
-		assertTrue(!injected.isEmpty(), "the panadol question must inject a reference record; before schema 1.3 "
-				+ "it injected nothing and the asked-about drug was never evaluated");
-		boolean namesAcetaminophen = false;
-		for (RecordMapping record : injected) {
-			if (record.getText().contains("Acetaminophen")) {
-				namesAcetaminophen = true;
-			}
-		}
-		assertTrue(namesAcetaminophen, "the injected record must be acetaminophen's, not a partner's: "
-				+ injected);
 	}
 
 	@Test

@@ -35,12 +35,16 @@ import org.junit.jupiter.api.Test;
  * {@code ibuprofen} beside {@code active order Dexamethasone} / {@code Prednisone} /
  * {@code Budesonide} / {@code Methylprednisolone}.
  *
- * <p>Driven through the real {@link DrugSafetyValidator#validate} over the pinned DDInter excerpt read
- * by the real {@link DdiDrugReferenceSource}, plus the real curated cross-reactivity groups — the
- * aspirin/ibuprofen pair is the one pair that excerpt trips on BOTH arms, so it is the pair that folds
- * and therefore the one whose name moved.
+ * <p>Three cases ({@link #oneResponseNamesEveryPartnerTheDatasetCoversByTheDatasetsOwnName}, {@link
+ * #theSamePairIsNamedTheSameWayWhicheverQuestionReachedIt} and {@link
+ * #onAFlattenedChartTheChipIsReconciledAndTheNoteIsNot}) are driven through the real {@link
+ * DrugSafetyValidator#validate} over the pinned DDInter excerpt read by the real {@link DdiDrugReferenceSource},
+ * plus the real curated cross-reactivity groups — the aspirin/ibuprofen pair is the one pair that excerpt trips on
+ * BOTH arms, so it is the pair that folds and therefore the one whose name moved; every other case drives the same
+ * validator over the dataset that poses its own shape: the excerpt alone, a DDInter-format fixture, a curated
+ * fixture or the shipped knowledge base.
  */
-public class OneOrderNameAcrossOneResponseTest {
+public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResponseTestSupport {
 
 	/** The two partners this class puts a patient on: one whose pair with ibuprofen also shares the
 	 *  curated NSAID group (so its chip folds) and one whose pair does not (so its chip does not). */
@@ -104,16 +108,6 @@ public class OneOrderNameAcrossOneResponseTest {
 	 *  note. */
 	private static final String ONE_ORDER_TWO_ORDER_ENTRIES_FIXTURE =
 			"chartsearchai-test/ddi-one-order-two-order-entries.json";
-
-	/** A verbatim shipped-KB slice in which ONE combination prescription's TWO constituents each carry
-	 *  a rule against one subject, rated alike and carrying the same class-level mechanism sentence —
-	 *  see the fixture's own note. */
-	private static final String TWO_RULES_ONE_NOTE_FIXTURE =
-			"chartsearchai-test/ddi-combination-two-rules-one-note.json";
-
-	/** That slice's prescription: the marketed fixed-dose product, and the combination ATC code a
-	 *  dictionary maps it to, which the data covers no entry for. */
-	private static final String TWO_CONSTITUENT_DISPLAY = "Emtricitabine / Tenofovir disoproxil";
 
 	/** The presentation that slice's chart records, which is NOT the row {@code canonicalRow} elects
 	 *  for that substance. */
@@ -1129,7 +1123,7 @@ public class OneOrderNameAcrossOneResponseTest {
 	 * <p>The collapse is {@code DrugSafetyValidator.StatedInteractionChips}, which is also where the
 	 * information it gives up is recorded (ADR Decision 63). Removing the ledger's gate at
 	 * {@code addInteractionWarnings}' emission — adding the chip unconditionally — reddens this case
-	 * and its prompt-level sibling below.
+	 * and its prompt-level sibling, {@code OneOrderNameAcrossOneResponseChartTest#oneCombinationPrescriptionInjectsOneCitableFinding}.
 	 *
 	 * <p><b>And the EXTENT this arm states counts the relationship once too</b> (issue #356), which is
 	 * why the count is read off the collapsed list rather than off the rules the arm matched. Returning
@@ -1163,39 +1157,6 @@ public class OneOrderNameAcrossOneResponseTest {
 			"the restated rule is not a second pair this screen found, was: " + extent);
 		assertEquals(extent.getFound(), extent.getReported(),
 			"and this arm applies no cap, so it reports everything it found, was: " + extent);
-	}
-
-	/**
-	 * The same restatement, at the surface that costs most: the prompt.
-	 *
-	 * <p>A chip reaches the model verbatim as a numbered, citable {@code safety_finding} record
-	 * ({@code DrugReferenceInjector.renderFinding}), and two of them keyed alike
-	 * ({@code ChartSearchAiUtils.resourceKey} over the same type and drug) is one piece of evidence
-	 * counted twice by whatever reads them. Driven through the real {@code injectRecords} with the
-	 * real validator behind it, because {@code preAnswerFindings} is the path the record is built on
-	 * and nothing shorter holds both the chip and the record.
-	 *
-	 * <p>What this case deliberately does NOT assert is that the constituents are gone from the
-	 * prompt: the injected {@code drug_reference} record still lists each partner under the rule's own
-	 * token, which is the prompt-level residue issue #339 records, so both {@code emtricitabine} and
-	 * {@code tenofovir disoproxil} are still named to the model.
-	 */
-	@Test
-	public void oneCombinationPrescriptionInjectsOneCitableFinding() throws IOException {
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
-			DrugReferenceTestSupport.ddiFixtureEntries(TWO_RULES_ONE_NOTE_FIXTURE));
-		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart =
-				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
-					DrugReferenceChartTestSupport.oneRecordChart(), truvadaChart(),
-					"Can I give her bedaquiline?");
-
-		List<String> findings = DrugReferenceChartTestSupport.findingTexts(chart);
-		assertEquals(1, findings.size(),
-			"one relationship, one citable safety_finding: two records the model cannot tell apart are"
-					+ " one piece of evidence counted twice (issue #339 review round 12), was: "
-					+ findings);
-		assertTrue(findings.get(0).contains("active order " + TWO_CONSTITUENT_DISPLAY),
-			"precondition: the injected finding must be the reconciled chip, was: " + findings);
 	}
 
 	/**
@@ -1252,23 +1213,6 @@ public class OneOrderNameAcrossOneResponseTest {
 			"the restated pair is not a pair this screen found, was: " + extent);
 		assertEquals(warnings.size(), extent.getReported(),
 			"and what it reports is what it shows, was: " + extent);
-	}
-
-	/**
-	 * The chart review round 12's finding was measured on: ONE order for the marketed fixed-dose
-	 * product, mapped to the combination ATC code alone — which the data covers no entry for, so the
-	 * co-medication ladder reaches it on the ORDER rung and names it by its own display. Its match
-	 * tokens are the display lowercased, which is what {@code PatientClinicalContextBuilder} writes for
-	 * an order whose drug concept publishes one name.
-	 */
-	private static PatientClinicalContext truvadaChart() {
-		java.util.Set<String> codes = DrugReferenceTestSupport.set("J05AR03");
-		return DrugReferenceTestSupport.ctx(60, null,
-			DrugReferenceTestSupport.set(TWO_CONSTITUENT_DISPLAY), codes, null, null,
-			java.util.Arrays.asList(DrugReferenceTestSupport.activeOrder("order-truvada",
-				TWO_CONSTITUENT_DISPLAY,
-				DrugReferenceTestSupport.set(TWO_CONSTITUENT_DISPLAY.toLowerCase(java.util.Locale.ROOT)),
-				codes)));
 	}
 
 	/** {@code warnings} without the finding that her orders carry a drug twice, which names no partner: the cases that

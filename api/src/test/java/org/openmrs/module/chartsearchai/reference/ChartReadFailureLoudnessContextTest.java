@@ -9,10 +9,8 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
@@ -23,17 +21,11 @@ import org.openmrs.api.APIAuthenticationException;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
 import org.openmrs.module.chartsearchai.LogCapture;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
 
 /**
- * A chart read the module could not perform is reported where a stock install can see it, and the
- * verdict survives a pass that fails after the read (issue
+ * A chart read the module could not perform is reported where a stock install can see it (issue
  * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/247">#247</a> item 1).
- *
- * <p>The last of those belongs here rather than beside the other published-verdict cases because
- * the seam it needs — a {@code DrugReferenceService} whose source throws — is package-private.
  *
  * <p>{@code PatientClinicalContextBuilder} degrades each failed read to an empty set. That is the
  * right fail-safe for the answer path and it is not what this class is about: what it is about is
@@ -93,7 +85,7 @@ import org.openmrs.util.PrivilegeConstants;
  * at all, computing from the birthdate already on the loaded person, which is also why its line
  * names no privilege.
  */
-public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensitiveTest {
+public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnessContextTestSupport {
 
 	/**
 	 * The logger these cases capture. Named once: {@link #aChartTheModuleCanReadIsNotReportedAsAFailedRead}
@@ -101,10 +93,6 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 	 * rather than leaving the negative to pass vacuously.
 	 */
 	private static final String BUILDER_LOGGER = PatientClinicalContextBuilder.class.getName();
-
-	/** An answer and a question that put a drug in play, so the pass under test is one that would
-	 *  screen rather than one that returns before reading anything. */
-	private static final String QUESTION = "Can I give him ibuprofen?";
 
 	private static final String ANSWER = "Ibuprofen can be given.";
 
@@ -115,21 +103,6 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 	 *  measure the fixture instead of the level. Shared with {@code DrugSafetyWeightContextTest},
 	 *  which drives the same concept for the arm this read feeds. */
 	private static final String DATASET_WEIGHT_CONCEPT_UUID = "c607c80f-1ea9-4da3-bb88-6276ce8868dd";
-
-	private void configure(String property, String value) {
-		Context.getAdministrationService().setGlobalProperty(property, value);
-	}
-
-	/**
-	 * The two switches above the seam. Written explicitly because
-	 * {@code DrugSafetySettings.DEFAULT_DRUG_REFERENCE_ENABLED} is {@code false}: left to the
-	 * default, {@code validate} returns before building a context at all and every case here would be
-	 * measuring the switch instead of the log.
-	 */
-	private void enableTheScreen() {
-		configure(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-	}
 
 	/**
 	 * Drives the real production entry — the arity {@code LlmInferenceService} calls, which builds the
@@ -327,42 +300,6 @@ public class ChartReadFailureLoudnessContextTest extends BaseModuleContextSensit
 			}
 			return null;
 		});
-	}
-
-	/**
-	 * A pass that fails AFTER reading the chart still states what it read.
-	 *
-	 * <p>{@code DrugReferenceInjector.inject} records the verdict as soon as the context exists and
-	 * before {@code injectRecords} runs, and its javadoc asserts exactly this property. Nothing
-	 * pinned it: moving the record below {@code injectRecords} leaves the whole build green, and
-	 * silently turns {@code FALSE} into {@code null} in the one arrangement that matters — an
-	 * unreadable chart on a pass that then throws, which is what the surrounding
-	 * {@code catch (RuntimeException)} exists for. {@code null} there would say "nobody measured"
-	 * about a read that demonstrably failed.
-	 */
-	@Test
-	public void aPassThatThrowsAfterReadingTheChartStillStatesWhatItRead() {
-		enableTheScreen();
-		Patient patient = Context.getPatientService().getPatient(7);
-		DrugReferenceService throwing = new DrugReferenceService();
-		throwing.setSource(() -> {
-			throw new IllegalStateException("boom, after the chart was read");
-		});
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(throwing);
-		PatientChart chart = DrugReferenceChartTestSupport.oneRecordChart();
-
-		ChartReadStatus status = new ChartReadStatus();
-		DrugReferenceTestSupport.refusingPrivilege(PrivilegeConstants.GET_ALLERGIES, () -> {
-			assertSame(chart, injector.inject(chart, patient, QUESTION, status),
-					"precondition: the injection must have failed and degraded to the chart it was "
-							+ "given, or this case is not exercising the throwing path at all");
-			return null;
-		});
-
-		assertEquals(Boolean.FALSE, status.stated(),
-				"the read happened and failed before the rendering threw, so the pass must still "
-						+ "report the chart as unread — null here would state no measurement about a "
-						+ "failure the module observed");
 	}
 
 	/**

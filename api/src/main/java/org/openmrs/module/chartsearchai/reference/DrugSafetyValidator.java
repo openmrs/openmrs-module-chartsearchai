@@ -918,7 +918,7 @@ public class DrugSafetyValidator {
 	 *        way to misuse this. The injector's own list is resolved from the raw context this then
 	 *        receives enriched, and those answer alike — {@code withReferenceNames} writes only
 	 *        {@code activeDrugReferenceNames}, which {@code findForActiveOrders} does not read.
-	 *        {@code ActiveOrderResolutionPerPassTest} pins both halves: that the pass resolves once,
+	 *        {@code ActiveOrderResolutionPerPassChartTest} pins both halves: that the pass resolves once,
 	 *        and that what it injects is what a self-resolving pass produces.
 	 *
 	 * @param pairExtentSink where the arm that made a statement says how many above-floor rule pairs it found
@@ -2219,7 +2219,7 @@ public class DrugSafetyValidator {
 	 *         {@code lovastatin}, a drug this patient is not on and nobody asked about. That is the
 	 *         reported defect itself, so the subtraction was reverted. Pinned rather than only
 	 *         recorded, since the javadoc naming the alternative is also what advertises it:
-	 *         {@code DrugSafetyValidatorEchoScopingTest
+	 *         {@code DrugSafetyValidatorEchoScopingChartTest
 	 *         .anUncitedRecitationOfAnInjectedSafetyFindingIsNotValidatedAsAProposalEither} drives the
 	 *         real injector and this {@code validate} over that same arrangement — write the
 	 *         subtraction into the chart's answer to {@link ChartRecord#isRecitableReferenceMaterial}
@@ -2264,7 +2264,7 @@ public class DrugSafetyValidator {
 	 *         Moderate chip against that order with this widening reverted, raises none with it. So
 	 *         "try a different NSAID", the commonest alternative-proposal shape after an NSAID
 	 *         question, is inside the residue. Two cases pin the two shapes so both read as decisions
-	 *         rather than discoveries: {@code DrugSafetyValidatorEchoScopingTest
+	 *         rather than discoveries: {@code DrugSafetyValidatorEchoScopingChartTest
 	 *         .aPartnerTheAnswerProposesRatherThanRecitesIsWithheldToo} for a rendered partner, and
 	 *         {@code .aSubstanceNamedOnlyInsideARenderedMechanismParagraphIsWithheldToo} for a name
 	 *         the record carries only as mechanism prose.
@@ -2279,7 +2279,7 @@ public class DrugSafetyValidator {
 	 *         overdose AND drug-in-play contraindication arms all iterate that set, so an uncited
 	 *         answer proposing a drug she is allergic to raises no chip where the drug is one an
 	 *         injected record names. That is issue #105's settled trade rather than a new one —
-	 *         {@code ActiveOrderContraindicationTest
+	 *         {@code ActiveOrderContraindicationChartTest
 	 *         .aRecitedPartnerThePatientIsNotTakingGainsNoContraindicationCheck} pins the same
 	 *         withholding for a CITED record as the desired behaviour, since chipping there would be
 	 *         a contraindication about a drug nobody proposed. What issue #360 changes is that it no
@@ -3116,7 +3116,7 @@ public class DrugSafetyValidator {
 	 * {@code DdiDrugReferenceSource.parse} of the shipped knowledge base, that family does NOT pose it —
 	 * its unqualified sibling publishes {@code estrone} too, because the {@code ddinter} parser builds
 	 * both rows' aliases from one {@code rxnorm_name}. So the shape wants a curated
-	 * {@code sourceFormat=json} dataset, which is what {@code PerRequestSubstanceSubjectTest}'s fixture
+	 * {@code sourceFormat=json} dataset, which is what {@code PerRequestSubstanceSubjectTestSupport}'s fixture
 	 * is, or a {@code ddinter} family whose {@code rxnorm_name} is not word-bounded inside the display
 	 * name (the {@code Omeprazole}/{@code esomeprazole} shape, before ADR Decision 662). No live instance was ever observed, and
 	 * no count over the shipped KB is published here — the property is that the two passes stop disagreeing
@@ -3485,7 +3485,7 @@ public class DrugSafetyValidator {
 	 * and a finding about that course is not a reason to change her gel. The current-medication column
 	 * would state it as one, and the prompt tells the answer never to open by refusing a drug there, so
 	 * the refusal the proposal call leads with would be withdrawn. Found by review round 1 of PR #544;
-	 * {@code DrugInPlayHerOwnOrderReferentTest.aDrugSheHoldsOnlyAsALocallyAppliedPresentationStillStatesTheProposalCall}
+	 * {@code DrugInPlayHerOwnOrderReferentChartTest.aDrugSheHoldsOnlyAsALocallyAppliedPresentationStillStatesTheProposalCall}
 	 * pins it.
 	 *
 	 * <p><b>The ORDER's own codes, and only where the ROWS carry a code outside those groups.</b> An
@@ -3501,7 +3501,7 @@ public class DrugSafetyValidator {
 	 * sulfasalazine ({@code A07EC01}) or acetazolamide ({@code S01EC01}). Such a drug takes the
 	 * current-medication referent. Review round 2 of PR #544 measured the gate without this conjunct
 	 * stating the proposal for all three;
-	 * {@code DrugInPlayHerOwnOrderReferentTest.aDrugTheDataFilesOnlyUnderLocallyAppliedGroupsStatesTheCurrentMedicationCall}
+	 * {@code DrugInPlayHerOwnOrderReferentChartTest.aDrugTheDataFilesOnlyUnderLocallyAppliedGroupsStatesTheCurrentMedicationCall}
 	 * and {@code .aSystemicDrugTheDataFilesOnlyUnderALocallyAppliedGroupStatesTheCurrentMedicationCall}
 	 * pin it.
 	 *
@@ -4360,7 +4360,7 @@ public class DrugSafetyValidator {
 			// that survives here is the strongest RANK across the substance's rows, while the record is
 			// rendered for canonicalRow's row and states that row's rules alone. ADR Decision 44 declares
 			// that residue and
-			// UncorroboratedFindingProvenanceTest.aSiblingRowsSentenceOutranksTheRenderedRowsAndBringsItsOwnAnswer
+			// UncorroboratedFindingProvenanceChartTest.aSiblingRowsSentenceOutranksTheRenderedRowsAndBringsItsOwnAnswer
 			// pins it.
 		}
 	}
@@ -4408,7 +4408,7 @@ public class DrugSafetyValidator {
 		// sibling cleared the flag while the rendered row's own record went on hedging its own clause.
 		// The residue that scoping leaves — the surviving SENTENCE can still be a row's the record does
 		// not state — is declared in ADR Decision 44 and pinned by
-		// UncorroboratedFindingProvenanceTest.aSiblingRowsSentenceOutranksTheRenderedRowsAndBringsItsOwnAnswer.
+		// UncorroboratedFindingProvenanceChartTest.aSiblingRowsSentenceOutranksTheRenderedRowsAndBringsItsOwnAnswer.
 		//
 		// And it ignores `askedAbout`. That gate decides which CHIPS this response may raise (issue
 		// #143); whether the chart corroborates a match is a fact about the chart and not about what
@@ -4426,10 +4426,10 @@ public class DrugSafetyValidator {
 		// open on the same recordedContraindicationKind call, so a later dedup pass that shares it is
 		// the seam to watch. Delete the `continue` here, leaving `Object key = contraindicationFinding(
 		// ref, c);` as the loop's first statement, and read the failure:
-		// ConditionRuleBoundaryCorroborationTest.anUnmatchedRuleStillCannotSeedItsKeyAsRecorded.
+		// ConditionRuleBoundaryCorroborationChartTest.anUnmatchedRuleStillCannotSeedItsKeyAsRecorded.
 		//
 		// WHICH rule type witnesses that is not incidental, and issue #309 moved it. The witness used to
-		// be UncorroboratedFindingProvenanceTest.aRuleTheChartDoesNotRecordCannotStateItsClauseAsRecorded,
+		// be UncorroboratedFindingProvenanceChartTest.aRuleTheChartDoesNotRecordCannotStateItsClauseAsRecorded,
 		// whose unmatched rule is a CONDITION rule — and #309 gave condition rules a corroborating leg
 		// of their own, so an unmatched one now answers FALSE rather than TRUE and the mutation stopped
 		// reddening it. Measured on the commit that added the leg (whole api suite green under the
@@ -4462,7 +4462,7 @@ public class DrugSafetyValidator {
 		// this chart's own reading while the finding beside it hedged the identical string: issue #308's
 		// defect, in one injection, created by the change that fixes it everywhere else. Reproduced over
 		// drug-reference-borrowed-alias-corroboration.json's Codeine entry and pinned by
-		// UncorroboratedFindingProvenanceTest.aClauseAnotherKeyOfThisEntryStatesAsRecordedIsNotHedged;
+		// UncorroboratedFindingProvenanceChartTest.aClauseAnotherKeyOfThisEntryStatesAsRecordedIsNotHedged;
 		// replace both of the statedAsRecorded legs read below with the key fold alone
 		// (`!Boolean.TRUE.equals(corroboratedClauses.get(key))`, the state this stage was added to) and
 		// read the failures.
@@ -4539,7 +4539,7 @@ public class DrugSafetyValidator {
 			// rendered clause and a corroborated key always contributed that clause to the set: the
 			// key-clause conjunct already answers for it. That premise is a statement about this map
 			// holding MATCHED rules only, which is the guard above and is pinned by
-			// ConditionRuleBoundaryCorroborationTest.anUnmatchedRuleStillCannotSeedItsKeyAsRecorded —
+			// ConditionRuleBoundaryCorroborationChartTest.anUnmatchedRuleStillCannotSeedItsKeyAsRecorded —
 			// issue #309 retired the case that used to pin it, for the reason the guard's own comment
 			// gives. One was written here in round 1
 			// of this branch's review and removed in round 3, having measured that replacing it with
@@ -4710,7 +4710,7 @@ public class DrugSafetyValidator {
 	 *         with it wherever it is published. It
 	 *         DOES cost the free-text half, which they cannot reach, and that reaches those same shipped
 	 *         tokens — an INFLECTION, pinned by
-	 *         {@code ConditionRuleBoundaryCorroborationTest.anInflectionOfAShippedTokenIsHedged}. A
+	 *         {@code ConditionRuleBoundaryCorroborationChartTest.anInflectionOfAShippedTokenIsHedged}. A
 	 *         SECOND and separate residue is visible in the coded corpora and on tokens the seed does
 	 *         not ship: a prefix or suffix compound that is clinically the same finding, pinned by
 	 *         {@code .aClinicallyRightCompoundIsHedgedToo}. Two residues, two corpora; the figures for
@@ -4736,7 +4736,7 @@ public class DrugSafetyValidator {
 	 *         #309. Silently, and reachable from an operator's own file, since nothing in
 	 *         {@code DrugReferenceValidity} trims or reports a padded token. A normalization and not a
 	 *         widening: the trimmed token still goes to the whole-word rule.
-	 *         {@code ConditionRuleBoundaryCorroborationTest.aPaddedTokenIsPutToTheSameStringItsWitnessFilterTrimmed}
+	 *         {@code ConditionRuleBoundaryCorroborationChartTest.aPaddedTokenIsPutToTheSameStringItsWitnessFilterTrimmed}
 	 *         holds both halves.
 	 *
 	 *         <p><b>Prompt-facing as issue #309 shipped it, and that was the LIMIT of its fix rather
@@ -5092,7 +5092,7 @@ public class DrugSafetyValidator {
 	 *         chart's reading. That is the same expression the sentence is built from, trimmed — which
 	 *         is the form the record renders — so the two channels compare like with like. The TRIM is
 	 *         what that turns on wherever a curated note carries surrounding whitespace, and
-	 *         {@code UncorroboratedFindingProvenanceTest.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded}
+	 *         {@code UncorroboratedFindingProvenanceChartTest.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded}
 	 *         is what holds it: that case's fixture authors the matched rule's note padded, so replacing
 	 *         this call at that site with the untrimmed
 	 *         {@code DrugSafetyText.firstNonBlank(c.getNote(), c.getToken())} reddens it. Measured
@@ -6563,7 +6563,7 @@ public class DrugSafetyValidator {
 		// drug-reference-substance-dosing-ceilings.json publishes `clobex` on the route-qualified
 		// Clobetasol row alone. Pinned there by
 		// SubstanceNameRowTest.aRowTheChartNamesByAnAliasIsARowTheChartNames at this gate and by
-		// theRecordSaysWhichRowItIsWhereTheChartNamesThatRowByAnAlias on the printed record — raise the
+		// SubstanceNameRowChartTest.theRecordSaysWhichRowItIsWhereTheChartNamesThatRowByAnAlias on the printed record — raise the
 		// floor and read those failures rather than trusting this attribution. The fast path above is now
 		// the only part of this predicate no case pins, for the reason it states itself.
 		//
@@ -6579,7 +6579,7 @@ public class DrugSafetyValidator {
 		// Daxibotulinumtoxina, not for Botulinum toxin type A — the row this patient's record names" over a
 		// chart that names neither in preference. Pinned by
 		// SubstanceNameRowTest.aRowTheChartClaimsNoMoreStronglyThanItsSiblingIsNotARowTheChartPreferred at
-		// this gate and by aRecordAttributesItsRowToNobodyWhereTheChartClaimsBothRowsAlike on the printed
+		// this gate and by SubstanceNameRowChartTest.aRecordAttributesItsRowToNobodyWhereTheChartClaimsBothRowsAlike on the printed
 		// record — two cases rather than one, because folded together the first fails and JUnit never
 		// reaches the second. Mutate the comparison and read the failures rather than trusting that
 		// attribution.
@@ -8440,7 +8440,7 @@ public class DrugSafetyValidator {
 		// the CHART, where the patient's own orders resolve a different row of the family than the
 		// question's word did. NOT through the answer any more: both slots here are questionDrugs rows,
 		// so groupOf always resolves them from namingGroups, which the answer cannot widen (issue #238) —
-		// PerRequestSubstanceSubjectTest.theQuestionPairArmNamesTheSubstanceAlikeAcrossBothPasses pins
+		// PerRequestSubstanceSubjectChartTest.theQuestionPairArmNamesTheSubstanceAlikeAcrossBothPasses pins
 		// exactly that. The chart leg is the settled reading of a chip and not a widening of the claim: a
 		// chip's subject is a SUBSTANCE (issue #162), the sentence's clause says the pair came from the
 		// question rather than from the chart, and the module already reports what the TEXT stated under
@@ -12998,7 +12998,7 @@ public class DrugSafetyValidator {
 	 * <p>Two strings and one decision, deliberately, because the surfaces cannot share a single string:
 	 * the chip's name may be {@link DrugReference#displayLabel()} and that label may not enter the
 	 * injected {@code drug_reference} record's prose
-	 * ({@code DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText}). So they name
+	 * ({@code DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText}). So they name
 	 * one SUBSTANCE in each one's own vocabulary. Rendering them from one gate rather than asking the
 	 * gate twice is the whole point: a second copy of the conditions is how the chip's two sentences
 	 * came apart in issue #292, one level down.
@@ -15079,7 +15079,7 @@ public class DrugSafetyValidator {
 	 *
 	 * @param herOrder the drug in play's referent, {@code validate}'s one answer for it, which every chip
 	 *        the arm raises about it states (issue #402, ADR Decision 123). An overdose finding cannot reach
-	 *        the injected records ({@code SafetyFindingSeverityStrengthTest} pins that premise), so this
+	 *        the injected records ({@code SafetyFindingSeverityStrengthChartTest} pins that premise), so this
 	 *        moves the chip's published {@code aboutACurrentMedication} and nothing the model reads.
 	 */
 	private void addOverdose(List<SafetyWarning> warnings, List<DrugReference> rows,

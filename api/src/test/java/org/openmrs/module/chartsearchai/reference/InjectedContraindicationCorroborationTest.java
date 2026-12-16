@@ -136,7 +136,7 @@ public class InjectedContraindicationCorroborationTest {
 	 *  {@code findImpliedSubstances} must assert it of the very instance the record is rendered from,
 	 *  or any instance-scoped behaviour — a memo, a lazily loaded group file, an entry-count guard —
 	 *  lets the precondition pass while describing another object. That is how
-	 *  {@code SelfNamedAllergyRuleRankTest} does it, and it is also what lets the shipped curated seed
+	 *  {@code SelfNamedAllergyRuleRankTestSupport} does it, and it is also what lets the shipped curated seed
 	 *  reach this helper instead of re-inlining it. */
 	private static String record(DrugReferenceService service, String drug, String question,
 			PatientClinicalContext context) {
@@ -222,7 +222,7 @@ public class InjectedContraindicationCorroborationTest {
 		// now carries FINDING_UNCORROBORATED_MATCH — and still carries STRENGTH_WITHHOLD, which is the
 		// half this case exists to hold: the qualification is ADDITIVE and the call did not move. The
 		// rule's own sentence, the first half of the assertion below, is byte-identical across both
-		// changes. UncorroboratedFindingProvenanceTest owns the finding channel; what this case keeps is
+		// changes. UncorroboratedFindingProvenanceChartTest owns the finding channel; what this case keeps is
 		// that the two channels answer ONE chart together.
 		DrugReferenceService service = fixtureService(MID_WORD_TOKEN);
 		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
@@ -233,7 +233,7 @@ public class InjectedContraindicationCorroborationTest {
 		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
 
 		// The PAIRING is what this case owns, so it reads BOTH records of the one injection — the
-		// finding's own text is pinned in UncorroboratedFindingProvenanceTest and asserting only that
+		// finding's own text is pinned in UncorroboratedFindingProvenanceChartTest and asserting only that
 		// here would make this a copy of it, green even if the section beside it were deleted outright.
 		assertEquals("documented opium allergy",
 				sectionAfter(DrugReferenceChartTestSupport.referenceTextNaming(chart, "Opium"),

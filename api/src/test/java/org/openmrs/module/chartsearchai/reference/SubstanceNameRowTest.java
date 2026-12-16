@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
@@ -27,12 +26,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-
 /**
  * Issue #250 — which row of a substance {@link DrugReference#canonicalRow} elects to represent it.
  * Before this issue the fold had ONE rung — prefer the row that
- * {@link DrugReference#namesNoRoute()} — and a fallback to the earliest row seen. Nothing preferred the row whose display name IS the name
+ * {@link DrugReference#namesNoRoute()} — and a fallback to the earliest row seen. Nothing preferred the row whose
+ * display name IS the name
  * the data files the family under, so where two rows of one substance both name no route the tie fell
  * to dataset order — and on the shipped KB the row that wins that race is
  * {@code Fluoroestradiol f-18}, a diagnostic PET tracer at index 1282, against {@code Estradiol} at
@@ -51,24 +49,20 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * leaves as loaded, because splitting the rows would invent the fact the data is missing. Given the
  * merge, this is the other half: which of the merged rows speaks for the substance.
  *
- * <p>Two dataset sources, both read by the real {@link DdiDrugReferenceSource}, and which a case takes
- * follows from what it asserts rather than from a list here — an earlier version of this sentence
- * enumerated them and went stale twice in eight commits. A case asserting a property of the SHIPPED
- * dataset reads the shipped knowledge base ({@code DrugReferenceTestSupport.shippedEntries}); a case
- * asserting particular chip or record TEXT reads a slice, so a refresh that leaves one family
- * alone cannot rewrite what it expects. Every scenario runs a real production entry point with real
- * question strings and GP reads on their no-context defaults.
+ * <p>Two dataset sources, both read by the real {@link DdiDrugReferenceSource} — but for {@link
+ * #aRowTheChartNamesByAnAliasIsARowTheChartNames}, which reads a curated fixture through the real {@link
+ * JsonDrugReferenceSource} — and which a case takes follows from what it asserts rather than from a list here — an
+ * earlier version of this sentence enumerated them and went stale twice in eight commits. A case asserting a
+ * property of the SHIPPED dataset reads the shipped knowledge base ({@code
+ * DrugReferenceTestSupport.shippedEntries}); a case asserting particular chip or record TEXT reads a slice, so a
+ * refresh that leaves one family alone cannot rewrite what it expects. The cases that ask a question ({@link
+ * #theFixtureReallyTiesTheFoldOnTheTracer}, {@link #theChipNamesTheRowTheDataNamesTheSubstanceAfter}, {@link
+ * #theChipNamesTheElectedRowWhereThePooledWinningRuleIsTheTracers}, {@link #theChipNamesThatRowAndCarriesItsOwnNote}
+ * and {@link #aQuestionPairSentenceIsOwnedByTheSubstanceRowAndNotByAPresentationOfTheRival}) ask a real question
+ * string through a real production entry point, with GP reads on their no-context defaults; the rest assert a
+ * property of a row or of the shipped dataset and ask none.
  */
-public class SubstanceNameRowTest {
-	
-	/** The three estradiol rows the shipped KB merges into one substance, plus the corticosteroid
-	 *  partner the live reproduction used. See the fixture's own note. */
-	private static final String ESTRADIOL_FIXTURE = "chartsearchai-test/ddi-substance-name-row.json";
-	
-	/** The question from the live reproduction, verbatim. */
-	private static final String ESTRADIOL_QUESTION = "Is it safe to give her estradiol?";
-	
-	private static final String TRACER = "Fluoroestradiol f-18";
+public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 	
 	/** {@link #TRACER}'s stem, lower-cased — what a guard has to match on, since the shipped KB also
 	 *  writes the tracer {@code fluoroestradiol F 18} inside its own mechanism prose. */
@@ -137,7 +131,7 @@ public class SubstanceNameRowTest {
 		            + "tracer's own prose, was: " + warnings.get(0).getDetail());
 	}
 
-	/** The slice that files a rated rule on the TRACER row — the estradiol slice above files
+	/** The slice that files a rated rule on the TRACER row — the estradiol slice, {@link #ESTRADIOL_FIXTURE}, files
 	 *  none, so it cannot pose a pooled tracer rule at all. Its own concern is
 	 *  {@code DrugReferenceValidity}'s derivative-merged finding across six families
 	 *  ({@code DrugReferenceValidityContextTest}), which is why the case below reads the ratings it
@@ -344,7 +338,7 @@ public class SubstanceNameRowTest {
 		// the real DdiDrugReferenceSource.parse — a plain "Zzprobe" row listed first and a
 		// "Zzprobe (ophthalmic)" row whose own substanceName is that name, so the two share a
 		// substanceGroupKey and the parenthesised row is elected — and this case fails naming it while
-		// the other 18 cases in the class pass, that second assertion included.
+		// every other case in the class passes, that second assertion included.
 		//
 		// So the list below is the only thing in this class a KB refresh reddens here. The withdrawn
 		// comment said the opposite — that the property assertion stood between this list and someone
@@ -492,72 +486,6 @@ public class SubstanceNameRowTest {
 		            + byCode.getName());
 	}
 
-	@Test
-	public void theInjectedRecordNamesThatRowToo() throws Exception {
-		// The same row, on the surface the model actually cites — asserted on the RENDERED record text
-		// through the real injectRecords, not on canonicalRow as a proxy for it. A fix that moved only the
-		// chip would leave the prompt carrying the tracer's title beside a chip naming Estradiol, and only
-		// reading the record can see that.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(ESTRADIOL_FIXTURE);
-		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
-		    DrugReferenceTestSupport.set("Dexamethasone Injection vial 8mg"), null, null, null);
-		
-		List<DrugReference> group = service.findImpliedByQuery(ESTRADIOL_QUESTION);
-		assertEquals(3, group.size(), "precondition: the whole family must be in play, was: " + group);
-		
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, ESTRADIOL_QUESTION);
-		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Estradiol");
-		
-		assertNotNull(record, "a drug-reference record naming Estradiol must be injected, was: "
-		        + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertNull(DrugReferenceChartTestSupport.referenceTextNaming(chart, TRACER),
-		    "and none naming the tracer, was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertEquals("Estradiol", DrugSafetyValidator.interactionSubject(group, context).getName(),
-		    "and the row the chips name the substance by must be that same row, was: " + group);
-	}
-	
-	@Test
-	public void theRecordStillSaysWhichRowItIsWhereTheFoldNowAgreesWithTheChart() throws Exception {
-		// The regression this rung would have caused on a surface two removes away, found by driving the
-		// real injectRecords rather than by reading the fold. DrugReferenceInjector.rowAttribution prints
-		// "Published by this dataset for X, not for Y — the row this patient's record names" so the model
-		// can tell a record's row from the row every chip beside it names. Its gate used to infer "the
-		// chart chose the subject" by comparing interactionSubject's row against canonicalRow's — a proxy
-		// that held only while the fold could NOT reach the row the chart names. This rung makes it reach
-		// exactly that row, so the proxy read the agreement as "the chart chose nothing" and the clause
-		// vanished from the one arrangement that needs it: the question resolves only the non-elected row,
-		// so the record renders Daxibotulinumtoxina while every chip names Botulinum toxin type A.
-		//
-		// Measured before the fix, on the shipped KB: the clause was printed with the rung disabled and
-		// absent with it enabled — a strict regression, with the whole suite green on both sides.
-		// On the slice and not the shipped KB, per shippedEntries()' own rule: this asserts record
-		// TEXT, so a refresh touching that family must not be able to rewrite what it expects. The slice
-		// carries the same two rows in the same order, and Botulinum Toxin Type B is its rated partner.
-		DrugReferenceService service = DrugReferenceTestSupport
-		        .ddiFixtureService(DrugReferenceTestSupport.DDI_SUBSTANCE_IDENTITY);
-		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
-		    DrugReferenceTestSupport.set("Botulinum toxin type A", "Botulinum Toxin Type B"), null, null,
-		    null);
-		String question = "Is it safe to give her daxibotulinumtoxina?";
-		
-		List<DrugReference> asked = service.findImpliedByQuery(question);
-		assertEquals(Arrays.asList("Daxibotulinumtoxina"), DrugReferenceTestSupport.names(asked),
-		    "precondition: the question must resolve ONLY the row the fold no longer elects, or the "
-		            + "record and the chip would name the same row and there would be nothing to say");
-		
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
-		
-		assertNotNull(record, "precondition: the record must be rendered from the row the question named, "
-		        + "was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertTrue(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
-		    "a record whose row the chart claims less strongly than a sibling must say so, was: " + record);
-		assertTrue(record.contains("not for Botulinum toxin type A"),
-		    "and must name the row the chart does claim, was: " + record);
-	}
-
 	/** The order name whose recorded string CONTAINS another substance's row name without being it —
 	 *  the shipped KB's own witness for the weakest rank of {@link DrugReference#nameMatchStrength}. */
 	private static final String CONTAINING_ORDER = "Insulin human (isophane)";
@@ -614,26 +542,6 @@ public class SubstanceNameRowTest {
 		assertTrue(DrugSafetyValidator.recordNamesMoreStrongly(named, sibling, naming),
 		    "while a chart that names it outright still licenses the sentence");
 	}
-
-	/** The curated fixture whose two Clobetasol rows publish DIFFERENT alias sets, which is what the
-	 *  floor's LEVEL needs. No family of the shipped KB poses that arrangement — rows of one substance
-	 *  normally share their rxnorm and CIEL aliases, so a claim that is an alias-but-not-a-display-name
-	 *  lands on every row at once and no row out-claims another; the measurement is on
-	 *  {@code recordNamesMoreStrongly} itself, made through the real load rather than restated here.
-	 *  This fixture's own concern is issue #259's two-ceiling record, so the two cases below read the
-	 *  claims they depend on off the real parse: a change to those rows reddens them loudly, naming what
-	 *  it found, rather than quietly asserting nothing. */
-	private static final String DIFFERING_ALIASES =
-	        "chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
-	
-	/** The brand alias only that fixture's route-qualified Clobetasol row publishes — a recorded order
-	 *  name that IS one row's other name and matches its sibling not at all, which is the shape that tells
-	 *  {@link DrugReference#NAME_IS_ANOTHER_NAME} apart from
-	 *  {@link DrugReference#NAME_IS_THE_DISPLAY_NAME} as the floor. That fixture's {@code zantac} pair has
-	 *  the same shape and is deliberately not used here: its two rows share ONE display name, so the
-	 *  printed clause is refused by {@code worthNamingApart} whatever the floor says, and only rows with
-	 *  distinct display names can show the floor deciding the prose. */
-	private static final String ALIAS_ONLY_ORDER = "Clobex";
 	
 	@Test
 	public void aRowTheChartNamesByAnAliasIsARowTheChartNames() throws Exception {
@@ -644,8 +552,8 @@ public class SubstanceNameRowTest {
 		// contributes its CONCEPT's name and rows of one substance share their aliases. An alias IS a
 		// name, so that chart does name the row and the sentence is true.
 		//
-		// Asked at the gate here and on the printed record in the case below, split for the reason the
-		// strictness pair below is split: folded together the gate assertion fails first and JUnit never
+		// Asked at the gate here and on the printed record in SubstanceNameRowChartTest, split for the reason the
+		// strictness pair is split: folded together the gate assertion fails first and JUnit never
 		// reaches the prose, so a change that keeps the gate honest while breaking the plumbing to the
 		// sentence would be masked.
 		List<DrugReference> entries = DrugReferenceTestSupport.fixtureEntries(DIFFERING_ALIASES);
@@ -667,106 +575,6 @@ public class SubstanceNameRowTest {
 		assertFalse(DrugSafetyValidator.recordNamesMoreStrongly(sibling, named, context),
 		    "while the sibling that name does not reach is not the row the record may claim");
 	}
-	
-	@Test
-	public void theRecordSaysWhichRowItIsWhereTheChartNamesThatRowByAnAlias() throws Exception {
-		// What the level costs when it is wrong, on the surface that prints — the same arrangement driven
-		// through the real injectRecords. The question resolves both rows, so the record is rendered from
-		// the fold's row while the chart names its sibling by an alias: raise the floor and this record
-		// falls silent about which row it is, with the chips beside it still naming the other one, which is
-		// exactly the divergence issue #237's clause exists to reconcile.
-		DrugReferenceService service = DrugReferenceTestSupport
-		        .serviceWith(DrugReferenceTestSupport.fixtureEntries(DIFFERING_ALIASES));
-		String question = "Is it safe to give her clobetasol?";
-		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, 60.0,
-		    DrugReferenceTestSupport.set(ALIAS_ONLY_ORDER), null, null, null);
-		
-		assertEquals(Arrays.asList("Clobetasol", "Clobetasol (topical)"),
-		    DrugReferenceTestSupport.names(service.findImpliedByQuery(question)),
-		    "precondition: the question must resolve BOTH rows, or the fold and the chart name one row "
-		            + "and there is nothing to reconcile");
-		assertSame(DrugReferenceTestSupport.row(service.getAll(), "Clobetasol (topical)"),
-		    DrugSafetyValidator.interactionSubject(service.findImpliedByQuery(question), context),
-		    "precondition: and the chart's alias must move the subject onto the row the record does NOT "
-		            + "render, which is the claim the floor's level admits");
-		
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
-		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Clobetasol");
-		
-		assertNotNull(record, "precondition: the record must be rendered from the fold's row, was: "
-		        + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertTrue(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD
-		        + " Clobetasol, not for Clobetasol (topical) — the row this patient's record names"),
-		    "a record whose sibling the chart names by an alias must say so, was: " + record);
-	}
-
-	@Test
-	public void theRecordHasNothingToAttributeWhereTheChartNamesTheRowItRenders() throws Exception {
-		// A consequence of the rename, on the surface that says WHICH row a record is: since the fold now
-		// elects the row a chart naming the bare substance also names, the record renders the very row
-		// every chip names and DrugReferenceInjector.rowAttribution has nothing to contrast — where before
-		// the fold answered the tracer, the two disagreed and the record carried an attribution clause for
-		// a divergence that was itself the defect. The sibling case is the control: a chart naming the
-		// route-qualified row still moves the subject off the rendered row, so the clause is not simply
-		// gone.
-		//
-		// The silence is READ OFF THE RECORD and not inferred from the fold agreeing with the chart, which
-		// is the inference this clause stopped resting on: since issue #250 it is decided by
-		// recordNamesMoreStrongly(subject, rendered), so "the fold agrees with the chart" no longer
-		// implies it, and re-deriving the retired proxy in a test comment is the step that produced the
-		// regression this change had to fix. What holds here is narrower and is exactly what the
-		// assertions state: subject and rendered are the SAME row, so there is nothing to contrast.
-		//
-		// Two independent refusals keep that out of the prose and either is enough, so the printed
-		// assertion reddens only when BOTH are broken. Measured: bypassing the gate (chartAnchoredSubject
-		// returning its subject unconditionally) leaves this green, because worthNamingApart will not
-		// print "for X, not for X"; mutating worthNamingApart alone leaves it green, because the gate
-		// refuses a row against itself anyway — its `row == than` fast path, and behind that the strict
-		// comparison, which is why that fast path's own comment says no mutation of IT changes an answer;
-		// do both and the record reads "Published by this dataset for Estradiol, not for Estradiol" and
-		// this reddens. So what this case cannot see is the gate's floor, its LEVEL or its strictness:
-		// those are aRowTheChartMerelyCONTAINSIsNotARowTheChartNames,
-		// aRowTheChartNamesByAnAliasIsARowTheChartNames and the two strictness cases below.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(ESTRADIOL_FIXTURE);
-		List<DrugReference> group = service.findImpliedByQuery(ESTRADIOL_QUESTION);
-		
-		PatientClinicalContext onTheSubstance = DrugReferenceTestSupport.ctx(60, null,
-		    DrugReferenceTestSupport.set("Estradiol", "Dexamethasone Injection vial 8mg"), null, null,
-		    null);
-		assertSame(DrugReference.canonicalRow(group),
-		    DrugSafetyValidator.interactionSubject(group, onTheSubstance),
-		    "a chart naming the bare substance must now agree with the fold, so the row the record renders "
-		            + "IS the row the chips name");
-		
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), onTheSubstance,
-		            ESTRADIOL_QUESTION);
-		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Estradiol");
-		
-		assertNotNull(record, "precondition: a record must be rendered for the substance, was: "
-		        + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertFalse(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
-		    "and it must attribute its row to nobody, since it renders the row the chips name, was: "
-		            + record);
-		
-		PatientClinicalContext onTheTopicalRow = DrugReferenceTestSupport.ctx(60, null,
-		    DrugReferenceTestSupport.set("Estradiol (topical)", "Dexamethasone Injection vial 8mg"), null,
-		    null, null);
-		assertEquals("Estradiol (topical)",
-		    DrugSafetyValidator.interactionSubject(group, onTheTopicalRow).getName(),
-		    "while a chart naming a route-qualified sibling still moves the subject off it");
-	}
-
-	/** The CIEL name BOTH botulinum rows of the slice publish — a recorded order name that is neither
-	 *  row's display name, so it claims the two EQUALLY. The shipped KB writes it on both rows of that
-	 *  family too; the slice carries it verbatim, which is what makes the two cases below reachable
-	 *  without the 19 MB file. */
-	private static final String EQUALLY_CLAIMING_ORDER = "Botulinum type A toxin-haemagglutinin complex";
-
-	/** The question those two cases ask, verbatim — the one that resolves ONLY the row the fold does not
-	 *  elect, which is what leaves the attribution clause something it could say. */
-	private static final String DAXI_QUESTION = "Is it safe to give her daxibotulinumtoxina?";
 
 	@Test
 	public void aRowTheChartClaimsNoMoreStronglyThanItsSiblingIsNotARowTheChartPreferred() throws Exception {
@@ -805,41 +613,6 @@ public class SubstanceNameRowTest {
 		assertFalse(DrugSafetyValidator.recordNamesMoreStrongly(daxi, botoxA, context),
 		    "and the same must hold read the other way round, or the predicate has stopped meaning "
 		            + "\"more strongly\"");
-	}
-
-	@Test
-	public void aRecordAttributesItsRowToNobodyWhereTheChartClaimsBothRowsAlike() throws Exception {
-		// What the case above costs when it is wrong, on the surface that prints — the same mutation driven
-		// through the real injectRecords rather than asked of the gate. Separate case and not a tail on
-		// that one, deliberately: folded together, the gate assertion fails first and JUnit never reaches
-		// this, so a later change that keeps the gate honest while breaking the plumbing between it and the
-		// prose would be masked. Each was measured to redden on `claim >=` on its own.
-		DrugReferenceService service = DrugReferenceTestSupport
-		        .ddiFixtureService(DrugReferenceTestSupport.DDI_SUBSTANCE_IDENTITY);
-		List<DrugReference> entries = DrugReferenceTestSupport
-		        .ddiFixtureEntries(DrugReferenceTestSupport.DDI_SUBSTANCE_IDENTITY);
-		DrugReference daxi = DrugReferenceTestSupport.row(entries, "Daxibotulinumtoxina");
-		DrugReference botoxA = DrugReferenceTestSupport.row(entries, "Botulinum toxin type A");
-		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
-		    DrugReferenceTestSupport.set(EQUALLY_CLAIMING_ORDER), null, null, null);
-
-		assertEquals(Arrays.asList("Daxibotulinumtoxina"),
-		    DrugReferenceTestSupport.names(service.findImpliedByQuery(DAXI_QUESTION)),
-		    "precondition: the question must resolve ONLY the row the fold does not elect, or the record "
-		            + "and the fold name the same row and the clause is silent for a second reason");
-		assertSame(botoxA, DrugSafetyValidator.interactionSubject(Arrays.asList(daxi, botoxA), context),
-		    "precondition: and the fold must name the substance by the OTHER row, or this record has "
-		            + "nothing it could wrongly attribute and the assertion below is vacuous");
-
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service)
-		        .injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, DAXI_QUESTION);
-		String record = DrugReferenceChartTestSupport.referenceTextNaming(chart, "Daxibotulinumtoxina");
-
-		assertNotNull(record, "precondition: the record must be rendered from the row the question named, "
-		        + "was: " + DrugReferenceChartTestSupport.referenceTexts(chart));
-		assertFalse(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
-		    "and it must attribute its row to nobody, since the chart claims both rows alike, was: "
-		            + record);
 	}
 
 	/** The slice for issue #250's remaining family — the two influenza A/Vietnam rows and the

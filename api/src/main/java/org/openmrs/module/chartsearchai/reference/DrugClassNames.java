@@ -29,7 +29,7 @@ import java.util.Map;
  * through {@link DrugReferenceService#findImpliedByQuery}) and not a claim made here. It binds BOTH
  * columns: the term is what a question is matched against, and the class name beside it is what the
  * record PRINTS, so the second is guarded by
- * {@code DrugClassQuestionNoteTest.everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase},
+ * {@code DrugClassQuestionNoteChartTest.everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase},
  * which drives a question per term through the injector and puts the rendered note back through the
  * same accessor. Guarding the keys alone left the value column unguarded: measured 2026-09-02 with
  * that case deleted, a term whose value is a drug name ships with the whole build green;</li>

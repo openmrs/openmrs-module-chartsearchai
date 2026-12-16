@@ -916,7 +916,7 @@ public class PatientClinicalContext {
 	 * {@code cerebral} 10/2, {@code ulcer} 21/2. Both are hedged rather than dropped — the section
 	 * asserts nothing and denies nothing, the contraindication is still listed and the chip still fires
 	 * — and both are cases rather than sentences:
-	 * {@code ConditionRuleBoundaryCorroborationTest.anInflectionOfAShippedTokenIsHedged} and
+	 * {@code ConditionRuleBoundaryCorroborationChartTest.anInflectionOfAShippedTokenIsHedged} and
 	 * {@code .aClinicallyRightCompoundIsHedgedToo}.
 	 *
 	 * <p><b>That the chip survives is a residue as well as a mitigation, and it must not be cited as

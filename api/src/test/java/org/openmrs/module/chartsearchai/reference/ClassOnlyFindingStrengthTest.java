@@ -45,7 +45,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * of the join that "it withholds here because that is the behaviour it already had", that it is "the
  * weaker claim", and that "a later decision to grade those joins should be made on its own evidence".
  * The standalone answer above is that evidence. The curated half is untouched and is not re-pinned
- * here: {@code SafetyFindingSeverityStrengthTest.anUnratedCuratedRuleIsNotSoftenedToACaution} is its
+ * here: {@code SafetyFindingSeverityStrengthChartTest.anUnratedCuratedRuleIsNotSoftenedToACaution} is its
  * home, and it reddens on a change made by softening {@code ratingLicensesWithholding}'s unrated leg
  * instead of the join.
  *

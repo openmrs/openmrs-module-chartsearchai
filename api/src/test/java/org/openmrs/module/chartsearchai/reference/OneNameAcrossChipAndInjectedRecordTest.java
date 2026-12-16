@@ -96,7 +96,7 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	 * {@code Acetylsalicylic acid (aspirin)} and that string reaches the prompt as a
 	 * {@code safety_finding}. The {@code drug_reference} note must name the same substance — in the
 	 * record's own vocabulary, {@code getName()}, because the synonym-augmented label may not enter this
-	 * record's text ({@code DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText}).
+	 * record's text ({@code DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText}).
 	 */
 	@Test
 	public void theInjectedNoteNamesTheSubstanceTheFoldedChipNames() {

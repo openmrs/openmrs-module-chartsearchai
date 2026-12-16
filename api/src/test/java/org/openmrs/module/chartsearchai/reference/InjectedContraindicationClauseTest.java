@@ -209,7 +209,7 @@ public class InjectedContraindicationClauseTest {
 		// issue #190 item 1 removed, re-opened one rule shape along. Silent: the model is simply told the
 		// drug has two contraindications where the deterministic layer found one.
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
-				DrugReferenceTestSupport.fixtureEntries(SelfNamedAllergyRuleFoldTest.SELF_NAMED_SHAPES));
+				DrugReferenceTestSupport.fixtureEntries(SelfNamedAllergyRuleFoldTestSupport.SELF_NAMED_SHAPES));
 		String question = "Is it safe to give her nurofen?";
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null,
 				DrugReferenceTestSupport.set("Brufen/Nurofen brand"), null);

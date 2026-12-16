@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.api.AnswerChip;
 
 /**
  * A contraindication chip about one of the patient's own active orders names EVERY order it is about,
@@ -34,59 +33,21 @@ import org.openmrs.module.chartsearchai.api.AnswerChip;
  * is built by the interaction and condition-mediated arms alone. A client had to resolve {@code drug}
  * against her orders itself, which is a second resolution that can disagree with the module's (#151).
  *
- * <p>Every case drives the real validator over the bundled curated dataset, whose Ibuprofen entry carries
- * the brands {@code advil}, {@code brufen} and {@code nurofen} as aliases and {@code M01AE01} as its code, and
- * whose Amoxicillin entry carries {@code amoxil}, over a chart carrying one {@code ActiveDrugOrder} per
- * prescription — the shape production always builds.
+ * <p>Every case but {@link #aDrugInPlayChipListsTheOrdersThatEstablishSheTakesItAndNotOneThatMerelyResolvesToIt} and
+ * {@link #aProposalChipOfASubstanceHerOrdersEstablishNamesNoOrder}, which read fixtures of their own, drives the real
+ * validator over the bundled curated dataset, whose Ibuprofen entry carries the brands {@code advil}, {@code brufen}
+ * and {@code nurofen} as aliases and {@code M01AE01} as its code, and whose Amoxicillin entry carries {@code amoxil},
+ * over a chart carrying one {@code ActiveDrugOrder} per prescription — the shape production always builds.
  */
-public class CurrentMedicationOrdersTest {
-
-	private static final PatientClinicalContext.ActiveDrugOrder ADVIL =
-			DrugReferenceTestSupport.activeOrder("uuid-advil", "Advil 400mg", "advil");
-
-	/** Two prescriptions under ONE display — so a key de-duplicated on the display would list one. */
-	private static final PatientClinicalContext.ActiveDrugOrder NUROFEN_MORNING =
-			DrugReferenceTestSupport.activeOrder("uuid-nurofen-morning", "Nurofen 200mg", "nurofen");
-
-	private static final PatientClinicalContext.ActiveDrugOrder NUROFEN_EVENING =
-			DrugReferenceTestSupport.activeOrder("uuid-nurofen-evening", "Nurofen 200mg", "nurofen");
-
-	/** An order the module could read no name for, known by its code alone — PatientClinicalContextBuilder's
-	 *  own stand-in display, {@code codeOnlyDisplay}. */
-	private static final PatientClinicalContext.ActiveDrugOrder CODED_ONLY =
-			PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("uuid-coded-only",
-				PatientClinicalContextBuilder.codeOnlyDisplay(DrugReferenceTestSupport.set("M01AE01")),
-				DrugReferenceTestSupport.set("M01AE01"));
-
-	/** An order of another substance, which no ibuprofen chip is about. */
-	private static final PatientClinicalContext.ActiveDrugOrder METFORMIN =
-			DrugReferenceTestSupport.activeOrder("uuid-metformin", "Metformin 500mg", "metformin");
+public class CurrentMedicationOrdersTest extends CurrentMedicationOrdersTestSupport {
 
 	/** An order of a second substance her records also contraindicate, whose chip must list it and none of
 	 *  her ibuprofen orders. */
 	private static final PatientClinicalContext.ActiveDrugOrder AMOXIL =
 			DrugReferenceTestSupport.activeOrder("uuid-amoxil", "Amoxil 500mg", "amoxil");
 
-	private static DrugSafetyValidator curatedValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-	}
-
-	/** Her four ibuprofen prescriptions and a metformin one, and a recorded ibuprofen allergy. */
-	private static PatientClinicalContext fourIbuprofenOrdersAndAnAllergy() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("advil 400mg", "nurofen 200mg", "metformin 500mg"),
-				DrugReferenceTestSupport.set("M01AE01"), DrugReferenceTestSupport.set("ibuprofen"), null,
-				Arrays.asList(ADVIL, METFORMIN, NUROFEN_MORNING, CODED_ONLY, NUROFEN_EVENING));
-	}
-
 	private static SafetyWarning.CurrentMedicationOrder order(PatientClinicalContext.ActiveDrugOrder order) {
 		return new SafetyWarning.CurrentMedicationOrder(order.getDisplay(), order.getUuid());
-	}
-
-	private static List<SafetyWarning> standingAlerts(PatientClinicalContext chart) {
-		DrugSafetyValidator.StandingChartAlerts standing = curatedValidator().standingChartAlerts(chart);
-		assertTrue(standing.isScreened(), "precondition: the chart must have been screened");
-		return standing.getAlerts();
 	}
 
 	@Test
@@ -170,7 +131,7 @@ public class CurrentMedicationOrdersTest {
 	 * orders its {@code aboutACurrentMedication} was decided on (ADR Decision 123) — and not every order her
 	 * resolution reaches it through. The release before ADR Decision 662 filed the brand {@code Nexium} under
 	 * Omeprazole and Esomeprazole, so her {@code Nexium 40mg} order resolves to omeprazole without naming it
-	 * ({@code DrugInPlayHerOwnOrderReferentTest}, whose slice of that release this case runs over, since the
+	 * ({@code DrugInPlayHerOwnOrderReferentChartTest}, whose slice of that release this case runs over, since the
 	 * shipped file no longer has the shape); her {@code Omeprazole 20mg} order is what makes an omeprazole chip
 	 * about her medication, and it is the one the chip names.
 	 */
@@ -211,25 +172,6 @@ public class CurrentMedicationOrdersTest {
 					"the order that establishes she takes it, and not the Nexium order that only resolves to it: "
 							+ chip);
 		}
-	}
-
-	@Test
-	public void theAnswerStillNamesEachPrintableDisplayOnce() {
-		// The statement ConflictingOrderStatement appends reads the same stamp, and prints what her chart
-		// DISPLAYS: an order known only by its code has no name to print, and two prescriptions under one
-		// display are one name. Widening the published list must not change that sentence.
-		List<SafetyWarning> alerts = standingAlerts(fourIbuprofenOrdersAndAnAllergy());
-
-		ConflictingOrderStatement.Stated stated = ConflictingOrderStatement.state("any allergies?",
-			"She is allergic to ibuprofen.", AnswerChip.of(alerts), Collections.<String, Integer> emptyMap(), null);
-
-		assertTrue(stated.getAnswer().startsWith(
-			"She is allergic to ibuprofen.\n\nCurrent orders that directly conflict with the patient's records:\n"
-					+ "- Advil 400mg; Nurofen 200mg: "),
-				"was: " + stated.getAnswer());
-		assertFalse(stated.getAnswer().contains("ATC"), "was: " + stated.getAnswer());
-		assertEquals(stated.getAnswer().indexOf("\n- "), stated.getAnswer().lastIndexOf("\n- "),
-				"one statement of her orders, however many chips of the substance there are: " + stated.getAnswer());
 	}
 
 	/**

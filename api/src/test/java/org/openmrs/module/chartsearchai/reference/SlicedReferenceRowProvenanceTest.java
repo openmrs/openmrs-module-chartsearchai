@@ -246,7 +246,7 @@ public class SlicedReferenceRowProvenanceTest {
 		assertEquals(Collections.singleton("ddi-bridged-concept-tied-token.json"),
 				reach.of("DrugReferenceTestSupport", "DDI_BRIDGED_CONCEPT_TIED_TOKEN"),
 				"a constant must resolve from the compiled class, or the scan reads no constant at all");
-		assertEquals(Collections.singleton("ddi-self-interaction.json"), reach.of("SelfInteractionTest", "FIXTURE"),
+		assertEquals(Collections.singleton("ddi-self-interaction.json"), reach.of("SelfInteractionTestSupport", "FIXTURE"),
 				"a constant initialised from another class's constant must resolve through it");
 		assertTrue(reach.named(byClass.get("ReferenceRecordRowAttributionTest")).contains("ddi-route-variants.json"),
 				"a class that reaches another class's constant only by naming that class must resolve to its fixture");

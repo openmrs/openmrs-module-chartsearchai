@@ -42,7 +42,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
  *
  * <p><b>What these assertions are, and are not.</b> They pin the prompt's CONTENT: that the
  * evidence-against claim is now conditional on the strength the finding states, that both strength
- * classes are taught in the words the injected record uses ({@code SafetyFindingSeverityStrengthTest}
+ * classes are taught in the words the injected record uses ({@code SafetyFindingSeverityStrengthChartTest}
  * pins the record side), and that the caution class is demonstrated. Since the two clauses SHARE a
  * phrase — "a reason to withhold it" occurs inside the caution one, negated — they also pin which
  * SENTENCE each phrase sits in, without which the two branches can be swapped and stay green.
@@ -321,7 +321,7 @@ public class SafetyVerdictSeverityGradationTest {
 	 * <p>Keyed on the clause the RECORD carries rather than on a severity word, so the withholding
 	 * half is derived from the constant here for the reason
 	 * {@link #theRuleNamesTheClauseTheRecordActuallyCarries} gives. Every clause assertion in
-	 * {@code SafetyFindingSeverityStrengthTest} is per finding, so a set was pinned by nothing at all
+	 * {@code SafetyFindingSeverityStrengthChartTest} is per finding, so a set was pinned by nothing at all
 	 * before this case.
 	 */
 	@Test
@@ -758,7 +758,7 @@ public class SafetyVerdictSeverityGradationTest {
 	 * legitimate reword re-opens that measurement, which means
 	 * failing loudly on one is the WANTED behaviour: the failure tells the next maintainer a live
 	 * measurement is owed, and that is exactly why
-	 * {@code DrugClassQuestionNoteTest.theRenderedNoteIsExactlyTheseWords} pins its own rendered note
+	 * {@code DrugClassQuestionNoteChartTest.theRenderedNoteIsExactlyTheseWords} pins its own rendered note
 	 * verbatim. The four properties stay because a verbatim pin alone says nothing about WHICH part of
 	 * the sentence mattered; they are the reasons, this is the seal.
 	 *

@@ -164,7 +164,7 @@ public class DirectAllergyFindingLeadsTest {
 				"and the cross-reactivity finding about the OTHER allergen still stands behind it");
 	}
 
-	/** The shared service builder, validated — as {@code DirectAllergyContraindicationTest} spells it.
+	/** The shared service builder, validated — as {@code DirectAllergyContraindicationTestSupport} spells it.
 	 *  {@code RecordedAllergenMemoScopeTest} uses this fixture and deliberately does not, for a reason
 	 *  its own javadoc gives. */
 	private static DrugSafetyValidator fixtureValidator() throws IOException {

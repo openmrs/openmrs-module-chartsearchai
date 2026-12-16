@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * WHICH NAME the allergen arm may call a recorded allergy (issue #268).
@@ -54,11 +53,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * Removing the unique clause altogether also reddens five cases that were already in the suite, Opium
  * under a {@code papaveretum} allergy among them.
  */
-public class RecordedAllergenChipNameTest {
-
-	/** The three trastuzumab rows share one CIEL list although they are three DrugBank substances with
-	 *  three ATC codes — so `ado-trastuzumab emtansine` is one of all three's own names. */
-	private static final String SHARED_CIEL_LIST = "chartsearchai-test/ddi-alias-names-another-substance.json";
+public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSupport {
 
 	/** Three shipped shapes of a recorded allergy reaching several substances — two families sharing
 	 *  one rxnorm_name that is no row's display name, differing in whether
@@ -70,8 +65,6 @@ public class RecordedAllergenChipNameTest {
 	 *  class partner that makes the fourth reachable through the CLASS arm rather than the identity
 	 *  one. The fixture's own {@code note} describes it. */
 	private static final String CLASS_ARM = "chartsearchai-test/ddi-class-arm-unnamed-allergen.json";
-
-	private static final String KADCYLA = "ado-trastuzumab emtansine";
 
 	@Test
 	public void aRowTheRecordedNameDoesNotNameIsNotAnnouncedAsTheRecordedAllergy() throws IOException {
@@ -403,30 +396,6 @@ public class RecordedAllergenChipNameTest {
 	}
 
 	@Test
-	public void thePromptCarriesTheCorrectedSentenceToo() throws IOException {
-		// The other half of a chip (issue #110): every chip is injected as a numbered, citable
-		// safety_finding, so a corrected chip and an uncorrected record would put the false sentence into
-		// the context window with nothing on screen to contradict it.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(SHARED_CIEL_LIST);
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-						DrugReferenceTestSupport.ctx(60, null, null, null,
-								DrugReferenceTestSupport.set(KADCYLA), null),
-						"Is it safe to give her trastuzumab deruxtecan?"));
-
-		assertEquals(2, findings.size(), "one citable record per chip, was: " + findings);
-		assertEquals(DrugReferenceInjector.FINDING_PREFIX
-				+ "Trastuzumab deruxtecan: Trastuzumab deruxtecan is contraindicated by a recorded "
-				+ "allergy to \"ado-trastuzumab emtansine\"." + DrugReferenceInjector.FINDING_NO_SEVERITY
-				+ DrugReferenceInjector.STRENGTH_WITHHOLD,
-				findings.get(1).getText(),
-				"the record carries the chip's sentence verbatim, was: " + findings);
-	}
-
-	@Test
 	public void anAllergenRecordedWithAReactionStillCannotNameARivalSubstance() throws IOException {
 		// The commoner shape of the very defect this class exists for, and the one the first version of
 		// the rule missed. Four characters of reaction text after the drug name drop the resolution to
@@ -434,7 +403,7 @@ public class RecordedAllergenChipNameTest {
 		// two rival gallium rows never enter the implied set and the survivor looks "unique" for a
 		// reason that is an artefact of the resolution rather than evidence about the record. Naming it
 		// then prints `Gallium citrate ga-67`, a radiodiagnostic the chart never mentions, off a chart
-		// that says `Gallium`: byte for byte the sentence the case above exists to remove.
+		// that says `Gallium`: byte for byte the sentence noRowIsPrivilegedByDatasetOrderWhenTheClaimsTIE exists to remove.
 		//
 		// So the unique clause requires a NAME claim, not merely the strongest one available. Measured
 		// through the real parse of the shipped KB, that costs nothing on a recorded name the reference

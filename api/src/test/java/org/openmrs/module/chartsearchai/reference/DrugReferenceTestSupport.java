@@ -414,7 +414,7 @@ public final class DrugReferenceTestSupport {
 	 * the drug-in-play arm also raises. ({@code ActiveOrderAtcContextTest}, the tenth, was not measured —
 	 * it is context-sensitive and slow.) So the divergence the issue names is real but narrow, and what
 	 * removes it is not an assertion: it is that there is no longer a per-file copy to edit. The
-	 * screening-classification case in {@code DrugSafetyInteractionScreeningTest} covers the remaining
+	 * screening-classification case in {@code DrugSafetyInteractionScreeningChartTest} covers the remaining
 	 * direction — a change to the classifier itself, which moves all ten at once — and makes that failure
 	 * name its cause in one place rather than arriving as eight files' worth of chip-count mismatches.
 	 *
@@ -1045,7 +1045,7 @@ public final class DrugReferenceTestSupport {
 	 *         on a question that resolves a drug (ADR Decision 116) and decides nothing about a
 	 *         co-medication. Nor, for the same reason, is the finding that a drug the question proposes is
 	 *         already in her orders ({@link SafetyWarning#statesAProposedDrugIsAlreadyOrdered()}, issue
-	 *         #548), which {@code ProposedDrugAlreadyInHerOrdersTest} pins.
+	 *         #548), which {@code ProposedDrugAlreadyInHerOrdersChartTest} pins.
 	 *
 	 *         <p>Here rather than in each file for the reason {@link #row} records: it was copied
 	 *         verbatim between two of them, javadoc included, and a shared filter cannot drift into two
@@ -1094,7 +1094,7 @@ public final class DrugReferenceTestSupport {
 	 * {@code warnings} without the findings that a drug the question proposes is already in her active
 	 * orders ({@link SafetyWarning#statesAProposedDrugIsAlreadyOrdered()}, issue #548) — for a case about
 	 * another arm whose question proposes a drug one of her orders carries. Recognised by the flag its
-	 * factory sets and never by its sentence; {@code ProposedDrugAlreadyInHerOrdersTest} pins the finding.
+	 * factory sets and never by its sentence; {@code ProposedDrugAlreadyInHerOrdersChartTest} pins the finding.
 	 */
 	static List<SafetyWarning> besideTheProposedDrugAlreadyOrdered(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
@@ -1535,7 +1535,7 @@ public final class DrugReferenceTestSupport {
 	 *
 	 *         <p>Shared rather than written per file because more than one case selects one warning of a
 	 *         type — a count named here has already gone stale once (it said "four cases" and missed
-	 *         {@code PerRequestSubstanceSubjectTest.theQuestionPairArmNamesTheSubstanceAlikeAcrossBothPasses},
+	 *         {@code PerRequestSubstanceSubjectChartTest.theQuestionPairArmNamesTheSubstanceAlikeAcrossBothPasses},
 	 *         which calls this method TWICE), so grep this method's call sites for the current set rather
 	 *         than trust a number written in a comment. {@code OrderedSubjectRowTest} and
 	 *         {@code DoseCeilingBySubstanceTest} each wrote their own case as a last-match-wins loop plus

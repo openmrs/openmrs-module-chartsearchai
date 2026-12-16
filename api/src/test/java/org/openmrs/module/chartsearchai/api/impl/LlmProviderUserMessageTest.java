@@ -186,7 +186,7 @@ public class LlmProviderUserMessageTest {
 	 *
 	 * <p>The project's idiom for prompt-facing text whose wording was measured, and this clause is
 	 * now held to it as its three neighbours are:
-	 * {@code DrugClassQuestionNoteTest.theRenderedNoteIsExactlyTheseWords},
+	 * {@code DrugClassQuestionNoteChartTest.theRenderedNoteIsExactlyTheseWords},
 	 * {@code SafetyVerdictSeverityGradationTest.theTwoCurrentMedicationBranchesAreExactlyTheseWords}
 	 * and {@code AbsentDataEvalTest.theEmptyChartPromptAsksTheModelToNameWhatIsMissing}.
 	 */

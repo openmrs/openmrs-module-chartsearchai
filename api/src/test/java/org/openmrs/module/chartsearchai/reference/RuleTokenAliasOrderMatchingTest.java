@@ -20,7 +20,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * Matching an interaction rule's token against a drug the patient is on, when the chart names that
@@ -73,13 +72,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *
  * <p>Every case runs the real pipeline — a verbatim KB slice through the real
  * {@link DdiDrugReferenceSource}, then the real
- * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} or the real
- * {@link DrugReferenceInjector#injectRecords} — with GP reads on their no-context defaults (severity
- * floor {@code minor}).
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)} — with GP reads
+ * on their no-context defaults (severity floor {@code minor}).
  */
-public class RuleTokenAliasOrderMatchingTest {
-
-	private static final String WARFARIN_QUESTION = "Is it safe to start warfarin?";
+public class RuleTokenAliasOrderMatchingTest extends RuleTokenAliasOrderMatchingTestSupport {
 
 	private static final String WARFARIN_ANSWER = "Warfarin could be started with INR monitoring.";
 
@@ -89,18 +85,8 @@ public class RuleTokenAliasOrderMatchingTest {
 	 *  ({@code DrugReferenceInjector.preAnswerFindings} calls the validator exactly that way). */
 	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
 
-	private DrugReferenceService service() throws IOException {
-		return DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(AllergenNameResolutionTest.FIXTURE));
-	}
-
 	private DrugSafetyValidator validator() throws IOException {
 		return DrugReferenceTestSupport.validator(service());
-	}
-
-	private PatientClinicalContext onOrders(String... orderNames) {
-		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orderNames), null,
-				null, null);
 	}
 
 	@Test
@@ -280,24 +266,5 @@ public class RuleTokenAliasOrderMatchingTest {
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "active order clarithromycin", "Major"),
 				"two localized order names must still screen as the pair they are, was: " + warnings);
-	}
-
-	@Test
-	public void thePromotedPromptTextAgreesWithTheChip() throws IOException {
-		// The join has two callers — the chip decision here and the prompt-promotion predicate in
-		// DrugReferenceInjector.orderedInteractionNotes — and issue #136 requires it stay ONE join, or
-		// the chip names a partner the rendered reference record never promoted and the model answers
-		// from a record that omits the interaction the clinician is being shown. Real injector over the
-		// real fixture, with the real validator behind it.
-		DrugReferenceService service = service();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		PatientChart chart = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				onOrders("Acetylsalicylic acid"), WARFARIN_QUESTION);
-
-		String reference = DrugReferenceChartTestSupport.injectedReference(chart).getText();
-		assertTrue(reference.contains("Interactions: aspirin (Major"),
-				"the promoted segment must lead with the partner the chip names, was: " + reference);
 	}
 }

@@ -746,7 +746,7 @@ final class DrugClassTerms {
 	 * decides whether that matters: {@code DrugReferenceInjector.injectRecords} raises its note only
 	 * where {@code findImpliedByQuery} came back empty. A second caller written as though this method
 	 * had asked that question would report a class over a drug the module did resolve —
-	 * {@code DrugClassQuestionNoteTest.aQuestionNamingAClassAndAResolvableDrugRaisesNoNote} is that
+	 * {@code DrugClassQuestionNoteChartTest.aQuestionNamingAClassAndAResolvableDrugRaisesNoNote} is that
 	 * case, and it drives the injector rather than this method for exactly that reason.
 	 *
 	 * <p><b>And a CONSUMER of the response never asks it.</b> What the {@code unresolvedDrugClass}

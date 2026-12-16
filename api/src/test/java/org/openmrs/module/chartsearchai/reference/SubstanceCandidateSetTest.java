@@ -16,11 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * Which SUBSTANCES a recorded string puts in play — issue #209.
@@ -55,14 +53,15 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * and a localized order name still resolves at all ({@link #aLocalizedOrderNameStillResolves}, issue
  * #147's shape).
  *
- * <p>Slices taken from the shipped KB, driven through the real {@link DdiDrugReferenceSource}
- * parser and the real {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}.
+ * <p>Slices taken from the shipped KB, driven through the real {@link DdiDrugReferenceSource} parser and the real
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, but for {@link
+ * #theFixtureReallyCarriesTheTwoClaimStrengthsUnderTest} and {@link
+ * #aPresentationOfASubstanceInPlayIsKeptEvenWhenItsOwnAliasesNameAnother}, which ask the service over the parsed
+ * slice what a name puts in play, and {@link
+ * #narrowingNeverEmptiesACandidateSetEvenWhenNoMatchedRowIsTheStrongestClaimant}, which runs over a hand-authored
+ * dataset parsed by the real {@link JsonDrugReferenceSource}.
  */
-public class SubstanceCandidateSetTest {
-
-	/** The four hydrocortisone rows — three route variants of one substance plus the ester the KB files
-	 *  as its own — with {@code Dexamethasone} to be allergic to (both carry {@code H02AB}). */
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS;
+public class SubstanceCandidateSetTest extends SubstanceCandidateSetTestSupport {
 
 	/** A question that resolves no reference drug and is not an interaction screen, so the only arm that
 	 *  can chip is the order-driven one ({@code addActiveOrderContraindications}). */
@@ -240,34 +239,6 @@ public class SubstanceCandidateSetTest {
 		assertEquals(presentation.substanceGroupKey(),
 				DrugReferenceTestSupport.row(service.getAll(), "Estrone sulfate").substanceGroupKey(),
 				"while being the same substance as the row that does");
-	}
-
-	@Test
-	public void theInjectedReferenceRecordsCarryOnlyTheSubstancesTheQuestionNames() throws IOException {
-		// The other consumer of the prose leg (DrugReferenceInjector.matchingEntries): a superset put a
-		// citable reference record about the ester into the prompt as well, which no chip stood behind.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<RecordMapping> references = DrugReferenceChartTestSupport
-				.injectedReferences(injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-						DrugReferenceTestSupport.ctx(60, null, null, null,
-								DrugReferenceTestSupport.set("Dexamethasone"), null),
-						"Is hydrocortisone safe for her?"));
-
-		// On the TEXT, not on the mappings: RecordMapping defines no toString, so a containment assertion
-		// over the list itself reads identity hashes and can never fail.
-		List<String> texts = new ArrayList<String>();
-		for (RecordMapping reference : references) {
-			texts.add(reference.getText());
-		}
-		assertEquals(1, texts.size(),
-				"one question word is one reference record, not one per substance sharing an alias, was: "
-						+ texts);
-		assertTrue(texts.get(0).startsWith("Drug reference — Hydrocortisone "),
-				"and it is the substance the question named, was: " + texts.get(0));
-		assertFalse(texts.toString().contains("Hydrocortisone butyrate"), "was: " + texts);
 	}
 
 	/** A hand-authored {@code json} dataset carrying the one shape the DDInter and ATC parsers cannot

@@ -98,7 +98,7 @@ public class UnfoundedFindingSeverityDerivedTierContextTest extends BaseModuleCo
 	@Test
 	public void theConditionMediatedFindingIsStampedAsCarryingNoRating() {
 		// Its detail says it has no severity of its own, though it does not get the no-severity sentence the
-		// other unrated findings do (ConditionMediatedFindingTest.theInjectedRecordSaysItHasNoSeverityOnce).
+		// other unrated findings do (ConditionMediatedFindingChartTest.theInjectedRecordSaysItHasNoSeverityOnce).
 		PatientChart chart = chart();
 		int derived = UnfoundedFindingSeverityTest.findingWhoseText(chart, "is rated Major in");
 		assertTrue(DrugReferenceChartTestSupport.findingAt(chart, derived).getText().contains("no severity of its own"),

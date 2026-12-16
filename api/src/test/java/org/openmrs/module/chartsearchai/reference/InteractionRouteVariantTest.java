@@ -38,14 +38,11 @@ import org.junit.jupiter.api.Test;
  * clinician never asked about. Both halves are asserted here: which prose survives, and what the chip
  * calls the subject.
  *
- * <p>Slices taken from the shipped KB, driven through the real
- * {@link DdiDrugReferenceSource} parser and the real
- * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}.
+ * <p>Slices taken from the shipped KB, driven through the real {@link DdiDrugReferenceSource} parser and the real
+ * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, but for {@link
+ * #theFixtureReallyCarriesTheShapesUnderTest}, which checks what the parsed slice carries.
  */
-public class InteractionRouteVariantTest {
-
-	/** Verbatim KB rows and interaction rows — see the fixture's own {@code metadata.note}. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-interaction-route-variants.json";
+public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupport {
 
 	/**
 	 * The one slice in which DATASET ORDER and the canonical row disagree ON A FAMILY THAT CAN RAISE AN
@@ -320,24 +317,5 @@ public class InteractionRouteVariantTest {
 				"diclofenac must still be named by the chip that covers it, was: " + detail);
 		assertTrue(detail.contains("Ketorolac"),
 				"and so must ketorolac — collapsing may not drop a partner, was: " + detail);
-	}
-
-	@Test
-	public void eachCollapsedChipIsInjectedIntoThePromptExactlyOnce() throws IOException {
-		// The other half of a chip (issue #110): every chip is injected as a numbered, citable
-		// safety-finding record, so N duplicate chips were N near-identical records in the context window
-		// too. Real injector wired to the real validator, so the record count follows the chips.
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<?> findings = DrugReferenceChartTestSupport.injectedFindings(injector.injectRecords(
-				DrugReferenceChartTestSupport.oneRecordChart(),
-				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Diclofenac 50mg"),
-						null, null, null),
-				"Is it safe to give hydrocortisone?"));
-
-		assertEquals(1, findings.size(),
-				"one chip is one citable record, not one per route variant, was: " + findings);
 	}
 }

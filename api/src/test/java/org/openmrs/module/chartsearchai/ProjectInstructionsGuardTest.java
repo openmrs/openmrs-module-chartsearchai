@@ -226,6 +226,16 @@ public class ProjectInstructionsGuardTest {
 	 * being replaced, and the rule that followed it is its directive and two pointers, its evidence going to
 	 * that decision and the class javadoc of {@code SafetyCheckRequest}.
 	 *
+	 * <p><b>The reference budget was raised from 77,500 to 78,000 on 2026-12-16</b> (ADR Decision 843), in the
+	 * same state: the file measured 77,498 bytes at base {@code 43543c5d3}, 2 under the cap, and the split of
+	 * the package's test classes that held both sides' tests moves tests the file cites into new classes.
+	 * Re-pointing those citations, and naming a chart half beside the side half where both pin a rule, costs
+	 * 178 bytes. Raised in a commit of its own, while the file still fit the number being replaced. Nothing was
+	 * trimmed for it: the growth is the same pointers re-addressed, not a rule, and trimming unrelated prose in a
+	 * change that moves tests would mix two reviews in one.
+	 * <b>What 78,000 leaves is 324 bytes, which is NOT the tenth the principle below asks for, and that is
+	 * stated rather than left to be found:</b> the next rule added to that file trips the cap.
+	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once
 	 * {@link #noBulletCarriesMoreProseThanItsBudget} had been satisfied — room for a few rules, not
@@ -241,7 +251,7 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		m.put(REFERENCE_INSTRUCTIONS, 77_500);
+		m.put(REFERENCE_INSTRUCTIONS, 78_000);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review

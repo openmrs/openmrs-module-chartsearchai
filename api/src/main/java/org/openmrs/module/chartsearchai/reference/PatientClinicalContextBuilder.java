@@ -1285,7 +1285,7 @@ final class PatientClinicalContextBuilder {
 	 * recorded name does not NAME the entry, which is argued from the code path rather than measured —
 	 * the one arrangement tried took the other branch, which prints the rule's own note, so the chart
 	 * came back with no forged line whether the collapse was applied or not
-	 * ({@code NonCodedDrugOrderNameTest.aRecordedAllergenWithANewlineStaysOneToken} records that). A condition's is not — it is read as a
+	 * ({@code NonCodedDrugOrderNameChartTest.aRecordedAllergenWithANewlineStaysOneToken} records that). A condition's is not — it is read as a
 	 * boolean by {@code PatientClinicalContext.hasConditionToken} and the chip prints the RULE's note or
 	 * token, never the recorded value — so for that one the collapse is a matching normalization only,
 	 * which the measured paragraph below is about. The chart is assembled one record per line with the

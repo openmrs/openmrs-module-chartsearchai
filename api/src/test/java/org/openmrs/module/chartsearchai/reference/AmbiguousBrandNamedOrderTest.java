@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * A brand the knowledge base files under two rows this module counts as two substances makes ONE
@@ -54,32 +53,20 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * dictionary bridge, on this very pair of substances (issue #353), and this applies it to the leg
  * that reads an order's own recorded names.
  *
- * <p>Every case drives the real {@code DrugSafetyValidator.validate} and the real
- * {@code DrugReferenceInjector.injectRecords} over the dataset the module SHIPS, because the
- * population is the shipped knowledge base's own brand table. Nothing driven over the shipped file
- * asserts rendered chip or record TEXT for that reason ({@code DrugReferenceTestSupport.shippedEntries()}'
- * own rule): those assertions are emptiness, non-emptiness, and what the production accessors resolve a
- * name to. The one case that reads a rendered sentence is the combination control, and it runs over a
- * curated fixture.
+ * <p>Every case but the combination control runs over the dataset the module SHIPS, because the population is the
+ * shipped knowledge base's own brand table:
+ * {@link #eachOfThoseBrandsResolvesTwoSubstancesInOneClassAndSpellsNeitherOfThem} asks the real service what each brand
+ * resolves to, and the rest drive the real {@code DrugSafetyValidator.validate}. Nothing driven over the shipped file
+ * asserts rendered chip or record TEXT for that reason ({@code DrugReferenceTestSupport.shippedEntries()}' own rule):
+ * those assertions are emptiness, non-emptiness, and what the production accessors resolve a name to. The one case that
+ * reads a rendered sentence is the combination control, and it runs over a curated fixture.
  *
- * <p><b>The Nexium pair the review reported is no longer one of them.</b> It was the knowledge base filing its Omeprazole
- * row under esomeprazole's RxCUI, which ADR Decision 662 corrected upstream: Nexium is now esomeprazole's brand alone, so a
- * Nexium prescription is that one substance and a question proposing esomeprazole is told she already takes it. That is
- * pinned below beside the three families that still share a brand.
+ * <p><b>The Nexium pair the review reported is no longer one of them.</b> It was the knowledge base filing its
+ * Omeprazole row under esomeprazole's RxCUI, which ADR Decision 662 corrected upstream: Nexium is now esomeprazole's
+ * brand alone, so a Nexium prescription is that one substance and a question proposing esomeprazole is told she already
+ * takes it. That is pinned below beside the three families that still share a brand.
  */
-public class AmbiguousBrandNamedOrderTest {
-
-	/**
-	 * Three families the shipped knowledge base files a brand under two substances of — three of the
-	 * four the review drove, each raising a duplicate-therapy chip against its own prescription and none
-	 * on {@code main}; the fourth, Nexium, is one substance's since ADR Decision 662. Row 0 is the
-	 * order's display; row 1 the question; row 2 the substance the question asks about; row 3 the sibling
-	 * substance the chip named as a second active order.
-	 */
-	private static final String[][] AMBIGUOUS_BRANDS = {
-			{ "Neurontin 300mg", "Can I give her gabapentin?", "Gabapentin", "Gabapentin enacarbil" },
-			{ "Tricor 145mg", "Can I give her fenofibrate?", "Fenofibrate", "Fenofibric acid" },
-			{ "Nasonex", "Can I give her mometasone?", "Mometasone", "Mometasone furoate" } };
+public class AmbiguousBrandNamedOrderTest extends AmbiguousBrandNamedOrderTestSupport {
 
 	/** A third gabapentinoid, in the same level-4 subgroup (N02BF) as both rows {@code Neurontin} resolves
 	 *  and neither of them — what the arm is asked about to show it is live on the very chart the cases
@@ -88,20 +75,6 @@ public class AmbiguousBrandNamedOrderTest {
 
 	private static DrugSafetyValidator shippedValidator() {
 		return DrugReferenceTestSupport.validator(shippedService());
-	}
-
-	private static DrugReferenceService shippedService() {
-		return DrugReferenceTestSupport.serviceWithGroups(DrugReferenceTestSupport.shippedEntries());
-	}
-
-	/** One active drug order whose concept a dictionary mapped to nothing — the shape
-	 *  {@code addPartnersForUnmappedOrders} exists for, and the one a brand-named prescription has
-	 *  wherever the dictionary does not carry the brand. */
-	private static PatientClinicalContext unmappedOrder(String display) {
-		Set<String> names = DrugReferenceTestSupport.set(display);
-		return DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
-				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-uuid-392", display, names,
-						Collections.<String> emptySet())));
 	}
 
 	@Test
@@ -193,22 +166,6 @@ public class AmbiguousBrandNamedOrderTest {
 
 		assertFalse(chips.isEmpty(),
 				"the class arm must still reach a third substance of that subgroup");
-	}
-
-	@Test
-	public void noSuchFindingReachesThePromptAsCitableEvidence() {
-		// The cost of the defect, and why a redundant chip is not all it was: renderFinding copies the
-		// chip's sentence into a safety_finding record carrying the withholding clause, so the model
-		// reads a prescription the chart does not record as this module's own established fact.
-		DrugReferenceService service = shippedService();
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceChartTestSupport.oneRecordChart(), unmappedOrder(AMBIGUOUS_BRANDS[0][0]),
-				AMBIGUOUS_BRANDS[0][1]);
-
-		assertEquals(Collections.<String> emptyList(), DrugReferenceChartTestSupport.findingTexts(chart),
-				"no finding may be injected for a drug the patient's one prescription may itself be");
-		assertFalse(DrugReferenceChartTestSupport.injectedReferences(chart).isEmpty(),
-				"while the asked-about drug's own reference record is still injected");
 	}
 
 	@Test

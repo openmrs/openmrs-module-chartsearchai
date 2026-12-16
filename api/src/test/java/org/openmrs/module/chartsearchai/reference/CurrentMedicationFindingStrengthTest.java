@@ -132,7 +132,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * The four clauses as LITERALS, not read off {@code DrugReferenceInjector}: these sentences are
 	 * what the prompt keys on to decide how an answer opens, so a case comparing the constant to
 	 * itself would stay green through a reword that changed the call the model reads. The same
-	 * arrangement {@code FoldedFindingStrengthTest} and {@code SafetyFindingSeverityStrengthTest}
+	 * arrangement {@code FoldedFindingStrengthTest} and {@code SafetyFindingSeverityStrengthChartTest}
 	 * already keep for the older two.
 	 */
 	private static final String CHANGE_CURRENT =
@@ -385,7 +385,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * Decision 44's cross-row residue arriving on the referent axis, which that decision warns about
 	 * in those words: adding a clause where the two channels agreed is how a disagreement gets made.
 	 *
-	 * <p>The arrangement is {@code UncorroboratedFindingProvenanceTest}'s rank-crossing fixture with
+	 * <p>The arrangement is {@code UncorroboratedFindingProvenanceChartTest}'s rank-crossing fixture with
 	 * the higher-ranked row made an ACTIVE ORDER, and a question that both proposes the drug and asks
 	 * about medications — the second half is what opens {@code SubjectMatter}'s gate so this arm runs
 	 * at all.
@@ -480,7 +480,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * verbatim: a Major contraindication about a drug the patient is already taking, carrying the
 	 * proposal refusal, on a question that proposed nothing.
 	 *
-	 * <p>The arrangement is {@code ActiveOrderContraindicationTest}'s
+	 * <p>The arrangement is {@code ActiveOrderContraindicationChartTest}'s
 	 * {@code theFindingReachesThePromptAsACitableRecord} — the bundled curated dataset, whose
 	 * ibuprofen entry carries a self-named allergy rule with a note of its own, so that rule outranks
 	 * the identity chip on the same ledger key and IS the finding — asked with
@@ -663,7 +663,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * added the class rung's case and left this one; measured at this head BEFORE this case existed,
 	 * forcing its argument to {@code false} left the whole api module green, while inverting it to
 	 * {@code !subjectIsACurrentMedication} reddened
-	 * {@code SafetyFindingSeverityStrengthTest.aCrossReactivityContraindicationSaysItIsAReasonToWithholdTheDrug}
+	 * {@code SafetyFindingSeverityStrengthChartTest.aCrossReactivityContraindicationSaysItIsAReasonToWithholdTheDrug}
 	 * and nothing else — the PROPOSAL side. So the rung was live and pinned in one direction only,
 	 * and forcing it to {@code false} reddens this case now.
 	 *

@@ -73,7 +73,7 @@ import org.openmrs.util.PrivilegeConstants;
  * asks a question the compiler can answer rather than one a text scan has to spell.
  *
  * <p><b>The fixture COMMITS, and that is why it restores by hand.</b> The repointing is raw SQL —
- * the technique {@code NonCodedDrugOrderNameTest} already arranges order 111 with — around core's
+ * the technique {@code NonCodedDrugOrderNameTestSupport} already arranges order 111 with — around core's
  * {@code turnOffDBConstraints}, because the test database is H2 built by
  * {@code hibernate.hbm2ddl.auto=create-drop} and really does carry the foreign key: measured, the
  * same UPDATE without the toggle is refused as {@code Referential integrity constraint violation}.

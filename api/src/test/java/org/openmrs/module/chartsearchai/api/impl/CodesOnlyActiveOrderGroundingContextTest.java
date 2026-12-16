@@ -120,7 +120,7 @@ public class CodesOnlyActiveOrderGroundingContextTest extends BaseModuleContextS
 	 * The exact record the arrangement must produce — the precondition the whole issue rests on, so it
 	 * is asserted rather than assumed. Without this a concept that regained a name would leave these
 	 * cases measuring a NAMED active order, which is a different record and is covered elsewhere.
-	 * Byte-identical to the string {@code NamelessActiveOrderPartnerTest} pins for the same
+	 * Byte-identical to the string {@code NamelessActiveOrderPartnerChartTest} pins for the same
 	 * arrangement, and it names no drug: that is what a medication claim about it cannot be entailed
 	 * by.
 	 */

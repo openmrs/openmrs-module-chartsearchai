@@ -73,7 +73,7 @@ public class FoldedFindingStrengthTest {
 	private static final String CLASS_SENTENCE = "same ATC class (N06BA)";
 
 	/** Pinned as literals here rather than taken from {@code DrugReferenceInjector}'s constants, and
-	 *  deliberately alongside the copies in {@link SafetyFindingSeverityStrengthTest} rather than
+	 *  deliberately alongside the copies in {@link SafetyFindingSeverityStrengthChartTest} rather than
 	 *  hoisted into {@code DrugReferenceChartTestSupport}: the clause is the sentence a safety answer's
 	 *  strength now rests on, and a test comparing that constant to itself would stay green through a
 	 *  reword that changed what the model reads. Two files pinning it independently is the same

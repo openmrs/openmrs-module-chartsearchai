@@ -1166,7 +1166,7 @@ public class CitationGroundingVerifierTest {
 	/** The codes the stand-in is built from. Its DISPLAY is not spelled here — the helper builds it
 	 *  through production's own {@code codeOnlyDisplay}, so a case cannot assert against a label
 	 *  production stopped emitting. The exact rendered string is pinned elsewhere, deliberately:
-	 *  {@code NamelessActiveOrderPartnerTest} and {@code CodesOnlyActiveOrderGroundingContextTest}
+	 *  {@code NamelessActiveOrderPartnerChartTest} and {@code CodesOnlyActiveOrderGroundingContextTest}
 	 *  each assert it byte for byte, and this file asserts nothing about it. */
 	private static final java.util.Set<String> CODES_ONLY_ATC =
 			new java.util.LinkedHashSet<String>(Arrays.asList("M01AE02", "M01AE04"));

@@ -44,8 +44,8 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * raised only where the question resolved no substance, which is exactly when no
  * {@code drug_reference} record is produced. It is NOT exclusive of the other reference-group kind —
  * a {@code safety_finding} can be raised beside it, the screening arm being gated on the same
- * emptiness, and {@code DrugClassQuestionNoteTest.theNoteDeniesNoScreenWhereTheScreeningArmRanBesideIt}
- * is that arrangement. {@code DrugClassQuestionNoteTest} covers the note's own slice contribution.
+ * emptiness, and {@code DrugClassQuestionNoteChartTest.theNoteDeniesNoScreenWhereTheScreeningArmRanBesideIt}
+ * is that arrangement. {@code DrugClassQuestionNoteChartTest} covers the note's own slice contribution.
  */
 public class InjectedReferenceSliceTest {
 

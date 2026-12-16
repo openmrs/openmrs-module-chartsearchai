@@ -254,7 +254,7 @@ public class DrugReferenceInjector {
 	 * attributed the uncited half to it, which would tell a reader that half was settled upstream and
 	 * needed no checking here. That is issue #105's contract rather than a gap opened here, and it IS
 	 * pinned —
-	 * {@code ActiveOrderContraindicationTest.aRecitedPartnerThePatientIsNotTakingGainsNoContraindicationCheck}
+	 * {@code ActiveOrderContraindicationChartTest.aRecitedPartnerThePatientIsNotTakingGainsNoContraindicationCheck}
 	 * asserts exactly that shape, a drug the patient is allergic to but not taking, recited out of an
 	 * injected record, raising no chip. What issue #355 changes is only which drugs the record names,
 	 * so the contract reaches more of them. Recorded because the widening is this change's; issue #360
@@ -3263,7 +3263,7 @@ public class DrugReferenceInjector {
 	 *        this response names each substance by. May be null — "nothing known about the patient",
 	 *        which ranks no row above another and so leaves {@link DrugReference#canonicalRow} deciding
 	 *        exactly as it did before issues #237/#259; it is the same latitude
-	 *        {@code orderEntries} has, and {@code ReferenceRecordRowAttributionTest
+	 *        {@code orderEntries} has, and {@code ReferenceRecordRowAttributionChartTest
 	 *        .aNullContextStatesNoAttributionAtAll} pins it
 	 * @return the row each record RENDERS ({@link DrugReference#canonicalRow} over the rows this method
 	 *         decided to inject), mapped to what the renderer needs to know about the substance's other
@@ -3422,7 +3422,7 @@ public class DrugReferenceInjector {
 	 *         substance by the row the fold elects. The chart chose neither, so this stays quiet and the
 	 *         two surfaces still differ with nothing saying so. That is issue #237's shape surviving in
 	 *         the one case this method deliberately does not speak to, and
-	 *         {@code ReferenceRecordRowAttributionTest.aSubjectTheFoldMovedRatherThanTheChartIsAttributed
+	 *         {@code ReferenceRecordRowAttributionChartTest.aSubjectTheFoldMovedRatherThanTheChartIsAttributed
 	 *         ToNobody} pins the silence rather than blessing the divergence.
 	 *
 	 *         <p>Its MECHANISM changed with issue #250 even though the residue did not, so do not read the
@@ -3593,7 +3593,7 @@ public class DrugReferenceInjector {
 	 * now spelled at more than one site — the entry renderer and the drug-class note — and those two
 	 * records must read under the same prompt sentence or one of them arrives framed as the patient's
 	 * own data. javac inlines the constant, so no behavioural assertion can tell a copy from a
-	 * reference; {@code DrugClassQuestionNoteTest.theNoteReadsUnderThePromptsReferenceMaterialRule}
+	 * reference; {@code DrugClassQuestionNoteChartTest.theNoteReadsUnderThePromptsReferenceMaterialRule}
 	 * asserts the note begins with it, and the prompt's own sentence names the same token.
 	 *
 	 * <p>It is the LEAD and not the TYPE: a record wearing it may carry any reference-group resource
@@ -3735,7 +3735,7 @@ public class DrugReferenceInjector {
 	 * ({@code InjectedContraindicationCorroborationTest.theThreeSectionLeadsAreTheWordsAModelReads})
 	 * silently in charge of a second channel it was never written for. What binds them is this
 	 * pairing of javadocs; each is pinned in its own file, and
-	 * {@code UncorroboratedFindingProvenanceTest.theClauseIsTheWordsAModelReads} is this one's.
+	 * {@code UncorroboratedFindingProvenanceChartTest.theClauseIsTheWordsAModelReads} is this one's.
 	 *
 	 * <p><b>Three properties of the wording, each load-bearing.</b> It NAMES its subject, so it is not
 	 * a dangling participle whose implied subject is the previous sentence's object. It OPENS by
@@ -12168,7 +12168,7 @@ public class DrugReferenceInjector {
 		// nothing behavioural pins the order — measured: swapping these two leaves the whole build
 		// green, while moving either AFTER the strength clause reddens
 		// InteractionFindingChartOrderBridgeTest.theStrengthClauseStaysSentenceFinal and cases in
-		// UncorroboratedFindingProvenanceTest. It survives on this comment.
+		// UncorroboratedFindingProvenanceChartTest. It survives on this comment.
 		String chartOrders = chartOrderClause(finding, orderRecordNumbers);
 		// Last before the call: it is about the finding as a whole, not about any name inside it (issue
 		// #402's residue (a)).
@@ -12306,7 +12306,7 @@ public class DrugReferenceInjector {
 	 * on, and it is not caution: this text is reference material an answer may cite and reproduce, so
 	 * a member named here would be a class-membership claim about a drug — and no membership list
 	 * this module can author is sound, for the reason {@link DrugClassTerms#namedDrugClass}
-	 * records. {@code DrugClassQuestionNoteTest.theNoteNamesNoSubstanceTheReferenceDataCarries} puts
+	 * records. {@code DrugClassQuestionNoteChartTest.theNoteNamesNoSubstanceTheReferenceDataCarries} puts
 	 * the rendered text back through {@link DrugReferenceService#findImpliedByQuery} over the SHIPPED
 	 * knowledge base and fails if it names one.
 	 *
@@ -12652,7 +12652,7 @@ public class DrugReferenceInjector {
 	 * must give the type its own clause in the same change.
 	 *
 	 * <p><b>What guards that, and what does not.</b> The PREMISE is pinned:
-	 * {@code SafetyFindingSeverityStrengthTest
+	 * {@code SafetyFindingSeverityStrengthChartTest
 	 * .theTypeThatStatesNeitherClauseCannotReachTheRendererBeforeThereIsAnAnswer} drives an arrangement
 	 * that DOES raise an overdose warning through the real {@code validate} given an answer, and asserts
 	 * the pre-answer path raises none — so it reddens the moment the dose arm becomes reachable from
@@ -13016,7 +13016,7 @@ public class DrugReferenceInjector {
 			// partner that is is pinned in three places
 			// (DrugReferenceInjectorTest.promotingThePatientsPartnerStillRendersSomeOfTheDatasetTail,
 			// InjectedInteractionNoteCollapseTest.aSinglePartnerRecordIsUnchanged byte for byte, and
-			// DrugSafetyValidatorEchoScopingTest's premise that a non-patient partner is recitable out
+			// DrugSafetyValidatorEchoScopingChartTest's premise that a non-patient partner is recitable out
 			// of the cited record). Reordering that representative is a change issue #355 does not
 			// ask for. The residue is stated rather than closed: where anything patient-specific IS
 			// shown, the one tail representative is still whichever partner the dataset listed first.
@@ -13246,7 +13246,7 @@ public class DrugReferenceInjector {
 	 *         this elects the row the chart names even when a sibling the chart does not name is rated
 	 *         MORE severely — the less severe row wins, because the question this collapse answers is
 	 *         which row decides where the partner sits, and a row about a drug nobody is taking cannot
-	 *         answer it. {@code InjectedInteractionRelevanceOrderTest.theCollapseKeepsTheRowTheChartNamesEvenWhereTheFloorFilteredBoth}
+	 *         answer it. {@code InjectedInteractionRelevanceOrderChartTest.theCollapseKeepsTheRowTheChartNamesEvenWhereTheFloorFilteredBoth}
 	 *         is that case.
 	 *         The floor cannot change a winner on its own — a group's most severe row clears the floor
 	 *         whenever any of its rows does, since {@code severityPriority} ranks unrated highest and
@@ -14191,7 +14191,7 @@ public class DrugReferenceInjector {
 			return "";
 		}
 		// getName(), NEVER displayLabel(): the synonym-augmented label is that method's chip-display
-		// vocabulary, and DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText pins it
+		// vocabulary, and DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText pins it
 		// out of THIS record's text — which is the property to cite, not "it never enters prompt text",
 		// a claim displayLabel's own javadoc used to make and which the safety_finding record falsifies
 		// (renderFinding copies a chip detail verbatim). This clause is prompt text like the rest of it,

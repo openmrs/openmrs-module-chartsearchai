@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * WHICH MATCH lets a self-named allergy rule speak in the identity chip's place (issue #223).
@@ -65,24 +64,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>Every case drives the real {@code validate} over a dataset parsed by the real production parser.
  */
-public class SelfNamedAllergyRuleRankTest {
-
-	/** The shapes in which an accidental match and a genuine identity chip can meet on one key —
-	 *  described in the fixture's own {@code description} field. */
-	private static final String MID_WORD_TOKEN =
-			"chartsearchai-test/drug-reference-mid-word-allergy-token.json";
-
-	private static DrugReferenceService fixtureService() throws IOException {
-		DrugReferenceService service = DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.fixtureEntries(MID_WORD_TOKEN));
-		// The fixture really parsed: a curated file whose entries the parser dropped (a blank id, a
-		// missing name) loads as FEWER entries and every case below then passes vacuously, which is
-		// issue #242's failure mode arriving through the fixture rather than through the document.
-		assertEquals(6, service.getAll().size(),
-				"precondition: the real parser must load all six fixture entries, was: "
-						+ DrugReferenceTestSupport.names(service.getAll()));
-		return service;
-	}
+public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSupport {
 
 	@Test
 	public void aRuleMatchedOnlyMidWordCannotDisplaceAChipTheAllergenArmCorroborates() throws IOException {
@@ -106,43 +88,6 @@ public class SelfNamedAllergyRuleRankTest {
 		assertEquals("The patient has a recorded allergy to Opium.", warnings.get(0).getDetail(),
 				"and the chip the allergen arm corroborates must survive a rule only a mid-word match "
 						+ "put on its key, was: " + warnings);
-	}
-
-	@Test
-	public void thePromptCarriesTheSurvivingChipAndNotTheRuleItOutranked() throws IOException {
-		// The other half of a chip (issue #110): every chip is injected as a numbered, citable
-		// safety-finding record, so a rank that moved and a safety_finding that did not would put the
-		// demoted rule's wording into the context window as a finding with no chip behind it. Real
-		// injector wired to the real validator, so the record follows the chips rather than being
-		// asserted separately — the same arrangement
-		// SelfNamedAllergyRuleFoldTest.theFoldedChipReachesThePromptAsOneCitableRecord makes for the rank
-		// this one demotes FROM, which proves that sibling and not this variant.
-		//
-		// SCOPE, because injectedFindings sees only the safety_finding records: the drug_reference record
-		// injected beside them is a separate surface, and its own patient-specific reading is now scoped
-		// by whether anything CORROBORATES the match (issue #269 — it used to read "Recorded for this
-		// patient: documented opium allergy" even for a patient whose ONLY allergy was the accidental
-		// one). InjectedContraindicationCorroborationTest owns that half; asserting it here would assert
-		// another decision's fix. The MATCH itself is still untightened, which is what this class's
-		// javadoc records.
-		DrugReferenceService service = fixtureService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-						DrugReferenceTestSupport.ctx(60, null, null, null,
-								DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null),
-						"Is it safe to give her opium?"));
-
-		assertEquals(1, findings.size(), "one fact is one citable record, was: " + findings);
-		// Plus the strength clause a contraindication record states since #283, from the constant —
-		// its literal is pinned in SafetyFindingSeverityStrengthTest. Which chip survives, the thing
-		// this case is about, is unchanged.
-		assertEquals(DrugReferenceInjector.FINDING_PREFIX
-				+ "Opium: The patient has a recorded allergy to Opium."
-				+ DrugReferenceInjector.FINDING_NO_SEVERITY + DrugReferenceInjector.STRENGTH_WITHHOLD, findings.get(0).getText(),
-				"carrying the SURVIVING chip's detail verbatim, was: " + findings);
 	}
 
 	@Test

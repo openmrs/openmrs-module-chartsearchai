@@ -54,10 +54,14 @@ import org.junit.jupiter.api.Test;
  * qualifiers removed): see {@link DrugReference#substanceKey()}, which records the measurement for
  * both halves.
  *
- * <p>Both directions are asserted here — and so is the ordering the collapse cannot assume, a group
- * whose allergen row is not its first — against slices taken from the shipped KB, through
- * the real {@link DdiDrugReferenceSource} parser and the real {@link DrugSafetyValidator#validate}
- * entry points.
+ * <p>Both directions are asserted here — and so is the ordering the collapse cannot assume, a group whose allergen
+ * row is not its first — against slices taken from the shipped KB, through the real {@link DdiDrugReferenceSource}
+ * parser and the real {@link DrugSafetyValidator#validate} entry points, but for three cases that check what the
+ * parsed slices carry ({@link #theFixturesReallyCarryTheTwoShapesUnderTest}, {@link
+ * #theTwoPpiRowsShareTheSubstanceNameTheStemHasToVeto} and {@link
+ * #theFixtureReallyCarriesAnAllergenRowThatIsNotItsGroupsFirst}) and {@link
+ * #oneCuratedRuleAuthoredTwiceRaisesOneChip}, which runs over a curated fixture parsed by the real {@link
+ * JsonDrugReferenceSource}.
  */
 public class ContraindicationRouteVariantTest {
 
@@ -429,27 +433,6 @@ public class ContraindicationRouteVariantTest {
 		assertEquals("Hydrocortisone is in the same ATC class (H02AB) as the patient's allergy to"
 				+ " Dexamethasone — possible cross-reactivity", warnings.get(1).getDetail(),
 				"and the cross-reactivity finding about the OTHER recorded allergen is still raised");
-	}
-
-	@Test
-	public void eachCollapsedChipIsInjectedIntoThePromptExactlyOnce() throws IOException {
-		// The other half of a chip (issue #110): every chip is injected as a numbered, citable
-		// safety-finding record, so N duplicate chips were N near-identical records in the context
-		// window as well. Real injector wired to the real validator, so the record count follows the
-		// chips rather than being asserted separately.
-		DrugReferenceService service = DrugReferenceTestSupport
-				.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<?> findings = DrugReferenceChartTestSupport.injectedFindings(injector.injectRecords(
-				DrugReferenceChartTestSupport.oneRecordChart(),
-				DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("Dexamethasone"), null),
-				"Is it safe to give dexamethasone?"));
-
-		assertEquals(1, findings.size(),
-				"one chip is one citable record, not one per route variant, was: " + findings);
 	}
 
 	@Test

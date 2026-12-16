@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * Curated cross-reactivity groups: the data mechanism that closes ADR Decision 24's
@@ -35,41 +34,23 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * linkage is carried as data in {@code cross-reactivity-groups.json} and consumed
  * alongside <em>any</em> drug-reference source.
  *
- * <p>The validator and injector tests below run the real {@link DrugSafetyValidator}/{@link
- * DrugReferenceInjector} over the real WHO ATC sample (parsed by the real
- * {@link AtcDrugReferenceSource}) with the real bundled groups file (loaded by the real
- * {@link CrossReactivityGroupsLoader} production path). The dataset and membership-mechanics tests
- * above them sit one level lower on purpose — the real loader and the real
- * {@link CrossReactivityGroup} entry points, with no validator in the loop — because what they
- * assert is a property of the data mechanism itself. The existing ADR-24 boundary
- * tests in {@link DrugSafetyValidatorTest} stay true because {@code setEntries} pins a
- * hermetic dataset with NO groups — this class asserts both sides: without the groups
- * data the branches stay unlinked; with it, they link.
+ * <p>The validator tests below run the real {@link DrugSafetyValidator} over the real WHO ATC sample (parsed by the
+ * real {@link AtcDrugReferenceSource}) with the real bundled groups file (loaded by the real {@link
+ * CrossReactivityGroupsLoader} production path), but for {@link #withoutGroupsDataCrossBranchStaysUnlinked}, which
+ * runs the same sample without it. The dataset and membership-mechanics tests above them sit one level lower on
+ * purpose — the real loader and the real {@link CrossReactivityGroup} entry points, with no validator in the loop —
+ * because what they assert is a property of the data mechanism itself. The existing ADR-24 boundary tests in {@link
+ * DrugSafetyValidatorTest} stay true because {@code setEntries} pins a hermetic dataset with NO groups — this class
+ * asserts both sides: without the groups data the branches stay unlinked; with it, they link.
  */
-public class CrossReactivityGroupsTest {
+public class CrossReactivityGroupsTest extends CrossReactivityGroupsTestSupport {
 
 	private List<CrossReactivityGroup> bundledGroups() {
 		return DrugReferenceTestSupport.bundledGroups();
 	}
 
-	private DrugReferenceService atcService(boolean withGroups) throws IOException {
-		return DrugReferenceTestSupport.atcService(withGroups);
-	}
-
 	private DrugSafetyValidator validator(DrugReferenceService svc) {
 		return DrugReferenceTestSupport.validator(svc);
-	}
-
-	private DrugReferenceInjector injector(DrugReferenceService svc) {
-		return DrugReferenceChartTestSupport.injector(svc);
-	}
-
-	private PatientClinicalContext ctx(Integer age, Set<String> activeAtc, Set<String> allergies) {
-		return DrugReferenceTestSupport.ctx(age, null, null, activeAtc, allergies, null);
-	}
-
-	private Set<String> set(String... values) {
-		return DrugReferenceTestSupport.set(values);
 	}
 
 	private boolean has(List<SafetyWarning> warnings, String type, String drugContains) {
@@ -78,10 +59,6 @@ public class CrossReactivityGroupsTest {
 
 	private boolean detailContains(List<SafetyWarning> warnings, String type, String drug, String... needles) {
 		return DrugReferenceTestSupport.detailContains(warnings, type, drug, needles);
-	}
-
-	private PatientChart oneRecordChart() {
-		return DrugReferenceChartTestSupport.oneRecordChart();
 	}
 
 	// --- The groups dataset itself ---
@@ -321,31 +298,5 @@ public class CrossReactivityGroupsTest {
 		assertEquals(1, count, "a subgroup + group double-match must warn once, not twice");
 		assertTrue(detailContains(warnings, SafetyWarning.TYPE_INTERACTION, "Ibuprofen", "M01AE"),
 				"the more specific ATC-subgroup message should win over the group message");
-	}
-
-	// --- Injector: order-relevance scoping gains the same reach ---
-
-	@Test
-	public void groupRelatedCrossBranchActiveOrderIsInjected() throws IOException {
-		// The question is about aspirin (N02BA01); the active order is ibuprofen (M01AE01). With the
-		// curated NSAID group loaded they are clinically related (duplicate-class / cross-reactivity
-		// concern), so the active-order reference IS injected alongside the question's drug.
-		PatientChart result = injector(atcService(true)).injectRecords(oneRecordChart(),
-				ctx(40, set("M01AE01"), null), "is acetylsalicylic acid safe to prescribe?");
-		assertTrue(result.getText().contains("Drug reference — Acetylsalicylic acid"),
-				"the question's own drug should be injected");
-		assertTrue(result.getText().contains("Drug reference — Ibuprofen"),
-				"an active order in the same curated group as the question's drug should be injected");
-	}
-
-	@Test
-	public void withoutGroupsDataCrossBranchActiveOrderIsNotInjected() throws IOException {
-		// Without the groups data the same order is unrelated (different ATC class) and stays out.
-		PatientChart result = injector(atcService(false)).injectRecords(oneRecordChart(),
-				ctx(40, set("M01AE01"), null), "is acetylsalicylic acid safe to prescribe?");
-		assertTrue(result.getText().contains("Drug reference — Acetylsalicylic acid"),
-				"the question's own drug should still be injected");
-		assertFalse(result.getText().contains("Drug reference — Ibuprofen"),
-				"without the groups data, a cross-branch order must remain unrelated and uninjected");
 	}
 }

@@ -22,16 +22,13 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.LogCapture;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
- * Exercises the real {@link DdiDrugReferenceSource} and its behaviour through the real injector
- * and validator (via {@link DrugReferenceChartTestSupport} and
- * {@link DrugReferenceTestSupport}). With no OpenMRS context available the
+ * Exercises the real {@link DdiDrugReferenceSource} and its behaviour through the real validator
+ * (via {@link DrugReferenceTestSupport}). With no OpenMRS context available the
  * source falls back to the bundled {@code /chartsearchai/ddi-knowledge-base.json} — the production
  * default, and since ADR Decision 36 the whole 2283-substance knowledge base rather than the 16-drug
- * excerpt it used to be — so these run the real load/parse/inject/validate paths against the data a
+ * excerpt it used to be — so these run the real load/parse/validate paths against the data a
  * default install actually reasons over.
  *
  * <p>The tests that need a slice the knowledge base does not contain, or a bounded one whose partner
@@ -47,16 +44,9 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * {@link InteractionPartnerGroupingTest}. Between them they are the collapse's specification, so a
  * change to it should run both.
  */
-public class DdiDrugReferenceSourceTest {
+public class DdiDrugReferenceSourceTest extends DdiDrugReferenceSourceTestSupport {
 
 	private static final String SEVERITY = "Major Moderate Minor Unknown";
-
-	private static final String MARKER_FIXTURE = "chartsearchai-test/ddi-field-marker-mechanism.json";
-
-	/** The real mechanism text of KB group 2248, verbatim minus the {@code INTERVAL:} marker. */
-	private static final String DOLUTEGRAVIR_MECHANISM = "Coadministration with medications containing "
-			+ "polyvalent cations such as aluminum, calcium, iron, or magnesium may decrease the oral "
-			+ "bioavailability of dolutegravir. The mechanism of interaction has not been established.";
 
 	/** The real mechanism text of KB group 222, verbatim minus the {@code RECOMMENDED:} marker. */
 	private static final String TAZEMETOSTAT_MECHANISM = "Coadministration with tazemetostat may decrease "
@@ -88,12 +78,6 @@ public class DdiDrugReferenceSourceTest {
 	private DrugReference entry(String name) {
 		return new DdiDrugReferenceSource().load().stream()
 				.filter(r -> name.equalsIgnoreCase(r.getName())).findFirst().orElse(null);
-	}
-
-	/** The injected drug-reference record's mapping — the carrier of the citation metadata that is
-	 *  deliberately absent from the record text (issue #117). */
-	private RecordMapping injectedReference(PatientChart chart) {
-		return DrugReferenceChartTestSupport.injectedReference(chart);
 	}
 
 	@Test
@@ -157,29 +141,6 @@ public class DdiDrugReferenceSourceTest {
 	}
 
 	@Test
-	public void renderCapBoundsBroadInteractionSets() {
-		// A broad interaction set (Warfarin, many partners) must not write every full note into
-		// the injected record — that overruns the LLM context window. The render caps what it
-		// renders and reports the remainder as a count on the mapping, NOT as a summary sentence in
-		// the record (issue #117); the validator still sees every interaction (tested below).
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddinterService());
-		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				DrugReferenceTestSupport.ctx(60, null, null, null, null, null), "is warfarin safe to add?");
-		String text = result.getText();
-		assertTrue(text.contains("Drug reference — Warfarin"), "the Warfarin reference should be injected");
-		// The remainder is reported on the record's mapping, not appended to the record text: as a
-		// text tail the model recited it into clinician-facing answers (issue #117). Same fact, new
-		// carrier — and it is still a precondition for the length assertion below meaning anything.
-		assertTrue(injectedReference(result).getWithheldInteractions() > 0,
-				"a broad interaction set must be capped, with the remainder reported as withheld");
-		int start = text.indexOf("Drug reference — Warfarin");
-		int end = text.indexOf('\n', start);
-		String line = end > start ? text.substring(start, end) : text.substring(start);
-		assertTrue(line.length() < 3000,
-				"the capped record must be far smaller than the uncapped full set; was " + line.length());
-	}
-
-	@Test
 	public void level5AtcSkipsFalseDuplicateTherapyOnTheSameDrug() {
 		// Regression: with level-4 codes the same-drug skip missed (entry {C09AA} never contains
 		// order C09AA03), firing a false duplicate-therapy chip about the patient's own lisinopril.
@@ -212,9 +173,6 @@ public class DdiDrugReferenceSourceTest {
 	 */
 	private static List<DrugReference> routeVariantEntries() throws Exception {
 		return DrugReferenceTestSupport.ddiFixtureEntries(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-	}
-	private static List<DrugReference> markerFixtureEntries() throws Exception {
-		return DrugReferenceTestSupport.ddiFixtureEntries(MARKER_FIXTURE);
 	}
 
 	/**
@@ -325,61 +283,6 @@ public class DdiDrugReferenceSourceTest {
 		assertEquals("Dolutegravir interacts with active order Iron — Major. " + DOLUTEGRAVIR_MECHANISM,
 				warnings.get(0).getDetail(),
 				"the chip detail must read as a sentence, with the mechanism text intact");
-	}
-
-	@Test
-	public void injectedReferenceTextIsFreeOfTheResidualFieldMarker() throws Exception {
-		// The other leak path named in the issue: the note is also the grounding text the model
-		// cites, so the marker reached the prompt as well. One fix at the parse boundary covers
-		// every consumer, because the mechanism text has a single point of consumption; this pins
-		// the reference record, and the test below pins the other prompt renderer.
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport
-				.injector(DrugReferenceTestSupport.serviceWith(markerFixtureEntries()));
-
-		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron"), null, null, null),
-				"Can I start dolutegravir?");
-
-		String text = result.getText();
-		assertTrue(text.contains("Drug reference — Dolutegravir"), "the Dolutegravir reference should be injected");
-		assertFalse(text.contains("INTERVAL"),
-				"no field marker may reach the grounding text the model cites, was: " + text);
-		assertTrue(text.contains(DOLUTEGRAVIR_MECHANISM),
-				"the mechanism text must survive in the injected record, was: " + text);
-	}
-
-	@Test
-	public void injectedSafetyFindingIsFreeOfTheResidualFieldMarker() throws Exception {
-		// The prompt carries the note through TWO renderers, not one: the reference record asserted
-		// above (DrugReferenceInjector.render) and the pre-answer safety finding (#110,
-		// DrugReferenceInjector.renderFinding), which reuses the chip detail verbatim and which the
-		// model is steered to report before anything else. The finding record only exists when the
-		// validator is wired, so the reference-record test above — which wires none — never sees this
-		// line: on 13690b1 it read "Safety finding — Dolutegravir: Dolutegravir interacts with active
-		// order iron — Major. INTERVAL: Coadministration ...", the marker in the highest-signal line
-		// of the prompt.
-		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(markerFixtureEntries());
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Iron"), null, null, null),
-				"Can I start dolutegravir?");
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(result);
-
-		assertEquals(1, findings.size(),
-				"the fixture pair must yield exactly one citable safety finding, was: " + result.getText());
-		// The strength clause every injected finding now states (#283) is taken from the production
-		// constant rather than spelled out: this assertion guards the field marker and the sentence
-		// shape, and its wording is pinned by literal in SafetyFindingSeverityStrengthTest, which is
-		// where a reword should fail. Spelling it out here would make one property fail in two files.
-		assertEquals("Safety finding — Dolutegravir: Dolutegravir interacts with active order Iron — Major. "
-				+ DOLUTEGRAVIR_MECHANISM + DrugReferenceInjector.STRENGTH_WITHHOLD,
-				findings.get(0).getText(),
-				"the finding line the model reads first must read as a sentence, with no field marker");
-		assertFalse(result.getText().contains("INTERVAL"),
-				"no field marker may reach the prompt through either renderer, was: " + result.getText());
 	}
 
 	private static DrugSafetyValidator routeVariantValidator() throws Exception {

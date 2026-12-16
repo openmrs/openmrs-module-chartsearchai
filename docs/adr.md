@@ -38535,3 +38535,175 @@ citations then naming a class that exists nowhere.
 - The root instruction file says `ProjectInstructionsGuardTest` fails the build on "a cited symbol, path or ADR decision
   that does not resolve", and names none of the rules this decision sets for writing a citation, each violation naming
   its remedy instead: a sentence more there takes the file over its budget, which a commit of its own must raise first.
+
+## Decision 843: The test classes that held both sides' tests are split
+
+**Status: Accepted** (December 2026).
+45 of the `reference` package's test classes held tests of the drug-safety side and tests of chartsearchai's. Each is
+now two: `<Name>Test` keeps the side's tests and `<Name>ChartTest` takes chartsearchai's, 212 tests in all. What both
+halves use, the fixtures, the helpers and the lifecycle, is declared once, in an abstract `<Name>TestSupport` that both
+extend, in 39 of them; a 40th holds the fixture a side half shares with a chartsearchai class outside the pair, and only
+that half extends it. No fixture's data changes, and no assertion but one calibration that names the class a fixture
+constant moved to. A test's code is the same text in its new class, but for the modifiers that let the other half reach
+what it uses; one test outside the 45, `InjectedContraindicationClauseTest`, reads a moved constant through the class it
+moved to; and the notes or descriptions of three fixtures name the class their cases moved to (all below). It is the
+second of the test changes the move of Decision 829 needs, after Decision 841, and it leaves no test class mixing the
+two but three that are chartsearchai's by subject (below).
+
+### Context
+
+The move takes chartsearchai's nine classes, and chartsearchai's test classes whole, out of the `reference` package.
+By Decision 841's rule 48 test classes held tests of both sides, so neither side could take them. Three of the 48 are
+chartsearchai's by subject: each holds one side test that is the premise of the chartsearchai tests beside it,
+`QuerystoreOrderTextMarkerTest`, `ReferenceRecordSubstanceCollapseTest` and `OrderDrivenInjectionResolutionTest`.
+The other 45 hold 359 of the side's tests and 212 of chartsearchai's.
+
+### Decision
+
+- A test goes by Decision 841's rule. A side test that is the premise of chartsearchai's tests in its class goes with
+  them, so the three above are not split; one that reaches chartsearchai is chartsearchai's whatever it guards
+  (`DrugSafetyInteractionScreeningChartTest.theSharedScreeningQuestionIsStillClassifiedAsScreening`); a premise of a
+  fixture both halves use stays with the fixture, the side's.
+- The side's half keeps the class's name, `<Name>Test`; chartsearchai's takes `<Name>ChartTest`, after
+  `DrugReferenceChartTestSupport`. In the 12 classes most of whose tests are chartsearchai's and the one split evenly,
+  the side keeps a name that may describe chartsearchai's feature, and chartsearchai's majority there loses its lines'
+  blame to this change; a rename is left to the side once the name is its alone.
+- A member only chartsearchai's tests reach goes with them, one only the side's tests reach stays, and one no test
+  reaches stays with the side's tests. A member both reach goes to `<Name>TestSupport`, `public abstract`, which extends
+  what the original extended; its users are counted from every class's tests. A half extends it where one of its tests
+  reaches a member there, which both halves do but in `SelfNamedAllergyRuleFold`, whose chartsearchai half reaches
+  nothing of its support and extends what the original did. Such a member
+  is `protected`, so chartsearchai's half reaches it from another package once the move separates them, or `public`
+  where it was, or where `protected` would not reach: `SelfNamedAllergyRuleFoldTestSupport.SELF_NAMED_SHAPES`, which a
+  chartsearchai class outside the pair reads, and the nested `ActiveOrderResolutionPerPassTestSupport.ResolutionCountingService`
+  with its members, which `protected` reaches only from the nested type's subclasses. One that no member outside its
+  support class reads keeps its own modifiers, as the `shipped` cache does, so the side's test API holds only what a
+  half reaches; the lifecycle methods keep the `public` they had.
+- One member both halves reach is chartsearchai's by Decision 841's rule for members, which does not exempt the chart
+  records it exempts for tests: `EndedOrderFindingReferentTest.orderRecord` builds `RecordMapping` through
+  `DrugReferenceChartTestSupport.drugOrderRecord`. It goes where 841 put the record builders, with the `STOPPED` date it
+  stamps: `DrugReferenceChartTestSupport`, `public static` as the builders beside it are, each half that calls them
+  importing them statically. `STOPPED` is a `java.util.Date`, which a test of either side could now change in place for
+  every other; none sets it. The side's tests that call them already call that class's builders, so the side gains no
+  dependency.
+- Code that named a split class to reach a member its support class now declares names the support class:
+  `InjectedContraindicationClauseTest` read `SelfNamedAllergyRuleFoldTest.SELF_NAMED_SHAPES`, which a static member's
+  inheritance would have let compile, leaving chartsearchai naming the side's test class.
+- Every member keeps its text, the javadoc, comments and blank lines before it included, but for its modifier keywords
+  and the comment lines the mentions below edit, and the members of each file keep the original's order. Each file keeps
+  the original's imports that it uses, by its code or a javadoc reference, and gains only the hosted members' static
+  imports, and its license header; `UncorroboratedFindingProvenanceTest`'s original had none, so its three files take
+  the module's. Each half has its own class javadoc. The original's account of what the class pins stays with
+  `<Name>Test`, as the name does, with what it says of the side's tests; what it says of chartsearchai's tests goes to
+  `<Name>ChartTest`, which names the side's half for that account; and what it says of both halves' tests, or of how
+  every test of the class runs, goes to each half it is true of, so that each half's javadoc stands for its own tests:
+  15 such sentences in 8 classes. Any other sentence of a half is the original's, or exactly what the mention edits
+  below make of it in that half, or the division's own: 110 such sentences, 45 of them the chart halves' openings, and
+  four original sentences are replaced outright. A sentence saying what a half's cases run, or over what data, holds for
+  each of its cases or names those it does not. Each half names the other's test classes only in `{@code}`, as Decision
+  841 has the side's links to chartsearchai's classes, so no javadoc of chartsearchai's tests needs a side test class
+  outside the side's test API to resolve once the move separates the two.
+- What names a split class's member in a comment, a string or a file that is not Java, the instruction files and javadoc
+  among them, follows it, and so does a javadoc link the split would turn across the two sides: 586 such mentions were
+  found and each judged. 63 are re-pointed to the member's new class, 30 reworded where the split made them false, 70
+  re-pointed or reworded so that the side's text, its instruction file and fixtures' notes and descriptions included,
+  names a chartsearchai test (the residue below), 285 left as still true but for three member comments already false on
+  main, which the split moves whole as they were, and the 138 in the decisions before this one left as written; a
+  mention in a class javadoc that goes to both halves with a fate in each counts by its edit.
+  `SlicedReferenceRowProvenanceTest`'s calibration reads the fixture constant at the class that now declares it,
+  `SelfInteractionTestSupport`. The drug-safety instruction file grows by 178 bytes, citations re-addressed to the class
+  that now holds the test and four rules now naming the chart half beside the side half, and its budget was raised in
+  the commit before this one.
+
+### Rejected
+
+- **Moving the smaller half of each class** (81 tests instead of 212): 13 side halves would then need names no rule
+  settles.
+- **Copying the shared fixtures and lifecycle into both halves**: Decision 841's "without a copy that can drift".
+- **Leaving the shared members in the side's test classes**, reached by static import: chartsearchai's halves would
+  depend on the 137 members both halves of a class reach, by a test or through a helper, kept in 39 side test classes, a
+  rename of a side test's fixture would break chartsearchai's build, and the side's test API would be wherever a test
+  happens to declare a helper.
+- **Consolidating the shared members into `DrugReferenceTestSupport`**: 136 per-feature members in one class.
+- **`<Name>Support`**, without the `Test`: every `Support` class of the module's tests ends `TestSupport`, and
+  `DdiDrugReferenceSourceSupport` would read as a helper of the production `DdiDrugReferenceSource` in the same package.
+- **`orderRecord` in `EndedOrderFindingReferentTestSupport`**: the side's test API would build chartsearchai's records
+  through chartsearchai's helper class, what Decision 841 moved its builders out of the side to end; calling
+  `drugOrderRecord` from its two side callers instead would change two tests' bodies.
+- **`git mv` for history**: one commit records an add and a modify, so blame does not follow.
+
+### Measured
+
+- Classified by Decision 841's rule over javac's attribution, on main and on this change: the same 2,290 tests, each
+  the same side's; no class mixes the two but the three above; every `<Name>ChartTest` is chartsearchai's whole and
+  every `<Name>Test` of the 45 the side's.
+- Read by javac's parser on both trees, every member of the 45 is in the class its home names and nowhere else, in the
+  original's order, its text the original's after the recorded edits but for its modifier keywords, and every other file
+  is main's but for those edits, `DrugReferenceChartTestSupport`'s two members, the one qualifier
+  `InjectedContraindicationClauseTest` re-points to `SelfNamedAllergyRuleFoldTestSupport`, and this decision.
+- A copy of the tests compiled with each support class alone in another package, and one with
+  `DrugReferenceChartTestSupport` alone in another, reports no error in a file of the side reaching that class or of
+  chartsearchai reaching a support class: the access the support classes give holds across packages. What else of the
+  side's that is package-private chartsearchai's halves reach, `DrugReferenceService.setSource` and helpers of
+  `DrugReferenceTestSupport` among them, they reach as the classes they came from did, and Decision 841 leaves it to the
+  move. The same copy reports the forms `protected` does not carry, a static import of a protected member and a read
+  through a reference typed as the support class among them, when they are put in.
+- Each class javadoc, read by sentence with line breaks folded, a reference to a member of the class read as the same
+  whichever half's name it carries, and every other code span and link as written: every sentence of a half is the
+  original's, or exactly what the mention edits make of it in that half, or one of the division's own counted above; no
+  sentence of the original is lost but the four replaced outright; and none stands in both halves but the 15 said of
+  both. Which half a sentence goes to is the division's judgment, made by hand and reviewed, not checked: nothing
+  mechanical can tell what a sentence is about.
+- Every javadoc reference in the api module, resolved by javac on both trees: none in a class the split writes crosses
+  the two sides, but two of a side half's to `LogCapture`, which Decision 841 exempts as the side's tests' code uses it;
+  every other crosses them exactly where main's does. The omod module's javadoc links no test class of the package.
+- No chartsearchai test class reaches a side test class but through the support classes and `DrugReferenceTestSupport`,
+  and no support class reaches a chartsearchai class; a side test reaches chartsearchai's tests only through
+  `DrugReferenceChartTestSupport`'s public builders. No member of the side's test API is chartsearchai's by Decision
+  841's rule for members. The API reaches another side test class once,
+  `RuleTokenAliasOrderMatchingTestSupport.service()` reading `AllergenNameResolutionTest.FIXTURE`, both of them the
+  side's.
+- The api and omod suites pass: main's tests, each in its class.
+
+### Not yet
+
+- The side's text names chartsearchai's tests, counted by name (a chartsearchai test class's, in `reference` or
+  elsewhere in the module, or a test's of twelve characters or more): on 151 lines of its Java sources, 74 of them in
+  seven production files (`DrugSafetyValidator` 49, `SafetyWarning` 17, `PatientClinicalContext` 3,
+  `PatientClinicalContextBuilder` 2, and `DrugClassNames`, `DrugReference` and `DrugSafetySettings` 1 each), most of
+  them javadoc saying which test of chartsearchai's pins a behaviour of the side's, and 77 in 32 test files; on 30 lines
+  of its instruction file; and in the notes or descriptions of 3 test fixtures both sides read. On main the side's text
+  alone did so on 105, 27 and 0; the 45 classes this change splits were then neither side's. The side clears them before
+  it leaves the repository.
+- A side half keeps the original's account of what its class pins, and some of those accounts speak of chartsearchai's
+  injected records, its prompt and its model, as the side's own javadoc does (Decision 831's prose that no guard reads).
+  Some are wholly or mostly of chartsearchai's feature, among them `ReferenceRecordRowAttributionTest`'s, of the
+  injected record its one case bounds, `DrugReferenceRenderRobustnessTest`'s, of the injector's rendering, and
+  `SafetyFindingSeverityStrengthTest`'s, of the injected finding's clause. The side rewrites each
+  with the class's name once the class is its alone, and chartsearchai's half, which names it for that account, then
+  states its own.
+- 699 of the side's tests reach chartsearchai through `QuestionSafetyCheckRequest.reading` alone, 287 of them in the
+  split classes, and some of those have chartsearchai's reading of the words as their subject; the conversion to the
+  side's own request, which examines each, moves those into a chartsearchai class.
+- Some of the side's behaviour is pinned only by chartsearchai's tests, which leave with the move. Some are tests a
+  precondition makes chartsearchai's:
+  `OrdersSharingASubstanceChartTest.aQuestionNamingNoDrugThatIsNotAScreenStatesNothing` and
+  `.aQuestionNamingNoDrugThatIsNotAScreenStatesNothingWhereTheAnswerNamesOne`, and
+  `DrugSafetyValidatorEchoScopingChartTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt`. Others assert the side's
+  rule beside chartsearchai's: with the guard in `DrugSafetyValidator.licensesWithholding` that lets a finding resting
+  on the proposal alone license no withholding switched off,
+  `ProposedDrugAlreadyInHerOrdersChartTest.theOneOrderFindingIsACautionAboutHerMedicationAndNotAReasonToChangeIt` and
+  `.aCombinationOrderIsSaidToCarryTheProposedDrugAndNotToBeDuplicatedByIt` turn red, and no test of the side's does. So
+  do `UncorroboratedFindingProvenanceChartTest.oneCorroboratedRuleOfACollapsedKeyClearsTheClauseForTheWholeKey`,
+  `.aRuleTheSubjectMatterGateSKIPSStillCarriesItsClausesCorroboration` and
+  `.theSentenceIsTheRankWinnersAndTheClauseIsTheKeysFold` with the key-clause conjunct of the contraindication arm's
+  corroboration guard taken away, and `.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded` with
+  its rule-clause conjunct, the four the side's own comment beside the guard names; none of the side's 1,082 tests does.
+  Both lists are examples, and neither is known to be whole. The rest are found by mutating the side's code against its
+  own tests alone, starting from its production comments that name a chartsearchai test as a behaviour's pin, among the
+  residue's production lines above, and the side gives each behaviour it finds a test of its own before it leaves the
+  repository.
+- The side's tests that hand the check chart records still build them with chartsearchai's types, through
+  `DrugReferenceChartTestSupport`'s builders, `orderRecord` now among them, or in members of their own class, eight of
+  which Decision 841's rule for members makes chartsearchai's, each read by its own class alone. Each goes when the
+  side has records of its own.

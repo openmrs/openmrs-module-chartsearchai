@@ -10,24 +10,20 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * Whether a drug in play that the patient already receives through MORE THAN ONE active order is
  * said to be — issue #477 — and, where the question proposes it, through one (issue #548, whose other
- * cases are {@code ProposedDrugAlreadyInHerOrdersTest}).
+ * cases are {@code ProposedDrugAlreadyInHerOrdersTest} and {@code ProposedDrugAlreadyInHerOrdersChartTest}).
  *
  * <p><b>The defect.</b> The class arm's restating-existing-therapy skip
  * ({@code DrugSafetyValidator.classRelationships}) is right for one co-medication and blind to a
@@ -42,25 +38,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * {@code Omeprazole} under esomeprazole's code). Both are pinned below by a case that would name an
  * order which does not contain the substance.
  */
-public class SubstanceInSeveralActiveOrdersTest {
-
-	/** Verbatim shipped-KB rows for the four first-line TB substances and every KB pair among them —
-	 *  see the fixture's own {@code metadata.note}. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-substance-in-several-orders.json";
+public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActiveOrdersTestSupport {
 
 	/** The #185 fixture, whose Omeprazole row publishes only esomeprazole's code. */
 	private static final String PPI_FIXTURE = "chartsearchai-test/ddi-duplicate-therapy-self.json";
-
-	/** The two order displays of the issue's reproduction, verbatim. */
-	private static final String RHZ = "Isoniazid / pyrazinamide / rifampin";
-
-	private static final String RHZE = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";
-
-	private static final String QUESTION = "Is it safe to give rifampicin?";
-
-	/** The finding this issue adds, for the reproduction — the full detail, so a reword is a decision. */
-	private static final String RIFAMPICIN_IN_BOTH = "Rifampicin (rifampin) is already in active orders "
-			+ RHZ + " and " + RHZE + " — possible duplicate therapy";
 
 	/** The finding for one order carrying the drug a question proposes (issue #548). The order is a
 	 *  combination, so adding rifampicin would duplicate the rifampicin it carries and not the order (review
@@ -75,24 +56,6 @@ public class SubstanceInSeveralActiveOrdersTest {
 	 *  too, after every other finding (issue #477's decision comment; {@code OrdersSharingASubstanceTest}). */
 	private static final String SHARED_BY_BOTH = "Isoniazid, Pyrazinamide and Rifampicin (rifampin) are in"
 			+ " active orders " + RHZ + " and " + RHZE + " — possible duplicate therapy";
-
-	/** The phrase the finding is recognised by in the cases asserting its ABSENCE. Taken from the full
-	 *  sentence above rather than spelled again, so a reword of the one cannot leave the other asserting
-	 *  the absence of a string production no longer emits. */
-	private static final String ALREADY_IN = RIFAMPICIN_IN_BOTH.substring(
-			"Rifampicin (rifampin) ".length(), "Rifampicin (rifampin) is already in active order".length());
-
-	/** Pinned as literals rather than read off {@code DrugReferenceInjector}'s constants — the clause is
-	 *  what the model reads, and a test comparing a constant to itself stays green through a reword. */
-	private static final String CHANGE_CURRENT =
-			"This finding is a reason to change a medication this patient is already taking.";
-
-	private static final String WITHHOLD = "This finding is a reason to withhold it.";
-
-	private static final String CAUTION = "This finding is a caution to note, not a reason to withhold it.";
-
-	private static final String CAUTION_CURRENT = "This finding is a caution about a medication this patient"
-			+ " is already taking, not a reason to change it.";
 
 	@Test
 	public void aDrugInPlayThatTwoOfHerOrdersContainIsNamedAsAlreadyTakenInBoth() throws IOException {
@@ -318,72 +281,6 @@ public class SubstanceInSeveralActiveOrdersTest {
 		assertEquals(1, alreadyIn(warnings).size(),
 				"and only rifampicin is carried by two orders among the drugs this question names: "
 						+ details);
-	}
-
-	@Test
-	public void everyFindingAboutTheDrugInPlayReachesTheModelInOneReferent() throws IOException {
-		// Through the real injector, the whole finding list in order: the Major, the Minor and this
-		// issue's finding each state ONE column, and since issue #402 it is the CURRENT-MEDICATION one,
-		// because rifampicin is in her own orders (ADR Decision 123) — the Major and the new finding the
-		// change call, the Minor the current-medication caution. Review round 1 of #477 found the new
-		// finding alone in the other column, so one response refused rifampicin as a proposal and, two
-		// findings later, called it a medication to change (ADR Decision 112). Unrated, the new finding
-		// keeps the default an unrated relationship has (Decision 86 graded down only shared
-		// classification), so it states the withholding class and is never the caution. The fourth is
-		// the finding that her two orders share a substance, about her own therapy (ADR Decision 116).
-		assertEquals(Arrays.asList(CHANGE_CURRENT, CAUTION_CURRENT, CHANGE_CURRENT, CHANGE_CURRENT),
-				clauses(QUESTION));
-	}
-
-	@Test
-	public void theIssuesOwnQuestionWhichTheGrammarDoesNotReadAsAProposalStatesTheSameReferent()
-			throws IOException {
-		// The ticket's question names four drugs before rifampicin, and QueryScopeRouter's closed
-		// proposal grammar does not admit it — so issue #472's gate would treat it as proposing nothing.
-		// The referent here is not that gate's: the arm states the current-medication column for a drug in
-		// play her orders resolve to on any question (issue #402), and this finding states what its
-		// siblings state. The fourth is her two orders sharing a substance, as on the question above.
-		assertEquals(Arrays.asList(CHANGE_CURRENT, CAUTION_CURRENT, CHANGE_CURRENT, CHANGE_CURRENT), clauses(
-				"The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
-						+ " sulfamethoxazole is it safe to give Rifampicin?"));
-	}
-
-	/** The strength clause each injected finding ENDS with, in injection order — or the finding's tail
-	 *  where it ends with none of the four, so a fifth clause fails the comparison by name. */
-	private static List<String> clauses(String question) throws IOException {
-		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
-		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
-				DrugReferenceChartTestSupport.oneRecordChart(), twoTuberculosisCombinations(), question);
-
-		List<String> clauses = new ArrayList<String>();
-		boolean sawTheFinding = false;
-		for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
-			String text = finding.getText().trim();
-			sawTheFinding |= text.contains(ALREADY_IN);
-			String clause = text.substring(Math.max(0, text.length() - 120));
-			for (String known : Arrays.asList(WITHHOLD, CAUTION, CHANGE_CURRENT, CAUTION_CURRENT)) {
-				if (text.endsWith(known)) {
-					clause = known;
-				}
-			}
-			clauses.add(clause);
-		}
-		assertTrue(sawTheFinding, "precondition: this issue's finding reached the prompt: " + chart.getText());
-		return clauses;
-	}
-
-	private static PatientClinicalContext twoTuberculosisCombinations() {
-		return contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
-				DrugReferenceTestSupport.activeOrder("order-rhze", RHZE));
-	}
-
-	private static PatientClinicalContext contextOf(PatientClinicalContext.ActiveDrugOrder... orders) {
-		List<String> names = new ArrayList<String>();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-		}
-		return DrugReferenceTestSupport.ctx(40, null,
-				new LinkedHashSet<String>(names), null, null, null, Arrays.asList(orders));
 	}
 
 	private static List<SafetyWarning> chips(String fixture, String question, PatientClinicalContext context)

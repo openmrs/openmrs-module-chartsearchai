@@ -16,13 +16,7 @@ import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequ
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openmrs.Patient;
-import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * Issue #290, the builder half: an active drug order the module cannot NAME still has to reach the
@@ -36,12 +30,16 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * of them. That is this file's arrangement, since the curated seed carries neither M01AE code; on the
  * shipped knowledge base a covered code took the entry rung and the chip named the substance.
  *
- * <p>Context-sensitive on purpose, and driven through the real
- * {@link PatientClinicalContextBuilder#build(Patient)} then the real
- * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}: the defect is in what
- * the builder puts into the context, so a hand-built {@code ActiveDrugOrder} would bypass the entire
- * change. Patient 7's single active drug order (order 111, drug "ASPIRIN", concept 88) is the
- * arrangement, made nameless the only way the platform allows.
+ * <p>Context-sensitive on purpose: the defect is in what the builder puts into the context, so a hand-built {@code
+ * ActiveDrugOrder} would bypass it, and every case but four is driven through the real {@link
+ * PatientClinicalContextBuilder#build(Patient)} then the real {@link DrugSafetyValidator#validate(String,
+ * SafetyCheckRequest.Maker, PatientClinicalContext)}; {@link #thePlaceholderDisplayNeverBecomesAMatchableName} and
+ * {@link #anOrderWithNeitherNameNorUsableCodeIsStillLeftOut} stop at the context it builds, and {@link
+ * #aRealDisplayWithNoMatchTokensStillOutranksTheDatasetName} and {@link
+ * #aCodeOnlyOrderDoesNotTakeTheNamingOfAPartnerFromANamedOne} hand the validator orders built by hand, because what
+ * they pin is how it names a partner, not what the builder makes. Patient 7's single active drug order (order 111,
+ * drug "ASPIRIN", concept 88), made nameless the only way the platform allows, is the arrangement of every case but
+ * the two that hand-build their orders.
  *
  * <p><b>Why the names are voided by SQL and the ATC map is not</b> is
  * {@link DrugReferenceTestSupport#makeOrderNameless}'s own javadoc, which owns that argument now that
@@ -52,20 +50,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * shapes" wording missed — and concept 88 carries TWO names, the FSN "ASPIRIN" and the synonym "ASA",
  * both of which the helper's void must therefore reach.
  */
-public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTest {
-
-	/** Concept 88 (ASPIRIN) — the concept behind patient 7's single active drug order, order 111. */
-	private static final int ORDERED_CONCEPT = 88;
-
-	/** Patient 7's single active drug order, whose drug is "ASPIRIN" and whose concept is
-	 *  {@link #ORDERED_CONCEPT}. */
-	private static final int ORDER = 111;
-
-	/** Two codes in ONE ATC subgroup, neither carried by the curated seed, so both are unnameable and
-	 *  both share subgroup {@code M01AE} with the seed's ibuprofen entry ({@code M01AE01}). */
-	private static final String NAPROXEN_ATC = "M01AE02";
-
-	private static final String KETOPROFEN_ATC = "M01AE04";
+public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTestSupport {
 
 	/** Aspirin's {@code N02BA01} — covered by the bundled DDInter sample — beside an uncovered code in
 	 *  the same subgroup, which is the partly-covered shape. Both fall under the curated NSAID group's
@@ -75,32 +60,6 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 	private static final String UNCOVERED_NSAID_ATC = "N02BA99";
 
 	private static final String QUESTION = "Can I give ibuprofen?";
-
-	private DrugSafetyValidator validator;
-
-	private Patient patient;
-
-	@BeforeEach
-	public void setUp() {
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-		patient = Context.getPatientService().getPatient(7);
-	}
-
-	private void mapOrderedConceptToAtc(String... codes) {
-		DrugReferenceTestSupport.mapConceptToAtc(ORDERED_CONCEPT, codes);
-	}
-
-	/**
-	 * Makes order 111 unnameable, through the shared helper. Why all three name sources must be
-	 * cleared rather than only the concept's names, and why it has to be done by SQL after the ATC
-	 * mapping, is {@link DrugReferenceTestSupport#makeOrderNameless}'s own javadoc — one home, since
-	 * issue #294's grounding measurement builds the same arrangement from another package.
-	 */
-	private void makeTheOrderNameless() {
-		DrugReferenceTestSupport.makeOrderNameless(ORDER, ORDERED_CONCEPT);
-	}
 
 	private static List<String> atcClassChipDetails(List<SafetyWarning> warnings) {
 		List<String> out = new ArrayList<String>();
@@ -310,58 +269,6 @@ public class NamelessActiveOrderPartnerTest extends BaseModuleContextSensitiveTe
 		assertTrue(context.getActiveDrugAtcCodes().isEmpty(),
 				"precondition: the concept was left unmapped, so there are no codes either, was: "
 						+ context.getActiveDrugAtcCodes());
-	}
-
-	/**
-	 * What the MODEL is handed for such an order, which is the half {@code validate} never executes.
-	 *
-	 * <p>The code-only display is not only a chip label: {@code DrugReferenceInjector.renderActiveOrder}
-	 * puts it into the chart as a citable record, so this pins the exact string a clinician and the
-	 * model both read. Before issue #290 such an order DID reach the chips — one per code, which is the
-	 * defect this class exists for — but never this record, because it was absent
-	 * from the list the reconciliation walks. So the model could deny a medication the chart held, which
-	 * is the #118 divergence the reconciliation exists to repair.
-	 *
-	 * <p><b>The exposure this once recorded rather than fixed, and what closed it.</b>
-	 * {@code RESOURCE_TYPE_ACTIVE_DRUG_ORDER} groups as {@code REFERENCE_GROUP_CHART}, so unlike
-	 * {@code drug_reference} and {@code safety_finding} its grounding verdict IS published on the wire.
-	 * A record naming no drug cannot entail a medication claim, so a citation of THIS record was graded
-	 * and published {@code grounded=false} — reaching a client as "Unsupported". #290 accepted that
-	 * because the alternative was the order being invisible, and #294 carried it forward, measured it
-	 * and then closed it.
-	 *
-	 * <p>The measurement confirmed the exposure: a codes-only record's citation published
-	 * {@code grounded=false} on a real query — asked whether the patient has an active order whose drug
-	 * the chart does not name, the model says so, cites the record, and the judge refuses it, on a
-	 * sentence the record supports. Gated on entailment there: Tier-1 cosine accepted the same
-	 * citation at both the shipped and the advised floor. ADR Decision 38's owed-measurement section
-	 * carries the arrangement and the regime split.
-	 *
-	 * <p><b>The remedy is not in this class's reach and does not change what it pins.</b> The record's
-	 * text is unchanged — this case's assertion stands byte for byte — and the injector now also stamps
-	 * the mapping with whether that text names a drug, which the grounding pass reads to publish NO
-	 * verdict for such a citation in either mode. So the display is still what a clinician and the
-	 * model read; what moved is what a client is told about a citation of it.
-	 * {@code CodesOnlyActiveOrderGroundingContextTest} is the composed-path half and
-	 * {@code CitationGroundingVerifierTest}'s codes-only cases are the tier-by-tier one.
-	 */
-	@Test
-	public void theCodeOnlyDisplayIsWhatReachesTheChartAsACitableRecord() {
-		mapOrderedConceptToAtc(NAPROXEN_ATC, KETOPROFEN_ATC);
-		makeTheOrderNameless();
-
-		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		PatientChart result = DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.curatedService())
-				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context,
-					"what are her active medications?");
-
-		List<RecordMapping> orders = DrugReferenceChartTestSupport.injectedActiveOrders(result);
-		assertEquals(1, orders.size(),
-				"the unrepresented order must be injected as exactly one record: " + result.getText());
-		assertEquals("Active drug order: [ATC M01AE02, M01AE04].", orders.get(0).getText());
-		assertEquals("e1f95924-697a-11e3-bd76-0800271c1b75", orders.get(0).getResourceUuid(),
-				"and it must carry the real Order uuid — with no names, uuid is the ONLY way the"
-						+ " reconciliation can substantiate this order");
 	}
 
 	/**

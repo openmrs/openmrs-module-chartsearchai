@@ -550,7 +550,7 @@ public final class DrugReferenceChartTestSupport {
 	 *
 	 * <p><b>NOT yet the only matcher for this resource type, so the drift hazard it names is live
 	 * here as it is for {@code injectedActiveOrders}</b> — {@code DrugReferenceInjectorTest},
-	 * {@code DrugSafetyInteractionScreeningTest}, {@code DrugSafetyQuestionPairInteractionTest},
+	 * {@code DrugSafetyInteractionScreeningChartTest}, {@code DrugSafetyQuestionPairInteractionChartTest},
 	 * {@code ActiveOrderReconciliationTest}, {@code FindingChartRecordProvenanceContextTest} and
 	 * {@code ReferenceProseFidelityTest} each still spell the type test themselves, and pointing them
 	 * at this would close it. <b>Scoping the promise to the callers is the second narrowing this
@@ -627,7 +627,7 @@ public final class DrugReferenceChartTestSupport {
 	 * ({@code DrugReferenceInjector.renderFinding} appends the clauses; read that method rather than
 	 * an enumeration here, which has gone stale once), so this is the shared spelling for the files
 	 * that take it. It is not
-	 * yet the only one: {@code UncorroboratedFindingProvenanceTest} writes the same loop out at ten
+	 * yet the only one: {@code UncorroboratedFindingProvenanceChartTest} writes the same loop out at ten
 	 * sites, untouched here, and retiring those is a change of its own.
 	 */
 	static List<String> findingTexts(PatientChart chart) {
@@ -776,7 +776,7 @@ public final class DrugReferenceChartTestSupport {
 	 * alike, because a copy per file is how the two come apart: a wording change reddens the file holding
 	 * the positive expectation while an {@code assertFalse} in the next file goes on passing against a
 	 * string production no longer emits. That is not hypothetical — {@code
-	 * ReferenceRecordRowAttributionTest.ATTRIBUTION_LEAD}'s own note records seven such guards having
+	 * ReferenceRecordRowAttributionChartTest.ATTRIBUTION_LEAD}'s own note records seven such guards having
 	 * shipped green, and its constant fixed that within one file while leaving a second copy free to
 	 * appear. It did.
 	 */
@@ -926,10 +926,23 @@ public final class DrugReferenceChartTestSupport {
 				null, null, null, null, null, null, null, null);
 	}
 
+	public static final Date STOPPED = new Date(1767225600000L);
+
+	/**
+	 * A chart record for an order of {@code drugName}, carrying the text querystore's real serializer
+	 * renders for such an order and the in-force stamp {@code orderActive} — {@code FALSE} for an order
+	 * no longer in force, {@code TRUE} for one in force, {@code null} where the module could not say.
+	 * The standard dataset's drug order, renamed in memory and never saved.
+	 */
+	public static RecordMapping orderRecord(int index, String drugName, Boolean orderActive) {
+		return DrugReferenceChartTestSupport.drugOrderRecord(index, drugName, orderActive,
+			Boolean.FALSE.equals(orderActive) ? STOPPED : null);
+	}
+
 	/** The injected ACTIVE-ORDER records of {@code chart}, for the files that use it. Shaped like
 	 *  {@link #injectedFindings} deliberately, but NOT yet the only matcher for this resource type —
 	 *  {@code ActiveOrderReconciliationTest}, {@code ActiveOrderReconciliationContextTest} and
-	 *  {@code DrugSafetyDiacriticOrderNameTest} each still carry their own — so the drift hazard
+	 *  {@code DrugSafetyDiacriticOrderNameChartTest} each still carry their own — so the drift hazard
 	 *  {@code injectedFindings} names is live here, and pointing those at this would close it. */
 	static List<RecordMapping> injectedActiveOrders(PatientChart chart) {
 		List<RecordMapping> found = new ArrayList<RecordMapping>();

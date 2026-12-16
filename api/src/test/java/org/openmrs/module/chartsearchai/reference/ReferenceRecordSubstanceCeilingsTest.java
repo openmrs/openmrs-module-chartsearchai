@@ -329,7 +329,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 		// DrugSafetyValidator.worthNamingApart. Two rows of one substance under ONE display name
 		// (Ranitidine/ranitidine, 300 against 150) make the CONTRAST unsayable — "for Ranitidine, not for
 		// Ranitidine" is a contradiction, so the clause stays silent, which
-		// ReferenceRecordRowAttributionTest.twoRowsPublishingOneNameAreAttributedToNobody pins.
+		// ReferenceRecordRowAttributionChartTest.twoRowsPublishingOneNameAreAttributedToNobody pins.
 		//
 		// The ENUMERATION is still sayable and still needed: the chip can quote 150, so silence here
 		// would keep exactly the defect this file is about, in the one dataset shape where the chip's own
@@ -373,7 +373,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 		// chip detail, subject label and all, verbatim into a safety_finding record. What survives, and
 		// what this case is about, is the narrower property that IS pinned — THIS record's text keeps
 		// getName() — and
-		// DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText pins that for the rest
+		// DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText pins that for the rest
 		// of the record but cannot reach here (its aspirin entry is a one-row substance, so no sibling is
 		// ever named). This section names a row, which is exactly where the synonym-augmented label
 		// leaks: mutation found that in issue #237's clause, not review.
@@ -499,7 +499,7 @@ public class ReferenceRecordSubstanceCeilingsTest {
 	@Test
 	public void theSectionCostsItsLeadAndOneItemPerRowItNames() throws IOException {
 		// Issue #229's question, answered as a cost MODEL rather than as a ceiling — the same form
-		// ReferenceRecordRowAttributionTest.theClauseCostsTheRecordItsOwnLengthAndNoRecordItDoesNotQualify
+		// ReferenceRecordRowAttributionChartTest.theClauseCostsTheRecordItsOwnLengthAndNoRecordItDoesNotQualify
 		// takes for the clause. What the record spends is the lead once, plus each named row's own name
 		// and numbers; a fix that repeated the lead per row, or that named rows it did not have to,
 		// fails this without anyone having to guess a character budget.

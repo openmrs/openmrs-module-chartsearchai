@@ -187,7 +187,7 @@ public class DrugReference {
 	 * <p><b>It DOES reach prompt text, and this javadoc said otherwise until August 2026.</b> The
 	 * claim was "never used in prompt text — record rendering keeps {@code getName()}", and what is
 	 * true is the narrower half of it: the {@code drug_reference} record's own text keeps
-	 * {@link #getName()}, which {@code DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText}
+	 * {@link #getName()}, which {@code DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText}
 	 * pins. The {@code safety_finding} record does not: {@code DrugSafetyValidator.interactionWarning}
 	 * builds both a chip's drug and its detail from this label, and
 	 * {@code DrugReferenceInjector.renderFinding} copies both verbatim into prompt text — measured

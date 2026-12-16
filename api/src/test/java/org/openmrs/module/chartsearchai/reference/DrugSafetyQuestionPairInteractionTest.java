@@ -22,9 +22,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * The question-named PAIR arm (issue #114). Measured on the 3.7.1 standalone at HEAD
@@ -41,11 +38,9 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>All scenarios run the real pipeline: real datasets — the DDInter excerpt and the curated
  * seed, plus {@link #PAIR_FIXTURE} for shapes neither carries — parsed by the real sources, real
- * {@code validate}/{@code injectRecords} overloads, GP reads on their no-context defaults.
+ * {@code validate} overloads, GP reads on their no-context defaults.
  */
-public class DrugSafetyQuestionPairInteractionTest {
-
-	private static final String PAIR_QUESTION = "Does warfarin interact with aspirin?";
+public class DrugSafetyQuestionPairInteractionTest extends DrugSafetyQuestionPairInteractionTestSupport {
 
 	/** Shapes the DDInter excerpt cannot express — route variants sharing a match token, a
 	 *  pair joined by two differently-tokened rules, an ATC-only rule — each a miniature of a shape
@@ -58,11 +53,6 @@ public class DrugSafetyQuestionPairInteractionTest {
 
 	private static DrugSafetyValidator ddinterValidator() {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
-	}
-
-	/** A patient on nothing at all: no active order can contribute, so only the pair arm can. */
-	private static PatientClinicalContext patientOnNeitherDrug() {
-		return DrugReferenceTestSupport.ctx(60, null, null, null, null, null);
 	}
 
 	/** The real parsed entry for {@code name}, from the same DDInter excerpt this class's validator runs
@@ -191,34 +181,6 @@ public class DrugSafetyQuestionPairInteractionTest {
 			assertFalse(warning.getDetail().contains("named in the question"),
 					"a pair covered by the chart must not also be reported as a reference lookup: " + warning);
 		}
-	}
-
-	@Test
-	public void theQuestionPairFindingIsInjectedAsACitableRecord() {
-		// How the prose gets grounding for the pair without touching the capped Interactions:
-		// rendering (#110's mechanism): preAnswerFindings runs the same validate() with an empty
-		// answer, so the pair finding becomes its own numbered, citable record. That keeps
-		// orderedInteractionNotes' invariant intact — its promotion predicate still mirrors the
-		// active-order chip decision exactly — while the model gets a line it can report.
-		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				patientOnNeitherDrug(), PAIR_QUESTION);
-
-		RecordMapping finding = null;
-		for (RecordMapping mapping : result.getMappings()) {
-			if (ChartSearchAiConstants.RESOURCE_TYPE_SAFETY_FINDING.equals(mapping.getResourceType())) {
-				finding = mapping;
-			}
-		}
-		assertNotNull(finding, "the pair finding must be injected as its own record: " + result.getText());
-		assertTrue(finding.getText().contains("Acetylsalicylic acid (aspirin)")
-				&& finding.getText().contains("Major"),
-				"the finding must name the pair and its severity: " + finding.getText());
-		assertTrue(result.getText().contains("[" + finding.getIndex() + "] "),
-				"it must be a numbered, citable chart line so the answer can cite it: " + result.getText());
 	}
 
 	@Test
@@ -383,10 +345,6 @@ public class DrugSafetyQuestionPairInteractionTest {
 		}
 	}
 
-	/** Every drug in the DDInter excerpt, named in one question — the polypharmacy-review shape
-	 *  a clinician can type in one line, and the arm's worst case, since pairs grow as N²/2. */
-	private static final String POLYPHARMACY_QUESTION = DrugReferenceTestSupport.POLYPHARMACY_QUESTION;
-
 	/**
 	 * The rank the arm ordered this chip on — {@link SafetyWarning#getSeverity()} put through the one
 	 * definition of that ordering, {@code severityPriority}.
@@ -534,33 +492,6 @@ public class DrugSafetyQuestionPairInteractionTest {
 		assertEquals(3, DrugSafetyValidator.severityPriority("Major"),
 				"precondition: this test's ordering check reads the very ranking the arm sorts on —"
 						+ " severityPriority, which #121 made the one definition of it");
-	}
-
-	@Test
-	public void theInjectedPairFindingsAreBoundedToo() {
-		// The measured harm is on the prompt side, so it is asserted there too, through the real
-		// injector: every chip becomes its own citable record, so an unbounded chip list is an
-		// unbounded question-controlled prompt expansion.
-		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		PatientChart result = injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-				patientOnNeitherDrug(), POLYPHARMACY_QUESTION);
-
-		int findings = 0;
-		int findingChars = 0;
-		for (RecordMapping mapping : result.getMappings()) {
-			if (ChartSearchAiConstants.RESOURCE_TYPE_SAFETY_FINDING.equals(mapping.getResourceType())) {
-				findings++;
-				findingChars += mapping.getText().length();
-			}
-		}
-		assertTrue(findings <= 10,
-				"a question naming N drugs must not inject N²/2 findings, was " + findings);
-		assertTrue(findingChars <= 12000,
-				"nor an unbounded number of characters, was " + findingChars + " over " + findings
-						+ " finding record(s)");
 	}
 
 	@Test

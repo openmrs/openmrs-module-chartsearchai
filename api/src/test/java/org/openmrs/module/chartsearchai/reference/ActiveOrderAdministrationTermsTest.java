@@ -132,7 +132,7 @@ public class ActiveOrderAdministrationTermsTest extends BaseModuleContextSensiti
 	public void anOrderNoNameCouldBeReadForCarriesItTooThroughTheRealBuilder() {
 		// The issue #290 rung, driven through the real builder rather than through the factory. It is
 		// reached only by an order carrying ATC codes and no readable name, so the arrangement is
-		// NamelessActiveOrderPartnerTest's — the coded drug and the free text cleared, the concept's
+		// NamelessActiveOrderPartnerTestSupport's — the coded drug and the free text cleared, the concept's
 		// names voided — plus a WHOATC map so the order still has codes to be identified by.
 		//
 		// The factory case in UnmappedOrderAdministrationSiteTest pins the overload; without this one

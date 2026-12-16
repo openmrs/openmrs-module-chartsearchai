@@ -1028,14 +1028,14 @@ public class SafetyWarning {
 	 * corroborated; {@code corroboratedByTheChart} is the per-rule primitive underneath that fold and
 	 * is not this. Reading this as the negation of that primitive is the first cut ADR Decision 44
 	 * refutes, and it reddens
-	 * {@code UncorroboratedFindingProvenanceTest.oneCorroboratedRuleOfACollapsedKeyClearsTheClauseForTheWholeKey}.
+	 * {@code UncorroboratedFindingProvenanceChartTest.oneCorroboratedRuleOfACollapsedKeyClearsTheClauseForTheWholeKey}.
 	 *
 	 * <p>It can also answer false because ANOTHER key of this entry states the identical clause TEXT as
 	 * recorded, which is the record's own second stage ({@code uncorroborated.removeAll(recorded)}) and
 	 * not a second rule about this key: an allergy rule and a condition rule may carry one note, and a
 	 * record cannot both state a string as this chart's reading and hedge it — nor may a finding beside
 	 * it. Pinned by
-	 * {@code UncorroboratedFindingProvenanceTest.aClauseAnotherKeyOfThisEntryStatesAsRecordedIsNotHedged}.
+	 * {@code UncorroboratedFindingProvenanceChartTest.aClauseAnotherKeyOfThisEntryStatesAsRecordedIsNotHedged}.
 	 *
 	 * <p><b>And that stage is asked of TWO strings</b>, because the clause a key renders and the
 	 * sentence this warning carries are not always one string: {@code contraindicationClauses} JOINS the
@@ -1043,7 +1043,7 @@ public class SafetyWarning {
 	 * alone. Asked only of the joined clause, the guard cannot see that another key states this
 	 * sentence's own words as recorded, and the finding hedges words the record beside it asserts.
 	 * Pinned by
-	 * {@code UncorroboratedFindingProvenanceTest.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded}.
+	 * {@code UncorroboratedFindingProvenanceChartTest.theWordsTheFindingPrintsAreNotHedgedWhereAnotherKeyStatesThemAsRecorded}.
 	 *
 	 * <p>It changes what the injected {@code safety_finding} SAYS and never how strongly it speaks.
 	 * {@code DrugReferenceInjector.renderFinding} appends
@@ -1118,7 +1118,7 @@ public class SafetyWarning {
 	 * do end up on one string, which is not a counterexample: they agree there because both take the
 	 * rule's token, not because this one took the chip's. The chip's name can be
 	 * {@code displayLabel()}, which may not enter this record's prose
-	 * ({@code DrugSafetyChipLabelTest.displayLabelNeverLeaksIntoTheRenderedRecordText}), so the two
+	 * ({@code DrugSafetyChipLabelChartTest.displayLabelNeverLeaksIntoTheRenderedRecordText}), so the two
 	 * surfaces name one SUBSTANCE in each one's own vocabulary rather than sharing one string —
 	 * {@code Acetylsalicylic acid} in the note beside {@code Acetylsalicylic acid (aspirin)} in the
 	 * chip. Which name that is, per reconciliation outcome, is stated on

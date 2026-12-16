@@ -15,12 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * Both directions of matching an interaction token against an order name whose spelling carries
@@ -54,32 +51,23 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *       that resolve an order's own reference entry through {@link DrugReference#matchesText} (the
  *       interaction screen, and — since issue #143 — the active-order contraindication arm, both
  *       through the one {@code activeOrderEntries} definition), and the chart reconciliation, where
- *       the accented name is the NEEDLE inside a rendered record. Moving the fold into
- *       {@link DrugReference#matchesOrderName} alone, or applying it to one side only, leaves the
- *       other tests green and fails those.</li>
+ *       the accented name is the NEEDLE inside a rendered record
+ *       ({@code DrugSafetyDiacriticOrderNameChartTest#anAccentedOrderNameIsStillSubstantiatedByAnUnaccentedChartRecord}).
+ *       Moving the fold into {@link DrugReference#matchesOrderName} alone, or applying it to one side only,
+ *       leaves the other tests green and fails those.</li>
  *   <li><b>Not tuned for misspellings.</b> {@code Lisoniazide} and {@code Sprironolactone} are typos
  *       in this same dictionary. They stay unmatched deliberately: accommodating them reopens the
  *       substring hazard from the other side, and a data-quality problem is not a matcher problem.
  *       Nothing here asserts them either way, so this class does not fossilize them.</li>
  * </ul>
  *
- * <p>Every scenario runs the real pipeline: a KB slice parsed by the real
- * {@link DdiDrugReferenceSource}, the real
+ * <p>Every scenario runs the real pipeline: a KB slice parsed by the real {@link DdiDrugReferenceSource}, the real
  * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, GP reads on their
- * no-context defaults (so the severity floor is the production {@code minor}, which filters the
- * {@code Unknown} rows this slice carries verbatim). Each "must not fire" is paired with the positive
- * that proves the rule it must not fire on is live, so nothing here can pass by resolving nothing.
+ * no-context defaults (so the severity floor is the production {@code minor}, which filters the {@code Unknown} rows
+ * this slice carries verbatim). Each "must not fire" is paired with the positive that proves the rule it must not fire
+ * on is live, so nothing here can pass by resolving nothing.
  */
-public class DrugSafetyDiacriticOrderNameTest {
-
-	/**
-	 * A slice of the full DDInter KB (2283 drugs / 295,184 rows): four subject drugs whose
-	 * rule lists carry, between them, every token of the #128 kill set above the {@code minor} floor,
-	 * plus the partners the accented names must resolve to. The 16-drug DDInter excerpt contains none
-	 * of them, and {@code ddi-order-name-collisions.json} carries only the two collisions #128
-	 * reproduced live — same reason {@code ddi-severity-floor-pair.json} exists.
-	 */
-	private static final String DIACRITIC_SLICE = "chartsearchai-test/ddi-diacritic-order-names.json";
+public class DrugSafetyDiacriticOrderNameTest extends DrugSafetyDiacriticOrderNameTestSupport {
 
 	/** Quinapril carries 15 of this slice's rules, so one question drives most of the table. */
 	private static final String QUINAPRIL_QUESTION = "Is it safe to start quinapril?";
@@ -88,12 +76,6 @@ public class DrugSafetyDiacriticOrderNameTest {
 
 	private DrugSafetyValidator validator() throws IOException {
 		return DrugReferenceTestSupport.validator(diacriticService());
-	}
-
-	/** The slice behind a service, through the shared DDInter fixture loader. */
-	private static DrugReferenceService diacriticService() throws IOException {
-		return DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(DIACRITIC_SLICE));
 	}
 
 	/**
@@ -249,38 +231,6 @@ public class DrugSafetyDiacriticOrderNameTest {
 							+ " x " + row[3] + " chip, else the assertion above proves nothing, was: "
 							+ onNestedDrug);
 		}
-	}
-
-	@Test
-	public void anAccentedOrderNameIsStillSubstantiatedByAnUnaccentedChartRecord() throws IOException {
-		// The third call site of the same boundary scan, and the reason the fold is applied to BOTH
-		// operands rather than to the haystack alone: PatientClinicalContext.ActiveDrugOrder.namedIn
-		// looks for the patient's own order name INSIDE a rendered chart record, so here the accented
-		// string is the NEEDLE. The divergence staged below is reachable, not hypothetical — querystore
-		// indexed the drug-order record in one locale while the safety layer read the order in another,
-		// and the same order really does read "Dexamethasone" in en and "Dexaméthasone" in fr on the
-		// 3.7.1 standalone. What a missed match costs here is not a missing chip but a spurious
-		// record: the reconciliation would call a substantiated order unrepresented and inject a
-		// second citable line for the one prescription (issue #118).
-		DrugReferenceService service = diacriticService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("Dexaméthasone"), null, null, null,
-				Collections.singletonList(DrugReferenceTestSupport.activeOrder(
-						"11111111-aaaa-bbbb-cccc-222222222222", "Dexaméthasone")));
-		PatientChart chart = DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(
-				1, "a-different-order-uuid", "Dexamethasone. Dose: 4 Milligram Oral Once daily"));
-
-		PatientChart result = injector.injectRecords(chart, context, "what are her active medications?");
-
-		long injectedOrders = result.getMappings().stream()
-				.filter(m -> ChartSearchAiConstants.RESOURCE_TYPE_ACTIVE_DRUG_ORDER
-						.equals(m.getResourceType()))
-				.count();
-		assertEquals(0, injectedOrders,
-				"the chart record names this order in the other locale's spelling, so it substantiates "
-						+ "it and nothing may be injected: " + result.getText());
 	}
 
 	@Test

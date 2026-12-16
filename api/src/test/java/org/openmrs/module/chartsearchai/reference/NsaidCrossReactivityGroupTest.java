@@ -20,9 +20,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * The bundled NSAID cross-reactivity group spans the COX-1-inhibiting NSAID branches and leaves the selective COX-2
@@ -32,9 +29,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * given, so an ibuprofen allergy raises no cross-reactivity against celecoxib. Over the bundled groups file and a
  * verbatim slice of the shipped knowledge base.
  */
-public class NsaidCrossReactivityGroupTest extends BaseModuleContextSensitiveTest {
-
-	private static final String FIXTURE = "chartsearchai-test/ddi-nsaid-branches.json";
+public class NsaidCrossReactivityGroupTest extends NsaidCrossReactivityGroupTestSupport {
 
 	@Test
 	public void anIbuprofenAllergyIsCrossReactiveWithADiclofenacOrderAndNotWithCelecoxib() throws IOException {
@@ -47,32 +42,6 @@ public class NsaidCrossReactivityGroupTest extends BaseModuleContextSensitiveTes
 		for (String detail : details) {
 			assertFalse(detail.startsWith("Celecoxib"), "a selective COX-2 inhibitor is left out: " + detail);
 		}
-	}
-
-	@Test
-	public void aScreenOfThreeNsaidsSaysSoOnce() throws IOException {
-		Context.getAdministrationService().setGlobalProperty(
-			ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
-		String answer = DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context(Arrays.asList(
-					DrugReferenceTestSupport.activeOrder("order-ibuprofen", "Ibuprofen 400mg"),
-					DrugReferenceTestSupport.activeOrder("order-diclofenac", "Diclofenac 50mg"),
-					DrugReferenceTestSupport.activeOrder("order-celecoxib", "Celecoxib 200mg")), null),
-					"Does she have any drug interactions?").getModuleAnswer();
-
-		// Each order it names is cited, so a clinician can open it (ADR Decision 198).
-		assertTrue(answer != null && answer.split("\n")[1].matches("Ibuprofen, Diclofenac and Celecoxib are in one drug "
-				+ "group \\(NSAID\\) — possible duplicate therapy\\. \\[\\d+\\] \\[\\d+\\] \\[\\d+\\]"),
-			"under the bottom line, once, citing her three orders: " + answer);
-	}
-
-	private static PatientClinicalContext context(List<PatientClinicalContext.ActiveDrugOrder> orders,
-			java.util.Set<String> allergies) {
-		List<String> names = new ArrayList<String>();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-		}
-		return DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null, allergies, null, orders);
 	}
 
 	private static PatientClinicalContext context() {

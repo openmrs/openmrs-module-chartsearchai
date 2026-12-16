@@ -16,17 +16,15 @@ import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequ
 import java.util.Date;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Concept;
 import org.openmrs.Obs;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
- * End-to-end, context-sensitive coverage for the weight-aware overdose arm: runs the
- * PUBLIC production entry {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, Patient)}
+ * End-to-end, context-sensitive coverage for the weight-aware overdose arm: runs the PUBLIC
+ * production entry {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, Patient)}
  * against a real OpenMRS context — real global properties, a standard-test-dataset
  * patient, and real weight observations — so the whole chain executes: the feature
  * gate, {@code PatientClinicalContextBuilder}'s weight read (concept resolution from
@@ -38,28 +36,11 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * "600 mg every 8 hours" = 1800 mg/day — under the daily ceiling — so any overdose
  * warning can only come from the weight-aware per-dose arm (600 mg &gt; 10 mg/kg × 50 kg).
  */
-public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest {
-
-	/** WEIGHT (KG) in the standard test dataset (concept 5089). */
-	private static final String WEIGHT_CONCEPT_UUID = "c607c80f-1ea9-4da3-bb88-6276ce8868dd";
+public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupport {
 
 	private static final String ANSWER = "Ibuprofen 600 mg every 8 hours can be given.";
 
 	private static final String QUESTION = "What ibuprofen dose can she get?";
-
-	private DrugSafetyValidator validator;
-
-	private Patient patient;
-
-	@BeforeEach
-	public void setUp() {
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, WEIGHT_CONCEPT_UUID);
-		validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-		patient = Context.getPatientService().getPatient(7);
-	}
 
 	private void saveWeightObs(double kg, Date when) {
 		Concept weight = Context.getConceptService().getConceptByUuid(WEIGHT_CONCEPT_UUID);
@@ -215,19 +196,6 @@ public class DrugSafetyWeightContextTest extends BaseModuleContextSensitiveTest 
 		saveWeightObs(50.0, new Date());
 		assertTrue(brokenValidator.validate(ANSWER, reading(QUESTION), patient).isEmpty(),
 				"a throwing dataset source must degrade to no warnings, not break the query");
-	}
-
-	@Test
-	public void injectorFailureNeverBreaksTheAnswerPath() {
-		DrugReferenceService broken = new DrugReferenceService();
-		broken.setSource(() -> {
-			throw new RuntimeException("boom");
-		});
-		DrugReferenceInjector brokenInjector = DrugReferenceChartTestSupport.injector(broken);
-		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart =
-				DrugReferenceChartTestSupport.oneRecordChart();
-		assertTrue(brokenInjector.inject(chart, patient, "is ibuprofen safe?", null) == chart,
-				"a throwing dataset source must return the chart unchanged, not break the query");
 	}
 
 	@Test

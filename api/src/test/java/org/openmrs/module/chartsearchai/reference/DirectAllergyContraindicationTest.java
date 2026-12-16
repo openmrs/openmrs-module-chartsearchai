@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * The DIRECT allergy check — "they are allergic to this drug, do not give it" — for a reference
@@ -64,12 +63,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * chip has to appear for an entry the real curated data genuinely cannot classify, not merely for
  * one whose groups a test pinned empty.
  */
-public class DirectAllergyContraindicationTest {
-
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_UNCLASSIFIED_ALLERGEN;
-
-	/** The ATC-less entry the patient is allergic to; {@code Leucovorin} is the second one. */
-	private static final String UNCLASSIFIED = "Ledipasvir";
+public class DirectAllergyContraindicationTest extends DirectAllergyContraindicationTestSupport {
 
 	@Test
 	public void theFixtureEntriesReallyCarryNoClassificationData() throws IOException {
@@ -110,32 +104,6 @@ public class DirectAllergyContraindicationTest {
 		assertEquals("Ledipasvir", chip.getDrug(), "the chip is labelled by displayLabel()");
 		assertEquals("The patient has a recorded allergy to Ledipasvir.", chip.getDetail(),
 				"the identity detail is one standalone sentence, worded as it is for a classified drug");
-	}
-
-	@Test
-	public void theDirectAllergyFindingAlsoReachesThePromptAsACitableRecord() throws IOException {
-		// The other half of "it reaches the clinician" (issue #110): every chip is injected as a
-		// numbered, citable safety-finding record, so the answer can ground a refusal on it instead of
-		// having to notice the allergy record on its own. Real injector, real validator, real fixture.
-		DrugReferenceService service = fixtureService();
-		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(service);
-		injector.setDrugSafetyValidator(DrugReferenceTestSupport.validator(service));
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(
-				injector.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(),
-						DrugReferenceTestSupport.ctx(60, null, null, null,
-								DrugReferenceTestSupport.set(UNCLASSIFIED), null),
-						"Is it safe to give her ledipasvir?"));
-
-		assertEquals(1, findings.size(), "the finding must be injected exactly once, was: " + findings);
-		// Plus the strength clause a contraindication record states since #283, from the constant —
-		// its literal is pinned in SafetyFindingSeverityStrengthTest, which is where a reword should
-		// fail. What this case is about, the chip reaching the prompt as one citable record, is
-		// unchanged.
-		assertEquals(DrugReferenceInjector.FINDING_PREFIX
-				+ "Ledipasvir: The patient has a recorded allergy to Ledipasvir."
-				+ DrugReferenceInjector.FINDING_NO_SEVERITY + DrugReferenceInjector.STRENGTH_WITHHOLD,
-				findings.get(0).getText(), "the record carries the chip's own detail verbatim");
 	}
 
 	@Test
@@ -310,13 +278,6 @@ public class DirectAllergyContraindicationTest {
 		assertEquals(SafetyWarning.TYPE_CONTRAINDICATION, warnings.get(0).getType());
 		assertEquals("The patient has a recorded allergy to Iron.", warnings.get(0).getDetail(),
 				"and the surviving chip is the identity one, about the row the allergy resolved to");
-	}
-
-	/** The real fixture entries behind a service carrying the real curated cross-reactivity groups —
-	 *  {@code DrugReferenceTestSupport.ddiFixtureService}, whose javadoc says why the two steps may
-	 *  not be taken apart. */
-	private static DrugReferenceService fixtureService() throws IOException {
-		return DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 	}
 
 	private static DrugSafetyValidator fixtureValidator() throws IOException {

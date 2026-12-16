@@ -311,7 +311,7 @@ public class DrugReferenceInjectorTest {
 		// by itself must not silently reduce the record to "this patient's one overlap": the entry
 		// is also the only reference material the model has about the drug in general. Ibuprofen's
 		// aspirin note is ~1200 of 1500 chars, so before the per-segment guarantee this record
-		// rendered aspirin alone — which broke DrugSafetyValidatorEchoScopingTest's premise that a
+		// rendered aspirin alone — which broke DrugSafetyValidatorEchoScopingChartTest's premise that a
 		// non-patient partner (lisinopril) is recitable out of the cited record.
 		PatientChart result = ddinterInjector().injectRecords(oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, set("Aspirin"), set("B01AC06"), null, null),

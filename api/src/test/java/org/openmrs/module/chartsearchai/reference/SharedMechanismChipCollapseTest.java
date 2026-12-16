@@ -17,8 +17,6 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * One mechanism, several partners: the finding is stated ONCE and names every active order it covers.
@@ -37,21 +35,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * rule PAIRS, and the arm's return value feeds it, so collapsing chips must leave it untouched —
  * stated as its own case below because it is the one thing here that fails silently.
  */
-public class SharedMechanismChipCollapseTest {
+public class SharedMechanismChipCollapseTest extends SharedMechanismChipCollapseTestSupport {
 
 	/** What the excerpt's aspirin ROW is called — {@code DrugReference.displayLabel()}. */
 	private static final String ASPIRIN = "Acetylsalicylic acid (aspirin)";
-
-	/** The sentence DDInter files under mechanism group 2346, which both corticosteroid rows carry. */
-	private static final String CORTICOSTEROID_MECHANISM = DrugReferenceTestSupport.SHARED_MECHANISM_TEXT;
-
-	/** Through the shared arrangement, which is where it lives since issue #439 gave it a second
-	 *  reader — {@code FindingPartnerLogDisclosureTest} drives these same chips through the real
-	 *  inference path, and a copy of the fixture wiring here would let the two describe different
-	 *  chips while both stayed green. */
-	private static List<SafetyWarning> interactionsFor(PairChipExtent.Sink sink) throws IOException {
-		return DrugReferenceTestSupport.sharedMechanismInteractionChips(sink);
-	}
 
 	@Test
 	public void twoPartnersSharingAMechanismAreOneChipNamingBoth() throws IOException {
@@ -144,39 +131,6 @@ public class SharedMechanismChipCollapseTest {
 				"an ordinary chip names its one order structurally too, was: " + single.namedPartners());
 		assertTrue(single.namedPartners().get(0).toLowerCase(java.util.Locale.ROOT).contains("heparin"),
 				"and it is the order that chip is about, was: " + single.namedPartners());
-	}
-
-	@Test
-	public void eachFindingsRecordCarriesTheOrdersItsChipNames() throws IOException {
-		// Issue #516: ADR Decision 100 names the orders of the findings an answer CITES, and a marker
-		// reaches a record, never a chip — so each injected finding's record carries its own chip's
-		// orders, written where the record is, and every other record carries none.
-		List<SafetyWarning> chips = interactionsFor(new PairChipExtent.Sink());
-		PatientChart chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(
-				DrugReferenceChartTestSupport.oneRecordChart());
-
-		List<RecordMapping> findings = DrugReferenceChartTestSupport.injectedFindings(chart);
-		assertEquals(chips.size(), findings.size(),
-				"the premise: one record per chip, was: " + chart.getText());
-		for (SafetyWarning chip : chips) {
-			boolean merged = chip.getDetail().contains(CORTICOSTEROID_MECHANISM);
-			RecordMapping record = null;
-			for (RecordMapping finding : findings) {
-				if (finding.getText().contains(CORTICOSTEROID_MECHANISM) == merged) {
-					record = finding;
-				}
-			}
-			assertNotNull(record, "was: " + chart.getText());
-			assertEquals(chip.namedPartners(), record.getFindingPartners(),
-					"the record carries its OWN finding's orders, every one of them, was: " + record.getText());
-		}
-		for (RecordMapping mapping : chart.getMappings()) {
-			if (!findings.contains(mapping)) {
-				assertTrue(mapping.getFindingPartners().isEmpty(),
-						"a record that is not a finding names no order this way, was: "
-								+ mapping.getResourceType() + " " + mapping.getFindingPartners());
-			}
-		}
 	}
 
 	@Test

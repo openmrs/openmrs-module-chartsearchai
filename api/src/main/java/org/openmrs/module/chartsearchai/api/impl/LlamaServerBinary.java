@@ -65,7 +65,7 @@ final class LlamaServerBinary {
 	/**
 	 * Suffix of the file beside {@code chartsearchai/bin/llama-server} by which an operator keeps a build
 	 * this module's natives published in use there, to pin it, rather than have it read as an earlier
-	 * version's extraction.
+	 * version's extraction. Named by {@link #keepFile}.
 	 */
 	static final String KEEP_SUFFIX = ".keep";
 
@@ -146,13 +146,13 @@ final class LlamaServerBinary {
 	 * place, because that version, rolled back to, runs it again with flags only that build accepts, and
 	 * this module's bundled build is used instead.
 	 *
-	 * <p>The bundled build is extracted into {@code chartsearchai/bin/bundled/<its sha256's first 16 hex
-	 * digits>}, and checked against the bundled bytes at every start, so a file damaged or cut short is
-	 * extracted again. While an earlier version's extraction is there to fall back on, the bundled build
-	 * must first pass {@code startsOnThisHost}, once ({@link #STARTED_MARKER}): a build this host cannot
-	 * run, such as a Mac binary declaring a newer macOS than the host's, which dyld refuses, leaves the
-	 * earlier extraction in use, and is checked again at the next start. Folders of other bundled builds
-	 * are removed once this one is chosen. ADR Decision 827.
+	 * <p>The bundled build is extracted into {@code chartsearchai/bin/bundled/<its sha256's first 16 hex digits>},
+	 * and checked against the bundled bytes at every start, so a file damaged or cut short, or one that lost its
+	 * execute bit, is extracted again. While an earlier version's extraction is there to fall back on, the bundled
+	 * build must first pass {@code startsOnThisHost}, once ({@link #STARTED_MARKER}): a build this host cannot
+	 * run, such as a Mac binary declaring a newer macOS than the host's, which dyld refuses, leaves the earlier
+	 * extraction in use, and is checked again at the next start. Folders of other bundled builds are removed once
+	 * this one is chosen. ADR Decision 827.
 	 */
 	static String resolve(File appDataDir, Set<String> publishedBuilds, Predicate<File> startsOnThisHost) {
 		String platform = detectPlatform();
@@ -180,7 +180,7 @@ final class LlamaServerBinary {
 						shared.getAbsolutePath());
 				return shared.getAbsolutePath();
 			}
-			if (new File(shared.getPath() + KEEP_SUFFIX).exists() || !publishedBuilds.contains(sharedSha)) {
+			if (keepFile(shared).exists() || !publishedBuilds.contains(sharedSha)) {
 				log.info("Using the llama-server at {} (sha256 {}) instead of this module's bundled build",
 						shared.getAbsolutePath(), abbreviated(sharedSha));
 				return shared.getAbsolutePath();
@@ -199,7 +199,7 @@ final class LlamaServerBinary {
 		File binary = new File(buildDir, binaryName);
 		File started = new File(buildDir, STARTED_MARKER);
 		try {
-			if (!binary.isFile() || !bundledSha.equals(sha256OrNull(binary))) {
+			if (!binary.isFile() || !binary.canExecute() || !bundledSha.equals(sha256OrNull(binary))) {
 				Files.deleteIfExists(started.toPath());
 				extract(bundled, resourceDir, buildDir, binary, platform);
 			}
@@ -264,6 +264,16 @@ final class LlamaServerBinary {
 		String name = target.getName();
 		int end = name.toLowerCase(Locale.ROOT).endsWith(".exe") ? name.length() - 4 : name.length();
 		return new File(target.getParentFile(), name.substring(0, end) + STAGING_SUFFIX + name.substring(end));
+	}
+
+	/**
+	 * The file by which an operator pins {@code binary}: beside it, named with {@link #KEEP_SUFFIX} in place
+	 * of any {@code .exe}, so it is {@code llama-server.keep} on every platform.
+	 */
+	static File keepFile(File binary) {
+		String name = binary.getName();
+		int end = name.toLowerCase(Locale.ROOT).endsWith(".exe") ? name.length() - 4 : name.length();
+		return new File(binary.getParentFile(), name.substring(0, end) + KEEP_SUFFIX);
 	}
 
 	/** Moves {@code staged} over {@code target} atomically, or as one rename where the file system cannot. */

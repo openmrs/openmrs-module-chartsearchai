@@ -112,7 +112,7 @@ public class LlamaServerBinaryTest {
 	@Test
 	public void resolve_usesAPublishedBuildAnOperatorPinned() throws IOException {
 		installShared(EARLIER);
-		Files.write(new File(shared.getPath() + LlamaServerBinary.KEEP_SUFFIX).toPath(), new byte[0]);
+		Files.write(LlamaServerBinary.keepFile(shared).toPath(), new byte[0]);
 
 		String path = LlamaServerBinary.resolve(appData.toFile(), published(EARLIER), STARTS);
 
@@ -168,6 +168,20 @@ public class LlamaServerBinaryTest {
 		assertArrayEquals(bundled, Files.readAllBytes(bundledBinary.toPath()),
 				"the bundled build is checked against the bundled bytes at every start, so a file damaged or cut"
 						+ " short is extracted again");
+	}
+
+	@Test
+	public void resolve_extractsAgain_aBundledBuildThatLostItsExecuteBit() throws IOException {
+		LlamaServerBinary.resolve(appData.toFile(), published(EARLIER), STARTS);
+		Assumptions.assumeTrue(bundledBinary.setExecutable(false, false) && !bundledBinary.canExecute(),
+				"this file system cannot take the execute bit off a file");
+
+		String path = LlamaServerBinary.resolve(appData.toFile(), published(EARLIER), STARTS);
+
+		assertEquals(bundledBinary.getAbsolutePath(), path);
+		assertTrue(bundledBinary.canExecute(),
+				"a bundled build whose bytes are intact but which cannot be executed, as after a restore that"
+						+ " dropped the mode, fails to launch, so it is extracted again");
 	}
 
 	@Test
@@ -255,6 +269,14 @@ public class LlamaServerBinaryTest {
 				LlamaServerBinary.stagingFile(new File("bin", "llama-server")).getName());
 		assertEquals("llama-server.extracting.exe",
 				LlamaServerBinary.stagingFile(new File("bin", "llama-server.exe")).getName());
+	}
+
+	@Test
+	public void keepFile_isNamedWithoutAWindowsBinarysExtension() {
+		assertEquals("llama-server.keep", LlamaServerBinary.keepFile(new File("bin", "llama-server")).getName());
+		assertEquals("llama-server.keep",
+				LlamaServerBinary.keepFile(new File("bin", "llama-server.exe")).getName(),
+				"the README tells an operator to pin a build with llama-server.keep, on Windows too");
 	}
 
 	private static Set<String> published(byte[] content) {

@@ -36047,13 +36047,15 @@ refused.
 
 So the module no longer writes there. It extracts its bundled build into
 `chartsearchai/bin/bundled/<the first 16 hex digits of its sha256>/`, checks that file against the bundled bytes at
-every start, so a file damaged or cut short is extracted again (each file is written beside its target and moved
-over it in one step), and removes the folders of other bundled builds once it uses this one. What is at
+every start, so a file damaged or cut short, or one that lost its execute bit, is extracted again (each file is
+written beside its target and moved over it in one step), and removes the folders of other bundled builds once it
+uses this one. What is at
 `chartsearchai/bin/llama-server` decides whether it uses that folder:
 
 - nothing, or the bundled build itself: the bundled build;
 - a binary none of the natives published: an operator's, used as it is, as before;
-- a published build with a `llama-server.keep` file beside it: an operator's pin, used as it is;
+- a published build with a `llama-server.keep` file beside it (that name on Windows too, never
+  `llama-server.exe.keep`): an operator's pin, used as it is;
 - any other published build: an earlier version's extraction, left where it is for that version, and the bundled
   build is used instead.
 

@@ -1079,6 +1079,64 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * ADR Decision 827: the launch records the build of the binary it launches, and gives that child the
+	 * environment both supported builds read. Nothing behavioural sees either: the subprocess cannot be
+	 * launched in a test, so {@code LocalLlmEngineTest} calls {@code recordServerBuild} and
+	 * {@code applyChildEnvironment} itself. Measured: deleting either call from {@code startServer} left
+	 * {@code LocalLlmEngineTest} and {@code LlamaServerBinaryTest} green, while a KV entry saved under one build was restored under another (which v1.1.0
+	 * refuses, leaving the chart unprimed for good), or the server ran with its model unlocked.
+	 *
+	 * <p>Read through {@link #methodBodyWithoutLiterals}. What each part does:
+	 * <ul>
+	 * <li>{@code serverBinaryPath} is assigned once, from {@code LlamaServerBinary.resolve()}, so both
+	 * calls below and the command name one binary.</li>
+	 * <li>{@code recordServerBuild(LlamaServerBinary.buildIdentity(new File(serverBinaryPath)))} is
+	 * called, so the build recorded is the build of that binary.</li>
+	 * <li>{@code applyChildEnvironment(pb, serverBinaryPath)} is called before {@code pb.start()}, so
+	 * the child is launched with that environment.</li>
+	 * </ul>
+	 *
+	 * <p><b>The residue, named rather than claimed away.</b> What the two helpers do is not read here;
+	 * {@code LocalLlmEngineTest} calls them. Text cannot see reachability: a call on a branch the launch
+	 * never takes satisfies every part above.
+	 */
+	@Test
+	public void theLaunchPathRecordsTheServerBuildAndSetsTheChildEnvironment() throws IOException {
+		String source = String.join("\n", getSourceCache().get("LocalLlmEngine.java"));
+		String launch = methodBodyWithoutLiterals(source, "private void startServer(String modelPath)");
+		assertTrue(launch != null && !launch.isEmpty(),
+				"could not slice the body of startServer(String) out of LocalLlmEngine.java — a guard that"
+						+ " reads nothing reports no violations, so this is a failure and not a pass");
+
+		List<String> violations = new ArrayList<>();
+		int assigned = 0;
+		for (Matcher m = Pattern.compile("\\bserverBinaryPath\\s*=(?!=)").matcher(launch); m.find();) {
+			assigned++;
+		}
+		if (assigned != 1 || !Pattern.compile(
+				"[;{}]\\s*String\\s+serverBinaryPath\\s*=\\s*LlamaServerBinary\\.resolve\\s*\\(\\s*\\)\\s*;")
+				.matcher(launch).find()) {
+			violations.add("startServer(String) no longer assigns serverBinaryPath once, from"
+					+ " LlamaServerBinary.resolve() (" + assigned + " assignment(s))");
+		}
+		if (!Pattern.compile("[;{}]\\s*recordServerBuild\\s*\\(\\s*LlamaServerBinary\\.buildIdentity\\s*\\("
+				+ "\\s*new\\s+File\\s*\\(\\s*serverBinaryPath\\s*\\)\\s*\\)\\s*\\)\\s*;").matcher(launch).find()) {
+			violations.add("startServer(String) no longer records the build of the binary it launches —"
+					+ " recordServerBuild(LlamaServerBinary.buildIdentity(new File(serverBinaryPath))) — so a KV"
+					+ " entry saved under one llama-server build is restored under another");
+		}
+		Matcher environment = Pattern.compile("[;{}]\\s*applyChildEnvironment\\s*\\(\\s*pb\\s*,\\s*serverBinaryPath\\s*\\)\\s*;")
+				.matcher(launch);
+		Matcher start = Pattern.compile("\\bpb\\s*\\.\\s*start\\s*\\(").matcher(launch);
+		if (!environment.find() || !start.find() || environment.start() > start.start()) {
+			violations.add("startServer(String) no longer calls applyChildEnvironment(pb, serverBinaryPath) before"
+					+ " pb.start() — the child then launches without its library path or the memory lock both"
+					+ " supported llama-server builds read");
+		}
+		assertNoViolations(violations);
+	}
+
+	/**
 	 * Issue #512: the local engine's two {@code ReferenceRecords} arities must hand that value to
 	 * the body builder, which is the only place the DRY sampler is decided. Nothing behavioural can
 	 * see this link: {@code ReferenceRecordsReachTheEngineTest} records the value at a stub engine and

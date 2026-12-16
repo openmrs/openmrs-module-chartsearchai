@@ -2,7 +2,7 @@
 # repository before this module recorded what it extracts: org.openmrs.module:llama-server-natives:1.0.0-SNAPSHOT,
 # builds 1 to 23 (2026-04-20 to 2026-06-15), all llama.cpp b8850, each jar checked against the repository's sha256.
 # A binary at <appdata>/chartsearchai/bin with one of these digests was extracted by this module, so
-# LlamaServerBinary replaces it when the bundled build differs; a binary with none of them is kept as an operator's.
+# LlamaServerBinary leaves it in place and uses the bundled build when it differs; a binary with none of them is kept as an operator's.
 # One line per binary: its sha256, its path in the jar and the builds that carried it. ADR Decision 827.
 d2ad360e838b70e8591498fd685db0f78787a16cb695fc48479ccd56ec9a3866  llama-server/Linux/aarch64/llama-server  builds 2,6,7,8,14
 70e7b1250275ba593031f95f445c6eff1b6d0484149140e8c5d1dede50d56f2f  llama-server/Linux/aarch64/llama-server  builds 15

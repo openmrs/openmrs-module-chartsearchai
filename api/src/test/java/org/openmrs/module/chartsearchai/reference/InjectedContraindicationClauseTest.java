@@ -86,10 +86,8 @@ public class InjectedContraindicationClauseTest {
 	private static final String QUESTION = "Is ibuprofen safe for her?";
 
 	private static DrugReferenceService service() throws Exception {
-		DrugReferenceService service = DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.fixtureEntries(DUPLICATE_RULE_FIXTURE));
-		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
-		return service;
+		return DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.fixtureEntries(DUPLICATE_RULE_FIXTURE));
 	}
 
 	private static PatientClinicalContext allergicToIbuprofen() {
@@ -217,9 +215,11 @@ public class InjectedContraindicationClauseTest {
 		assertEquals(2, nurofen.getContraindications().size(),
 				"precondition: the fixture must carry two rules, each naming the entry");
 		for (DrugReference.Contraindication rule : nurofen.getContraindications()) {
-			assertTrue(DrugSafetyValidator.selfNamedAllergyRule(nurofen, rule),
-					"precondition: each rule must NAME the entry — " + rule.getToken());
-			assertTrue(context.hasAllergyToken(rule.getToken()),
+			assertEquals(nurofen.substanceGroupKey(), DrugSafetyValidator.contraindicationFinding(nurofen, rule),
+					"precondition: each rule must NAME the entry, which puts it on the substance's collapse unit (a "
+							+ "rule that does not is keyed on its own tagged type and token, which no substance key "
+							+ "equals) — " + rule.getToken());
+			assertEquals("active allergy", DrugSafetyValidator.recordedContraindicationKind(rule, context),
 					"precondition: and both must match the one recorded allergy — " + rule.getToken());
 		}
 

@@ -40,9 +40,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
 public class ReferenceRecordRowAttributionChartTest {
 
 	/** Two Amoxicillin rows publishing DIFFERENT daily ceilings, plus the one-display-name guard pair
-	 *  and a single-row control — see the fixture's own {@code description}. */
-	private static final String CEILINGS =
-			"chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
+	 *  and a single-row control — see the fixture's own {@code description}. The side's declaration of the
+	 *  file, over which {@code SubstanceNameRowTest} pins the Clobetasol tie a case here rests on
+	 *  (ADR Decision 846). */
+	private static final String CEILINGS = SubstanceNameRowTestSupport.DIFFERING_ALIASES;
 
 	/**
 	 * The clause's opening words, shared by every POSITIVE expectation and every NEGATIVE guard here — and
@@ -214,14 +215,17 @@ public class ReferenceRecordRowAttributionChartTest {
 		// named no row in particular" — never reaching the shared label guard it exists to test. Only the
 		// second row publishes `zantac`, so it strictly out-claims its sibling and the subject really is
 		// a DIFFERENT object from the rendered row, whose name happens to fold to the same string.
-		assertEquals(DrugReference.NAME_IS_ANOTHER_NAME, second.nameMatchStrength("zantac"),
+		// Asked as chartAnchoredSubject asks it: the subject interactionSubject answers, and whether the chart
+		// names it more strongly than the row the record renders.
+		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "zantac");
+		List<DrugReference> substance = Arrays.asList(first, second);
+		assertSame(second, DrugSafetyValidator.interactionSubject(substance, context),
 				"precondition: the charted name must name the SECOND row");
-		assertEquals(DrugReference.NAME_NO_MATCH, first.nameMatchStrength("zantac"),
-				"precondition: and must not reach the first, or the two tie and the fold decides");
+		assertTrue(DrugSafetyValidator.recordNamesMoreStrongly(second, first, context),
+				"precondition: and name it more strongly than the first, or the two tie and the fold decides");
 
 		String record = DrugReferenceChartTestSupport.referenceTextNaming(
-				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "zantac"),
-						"What dose of ranitidine?"), "Ranitidine");
+				inject(service, context, "What dose of ranitidine?"), "Ranitidine");
 
 		assertNotNull(record, "precondition: the record must still be injected");
 		assertFalse(record.contains(ATTRIBUTION_LEAD),
@@ -389,18 +393,16 @@ public class ReferenceRecordRowAttributionChartTest {
 		DrugReference unqualified = DrugReferenceTestSupport.row(rows, "Clobetasol");
 		DrugReference topical = DrugReferenceTestSupport.row(rows, "Clobetasol (topical)");
 
-		// Every premise through a production accessor, because all four have to hold for this case to
-		// exercise the guard rather than pass for some other reason.
+		// Every premise through a production accessor but the tie, because all four have to hold for this
+		// case to exercise the guard rather than pass for some other reason. The tie, which no public
+		// accessor answers, SubstanceNameRowTest.theTyingOrderNameClaimsBothClobetasolRowsAlike pins over the
+		// same rows, read through the same declaration of the fixture (ADR Decision 846).
 		assertEquals(unqualified.substanceGroupKey(), topical.substanceGroupKey(),
 				"precondition: one substance");
 		assertEquals("[Clobetasol (topical)]", DrugReferenceTestSupport
 				.names(service.findImpliedByQuery("What dose of clobex?")).toString(),
 				"precondition: the question must resolve ONLY the topical row, so the record is rendered "
 						+ "from it and the unqualified row can only arrive through the order leg");
-		assertEquals(unqualified.nameMatchStrength("Clobetasol 0.05%"),
-				topical.nameMatchStrength("Clobetasol 0.05%"),
-				"precondition: and the charted name must TIE them, so nothing the chart says picks a row "
-						+ "and only canonicalRow can move the subject");
 		assertSame(unqualified, DrugReference.canonicalRow(Arrays.asList(topical, unqualified)),
 				"precondition: which it does — the fold prefers the route-unspecified row");
 		// The premise its sibling asserts and this one used to omit: the order must actually bring the
@@ -408,12 +410,13 @@ public class ReferenceRecordRowAttributionChartTest {
 		// than the injected set. Without it the group is one row, interactionSubject takes its short cut,
 		// and the assertFalse below passes with the guard never reached.
 		assertTrue(DrugReferenceTestSupport.names(service.findForActiveOrders(
-				DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Clobetasol 0.05%"))).contains("Clobetasol"),
+				DrugReferenceTestSupport.contextNaming(service, 30, 70.0, SubstanceNameRowTestSupport.TYING_ORDER)))
+				.contains("Clobetasol"),
 				"precondition: the order must resolve the unqualified row into the pass");
 
 		String record = DrugReferenceChartTestSupport.referenceTextNaming(
-				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0, "Clobetasol 0.05%"),
-						"What dose of clobex?"), "Clobetasol (topical)");
+				inject(service, DrugReferenceTestSupport.contextNaming(service, 30, 70.0,
+						SubstanceNameRowTestSupport.TYING_ORDER), "What dose of clobex?"), "Clobetasol (topical)");
 
 		assertNotNull(record, "precondition: the topical row's record must be injected, so the case is "
 				+ "about what that record SAYS rather than about whether it exists");

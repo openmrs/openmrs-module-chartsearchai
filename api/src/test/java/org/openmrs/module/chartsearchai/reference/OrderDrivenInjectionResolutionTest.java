@@ -55,15 +55,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * {@link DdiDrugReferenceSource} over a test fixture rather than the DDInter excerpt, which carries no
  * entry the knowledge base classifies nowhere.
  */
-public class OrderDrivenInjectionResolutionTest {
-
-	/** The patient's own order, recorded the way a chart records one: a display name with a strength
-	 *  appended. The DDInter excerpt's entry is NAMED {@code Acetylsalicylic acid}, which is why
-	 *  this order name resolves it at all, while every rule that names it — on the OTHER entries, since
-	 *  the parser tokenizes a rule with its partner's {@code rxnorm_name} — carries the token
-	 *  {@code aspirin} (issue #136), which is why the chip below can name a partner the order name does
-	 *  not spell. */
-	private static final String ASPIRIN_ORDER = "Acetylsalicylic acid 81mg";
+public class OrderDrivenInjectionResolutionTest extends OrderDrivenInjectionResolutionTestSupport {
 
 	/** A question about a drug in the same curated cross-reactivity family (NSAID) as that order —
 	 *  salicylates ({@code N02BA}) and propionic-acid derivatives ({@code M01AE}) sit in different ATC
@@ -76,14 +68,6 @@ public class OrderDrivenInjectionResolutionTest {
 	private static PatientChart inject(PatientClinicalContext context, String question) {
 		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.ddinterServiceWithGroups())
 				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
-	}
-
-	/** An order known only by its display NAME — the majority shape on the 3.7.1 demo dictionary, where
-	 *  the concept carries no {@code WHOATC} map and {@link PatientClinicalContextBuilder} therefore
-	 *  contributes no ATC code for it. */
-	private static PatientClinicalContext byName(String orderName) {
-		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orderName), null,
-				null, null);
 	}
 
 	/** The same order known only by the ATC code its concept maps to — the shape the order-driven leg
@@ -113,8 +97,8 @@ public class OrderDrivenInjectionResolutionTest {
 
 		assertTrue(context.getActiveDrugAtcCodes().isEmpty(),
 				"the premise: this order contributes no ATC code at all");
-		assertTrue(service.findByActiveOrders(context).isEmpty(),
-				"so the ATC-only primitive resolves nothing for it");
+		// So the ATC-only primitive resolves nothing for it, which DrugReferenceServiceTest
+		// .findByActiveOrdersResolvesNothingForAnOrderKnownByNameAlone pins over this same order (ADR Decision 846).
 		List<DrugReference> union = service.findForActiveOrders(context);
 		assertEquals(1, union.size(), "while the union the chip layer screens resolves it, was: "
 				+ DrugReferenceTestSupport.names(union));

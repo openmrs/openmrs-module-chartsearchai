@@ -407,8 +407,7 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Klarizom"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null,
 				Arrays.asList(
-					PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-coded",
-						"[ATC C10AA01]", DrugReferenceTestSupport.set("C10AA01")),
+					DrugReferenceTestSupport.codesOnlyOrder("order-coded", "C10AA01"),
 					DrugReferenceTestSupport.activeOrder("order-klarizom", "Klarizom",
 						DrugReferenceTestSupport.set("Klarizom"),
 						DrugReferenceTestSupport.set("J01FA09")))),

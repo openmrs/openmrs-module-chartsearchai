@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
@@ -354,8 +355,13 @@ public class InjectedInteractionNoteCollapseTest {
 		String question = "is it safe to give ibuprofen?";
 
 		DrugReference warfarin = DrugReferenceTestSupport.row(entries, "Warfarin");
-		assertTrue(warfarin.isNamed("warfarin") && warfarin.isNamed("coumadin"),
-				"precondition: ONE entry must carry both names, or there is nothing to fold");
+		DrugReference ibuprofen = DrugReferenceTestSupport.row(entries, "Ibuprofen");
+		List<DrugReference> herOrders = DrugReferenceTestSupport.serviceWith(entries).findForActiveOrders(context);
+		for (DrugReference.Interaction rule : ibuprofen.getInteractions()) {
+			assertSame(warfarin, DrugSafetyValidator.activeOrderEntryFor(herOrders, ibuprofen, rule),
+					"precondition: ONE entry must carry both names, or there is nothing to fold: asked as the fold "
+							+ "asks it, the rule under " + rule.getToken() + " is about that entry among her orders");
+		}
 		List<String> tokens = new ArrayList<String>();
 		for (DrugReference.Interaction rule : DrugReferenceTestSupport.row(entries, "Ibuprofen")
 				.getInteractions()) {

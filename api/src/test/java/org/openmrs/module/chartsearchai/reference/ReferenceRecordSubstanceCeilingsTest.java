@@ -343,9 +343,9 @@ public class ReferenceRecordSubstanceCeilingsTest {
 		DrugReference second = DrugReferenceTestSupport.row(rows, "ranitidine");
 		assertEquals(first.substanceGroupKey(), second.substanceGroupKey(),
 				"precondition: one substance");
-		assertEquals(DrugReference.normalizeName(first.getName()),
-				DrugReference.normalizeName(second.getName()),
-				"precondition: whose two rows carry ONE name by this module's identity rule");
+		assertFalse(DrugSafetyValidator.worthNamingApart(first.getName(), second.getName()),
+				"precondition: whose two rows carry ONE name by this module's identity rule, so the contrast "
+						+ "clause's guard reads them as one name");
 		assertEquals(150.0, second.bandForAge(30).getMaxDailyDoseMg(), 0.0,
 				"precondition: and publish different ceilings, 150 against the rendered row's 300");
 

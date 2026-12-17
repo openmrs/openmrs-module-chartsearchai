@@ -86,7 +86,7 @@ public class OrderStartDateInAnswerTest extends BaseModuleContextSensitiveTest {
 	public void herOrderNamedByItsOwnNameSaysWhenItStarted() {
 		// As the 3.7.1 standalone records Kevin Brown's: a concept named only "Clarithromycine", the data's substance reached
 		// by its code (ADR Decisions 335, 336).
-		PatientClinicalContext.ActiveDrugOrder order = PatientClinicalContext.ActiveDrugOrder.named("order-k",
+		PatientClinicalContext.ActiveDrugOrder order = DrugReferenceTestSupport.namedOrder("order-k",
 			"Clarithromycine Co 500mg", new LinkedHashSet<String>(Arrays.asList("clarithromycine co 500mg", "clarithromycine")),
 			new LinkedHashSet<String>(Arrays.asList("J01FA09")), null, null, null, APRIL_2006);
 		for (String question : Arrays.asList("Can I stop his clarithromycine?",
@@ -135,7 +135,7 @@ public class OrderStartDateInAnswerTest extends BaseModuleContextSensitiveTest {
 		Set<String> all = new LinkedHashSet<String>();
 		all.add(display);
 		Collections.addAll(all, names);
-		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, all, null, null, null, null, start);
+		return DrugReferenceTestSupport.namedOrder(uuid, display, all, null, null, null, null, start);
 	}
 
 	private static String answer(String question, PatientClinicalContext.ActiveDrugOrder... orders) {

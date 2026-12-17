@@ -201,6 +201,38 @@ public final class DrugReferenceTestSupport {
 				null, null, null, start);
 	}
 
+	/** An active order with each of {@code PatientClinicalContext.ActiveDrugOrder.named}'s facts, for a test of
+	 *  chartsearchai's that arranges one (ADR Decision 846). */
+	static PatientClinicalContext.ActiveDrugOrder namedOrder(String uuid, String display, Set<String> names,
+			Set<String> atcCodes, Set<String> administrationTerms, String conceptUuid) {
+		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, names, atcCodes, administrationTerms,
+				conceptUuid);
+	}
+
+	/** As {@link #namedOrder(String, String, Set, Set, Set, String)}, the order scheduled to start on
+	 *  {@code scheduledStart}. */
+	static PatientClinicalContext.ActiveDrugOrder namedOrder(String uuid, String display, Set<String> names,
+			Set<String> atcCodes, Set<String> administrationTerms, String conceptUuid, Date scheduledStart) {
+		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, names, atcCodes, administrationTerms,
+				conceptUuid, scheduledStart);
+	}
+
+	/** As {@link #namedOrder(String, String, Set, Set, Set, String, Date)}, the order started on {@code startedOn}. */
+	static PatientClinicalContext.ActiveDrugOrder namedOrder(String uuid, String display, Set<String> names,
+			Set<String> atcCodes, Set<String> administrationTerms, String conceptUuid, Date scheduledStart,
+			Date startedOn) {
+		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, names, atcCodes, administrationTerms,
+				conceptUuid, scheduledStart, startedOn);
+	}
+
+	/** An active order the module could read no name for, known by {@code codes} and displayed as {@code display},
+	 *  for a test of chartsearchai's that arranges one with a display of its own (ADR Decision 846);
+	 *  {@link #codesOnlyOrder(String, String...)} builds the display as the builder does. */
+	static PatientClinicalContext.ActiveDrugOrder codesOnlyOrderDisplayedAs(String uuid, String display,
+			Set<String> codes) {
+		return PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(uuid, display, codes);
+	}
+
 	/**
 	 * The chips the REAL validator raises over {@code answer} for the patient
 	 * {@code DrugReferenceChartTestSupport.injectedFindingsOver(PatientChart, String, Set, Set, List)} injects findings
@@ -778,6 +810,13 @@ public final class DrugReferenceTestSupport {
 		return service;
 	}
 
+	/** A service over {@code source}, for a test of chartsearchai's whose source is its own (ADR Decision 846). */
+	static DrugReferenceService serviceOver(DrugReferenceSource source) {
+		DrugReferenceService service = new DrugReferenceService();
+		service.setSource(source);
+		return service;
+	}
+
 	/**
 	 * A service over the 16-drug DDInter EXCERPT, parsed by the real {@link DdiDrugReferenceSource}.
 	 * Cross-reactivity groups are pinned EMPTY by the {@code setEntries} seam underneath — use
@@ -841,6 +880,14 @@ public final class DrugReferenceTestSupport {
 	 */
 	public static DrugReferenceService ddinterServiceWithGroups() {
 		return serviceWithGroups(ddinterEntries());
+	}
+
+	/** {@link #ddinterService()} carrying {@code groups} as its cross-reactivity groups, for a test of chartsearchai's
+	 *  that chooses them (ADR Decision 846). */
+	static DrugReferenceService ddinterServiceWithGroups(List<CrossReactivityGroup> groups) {
+		DrugReferenceService service = ddinterService();
+		service.setCrossReactivityGroups(groups);
+		return service;
 	}
 
 	/**

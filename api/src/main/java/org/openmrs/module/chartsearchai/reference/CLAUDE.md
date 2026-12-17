@@ -20,6 +20,7 @@ These methods are the ONLY correct entry points for their respective operations.
 
 - **What the drug-safety check is asked**: `SafetyCheckRequest`, made by its caller's `SafetyCheckRequest.Maker`, `NOTHING_ASKED` asking nothing. **`DrugSafetyValidator` never reads the question**: a new reading of it is a new answer on that interface. → ADR Decisions 826, 837; `SafetyCheckRequestBoundaryTest`.
 - **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds. → ADR Decisions 827, 837.
+- **A premise a chartsearchai case rests on** is asserted through a form the injector reads that the move publishes, or, with none, by a side test over the case's own arrangement: either calls the member directly, an exception to the root rule on calling internal methods with hand-crafted inputs. → ADR Decision 846.
 
 ## Text, names and folding
 

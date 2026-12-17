@@ -21,8 +21,7 @@ public class DrugSafetyWeightContextChartTest extends DrugSafetyWeightContextTes
 
 	@Test
 	public void injectorFailureNeverBreaksTheAnswerPath() {
-		DrugReferenceService broken = new DrugReferenceService();
-		broken.setSource(() -> {
+		DrugReferenceService broken = DrugReferenceTestSupport.serviceOver(() -> {
 			throw new RuntimeException("boom");
 		});
 		DrugReferenceInjector brokenInjector = DrugReferenceChartTestSupport.injector(broken);

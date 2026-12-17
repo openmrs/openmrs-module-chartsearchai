@@ -44,7 +44,7 @@ public class NoPairBesideAScheduledOrderTest extends BaseModuleContextSensitiveT
 		Date start = new GregorianCalendar(2099, Calendar.JANUARY, 1).getTime();
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-nvp", "Nevirapine 200mg", "Nevirapine"),
-			PatientClinicalContext.ActiveDrugOrder.named("order-rif", "Rifampicin 150mg",
+			DrugReferenceTestSupport.namedOrder("order-rif", "Rifampicin 150mg",
 				DrugReferenceTestSupport.set("Rifampicin 150mg", "Rifampicin"), null, null, null, start));
 		LinkedHashSet<String> names = new LinkedHashSet<String>();
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {

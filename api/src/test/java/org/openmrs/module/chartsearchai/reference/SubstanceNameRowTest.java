@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
@@ -795,5 +796,18 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		        .startsWith(TICK_BORNE + " interacts with " + MODERNA_PRESENTATION),
 		    "and that sentence must name the presentation as the PARTNER, was: "
 		            + warnings.get(1).getDetail());
+	}
+
+	/**
+	 * The two Clobetasol rows of {@link #DIFFERING_ALIASES} TIE on {@link #TYING_ORDER}: the premise of
+	 * {@code ReferenceRecordRowAttributionChartTest.aSubjectTheFoldMovedRatherThanTheChartIsAttributedToNobody}, that
+	 * nothing the chart says picks a row there, so only the fold can move the subject (ADR Decision 846).
+	 */
+	@Test
+	public void theTyingOrderNameClaimsBothClobetasolRowsAlike() throws IOException {
+		List<DrugReference> rows = DrugReferenceTestSupport.fixtureEntries(DIFFERING_ALIASES);
+		assertEquals(DrugReferenceTestSupport.row(rows, "Clobetasol").nameMatchStrength(TYING_ORDER),
+				DrugReferenceTestSupport.row(rows, "Clobetasol (topical)").nameMatchStrength(TYING_ORDER),
+				"the charted name must TIE the two rows, so nothing the chart says picks one");
 	}
 }

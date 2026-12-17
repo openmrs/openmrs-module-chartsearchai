@@ -165,7 +165,7 @@ public class SubstanceInSeveralActiveOrdersChartTest extends SubstanceInSeveralA
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null,
 				DrugReferenceTestSupport.set(RHZ), DrugReferenceTestSupport.set("J04AB02"), null, null,
 				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
-						PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-codes", "Rifampicin 150mg",
+						DrugReferenceTestSupport.codesOnlyOrderDisplayedAs("order-codes", "Rifampicin 150mg",
 								DrugReferenceTestSupport.set("J04AB02"))));
 
 		chips(FIXTURE, QUESTION, context);

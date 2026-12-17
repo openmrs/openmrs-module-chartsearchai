@@ -1224,8 +1224,7 @@ public class DrugReferenceInjectorTest {
 		atc.setAliases(Collections.singletonList("ibuprofen"));
 		atc.setAtcCodes(Collections.singletonList("M01AE01"));
 		atc.setDrugClass("Propionic acid derivatives");
-		DrugReferenceService svc = new DrugReferenceService();
-		svc.setEntries(Collections.singletonList(atc));
+		DrugReferenceService svc = DrugReferenceTestSupport.serviceWith(Collections.singletonList(atc));
 		DrugReferenceInjector inj = new DrugReferenceInjector();
 		inj.setDrugReferenceService(svc);
 
@@ -1299,8 +1298,7 @@ public class DrugReferenceInjectorTest {
 	public void onlyTheActiveOrderRecordCarriesTheOrderNamingStamp() {
 		Set<String> codes = DrugReferenceTestSupport.set("N02BA01");
 		PatientChart result = DrugReferenceChartTestSupport.injectedActiveOrderChart(
-				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-codes",
-						PatientClinicalContextBuilder.codeOnlyDisplay(codes), codes),
+				DrugReferenceTestSupport.codesOnlyOrder("order-codes", codes.toArray(new String[0])),
 				"can I give her ibuprofen?");
 
 		List<RecordMapping> stamped = new ArrayList<RecordMapping>();

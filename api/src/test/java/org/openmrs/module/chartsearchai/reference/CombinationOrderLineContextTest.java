@@ -259,7 +259,7 @@ public class CombinationOrderLineContextTest extends BaseModuleContextSensitiveT
 		Set<String> names = new LinkedHashSet<String>();
 		names.add(display);
 		names.addAll(Arrays.asList(conceptNames));
-		return PatientClinicalContext.ActiveDrugOrder.named(uuid, display, names,
+		return DrugReferenceTestSupport.namedOrder(uuid, display, names,
 			atc == null ? Collections.<String> emptySet() : DrugReferenceTestSupport.set(atc), Collections.<String> emptySet(),
 			conceptUuid);
 	}

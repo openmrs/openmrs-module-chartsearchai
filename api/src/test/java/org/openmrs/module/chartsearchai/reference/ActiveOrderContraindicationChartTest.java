@@ -91,8 +91,7 @@ public class ActiveOrderContraindicationChartTest extends ActiveOrderContraindic
 		// patient has a recorded allergy to Lisinopril" off a drug nobody proposed — #105's over-reach
 		// on a new surface. Keying the new arm on the patient's own orders cannot: lisinopril is not
 		// one of them.
-		DrugReferenceService service = DrugReferenceTestSupport.ddinterService();
-		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
+		DrugReferenceService service = DrugReferenceTestSupport.ddinterServiceWithGroups();
 		PatientChart chart = DrugReferenceChartTestSupport.injector(service).injectRecords(
 				DrugReferenceChartTestSupport.oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin"),

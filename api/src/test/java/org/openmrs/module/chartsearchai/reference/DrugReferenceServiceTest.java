@@ -96,6 +96,23 @@ public class DrugReferenceServiceTest {
 				"a lower-cased, whitespace-padded order code must still resolve to ibuprofen");
 	}
 
+	/**
+	 * The ATC-only primitive resolves nothing for an order that carries no ATC code, though the union resolves it by
+	 * its name: the premise {@code OrderDrivenInjectionResolutionTest}'s cases rest on, over their own order (ADR
+	 * Decision 846). An order the union resolves is what makes this fail if the primitive gained a name leg; a
+	 * context with no order would stay green.
+	 */
+	@Test
+	public void findByActiveOrdersResolvesNothingForAnOrderKnownByNameAlone() {
+		DrugReferenceService service = DrugReferenceTestSupport.ddinterServiceWithGroups();
+		PatientClinicalContext context = OrderDrivenInjectionResolutionTestSupport
+				.byName(OrderDrivenInjectionResolutionTestSupport.ASPIRIN_ORDER);
+		assertTrue(context.getActiveDrugAtcCodes().isEmpty(), "precondition: the order carries no ATC code");
+		assertFalse(service.findForActiveOrders(context).isEmpty(), "precondition: the union resolves it, by its name");
+		assertTrue(service.findByActiveOrders(context).isEmpty(),
+				"so the ATC-only primitive resolves nothing for it");
+	}
+
 	@Test
 	public void lookupByTokenResolvesAlias() {
 		DrugReference ref = service().lookupByToken("advil");

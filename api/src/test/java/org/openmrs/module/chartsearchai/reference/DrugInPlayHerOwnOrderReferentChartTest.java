@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -145,35 +144,14 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 		return findings.get(0);
 	}
 
-	/** One active order carrying the ATC codes a concept dictionary mapped its concept to — the per-order
-	 *  codes {@code PatientClinicalContextBuilder} reads (issue #132). */
-	private static PatientClinicalContext.ActiveDrugOrder coded(String display, String... codes) {
-		return DrugReferenceTestSupport.activeOrder("order-" + display, display,
-			DrugReferenceTestSupport.set(display), DrugReferenceTestSupport.set(codes));
-	}
-
 	/** One active order written against {@code conceptUuid}, as {@code PatientClinicalContextBuilder} records
 	 *  it, recording {@code names} (its display first) and no ATC code. */
 	private static PatientClinicalContext.ActiveDrugOrder writtenAgainst(String conceptUuid, String display,
 			String... names) {
 		Set<String> recorded = DrugReferenceTestSupport.set(display);
 		recorded.addAll(Arrays.asList(names));
-		return PatientClinicalContext.ActiveDrugOrder.named("order-" + display, display, recorded, null, null,
+		return DrugReferenceTestSupport.namedOrder("order-" + display, display, recorded, null, null,
 			conceptUuid);
-	}
-
-	/** A chart of {@code orders}, their names and codes unioned into the flattened sets the way the builder
-	 *  unions them, resolved as {@code DrugReferenceTestSupport.contextNaming} resolves its orders. */
-	private static PatientClinicalContext chartOf(DrugReferenceService service,
-			PatientClinicalContext.ActiveDrugOrder... orders) {
-		Set<String> names = new LinkedHashSet<String>();
-		Set<String> codes = new LinkedHashSet<String>();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-			codes.addAll(order.getAtcCodes());
-		}
-		return service.withReferenceNames(DrugReferenceTestSupport.ctx(40, null, names, codes, null, null,
-			Arrays.asList(orders)));
 	}
 
 	/** Whether the question puts in play only substances her resolved orders are of — the precondition
@@ -245,37 +223,6 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 		assertFalse(finding.contains(WITHHOLD) || finding.contains(CAUTION),
 				"and not the proposal call, which is what made the answer refuse to give a drug she is "
 						+ "already on (" + where + "): " + finding);
-	}
-
-	/** The ATC codes the data files the question's drug under, over every row of its substance the
-	 *  question or her orders resolved — what a case's premise about which groups those are is asked of. */
-	private static Set<String> codesOfTheQuestionsDrug(DrugReferenceService service, PatientClinicalContext context,
-			String question) {
-		Set<Object> asked = new HashSet<Object>();
-		List<DrugReference> rows = new ArrayList<DrugReference>(service.findImpliedByQuery(question));
-		for (DrugReference row : rows) {
-			asked.add(row.substanceGroupKey());
-		}
-		rows.addAll(service.findForActiveOrders(context));
-		Set<String> codes = new LinkedHashSet<String>();
-		for (DrugReference row : rows) {
-			if (asked.contains(row.substanceGroupKey())) {
-				codes.addAll(row.normalizedAtcCodes());
-			}
-		}
-		return codes;
-	}
-
-	/** The premise of a case about a drug the data files under no other group: it files the question's
-	 *  drug under ATC codes, and {@link DrugReference#isLocallyAppliedAtcCode} answers true for each. */
-	private static void assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(DrugReferenceService service,
-			PatientClinicalContext context, String question) {
-		Set<String> codes = codesOfTheQuestionsDrug(service, context, question);
-		assertFalse(codes.isEmpty(), "precondition: the data files the question's drug under ATC codes");
-		for (String code : codes) {
-			assertTrue(DrugReference.isLocallyAppliedAtcCode(code),
-					"precondition: the data files the question's drug under locally applied groups alone: " + codes);
-		}
 	}
 
 	/** Whether the question's pre-answer chips are all about one of her medications, and there are some. */
@@ -506,16 +453,13 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 	public void aDrugSheHoldsOnlyAsALocallyAppliedPresentationStillStatesTheProposalCall() {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
 			DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = chartOf(service, coded("Voltaren gel", "M02AA15"),
-			coded("Warfarin 5mg", "B01AA03"));
-		String question = "Can I start her on oral diclofenac?";
+		PatientClinicalContext context = voltarenGelBesideWarfarin(service);
+		String question = ORAL_DICLOFENAC;
 		assertTheQuestionsDrugIsHers(service, context, question);
-		boolean filedOutsideThoseGroups = false;
-		for (String code : codesOfTheQuestionsDrug(service, context, question)) {
-			filedOutsideThoseGroups |= !DrugReference.isLocallyAppliedAtcCode(code);
-		}
-		assertTrue(filedOutsideThoseGroups, "precondition: the data files diclofenac under a code outside the "
-				+ "locally applied groups, or there is no other presentation for the question to propose");
+		// That the data files diclofenac under a code outside the locally applied groups, or there is no other
+		// presentation for the question to propose: DrugInPlayHerOwnOrderReferentTest
+		// .theDataFilesOralDiclofenacUnderACodeOutsideTheLocallyAppliedGroups, over this arrangement (ADR
+		// Decision 846).
 
 		String finding = onlyFinding(service, context, question);
 		assertTrue(finding.contains("Warfarin") && finding.contains("Major"),
@@ -574,11 +518,11 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 	public void aDrugTheDataFilesOnlyUnderLocallyAppliedGroupsStatesTheCurrentMedicationCall() {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
 			DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = chartOf(service, coded("Salicylic acid", "D01AE12", "S01BC08"),
-			coded("Methotrexate 2.5mg", "L01BA01", "L04AX03"));
-		String question = "Can I give her salicylic acid?";
+		PatientClinicalContext context = salicylicAcidBesideMethotrexate(service);
+		String question = SALICYLIC_ACID;
 		assertTheQuestionsDrugIsHers(service, context, question);
-		assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(service, context, question);
+		// That the data files salicylic acid only under locally applied groups: DrugInPlayHerOwnOrderReferentTest
+		// .theDataFilesSalicylicAcidOnlyUnderLocallyAppliedGroups, over this arrangement (ADR Decision 846).
 
 		String finding = onlyFinding(service, context, question);
 		assertTrue(finding.contains("Methotrexate") && finding.contains("Major"),
@@ -598,11 +542,11 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 	public void aSystemicDrugTheDataFilesOnlyUnderALocallyAppliedGroupStatesTheCurrentMedicationCall() {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
 			DrugReferenceTestSupport.shippedEntries());
-		PatientClinicalContext context = chartOf(service, coded("Sulfasalazine 500mg tablets", "A07EC01"),
-			coded("Warfarin 5mg", "B01AA03"));
-		String question = "Is it safe to add sulfasalazine for her?";
+		PatientClinicalContext context = sulfasalazineBesideWarfarin(service);
+		String question = SULFASALAZINE;
 		assertTheQuestionsDrugIsHers(service, context, question);
-		assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(service, context, question);
+		// That the data files sulfasalazine only under a locally applied group: DrugInPlayHerOwnOrderReferentTest
+		// .theDataFilesSulfasalazineOnlyUnderALocallyAppliedGroup, over this arrangement (ADR Decision 846).
 
 		String finding = onlyFinding(service, context, question);
 		assertTrue(finding.contains("Warfarin") && finding.contains("Major"),
@@ -626,15 +570,9 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 			coded("Warfarin 5mg", "B01AA03"));
 		String question = "Is aspirin safe for her?";
 		assertTheQuestionsDrugIsHers(service, context, question);
-		boolean anyLocallyApplied = false;
-		boolean everyLocallyApplied = true;
-		for (String code : aspirinCodes) {
-			anyLocallyApplied |= DrugReference.isLocallyAppliedAtcCode(code);
-			everyLocallyApplied &= DrugReference.isLocallyAppliedAtcCode(code);
-		}
-		assertTrue(anyLocallyApplied && !everyLocallyApplied,
-				"precondition: the order mixes a locally applied code with systemic ones, or this case cannot "
-						+ "tell every code from any: " + Arrays.asList(aspirinCodes));
+		// That her aspirin order mixes a locally applied code with systemic ones, or this case cannot tell every
+		// code from any: DrugInPlayHerOwnOrderReferentTest.herAspirinOrderMixesALocallyAppliedCodeWithSystemicOnes
+		// (ADR Decision 846).
 
 		boolean sawTheMajor = false;
 		for (String finding : findings(service, context, question)) {
@@ -896,21 +834,21 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 			DrugReferenceTestSupport.shippedEntries());
 		String question = "Can I start her on oral hydrocortisone?";
 		PatientClinicalContext context = chartOf(service, coded("Hydrocortisone cream 1%", "D07AA02"),
-			coded("Tab 20mg", "H02AB09"), coded("Warfarin 5mg", "B01AA03"));
+			coded("Tab 20mg", TABLET_CODE), coded("Warfarin 5mg", "B01AA03"));
 		assertTheQuestionsDrugIsHers(service, context, question);
 		assertTrue(substancesImpliedBy(service, "Tab 20mg").isEmpty(),
 				"precondition: the tablet's name reaches nothing, so only its code can");
 		Set<Object> filedUnder = new HashSet<Object>();
 		for (DrugReference entry : service.findForActiveOrders(context)) {
-			if (entry.normalizedAtcCodes().contains("H02AB09")) {
+			if (entry.normalizedAtcCodes().contains(TABLET_CODE)) {
 				filedUnder.add(entry.substanceGroupKey());
 			}
 		}
 		assertTrue(filedUnder.size() > 1 && filedUnder.containsAll(substancesAskedAbout(service, question)),
 				"precondition: her orders' resolution files the systemic code under hydrocortisone and another "
 						+ "substance: " + filedUnder);
-		assertFalse(DrugReference.isLocallyAppliedAtcCode("H02AB09"),
-				"precondition: the tablet's code is a systemic one, so it would keep the drug hers if it counted");
+		// That the tablet's code is a systemic one, so it would keep the drug hers if it counted:
+		// DrugInPlayHerOwnOrderReferentTest.theTabletsCodeIsASystemicOne (ADR Decision 846).
 
 		String finding = onlyFinding(service, context, question);
 		assertTrue(finding.contains("Warfarin"), "precondition: the hydrocortisone-warfarin rule is the finding: "

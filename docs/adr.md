@@ -38707,3 +38707,175 @@ The other 45 hold 359 of the side's tests and 212 of chartsearchai's.
   `DrugReferenceChartTestSupport`'s builders, `orderRecord` now among them, or in members of their own class, eight of
   which Decision 841's rule for members makes chartsearchai's, each read by its own class alone. Each goes when the
   side has records of its own.
+
+## Decision 844: chartsearchai pins what its question reader answers the side's tests
+
+**Status: Accepted** (December 2026).
+699 of the drug-safety side's tests make the check's request through chartsearchai's question reader,
+`QuestionSafetyCheckRequest.reading(question)`, and much of what the reader answers was pinned by them alone. Each
+answer they alone pinned now has a test of chartsearchai's that pins it too: 214 reading cases, each a side test's own
+body run as that test runs, its assertions taken out and what the reader answered each of its requests asserted after;
+two more where a side test counts what a pass spends and only the side's tests counted the reader's share of it; and one
+case for each of the 360 questions the side's tests ask, for chartsearchai's own part of the drugs the reader names. No
+test of the side's changes, and they still read the reader. It is the third of the test changes the move of Decision 829
+needs, after Decisions 841 and 843, and the first half of the one that ends the side's tests' use of the reader; the
+second has them state their request outright.
+
+### Context
+
+- The check is handed a `SafetyCheckRequest.Maker` (Decisions 826, 837). chartsearchai's is the reader. Of the request's
+  14 answers, the named drugs are the side's own lookup with the rows chartsearchai's terms name added (Decisions 268,
+  829), and the other 13 are chartsearchai's reading of the question, by `QueryScopeRouter`, the injector's question
+  readers and `UnrecognisedDrugName`, some of them against her orders. Decision 841's rule lets a side test take its
+  request from the reader, and 699 do, in 98 classes; 692 of them read a question.
+- Which of the reader's answers only the side's tests pin was measured by changing one answer of the reader's at a time
+  and reading which tests go red: the answer taken away, added to, reordered or its words changed, over the side's
+  classes and then over chartsearchai's. A side test pins a (question, value, change) when it is green unchanged, red
+  under the change, and the change touched that question's answer in it, the value being the answer before: 303 such
+  pins. Split by a print of every input the reader reads (the references, her orders, her context, the
+  answer-from-findings setting), they are 442 (question, value, change, inputs) units; a test of chartsearchai's whose
+  change touched that one question, under the same inputs alone, holds 20 of them. Changing only some of a test's
+  questions found 11 pins that changing them all cancels, in tests that compare passes. The named drugs' changes are
+  left out: they change the side's lookup and chartsearchai's terms at once.
+- Six of the side's tests count what a pass spends, the reader's share among it: the dataset sweeps
+  (`SweepCountingService`), bridged-concept resolutions (`LegCountingService`) and rule-list walks (`CountingRules`). An
+  extra call in the reader of each of the nine production methods it can call that a stub in a side test class
+  overrides, once per request, per named drug, per named drug when she has orders or per pair, made while the request is
+  built or when an answer is first asked, reddens five of them and no other test of the seven classes with such a stub.
+  The sixth, `CoMedicationResolutionPerPassTest.aQuestionPuttingNoSubstanceInPlayDoesNotResolveTheChartAtAll`, holds
+  that her orders cost a pass fewer dataset sweeps when its question puts no substance in play than when it names one:
+  no such call reverses that, and over the reader's own share it does not hold, her orders adding none of the reader's
+  sweeps either way.
+
+### Decision
+
+- **The reading cases.** 214 of the side's tests pin, between them, all 422 units no test of chartsearchai's pins. For
+  each, a case in `<Name>ChartTest` (Decision 843's half where it made one, 26 of them; otherwise a new class, 37) is
+  the test's own method with these changes and no other: each `reading(question)` wrapped as
+  `KeptRequests.keep(reading(question))`, which keeps the request it makes; each statement that only asserts removed (an
+  assertion, a call, its value unused, of a helper that asserts and whose body these removals would empty, and a loop or
+  branch left with nothing else, a `continue` or `break` counting for nothing), with each local only removed statements
+  read (its declaration, its assignments, and calls on it where it holds an object the method made), and a pass made
+  inside one kept as a statement of its own; the test's comments, which explain the test, taken out; each name of the
+  test's class in its code, qualifying a member or a class literal, changed to the case's class; and appended, that the
+  case made as many requests as its test made on main, then the value of each answer the test pins of each request,
+  request by request. Its javadoc names the test in `{@code}`.
+- A method on the test's way to the reader that makes a request is copied into the case's class the same way, 33 of
+  them, whichever class declares it, and a call of it through its class's name calls the copy. None is shared, so the
+  next step's change of the side's helpers leaves every case as it is. A copy's javadoc is its own and names what it
+  copies in `{@code}`. Where its class already has or inherits a member of its name, it is named `copied` and that name,
+  so that no call the class made before calls it: `SharedMechanismChipCollapseChartTest.copiedInteractionsFor`, beside
+  the `interactionsFor` Decision 843's test there reads. A member a case reads that makes no request (its fixtures, its
+  class's lifecycle, a `@MethodSource` factory, and what they read) goes to `<Name>TestSupport` as Decision 843 put
+  shared members, `protected`, `public` where it was, or `public` for a nested type and its members, and the side's
+  class extends it: 207 members of 52 classes, 200 of them into 36 new support classes and 16 of Decision 843's. A
+  member Decision 841's rule for members makes chartsearchai's goes where Decision 843 put `orderRecord`:
+  `DrugReferenceChartTestSupport`, `public static` as the builders beside it are, each half importing it statically.
+  Seven do, chart records `ActiveOrderContraindicationTest` and `SubjectMatterScopedContraindicationTest` built for
+  their tests; their two `ORDER_RECORD`s, one record, are one there, reading `IBUPROFEN_ORDER` through a static import
+  of `ActiveOrderContraindicationTestSupport`'s, as Decision 841 has a moved member read the side's.
+- **`KeptRequests`** is chartsearchai's test code, so it is in chartsearchai's own test package,
+  `org.openmrs.module.chartsearchai`. Decision 841's rule counts a test that reaches chartsearchai only through the
+  reader as the side's; in `reference` the class keeping a case's requests would be counted by its users, and every case
+  with them. It keeps them in static lists, as the build runs one test at a time: two cases run side by side would keep
+  each other's.
+- **What the reader spends.** The five tests those calls redden get cases of the same kind, three of them among the 214,
+  the reader wrapped by `KeptRequests.measure`: a request that delegates each answer and adds what the test's own
+  counter counted while it was built and while each answer was given, the reader's share. Over that share each case
+  asserts what its test asserts over the pass: a relation stays that relation (what her orders add to the reader's
+  sweeps does not grow with the drugs in play; each drug a question names costs the reader the rule-list walks the one
+  before it cost), and an exact count becomes the reader's share of it on main, no bridged-concept resolution in either
+  of `BridgedConceptResolutionPerPassTest`'s. On main the two relations hold at nought: at every drug count the reader
+  sweeps as often with her orders as without, and it walks no rule list in any pass. The relation rather than a count
+  where the test states one: the reader's sweeps include the side lookup's, which a count would tie chartsearchai to;
+  and the relation rather than its nought, which would forbid what the tests allow: a rule-list walk the reader adds per
+  request or per named drug leaves both of `QuestionPairRuleScanPerPassTest`'s tests green.
+- **The named drugs.** chartsearchai's part of them is the rows its terms add. `NamedDrugsAreTheLookupsTest` asks each
+  of the 360 questions the side's tests read on main, listed in `drug-safety-test-questions.txt`, through the check over
+  the shipped knowledge base, and asserts that the reader names exactly what `findImpliedByQuery` finds there. The
+  side's own tests pin the lookup.
+- What names a moved member by its old class follows it: `RuleTokenAliasOrderMatchingTestSupport` reads
+  `AllergenNameResolutionTestSupport.FIXTURE`, and `ddi-question-routing.md` names
+  `DrugSafetyScreeningPhrasingCorpusTestSupport.knownToBeMissed`. Four mentions in decisions before this one stay as
+  written. Where a moved member's code names its old class, qualifying a member or a class literal, it names its new
+  one: `DrugSafetyEvalTestSupport` loads its dataset through its own class. A moved member's javadoc link to a member
+  that stays names that member's class in `{@code}`: three, in `ActiveOrderContraindicationTestSupport`,
+  `NestedNameDoseTieTestSupport` and `UnmappedOrderAdministrationSiteTestSupport`. A comment the move made false is
+  reworded. Read for it were the 31 lines in moved members and the 55 in the side's classes that place what they speak
+  of ("below", "here", "this class"), and the 10 members whose comment says above or below where their neighbour on that
+  side is not main's. 26 phrases are reworded, 23 in moved members and three in the side's classes, each naming what it
+  meant where it named a place; one was already off on main and is reworded with its chain,
+  `TWO_SUBJECTS_COMBINATION_FIXTURE`'s "As above", its fixture building on the self-named one. The rest hold as they did
+  on main.
+
+### Rejected
+
+- **Converting the side's tests first**: 287 of the 303 pins would be held by nothing.
+- **Keeping the 214 tests unchanged in chartsearchai, as copies**: they assert the side's output, so every change of the
+  side's check would break chartsearchai's build, and they reach 18 production members and 303 test members of the side
+  that no test of chartsearchai's reaches today.
+- **Moving only the tests whose subject is the reading**: no checkable rule finds the subject; the pins do.
+- **A case per (test, inputs)**, 233 over 186 arrangements, each rebuilt by hand: each needs every input its test sets.
+- **One standard dataset for the cases**: the tests ask their questions over 49 datasets, some carrying names only they
+  carry.
+- **Calling `reading(question).make(...)` directly** with inputs a case resolves: it chains the pass's steps by hand
+  where the check composes them.
+- **Stating the named drugs in the cases**: the side's lookup would be pinned only through chartsearchai's copies.
+- **A request table keyed by question**: 25 of the 360 questions read differently in different tests.
+
+### Measured
+
+- Each case against its test, both run in one JVM with each request's inputs printed (UUIDs numbered by first
+  appearance, so records saved with random ones print alike): 319 requests in 249 invocations, the same questions under
+  the same prints in the same order, the same answers read with the same values, and every pinned (answer, question)
+  asserted. The comparison reports a planted dropped request, changed input, changed value and missing assertion.
+- Each case's code against its test's on main, and each copy's against its original, statement by statement with the
+  comments set aside and the wrap undone: 1,035 statements removed (a loop's or branch's header and its closing brace
+  counting one each), each an assertion, a call of a helper that on main asserts and reads no reader, the frame of a
+  loop or branch, a `continue` or `break`, or a declaration, assignment or call of a local the case never names; and
+  246 added, each a pass lifted out of one of them. The check reports a planted dropped statement, added statement,
+  changed argument, pass dropped with its declaration, comment, copy javadoc of the original's, and statement among
+  the appended assertions.
+- What each case still asserts outside its appended block, by javac's attribution over every method its kept statements
+  reach (a helper, a copy, a field's initializer, a method of a test class it makes): 168 assertions, at 12 sites in 7
+  fixture methods, each of the arrangement (a resource on the classpath, a fixture's row, a name the fixture's lookup
+  resolves, a fixture's parse, the patient it saved), and none over a value a pass made, in the case or in a method it
+  hands one to. With the helper rule counting only `void` helpers made of assertions alone, and a declaration kept whole
+  whenever it makes a request, it reports 10 cases asserting over a pass's value, through `assertOnlyAlreadyIn`,
+  `assertEachAddedDrugCostsTheSame`, `onlyOfType` and `besideHydrocortisoneInBoth`.
+- Every member that main has and the result has, a moved one counted by its old class, refers to the same declarations
+  in the same order, 8,586 of them: no copy or support changes what a member this change did not write calls. Without
+  the rename it reports Decision 843's test in `SharedMechanismChipCollapseChartTest` calling the copy. The 243 moved
+  members, nested types' members among them, keep their text but for their modifiers and the re-points and rewordings
+  above, and the 8,572 that stay where main has them keep theirs, and each class its javadoc, but for those; javac's
+  doclint finds no broken javadoc reference in the result that it does not find on main; no support or chart class names
+  a test class in its code, where on main `RuleTokenAliasOrderMatchingTestSupport` did; and no member of the side's test
+  API is chartsearchai's by Decision 841's rule for members, as on main, where with the seven records in their support
+  classes that rule finds those seven.
+- The cost cases under the 18 extra calls that redden any of the five tests on main: each red under every one that
+  reddens its test, 28 pairs, and all green without them.
+- `NamedDrugsAreTheLookupsTest`: green; with every question read as if it held "alcohol", all 360 cases red.
+- Decision 841's rule over the result: the same 2,290 tests, each the same side's, and the 217 new ones chartsearchai's;
+  no class mixes the two but Decision 843's three, and every `<Name>ChartTest` is chartsearchai's whole.
+- The side's members outside its API that a test of chartsearchai's reaches: 20 on main, 22 on the result. The two new
+  ones are what the tests' own arrangements call: the five-argument context `validate`, in
+  `BridgedConceptResolutionPerPassTest`'s cost cases, and `DrugSafetyValidator.setDrugReferenceService`, in
+  `DrugSafetyEvalTest`'s. No other test pins the units `DrugSafetyEvalTest` pins, and a cost case is its own test's.
+  Removing the declarations only removed statements refer to keeps three more out, `findByQuery`, `findByActiveOrders`
+  and `DrugReference.codesForRecordedAdministration`, which three cases' tests compute for assertions alone.
+- The api and omod suites pass.
+
+### Not yet
+
+- The side's tests still read the reader, so it is pinned twice. The next step has them state their request through the
+  side's test API, which ends Decision 841's allowance for the reader; the cases above then pin it alone.
+- `aQuestionPuttingNoSubstanceInPlayDoesNotResolveTheChartAtAll`'s comparison is the side's alone: its case keeps its
+  passes and asserts nothing over the reader's share, where the comparison does not hold. Once the side's tests state
+  their request, a reader that made her orders cost more dataset sweeps for a question putting nothing in play than for
+  one naming a drug would redden no test; none of the extra calls measured above does that.
+- Of the eight members Decision 843 records building chart records in the side's own classes, each read by its own class
+  alone, the seven above are now `DrugReferenceChartTestSupport`'s, a case of chartsearchai's reading each; the eighth,
+  `ActiveOrderContraindicationTest.ECHOING_ANSWER`, stays its class's. The side's tests build their records with them
+  until the side has records of its own.
+- chartsearchai's tests reach 22 of the side's members outside its API, the context-taking `validate` overloads among
+  them: the move publishes them or gives chartsearchai's tests another way to what they reach.

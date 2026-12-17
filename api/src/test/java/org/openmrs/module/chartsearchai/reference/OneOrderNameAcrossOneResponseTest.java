@@ -46,42 +46,17 @@ import org.junit.jupiter.api.Test;
  */
 public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResponseTestSupport {
 
-	/** The two partners this class puts a patient on: one whose pair with ibuprofen also shares the
-	 *  curated NSAID group (so its chip folds) and one whose pair does not (so its chip does not). */
-	private static final String ASPIRIN_ORDER = "Acetylsalicylic acid";
-
-	private static final String WARFARIN_ORDER = "Warfarin";
-
-	private static final String IBUPROFEN_QUESTION = "Can I give her ibuprofen?";
-
 	/** The {@code ddi-fold-ambiguous-token.json} collision with the third row moved out of the shared
 	 *  subgroup, so the two arms cannot fold and the refusal is reached on the unfolded path. */
 	private static final String UNFOLDED_AMBIGUOUS_TOKEN_FIXTURE =
 			"chartsearchai-test/ddi-unfolded-ambiguous-token.json";
 
-	private static final String COMBINATION_ORDER_FIXTURE =
-			"chartsearchai-test/drug-reference-combination-order-two-rules.json";
-
-	/** As above, with the rule moved onto the {@code Isoniazid} entry, so the prescription that would
-	 *  supply the partner's name also names the chip's own SUBJECT — see the fixture's note. */
-	private static final String SELF_NAMED_COMBINATION_FIXTURE =
-			"chartsearchai-test/drug-reference-combination-order-self-named.json";
-
-	/** As above, with the rule's subject moved INTO the partner's ATC subgroup and the second chip
+	/** As {@link #TWO_SUBJECTS_COMBINATION_FIXTURE}, with the rule's subject moved INTO the partner's ATC
+	 *  subgroup and the second chip
 	 *  subject moved out of it, so the one chip the arrangement raises is FOLDED — see the fixture's
 	 *  note. */
 	private static final String FOLDED_COMBINATION_FIXTURE =
 			"chartsearchai-test/drug-reference-combination-order-folded.json";
-
-	/** As above, with a SECOND drug in the partner's ATC subgroup that carries no rule, so the same
-	 *  response raises a FOLDED chip and a class-ONLY chip about ONE co-medication — see the fixture's
-	 *  note. */
-	private static final String CLASS_ONLY_COMBINATION_FIXTURE =
-			"chartsearchai-test/drug-reference-combination-order-class-only.json";
-
-	/** The fixture's combination display, which names the partner AND a second drug the question puts
-	 *  in play. */
-	private static final String FOLDED_COMBINATION_DISPLAY = "Paracetamol / Rifapentine";
 
 	/** The shipped-KB counterpart of {@link #FOLDED_COMBINATION_DISPLAY}: an ordinary fixed-dose
 	 *  statin/calcium-channel-blocker product, the reviewer's own arrangement at issue #339 review
@@ -93,33 +68,14 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 	 *  raises a rule chip and a class-ONLY chip about it. */
 	private static final String ANTIRETROVIRAL_COMBINATION_DISPLAY = "Dolutegravir / Lamivudine";
 
-	/** As above, with a THIRD drug that rules on the same half, so ONE response raises two rule chips
-	 *  about ONE co-medication from two different subjects — see the fixture's note. */
-	private static final String TWO_SUBJECTS_COMBINATION_FIXTURE =
-			"chartsearchai-test/drug-reference-combination-order-two-subjects.json";
-
 	/** A verbatim shipped-KB slice in which ONE prescription is reached by the class arm from one
 	 *  subject and by the rule arm from another — see the fixture's own note. */
 	private static final String CLASS_ONLY_AND_RULE_FIXTURE =
 			"chartsearchai-test/ddi-class-only-and-rule-one-partner.json";
 
-	/** A verbatim shipped-KB slice in which ONE prescription resolves to TWO active-order reference
-	 *  entries, only one of which the co-medication ladder keys a partner on — see the fixture's own
-	 *  note. */
-	private static final String ONE_ORDER_TWO_ORDER_ENTRIES_FIXTURE =
-			"chartsearchai-test/ddi-one-order-two-order-entries.json";
-
 	/** The presentation that slice's chart records, which is NOT the row {@code canonicalRow} elects
 	 *  for that substance. */
 	private static final String TOPICAL_STEROID_ORDER = "Methylprednisolone (topical)";
-
-	/** ADR Decision 39's own live example, verbatim. */
-	private static final String COMBINATION_DISPLAY = "Isoniazid / Rifapentine";
-
-	/** A fixed-dose combination the SHIPPED knowledge base rules on from both sides, and the codes a
-	 *  dictionary maps it to: the combination's own {@code C09BA03} which that data does not cover,
-	 *  and the covered {@code C03AA03} its diuretic half is filed under. */
-	private static final String COMBINATION_ORDER_ON_SHIPPED_KB = "Lisinopril / Hydrochlorothiazide";
 
 	/** {@code OrderedSubjectRowTest}'s trap arrangement: a multi-row substance whose CHARTED
 	 *  presentation is not the row {@code canonicalRow} elects. */
@@ -130,32 +86,6 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 	/** What the excerpt's aspirin ROW is called — {@code DrugReference.displayLabel()}, which appends
 	 *  the diverging generic the {@code ddinter} parser read off {@code rxnorm_name}. */
 	private static final String ASPIRIN_ENTRY_NAME = "Acetylsalicylic acid (aspirin)";
-
-	private static DrugReferenceService service() {
-		return DrugReferenceTestSupport.ddinterServiceWithGroups();
-	}
-
-	/**
-	 * A chart carrying one active order per name, each with the ATC codes its own reference entry
-	 * publishes and the chart-wide code set the dictionary would have contributed — the shape
-	 * {@code PatientClinicalContextBuilder} produces for a MAPPED concept, which is what
-	 * {@code orderPartners}' code walk reads.
-	 */
-	private static PatientClinicalContext chart(DrugReferenceService service, String... orders) {
-		java.util.List<PatientClinicalContext.ActiveDrugOrder> active =
-				new ArrayList<PatientClinicalContext.ActiveDrugOrder>();
-		java.util.Set<String> codes = new java.util.LinkedHashSet<String>();
-		java.util.Set<String> names = new java.util.LinkedHashSet<String>();
-		for (String order : orders) {
-			PatientClinicalContext.ActiveDrugOrder one =
-					DrugReferenceTestSupport.activeOrderFor(service, order);
-			active.add(one);
-			codes.addAll(one.getAtcCodes());
-			names.add(order);
-		}
-		return service.withReferenceNames(
-			DrugReferenceTestSupport.ctx(60, null, names, codes, null, null, active));
-	}
 
 	/** @return every {@code active order <label>} this response printed, in chip order. */
 	private static List<String> orderNames(List<SafetyWarning> warnings) {

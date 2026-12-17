@@ -12,12 +12,15 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -35,7 +38,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * DDInter sample instead: the partner its answer recites has to be an ENTRY in the loaded
  * dataset, or no scoping carve-out could have chipped it and the case would assert nothing.
  * The curated four carry no lisinopril.
+ *
+ * <p>Its reading cases each run a test of {@code ActiveOrderContraindicationTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class ActiveOrderContraindicationChartTest extends ActiveOrderContraindicationTestSupport {
 
 	@Test
@@ -108,5 +115,41 @@ public class ActiveOrderContraindicationChartTest extends ActiveOrderContraindic
 						+ "check, was: " + warnings);
 		assertTrue(contraindications(warnings).isEmpty(),
 				"and the aspirin she IS taking is unrelated to that allergy, was: " + warnings);
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ActiveOrderContraindicationTest.aPrescribedAllergyIsNotRaisedWhereTheResponseIsAboutSomethingElse}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aPrescribedAllergyIsNotRaisedWhereTheResponseIsAboutSomethingElse() {
+		validator().validate(
+				"Her most recent blood pressure is 120/80 mmHg [1].", KeptRequests.keep(reading("What is her blood pressure?")),
+				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chartWithTheOrderRecord().getMappings());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).coversHerActiveOrders());
+		assertFalse(KeptRequests.made(0).coversHerAllergyRecords());
+		assertEquals("what is her blood pressure?", KeptRequests.made(0).subjectText());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ActiveOrderContraindicationTest.thePatientsOwnContraindicationsLeadTheScreensPairChips}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void thePatientsOwnContraindicationsLeadTheScreensPairChips() {
+		validator().validate("", KeptRequests.keep(reading(SCREENING_QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set(IBUPROFEN_ORDER, "Warfarin 5mg"), null,
+						DrugReferenceTestSupport.set("ibuprofen"), null),
+				null);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

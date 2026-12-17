@@ -57,15 +57,11 @@ import org.junit.jupiter.api.Test;
  * predicates, what makes the outcome case next to it discriminating, so that case cannot rot into a test
  * of nothing.
  */
-public class AllergenExactNameResolutionTest {
+public class AllergenExactNameResolutionTest extends AllergenExactNameResolutionTestSupport {
 
 	/** KB rows carrying the botulinum pair and the enalapril/enalaprilat pair — see the
 	 *  fixture's own {@code metadata.note}. Shared, so a rename breaks in one place. */
 	private static final String IDENTITY_FIXTURE = DrugReferenceTestSupport.DDI_SUBSTANCE_IDENTITY;
-
-	/** KB rows carrying the two PPIs filed under one substance name, and the four
-	 *  hydrocortisone rows. */
-	private static final String PPI_FIXTURE = DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS;
 
 	/** Verbatim KB rows for the middle rank — a name that IS a later row's own CIEL name and that an
 	 *  earlier row's CIEL name merely OCCURS INSIDE. See the fixture's own {@code metadata.note}. */
@@ -83,13 +79,6 @@ public class AllergenExactNameResolutionTest {
 
 	private static int indexOfRow(List<DrugReference> entries, String name) {
 		return entries.indexOf(row(entries, name));
-	}
-
-	/** The file-shaped delegate the sibling tests in this package keep, so each case below reads as its
-	 *  question rather than as its arrangement. {@code ddiFixtureService} rather than
-	 *  {@code serviceWith}, so the real curated cross-reactivity groups are loaded. */
-	private static DrugSafetyValidator fixtureValidator(String fixture) throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture));
 	}
 
 	/** The premise two of the cases below share: no row's own DISPLAY NAME is {@code recorded}, so the

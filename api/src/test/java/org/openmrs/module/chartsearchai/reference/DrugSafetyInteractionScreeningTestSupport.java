@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+
 /**
  * The constant and helper {@link DrugSafetyInteractionScreeningTest} shares with the other tests that extend
  * this class, each declared once.
@@ -26,4 +27,30 @@ public abstract class DrugSafetyInteractionScreeningTestSupport {
 				DrugReferenceTestSupport.set("Simvastatin", "Clarithromycin"),
 				DrugReferenceTestSupport.set("C10AA01", "J01FA09"), null, null);
 	}
+
+	protected static DrugSafetyValidator ddinterValidator() {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
+	}
+
+	protected static DrugSafetyValidator curatedValidator() {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
+	}
+
+	/** Validator over the substring-shape fixture, parsed by the real {@link DdiDrugReferenceSource}. */
+	protected static DrugSafetyValidator selfWitnessValidator() throws Exception {
+		return fixtureValidator("ddi-screening-self-witness.json");
+	}
+
+	/** Validator over a test-classpath DDInter-shaped fixture, parsed by the real
+	 *  {@link DdiDrugReferenceSource} through the shared loader — no hand-built entries anywhere. */
+	protected static DrugSafetyValidator fixtureValidator(String fixture) throws Exception {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport
+				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries("chartsearchai-test/" + fixture)));
+	}
+
+	/**
+	 * Verbatim KB slice in which the two arms name one substance DIFFERENTLY — see the fixture's own
+	 * {@code metadata.note} for the three properties the shape needs at once.
+	 */
+	protected static final String CROSS_ARM_FIXTURE = "chartsearchai-test/ddi-crossarm-canonical-duplicate.json";
 }

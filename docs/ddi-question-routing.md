@@ -195,7 +195,7 @@ In brief:
   request such as "What medications is the patient taking?" does not screen.
 
 **The trade-off:** the patterns are a closed grammar of English phrasings, and a wording they don't
-know runs no screen. `DrugSafetyScreeningPhrasingCorpusTest.knownToBeMissed` tracks the misses still
+know runs no screen. `DrugSafetyScreeningPhrasingCorpusTestSupport.knownToBeMissed` tracks the misses still
 open. Step 3 exists because widening the grammar one wording at a time never closes the gap.
 
 ---

@@ -38,26 +38,6 @@ import org.junit.jupiter.api.Test;
  */
 public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScreeningTestSupport {
 
-	private static DrugSafetyValidator ddinterValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
-	}
-
-	private static DrugSafetyValidator curatedValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-	}
-
-	/** Validator over the substring-shape fixture, parsed by the real {@link DdiDrugReferenceSource}. */
-	private static DrugSafetyValidator selfWitnessValidator() throws Exception {
-		return fixtureValidator("ddi-screening-self-witness.json");
-	}
-
-	/** Validator over a test-classpath DDInter-shaped fixture, parsed by the real
-	 *  {@link DdiDrugReferenceSource} through the shared loader — no hand-built entries anywhere. */
-	private static DrugSafetyValidator fixtureValidator(String fixture) throws Exception {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries("chartsearchai-test/" + fixture)));
-	}
-
 	/** The empty answer is the PRE-answer production shape: it is exactly how
 	 *  {@code DrugReferenceInjector.preAnswerFindings} calls the validator, so the drugs in play are
 	 *  only those the question names (here: none) and no answer-named drug can contribute a chip. */
@@ -391,12 +371,6 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 				"Simvastatin", "clarithromycin", "Major"),
 				"and the pair must still be reported, was: " + warnings);
 	}
-
-	/**
-	 * Verbatim KB slice in which the two arms name one substance DIFFERENTLY — see the fixture's own
-	 * {@code metadata.note} for the three properties the shape needs at once.
-	 */
-	private static final String CROSS_ARM_FIXTURE = "chartsearchai-test/ddi-crossarm-canonical-duplicate.json";
 
 	@Test
 	public void theScreenStandsDownFromAPairTheSubstanceArmReportedUnderItsCanonicalName() throws Exception {

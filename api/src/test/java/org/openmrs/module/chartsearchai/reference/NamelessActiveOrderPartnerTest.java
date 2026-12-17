@@ -52,15 +52,6 @@ import org.junit.jupiter.api.Test;
  */
 public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTestSupport {
 
-	/** Aspirin's {@code N02BA01} — covered by the bundled DDInter sample — beside an uncovered code in
-	 *  the same subgroup, which is the partly-covered shape. Both fall under the curated NSAID group's
-	 *  {@code N02BA} prefix, and the subject ibuprofen under its {@code M01AE}. */
-	private static final String ASPIRIN_ATC = "N02BA01";
-
-	private static final String UNCOVERED_NSAID_ATC = "N02BA99";
-
-	private static final String QUESTION = "Can I give ibuprofen?";
-
 	private static List<String> atcClassChipDetails(List<SafetyWarning> warnings) {
 		List<String> out = new ArrayList<String>();
 		for (SafetyWarning w : warnings) {

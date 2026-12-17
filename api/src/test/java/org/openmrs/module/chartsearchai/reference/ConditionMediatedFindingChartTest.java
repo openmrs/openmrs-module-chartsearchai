@@ -12,11 +12,15 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -26,7 +30,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * <p>The arrangement #359's row E poses is one the pairwise screen cannot reach: DDInter rates metformin against
  * stavudine and against lamivudine {@code Unknown}, with no mechanism text, below the default severity floor. Every
  * case runs the real validator over the shipped knowledge base.
+ *
+ * <p>Its reading cases each run a test of {@code ConditionMediatedFindingTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class ConditionMediatedFindingChartTest extends ConditionMediatedFindingTestSupport {
 
 	/**
@@ -115,5 +123,105 @@ public class ConditionMediatedFindingChartTest extends ConditionMediatedFindingT
 				"precondition: the cause-side chip: " + derived.get(0));
 		assertTrue(derived.get(0).endsWith(DrugReferenceInjector.STRENGTH_CAUTION_ENDED_ORDER.trim()),
 				"a drug held only as an ended order states the ended-order caution: " + derived.get(0));
+	}
+
+	/**
+	 * A copy of {@code ConditionMediatedFindingTest.conditionMediated} for this class's reading cases
+	 * (ADR Decision 844).
+	 */
+	private static List<SafetyWarning> conditionMediated(String question, PatientClinicalContext context) {
+		return DrugReferenceTestSupport.ofType(
+				DrugReferenceTestSupport.validator(shippedService()).validate("", KeptRequests.keep(reading(question)), context), TYPE);
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ConditionMediatedFindingTest.aChainAboutADrugInPlayThatIsHerOwnOrderIsAboutACurrentMedication}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aChainAboutADrugInPlayThatIsHerOwnOrderIsAboutACurrentMedication() {
+		conditionMediated("Can I give metformin?",
+				onOrders("Metformin", "Stavudine", "Lamivudine"));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code ConditionMediatedFindingTest.theChainIsFoundFromTheCauseSideToo} (ADR Decision 844).
+	 */
+	@Test
+	public void theChainIsFoundFromTheCauseSideToo() {
+		conditionMediated("Can I give stavudine?", onOrders("Metformin"));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code ConditionMediatedFindingTest.aChainWhoseRatedSideIsBelowMajorIsNotStated}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aChainWhoseRatedSideIsBelowMajorIsNotStated() {
+		conditionMediated("Can I give didanosine?", onOrders("Metformin"));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ConditionMediatedFindingTest.aPrescriptionWhoseDisplayNamesNoSubstanceIsAttributedToTheSubstanceItIs}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aPrescriptionWhoseDisplayNamesNoSubstanceIsAttributedToTheSubstanceItIs() {
+		java.util.Set<String> names = DrugReferenceTestSupport.set("Metbrand");
+		java.util.Set<String> codes = DrugReferenceTestSupport.set("A10BA02");
+		PatientClinicalContext chart = DrugReferenceTestSupport.ctx(60, null, names, codes, null, null,
+			Arrays.asList(DrugReferenceTestSupport.activeOrder("order-metbrand", "Metbrand", names, codes)));
+
+		conditionMediated("Can I give stavudine?", chart);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ConditionMediatedFindingTest.aCoMemberPrescriptionWhoseDisplayNamesNoSubstanceIsAttributedToTheSubstanceItIsToo}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aCoMemberPrescriptionWhoseDisplayNamesNoSubstanceIsAttributedToTheSubstanceItIsToo() {
+		java.util.Set<String> names = DrugReferenceTestSupport.set("Metbrand", "Stavbrand");
+		java.util.Set<String> codes = DrugReferenceTestSupport.set("A10BA02", "J05AF04");
+		PatientClinicalContext chart = DrugReferenceTestSupport.ctx(60, null, names, codes, null, null,
+			Arrays.asList(
+				DrugReferenceTestSupport.activeOrder("order-metbrand", "Metbrand",
+					DrugReferenceTestSupport.set("Metbrand"), DrugReferenceTestSupport.set("A10BA02")),
+				DrugReferenceTestSupport.activeOrder("order-stavbrand", "Stavbrand",
+					DrugReferenceTestSupport.set("Stavbrand"), DrugReferenceTestSupport.set("J05AF04"))));
+
+		conditionMediated("Can I give didanosine?", chart);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ConditionMediatedFindingTest.aDrugInPlayThatCausesTheConditionNamesEveryOtherOrderThatCausesItToo}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aDrugInPlayThatCausesTheConditionNamesEveryOtherOrderThatCausesItToo() {
+
+		conditionMediated("Can I give didanosine?", onOrders("Stavudine", "Metformin"));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

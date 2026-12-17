@@ -91,11 +91,7 @@ import org.junit.jupiter.api.Test;
  * <p>Every case runs the REAL production path: the fixture parsed by the real
  * {@link JsonDrugReferenceSource}, the real {@code validate} entry point, real question and answer strings.
  */
-public class NestedNameDoseTieTest {
-
-	private static final String FIXTURE = "chartsearchai-test/drug-reference-nested-name-dose-tie.json";
-
-	private static final String QUESTION = "Is estrone or estrone sulfate or clavulanate safe for her?";
+public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 
 	/** Every entry publishes a 1 mg/day ceiling, so 2.5 mg/day must warn once it reaches the substance it
 	 *  belongs to — and must warn exactly once, for that substance. */
@@ -111,17 +107,6 @@ public class NestedNameDoseTieTest {
 	 *  11), so a blanket longer-wins rule would silence Estrone here while the sub-span rule cannot. */
 	private static final String NO_NESTING_DOSE_BETWEEN =
 			"Estrone was stopped, 2.5 mg daily, clavulanate was started.";
-
-	/** The substance named TWICE in one clause: once nested inside the combination's name, once on its
-	 *  own, immediately after the dose the answer states for it. Judging the substance on a single
-	 *  reported occurrence silences it — the nested mention is the nearer of the two, and the
-	 *  combination contains it. Observable HERE, which it was not while the container could still veto
-	 *  the survivor: reduce {@code DrugReference.namedOccurrences} to its single nearest occurrence and
-	 *  this case reddens, so it pins the all-occurrences widening alongside
-	 *  {@link #NAMED_TWICE_AT_THE_SAME_DISTANCE} rather than merely agreeing with a single-occurrence
-	 *  accessor. */
-	private static final String NAMED_NESTED_AND_INDEPENDENTLY =
-			"Amoxicillin and clavulanate ok, 2.5 mg clavulanate daily.";
 
 	/** The same shape with both of the substance's occurrences at the SAME distance from the dose, so it
 	 *  is independently named AT the minimum — and which occurrence a single-occurrence rule reports then

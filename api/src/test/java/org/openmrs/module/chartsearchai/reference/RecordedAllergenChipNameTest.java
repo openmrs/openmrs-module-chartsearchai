@@ -61,11 +61,6 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 	 *  substance is reached only through a CONSTITUENT. The fixture's own {@code note} describes each. */
 	private static final String TIED_ON_ONE_NAME = "chartsearchai-test/ddi-tied-alias-allergen.json";
 
-	/** Four shipped rows publishing one combination name, of which the name NAMES three — plus the
-	 *  class partner that makes the fourth reachable through the CLASS arm rather than the identity
-	 *  one. The fixture's own {@code note} describes it. */
-	private static final String CLASS_ARM = "chartsearchai-test/ddi-class-arm-unnamed-allergen.json";
-
 	@Test
 	public void aRowTheRecordedNameDoesNotNameIsNotAnnouncedAsTheRecordedAllergy() throws IOException {
 		// THE case, and the one the fixture's own metadata records as having produced a false LIVE label.

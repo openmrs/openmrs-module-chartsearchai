@@ -44,4 +44,8 @@ public abstract class AmbiguousBrandNamedOrderTestSupport {
 				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-uuid-392", display, names,
 						Collections.<String> emptySet())));
 	}
+
+	protected static DrugSafetyValidator shippedValidator() {
+		return DrugReferenceTestSupport.validator(shippedService());
+	}
 }

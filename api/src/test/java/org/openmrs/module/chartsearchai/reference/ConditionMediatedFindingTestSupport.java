@@ -43,4 +43,6 @@ public abstract class ConditionMediatedFindingTestSupport extends BaseModuleCont
 	protected static PatientClinicalContext onOrders(String... displays) {
 		return DrugReferenceTestSupport.rawContextNaming(60, null, displays);
 	}
+
+	protected static final String TYPE = "condition-mediated";
 }

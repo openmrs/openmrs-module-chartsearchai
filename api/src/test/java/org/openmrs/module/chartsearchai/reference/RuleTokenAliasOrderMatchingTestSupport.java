@@ -21,11 +21,21 @@ public abstract class RuleTokenAliasOrderMatchingTestSupport {
 
 	protected DrugReferenceService service() throws IOException {
 		return DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(AllergenNameResolutionTest.FIXTURE));
+				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(AllergenNameResolutionTestSupport.FIXTURE));
 	}
 
 	protected PatientClinicalContext onOrders(String... orderNames) {
 		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orderNames), null,
 				null, null);
+	}
+
+	/** The screening question verbatim from issue #113, which names no drug — so the active-order
+	 *  screening arm is the only thing that can chip and an assertion about it cannot be satisfied by
+	 *  a question-driven arm. The empty answer is the PRE-answer production shape
+	 *  ({@code DrugReferenceInjector.preAnswerFindings} calls the validator exactly that way). */
+	protected static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
+
+	protected DrugSafetyValidator validator() throws IOException {
+		return DrugReferenceTestSupport.validator(service());
 	}
 }

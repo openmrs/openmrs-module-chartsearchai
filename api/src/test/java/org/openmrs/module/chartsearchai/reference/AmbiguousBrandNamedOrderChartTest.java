@@ -11,10 +11,17 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -26,7 +33,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * population is the shipped knowledge base's own brand table. Nothing driven over the shipped file
  * asserts rendered chip or record TEXT for that reason ({@code DrugReferenceTestSupport.shippedEntries()}'
  * own rule): those assertions are emptiness and non-emptiness.
+ *
+ * <p>Its reading cases each run a test of {@code AmbiguousBrandNamedOrderTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class AmbiguousBrandNamedOrderChartTest extends AmbiguousBrandNamedOrderTestSupport {
 
 	@Test
@@ -43,5 +54,60 @@ public class AmbiguousBrandNamedOrderChartTest extends AmbiguousBrandNamedOrderT
 				"no finding may be injected for a drug the patient's one prescription may itself be");
 		assertFalse(DrugReferenceChartTestSupport.injectedReferences(chart).isEmpty(),
 				"while the asked-about drug's own reference record is still injected");
+	}
+
+	/**
+	 * The reading case of
+	 * {@code AmbiguousBrandNamedOrderTest.aBrandTheDataFilesUnderOneSubstanceIsThatSubstancesPrescription}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aBrandTheDataFilesUnderOneSubstanceIsThatSubstancesPrescription() {
+
+		shippedValidator().validate("", KeptRequests.keep(reading("Can I give her esomeprazole?")),
+				unmappedOrder("Nexium 40mg"));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code AmbiguousBrandNamedOrderTest.anUnmappedCombinationSpellingBothItsSubstancesStillReportsTheOther}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anUnmappedCombinationSpellingBothItsSubstancesStillReportsTheOther() throws Exception {
+		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport
+				.serviceWith(DrugReferenceTestSupport
+						.fixtureEntries(DrugReferenceTestSupport.PARTIAL_ORDER_COVERAGE)));
+		String display = "Metronidazole and secnidazole";
+
+		validator.validate("", KeptRequests.keep(reading("Is it safe to give metronidazole?")), unmappedOrder(display));
+
+		validator.validate("", KeptRequests.keep(reading("Is it safe to give secnidazole?")), unmappedOrder(display));
+
+		KeptRequests.assertMade(2);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(1).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code AmbiguousBrandNamedOrderTest.aBrandNamedOrderTheDictionaryDIDMapIsGovernedByItsCodeAndNotByThisRule}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aBrandNamedOrderTheDictionaryDIDMapIsGovernedByItsCodeAndNotByThisRule() {
+		Set<String> names = DrugReferenceTestSupport.set("Nexium 40mg");
+		Set<String> codes = new LinkedHashSet<String>(Collections.singleton("A02BC05"));
+		PatientClinicalContext mapped = DrugReferenceTestSupport.ctx(60, null, names, codes, null, null,
+				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-uuid-392b", "Nexium 40mg",
+						names, codes)));
+
+		shippedValidator().validate("", KeptRequests.keep(reading("Can I give her esomeprazole?")), mapped);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
 	}
 }

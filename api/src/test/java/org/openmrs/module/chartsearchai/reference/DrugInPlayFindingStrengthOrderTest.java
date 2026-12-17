@@ -34,9 +34,7 @@ import org.junit.jupiter.api.Test;
  * <p>The two other interaction arms already sort before emitting; this one did not sort at all, so
  * "what is dropped is always the least severe" did not hold here even by accident.
  */
-public class DrugInPlayFindingStrengthOrderTest {
-
-	private static final String QUESTION = "Can I give her warfarin?";
+public class DrugInPlayFindingStrengthOrderTest extends DrugInPlayFindingStrengthOrderTestSupport {
 
 	/**
 	 * The chips the question raises, over the pinned DDInter excerpt, through the real

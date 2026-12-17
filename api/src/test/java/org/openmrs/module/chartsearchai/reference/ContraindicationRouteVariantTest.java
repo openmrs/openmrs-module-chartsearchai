@@ -63,7 +63,7 @@ import org.junit.jupiter.api.Test;
  * #oneCuratedRuleAuthoredTwiceRaisesOneChip}, which runs over a curated fixture parsed by the real {@link
  * JsonDrugReferenceSource}.
  */
-public class ContraindicationRouteVariantTest {
+public class ContraindicationRouteVariantTest extends ContraindicationRouteVariantTestSupport {
 
 	/**
 	 * KB rows, brand_names omitted and not in KB order: the two PPI entries the KB files under one substance name
@@ -486,10 +486,5 @@ public class ContraindicationRouteVariantTest {
 				ruleChips.get(0), "and the incumbent survives");
 		assertFalse(warnings.toString().contains("avoid all NSAIDs"),
 				"so the re-spelling's own note is the one dropped, was: " + warnings);
-	}
-
-
-	private static DrugSafetyValidator fixtureValidator(String fixture) throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture));
 	}
 }

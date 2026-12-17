@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+
 /**
  * The constants {@link SubstanceNameRowTest} shares with the other tests that extend this class, each declared
  * once.
@@ -49,4 +50,17 @@ public abstract class SubstanceNameRowTestSupport {
 	 *  family too; the slice carries it verbatim, which is what makes the two cases that use it reachable
 	 *  without the 19 MB file. */
 	protected static final String EQUALLY_CLAIMING_ORDER = "Botulinum type A toxin-haemagglutinin complex";
+
+	/** The slice that files a rated rule on the TRACER row — the estradiol slice, {@link #ESTRADIOL_FIXTURE}, files
+	 *  none, so it cannot pose a pooled tracer rule at all. Its own concern is
+	 *  {@code DrugReferenceValidity}'s derivative-merged finding across six families
+	 *  ({@code DrugReferenceValidityContextTest}), which is why its case reads the ratings it
+	 *  depends on off the real parse rather than assuming them: a change to those rows reddens it loudly,
+	 *  naming what it found, instead of quietly asserting nothing. */
+	protected static final String MERGED_FAMILIES =
+	        "chartsearchai-test/ddi-derivative-merged-into-one-substance.json";
+	
+	/** The active order that slice's tracer rule points at, verbatim from it — an oestrogen
+	 *  agonist/antagonist, which is what the tracer's own mechanism prose is about. */
+	protected static final String TRACER_RULE_PARTNER = "Ospemifene";
 }

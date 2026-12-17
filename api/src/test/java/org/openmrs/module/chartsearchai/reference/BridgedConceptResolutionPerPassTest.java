@@ -14,11 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -40,46 +36,7 @@ import org.junit.jupiter.api.Test;
  * ({@code DrugReferenceInjector} passes its own resolution down, issue #255) — so what these count is
  * the pass's own cost and not {@code findForActiveOrders}'.
  */
-public class BridgedConceptResolutionPerPassTest {
-
-	/** The uuid the shipped bridge records for CIEL 105281 — the fixture's own bridged concept. */
-	private static final String COTRIMOXAZOLE_CONCEPT = "105281AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-	/** The real service over the fixture, counting the calls that resolve the leg. */
-	private static final class LegCountingService extends DrugReferenceService {
-
-		private final List<String> resolutions = new ArrayList<String>();
-
-		@Override
-		List<DrugReference> findByBridgedConcept(String conceptUuid,
-				Map<Object, Set<Object>> impliedByName) {
-			resolutions.add(String.valueOf(conceptUuid));
-			return super.findByBridgedConcept(conceptUuid, impliedByName);
-		}
-	}
-
-	private static LegCountingService service() throws Exception {
-		LegCountingService counting = new LegCountingService();
-		counting.setEntries(DrugReferenceTestSupport
-				.ddiFixtureEntries(DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN));
-		return counting;
-	}
-
-	/** The ticket's own order, plus a second one written against the same concept. Two rather than one
-	 *  so that the expected count is not also the count a leg resolving once for the whole pass would
-	 *  produce — this leg resolves per ORDER, and the two share one resolution cache. */
-	private static PatientClinicalContext chart() {
-		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
-			PatientClinicalContext.ActiveDrugOrder.named("order-a", "Cotrimoxazole 960mg",
-				DrugReferenceTestSupport.set("Cotrimoxazole 960mg"), null, null,
-				COTRIMOXAZOLE_CONCEPT),
-			PatientClinicalContext.ActiveDrugOrder.named("order-b", "Cotrimoxazole 480mg",
-				DrugReferenceTestSupport.set("Cotrimoxazole 480mg"), null, null,
-				COTRIMOXAZOLE_CONCEPT));
-		return DrugReferenceTestSupport.ctx(38, null,
-			DrugReferenceTestSupport.set("Cotrimoxazole 960mg", "Cotrimoxazole 480mg"), null, null,
-			null, orders);
-	}
+public class BridgedConceptResolutionPerPassTest extends BridgedConceptResolutionPerPassTestSupport {
 
 	/**
 	 * A pass that reaches the leg resolves it once per ORDER and no more, however many rows and orders

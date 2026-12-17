@@ -12,10 +12,13 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -32,7 +35,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * the shared {@link DrugReferenceTestSupport#ddiFixtureEntries}, or
  * {@link DrugReferenceTestSupport#ddinterEntries()} for the excerpt); the pipeline exercised is the
  * same, only the dataset is narrowed.
+ *
+ * <p>Its reading cases each run a test of {@code DdiDrugReferenceSourceTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DdiDrugReferenceSourceChartTest extends DdiDrugReferenceSourceTestSupport {
 
 	/** The injected drug-reference record's mapping — the carrier of the citation metadata that is
@@ -117,5 +124,87 @@ public class DdiDrugReferenceSourceChartTest extends DdiDrugReferenceSourceTestS
 				"the finding line the model reads first must read as a sentence, with no field marker");
 		assertFalse(result.getText().contains("INTERVAL"),
 				"no field marker may reach the prompt through either renderer, was: " + result.getText());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DdiDrugReferenceSourceTest.oneActiveOrderMatchingSeveralRouteVariantsRaisesOneChipAtTheHighestSeverity}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void oneActiveOrderMatchingSeveralRouteVariantsRaisesOneChipAtTheHighestSeverity() throws Exception {
+		routeVariantValidator().validate(
+				"Voxelotor could be started.", KeptRequests.keep(reading("Is it safe to give voxelotor?")),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Dexamethasone 4mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DdiDrugReferenceSourceTest.partnersWhoseNotesAreIdenticalAreOneChipThatNamesEachOfThem}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void partnersWhoseNotesAreIdenticalAreOneChipThatNamesEachOfThem() throws Exception {
+		routeVariantValidator().validate(
+				"Voxelotor could be started.", KeptRequests.keep(reading("Is it safe to give voxelotor?")),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Dexamethasone 4mg", "Phenytoin 100mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DdiDrugReferenceSourceTest.strongestSeverityWinsEvenWhenItIsNeitherTheFirstRowNorTheLongestNote}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void strongestSeverityWinsEvenWhenItIsNeitherTheFirstRowNorTheLongestNote() throws Exception {
+		routeVariantValidator().validate(
+				"Lapatinib could be started.", KeptRequests.keep(reading("Is it safe to give lapatinib?")),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Sirolimus 2mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DdiDrugReferenceSourceTest.theMostSevereChipLeadsEvenWhereItsGroupsWinnerWasDecidedLast}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theMostSevereChipLeadsEvenWhereItsGroupsWinnerWasDecidedLast() throws Exception {
+		routeVariantValidator().validate(
+				"Dolutegravir could be started.", KeptRequests.keep(reading("Is it safe to start dolutegravir?")),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Iron 65mg", "Dexamethasone 4mg"), null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code DdiDrugReferenceSourceTest.replacingAGroupsWinnerLeavesATiedPartnerBehindIt}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void replacingAGroupsWinnerLeavesATiedPartnerBehindIt() throws Exception {
+		routeVariantValidator().validate(
+				"Sirolimus could be started.", KeptRequests.keep(reading("Is it safe to start sirolimus?")),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport
+						.set("Lapatinib 250mg", "Phenytoin 100mg", "Voxelotor 500mg"), null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

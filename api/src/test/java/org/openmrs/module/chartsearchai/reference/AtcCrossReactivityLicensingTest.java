@@ -59,9 +59,7 @@ import org.junit.jupiter.api.Test;
  * from the shipped KB with brand_names omitted. Every case here pins a LIMB OF THE CRITERION rather than a
  * list entry: each has a partner case whose only difference is what ATC's name says.
  */
-public class AtcCrossReactivityLicensingTest {
-
-	private static final String FIXTURE = "chartsearchai-test/ddi-atc-licensing.json";
+public class AtcCrossReactivityLicensingTest extends AtcCrossReactivityLicensingTestSupport {
 
 	@Test
 	public void theFixtureReallyOffersEachLimbOfTheCriterionAPairToDecide() throws IOException {
@@ -302,9 +300,5 @@ public class AtcCrossReactivityLicensingTest {
 		Set<String> out = new TreeSet<String>(left.atcSubgroups());
 		out.retainAll(right.atcSubgroups());
 		return out.toString();
-	}
-
-	private static DrugSafetyValidator fixtureValidator() throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
 	}
 }

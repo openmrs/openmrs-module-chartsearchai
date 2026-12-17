@@ -41,23 +41,7 @@ import org.junit.jupiter.api.Test;
  * which read the dataset the module SHIPS because the invariant they state is about real fixed-dose
  * products — the real {@code validate} entry point, GP reads on their no-context defaults.
  */
-public class PartialOrderCoveragePartnerTest {
-
-	/**
-	 * Three nitroimidazoles. {@code Tinidazole} — the drug the questions ask about — is filed under
-	 * {@code P01AB02} and {@code J01XD02}, so it shares a level-4 subgroup with a partner reached
-	 * through EITHER family; the dataset carries {@code P01AB01}/{@code P01AB09}
-	 * ({@code Metronidazole}) and {@code P01AB07} ({@code Secnidazole}) and no {@code J01XD} code at
-	 * all, which is what makes an order mapped to {@code J01XD01} partly-covered.
-	 */
-	private static final String FIXTURE = DrugReferenceTestSupport.PARTIAL_ORDER_COVERAGE;
-
-	private static final String QUESTION = "Is it safe to give tinidazole?";
-
-	private static DrugSafetyValidator validator() throws Exception {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FIXTURE)));
-	}
+public class PartialOrderCoveragePartnerTest extends PartialOrderCoveragePartnerTestSupport {
 
 	@Test
 	public void anOrderTheDatasetCoversOnlyPartlyIsOneCoMedication() throws Exception {
@@ -242,18 +226,6 @@ public class PartialOrderCoveragePartnerTest {
 		assertEquals(Arrays.asList("Metronidazole is in active orders Metronidazole 500mg and Metronidazole gel"
 				+ " — possible duplicate therapy"),
 				DrugReferenceTestSupport.details(DrugReferenceTestSupport.ordersSharingASubstance(all)));
-	}
-
-	/** ONE order whose concept maps to the codes of TWO substances the dataset carries — the shape the
-	 *  two cases below share, so an edit to it cannot silently decouple them. */
-	private static PatientClinicalContext combinationOfTwoCoveredSubstances() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("Metronidazole and secnidazole"),
-				DrugReferenceTestSupport.set("P01AB01", "P01AB07"), null, null,
-				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-1",
-						"Metronidazole and secnidazole",
-						DrugReferenceTestSupport.set("Metronidazole and secnidazole"),
-						DrugReferenceTestSupport.set("P01AB01", "P01AB07"))));
 	}
 
 	@Test

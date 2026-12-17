@@ -49,27 +49,11 @@ import org.junit.jupiter.api.Test;
  * {@link DdiDrugReferenceSource}, or the curated fixture parsed by the real
  * {@link JsonDrugReferenceSource}, through the real {@code validate} entry point.
  */
-public class UnmappedOrderClassPartnerTest {
-
-	/** KB rows, brand_names omitted and not in KB order. Dexamethasone {@code H02AB02} and Hydrocortisone {@code H02AB09} are the
-	 *  issue's own measured pair, and hydrocortisone is filed as four rows spanning two substances, so
-	 *  naming its partner is a real choice among rows rather than reading one row's name. */
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS;
-
-	/** The nitroimidazole fixture issue #186's grouping cases use, reached here through its
-	 *  never-mapped shape: the combination assertions below are the SAME assertions that file makes
-	 *  about a mapped combination order, so the two rungs cannot come to disagree. */
-	private static final String NITROIMIDAZOLES = DrugReferenceTestSupport.PARTIAL_ORDER_COVERAGE;
-
-	private static final String HYDROCORTISONE_QUESTION = "Is it safe to give hydrocortisone?";
+public class UnmappedOrderClassPartnerTest extends UnmappedOrderClassPartnerTestSupport {
 
 	/** The chip the issue reports as absent, worded exactly as the ATC-mapped context produces it. */
 	private static final String EXPECTED_CHIP = "Hydrocortisone is in the same ATC class (H02AB) as"
 			+ " active order Dexamethasone — possible duplicate therapy";
-
-	/** Dexamethasone's own WHO ATC code — what a dictionary that maps the concept supplies, and what
-	 *  the 27 of 43 active orders on the 3.7.1 standalone measured for issue #228 do not have. */
-	private static final String DEXAMETHASONE_CODE = "H02AB02";
 
 	/** Sarah Taylor's order name, verbatim from issue #209 — the recorded name whose unranked matcher
 	 *  reaches a second substance. Her order carries no ATC map at all, which is what brings it here. */
@@ -369,24 +353,6 @@ public class UnmappedOrderClassPartnerTest {
 		return DrugReferenceTestSupport.ctx(60, null, names, codes, null, null,
 				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-228", "Dexamethasone 4mg tablet",
 						names, codes)));
-	}
-
-	/** An unmapped order for omeprazole. Its substance's only KB row publishes ESOMEPRAZOLE's
-	 *  {@code A02BC05} and omeprazole's own code appears nowhere, which is what makes the pair above a
-	 *  test of the skip rather than of the class comparison. */
-	private static PatientClinicalContext unmappedOmeprazoleOrder() {
-		Set<String> names = DrugReferenceTestSupport.set("Omeprazole 20mg");
-		return DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
-				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-228-i", "Omeprazole 20mg",
-						names, null)));
-	}
-
-	/** ONE order naming two substances the nitroimidazole fixture carries, mapped to nothing. */
-	private static PatientClinicalContext unmappedCombination() {
-		Set<String> names = DrugReferenceTestSupport.set("Metronidazole and secnidazole");
-		return DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
-				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-228-d",
-						"Metronidazole and secnidazole", names, null)));
 	}
 
 	/** The finding that her two metronidazole orders share it (ADR Decision 116). */

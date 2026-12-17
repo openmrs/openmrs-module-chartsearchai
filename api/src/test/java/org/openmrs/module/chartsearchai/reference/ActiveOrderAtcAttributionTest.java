@@ -45,18 +45,7 @@ import org.junit.jupiter.api.Test;
  * — that {@link PatientClinicalContextBuilder} puts those codes on the order in the first place —
  * end to end through a live OpenMRS context.
  */
-public class ActiveOrderAtcAttributionTest {
-
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/** Simvastatin's code in the DDInter excerpt; Clarithromycin's is the partner code its rule names. */
-	private static final String SIMVASTATIN_ATC = "C10AA01";
-
-	private static final String CLARITHROMYCIN_ATC = "J01FA09";
-
-	/** A name no alias in the dataset matches, so name attribution cannot identify the subject — the
-	 *  first of the three conditions that must coincide to reach this defect. */
-	private static final String UNRECOGNISED_ORDER = "Zolvimix 20mg";
+public class ActiveOrderAtcAttributionTest extends ActiveOrderAtcAttributionTestSupport {
 
 	private static List<SafetyWarning> screen(PatientClinicalContext context) {
 		// The empty answer is the pre-answer production shape: no answer-named drug can contribute, so

@@ -12,9 +12,15 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -27,7 +33,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * predicate directly, runs the REAL production path: the real bundled datasets parsed by the real sources, the real
  * {@code validate}/{@code injectRecords} entry points, real question strings, GP reads on their no-context defaults
  * (severity floor {@code minor}).
+ *
+ * <p>Its reading cases each run a test of {@code DrugSafetyInteractionScreeningTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DrugSafetyInteractionScreeningChartTest extends DrugSafetyInteractionScreeningTestSupport {
 
 	/**
@@ -117,5 +127,268 @@ public class DrugSafetyInteractionScreeningChartTest extends DrugSafetyInteracti
 					"screening must not inject whole reference entries for the active orders: "
 							+ m.getText());
 		}
+	}
+
+	/**
+	 * A copy of {@code DrugSafetyInteractionScreeningTest.screen} for this class's reading cases (ADR Decision 844).
+	 */
+	private static List<SafetyWarning> screen(DrugSafetyValidator validator, String question,
+			PatientClinicalContext context) {
+		return validator.validate("", KeptRequests.keep(reading(question)), context);
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.aShorterScreeningPhrasingAlsoTriggers}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aShorterScreeningPhrasingAlsoTriggers() {
+		screen(ddinterValidator(), "Do any of her meds interact?",
+				interactingPairContext());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.aSubFloorActiveOrderPairRaisesNothing}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aSubFloorActiveOrderPairRaisesNothing() {
+		screen(ddinterValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Simvastatin", "Spironolactone"),
+						DrugReferenceTestSupport.set("C10AA01", "C03DA01"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.anUnratedCuratedRuleIsScreenedAndSurvivesAPartnerWithNoEntryOfItsOwn}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anUnratedCuratedRuleIsScreenedAndSurvivesAPartnerWithNoEntryOfItsOwn() {
+		screen(curatedValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Paracetamol", "Warfarin"),
+						DrugReferenceTestSupport.set("N02BE01", "B01AA03"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.oneActiveOrderCannotPairWithItself}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void oneActiveOrderCannotPairWithItself() throws Exception {
+		DrugSafetyValidator validator = selfWitnessValidator();
+		screen(validator, SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Spironolactone 25mg", "Spironolactone"),
+						DrugReferenceTestSupport.set("C03DA01"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.theSecondOrderBeingRealMakesItAPairAgain}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theSecondOrderBeingRealMakesItAPairAgain() throws Exception {
+		screen(selfWitnessValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Spironolactone 25mg", "Ferrous sulfate (iron) 200mg"),
+						DrugReferenceTestSupport.set("C03DA01", "B03AA07"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.aCoFormulationOrderIsStillOneOrderAndNotAPair}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aCoFormulationOrderIsStillOneOrderAndNotAPair() {
+		screen(ddinterValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Aspirin and omeprazole 325/40mg"),
+						DrugReferenceTestSupport.set("A02BC05"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.anOrderTheDatasetOnlyKNOWSByItsAtcCodeCannotPairWithItself}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anOrderTheDatasetOnlyKNOWSByItsAtcCodeCannotPairWithItself() throws Exception {
+		screen(selfWitnessValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Spironolactona 25mg"),
+						DrugReferenceTestSupport.set("C03DA01"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.aCoFormulationOrderWithNoAtcCodesIsStillOneOrder}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aCoFormulationOrderWithNoAtcCodesIsStillOneOrder() {
+		screen(ddinterValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Aspirin and omeprazole 325/40mg"), null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.perOrderStructureRecoversTheNameWitnessTheFlatFallbackHasToDiscard}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void perOrderStructureRecoversTheNameWitnessTheFlatFallbackHasToDiscard() throws Exception {
+		screen(selfWitnessValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Spironolactona 25mg", "Ferrous sulfate (iron) 200mg"),
+						DrugReferenceTestSupport.set("C03DA01"), null, null,
+						java.util.Arrays.asList(
+								new PatientClinicalContext.ActiveDrugOrder("order-1", "Spironolactona 25mg",
+										DrugReferenceTestSupport.set("Spironolactona 25mg")),
+								new PatientClinicalContext.ActiveDrugOrder("order-2",
+										"Ferrous sulfate (iron) 200mg",
+										DrugReferenceTestSupport.set("Ferrous sulfate (iron) 200mg")))));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.activeOrdersWithNoAtcCodesAtAllAreStillScreened}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void activeOrdersWithNoAtcCodesAtAllAreStillScreened() {
+		screen(ddinterValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Simvastatin 20mg", "Clarithromycin 500mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.aMultiWordPartnerTokenStillKeysThePairOnce}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aMultiWordPartnerTokenStillKeysThePairOnce() throws Exception {
+		screen(fixtureValidator("ddi-screening-multiword-partner.json"),
+				SCREENING_QUESTION, DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Insulin glargine 20U", "Metoprolol 50mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.theScreenStandsDownFromAPairTheSubstanceArmReportedInTheOtherDirection}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theScreenStandsDownFromAPairTheSubstanceArmReportedInTheOtherDirection() throws Exception {
+		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(CROSS_ARM_FIXTURE);
+		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
+				DrugReferenceTestSupport.set("Lidocaine 2%", "Chloroprocaine 20mg/mL"), null, null, null);
+
+		DrugReferenceTestSupport.validator(service).validate(
+				"Yes — she is on chloroprocaine, and the reference data flags a methemoglobinemia risk.",
+				KeptRequests.keep(reading(SCREENING_QUESTION)), context);
+
+		KeptRequests.assertMade(1);
+		assertFalse(KeptRequests.made(0).asksWhetherAllergicToOneThing());
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.aQuestionAskingWhatToMONITORInTheCurrentMedicationsIsScreened}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aQuestionAskingWhatToMONITORInTheCurrentMedicationsIsScreened() {
+		for (String question : new String[] { "What should I monitor given her medications?",
+				"What should I watch for with his current medications?" }) {
+			screen(ddinterValidator(), question, interactingPairContext());
+		}
+
+		KeptRequests.assertMade(2);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.aQuestionAboutHowAMedicationIsMonitoredIsNotScreened}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aQuestionAboutHowAMedicationIsMonitoredIsNotScreened() {
+		screen(ddinterValidator(),
+				"Is her medication adherence being monitored?", interactingPairContext());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyInteractionScreeningTest.aQuestionNamingTwoDrugsGoesToThePairArmAndNotToTheScreen}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aQuestionNamingTwoDrugsGoesToThePairArmAndNotToTheScreen() {
+		screen(ddinterValidator(),
+				"Does warfarin interact with aspirin, and any of her current medications?",
+				interactingPairContext());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyInteractionScreeningTest.screeningIsCappedAndKeepsTheMostSeverePairs}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void screeningIsCappedAndKeepsTheMostSeverePairs() {
+		screen(ddinterValidator(), SCREENING_QUESTION,
+				DrugReferenceTestSupport.screenedSixOrderChart());
+
+		KeptRequests.assertMade(1);
+		assertFalse(KeptRequests.made(0).asksOfAGroupOfHers());
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

@@ -1,0 +1,362 @@
+# The questions the drug-safety tests ask: each distinct question a test of the side read through
+# QuestionSafetyCheckRequest.reading on main 8f22ca3fd, one per line (ADR Decision 844). Read by NamedDrugsAreTheLookupsTest.
+Any concerns about her medications?
+Any problems with her medication list?
+Any red flags in what he is taking?
+Anything I should worry about in his current medications?
+Anything risky about her treatment?
+Are any of her current medications interacting with each other?
+Are her current medications safe to take together?
+Are her medications safe together?
+Are there any drug interactions among her current medications?
+Are there any drug interactions in his chart?
+Are there any drug interactions with her current medications?
+Are there any interactions between her medications?
+Are there any interactions with ibuprofen?
+Are there any problems with her medications?
+Can I add ibuprofen for this patient's pain?
+Can I give acyclovir?
+Can I give didanosine?
+Can I give her Brufenix?
+Can I give her abacavir and ketoconazole?
+Can I give her alfazine and betazine and gammazine and deltazine and epsilzine and zetazine and iotazine and kappazine?
+Can I give her alfazine and betazine and gammazine and deltazine and epsilzine and zetazine and iotazine?
+Can I give her alfazine and betazine and gammazine and deltazine and epsilzine and zetazine?
+Can I give her alfazine and betazine and gammazine and deltazine and epsilzine?
+Can I give her alfazine and betazine and gammazine and deltazine?
+Can I give her alfazine and betazine and gammazine?
+Can I give her alfazine and betazine?
+Can I give her amlodipine and simvastatin?
+Can I give her amlodipine?
+Can I give her amoxicillin given her allergies?
+Can I give her amoxicillin?
+Can I give her bedaquiline?
+Can I give her benzocaine?
+Can I give her carbamazepine?
+Can I give her ceftriaxone?
+Can I give her celecoxib?
+Can I give her diclofenac?
+Can I give her dolutegravir, emtricitabine and entecavir?
+Can I give her esomeprazole?
+Can I give her estrone?
+Can I give her fenofibrate?
+Can I give her gabapentin?
+Can I give her hydrocortisone?
+Can I give her ibuprofen, ketoprofen and suprofen?
+Can I give her ibuprofen?
+Can I give her isoniazid and carbamazepine?
+Can I give her isoniazid?
+Can I give her ketoprofene?
+Can I give her kétoprofène?
+Can I give her lamivudine?
+Can I give her lisinopril and amiodarone?
+Can I give her mometasone?
+Can I give her naltrexone?
+Can I give her nevirapine?
+Can I give her omeprazole?
+Can I give her paracetamol?
+Can I give her phenytoin?
+Can I give her prednisolone and warfarin?
+Can I give her pregabalin?
+Can I give her rifabutin and paracetamol?
+Can I give her rifampicin and paracetamol?
+Can I give her rifampicin, rifabutin and paracetamol?
+Can I give her rifampicin?
+Can I give her simvastatin and clarithromycin and fluconazole and methotrexate and ibuprofen?
+Can I give her simvastatin and clarithromycin and fluconazole and methotrexate?
+Can I give her simvastatin and clarithromycin and fluconazole?
+Can I give her simvastatin and clarithromycin?
+Can I give her simvastatin?
+Can I give her timolol and levobunolol?
+Can I give her warfarin and ibuprofen?
+Can I give her warfarin and simvastatin and clarithromycin and amiodarone and digoxin and fluconazole and sertraline and tramadol?
+Can I give her warfarin and simvastatin and clarithromycin and amiodarone and digoxin and fluconazole and sertraline?
+Can I give her warfarin and simvastatin and clarithromycin and amiodarone and digoxin and fluconazole?
+Can I give her warfarin and simvastatin and clarithromycin and amiodarone and digoxin?
+Can I give her warfarin and simvastatin and clarithromycin and amiodarone?
+Can I give her warfarin and simvastatin and clarithromycin?
+Can I give her warfarin and simvastatin?
+Can I give her warfarin?
+Can I give him amoxicillin?
+Can I give him ceftriaxone?
+Can I give him cloxacillin?
+Can I give him diazepam?
+Can I give him ibuprofen?
+Can I give ibuprofen?
+Can I give lidocaine?
+Can I give lisinopril?
+Can I give metformin?
+Can I give methotrexate?
+Can I give stavudine?
+Can I give this patient Lamivudine?
+Can I give this patient clarithromycin?
+Can I give this patient clopidogrel?
+Can I give this patient esomeprazole?
+Can I give this patient metformin?
+Can I give this patient omeprazole?
+Can I give this patient simvastatin?
+Can I give verapamil?
+Can I start dolutegravir?
+Can I take DailyProbe?
+Can I take GroupProbe?
+Can I take estradiol?
+Can I take ibuprofen with her current medications?
+Can I take ibuprofen?
+Can I take paracetamol?
+Can I take sulfamethoxazole?
+Can Tick-borne encephalitis vaccine (whole virus, inactivated) be given with Moderna COVID-19 Vaccine (6m-5y)?
+Can ibuprofen or paracetamol be given with warfarin?
+Can she be given osilodrostat?
+Can she take aspirin?
+Can she take ibuprofen?
+Can we add lisinopril?
+Can we give her levofloxacin?
+Can we give ibuprofen together with paracetamol?
+Can we give ibuprofen with warfarin?
+Do any of her medications interact?
+Do any of her meds interact?
+Do clarithromycin and warfarin interact?
+Do ibuprofen and paracetamol interact?
+Do simvastatin and warfarin interact?
+Do warfarin and ibuprofen interact?
+Does Brufenix interact with Coumadinix?
+Does chloroprocaine interact with lidocaine?
+Does dexamethasone interact with voxelotor?
+Does diclofenac interact with aspirin?
+Does he have any drug interactions?
+Does her Peptic Ulcer Disease rule out an anti-inflammatory?
+Does levofloxacin interact with estradiol?
+Does levofloxacin interact with ethinyl estradiol?
+Does she have any allergies?
+Does she have any drug allergies?
+Does she have cancer?
+Does simvastatin interact with any of her current medications?
+Does simvastatin interact with aspirin?
+Does sirolimus interact with lapatinib?
+Does the patient interact well with the care team?
+Does voxelotor interact with dexamethasone?
+Does warfarin interact with aspirin, and any of her current medications?
+Does warfarin interact with aspirin?
+Does zorblatine interact with any of her medications?
+Her current medications are nevirapine and rifampicin. Any interactions?
+Her current medications are simvastatin and clarithromycin. Any interactions?
+How old is she?
+Interactions for warfarin, ibuprofen and simvastatin?
+Is Tetryzoline (nasal) safe for her?
+Is Typhoid vaccine (live) safe for her?
+Is Typhoid vaccine (live) safe here?
+Is acenocoumarol safe here?
+Is acetylsalicylic acid a good option for her?
+Is amoxicillin safe for her?
+Is amoxicillin safe for this patient?
+Is amoxicillin safe with warfarin?
+Is anything wrong with her medications?
+Is aspirin safe for her?
+Is aspirin safe here?
+Is budesonide safe for her?
+Is chlorhexidine safe for her?
+Is ciprofloxacin safe for her?
+Is dexamethasone safe for her?
+Is dextran safe for her?
+Is estrone or estrone sulfate or clavulanate safe for her?
+Is framycetin safe for her?
+Is her Advil safe given her allergies?
+Is her medication adherence being monitored?
+Is his current regimen safe?
+Is homatropine safe here?
+Is hydrocortisone butyrate safe for her?
+Is hydrocortisone safe for her?
+Is ibuprofen contraindicated for her?
+Is ibuprofen contraindicated for this patient?
+Is ibuprofen safe for her?
+Is ibuprofen safe for this patient?
+Is ibuprofen safe here?
+Is ibuprofen safe?
+Is it safe to add aspirin?
+Is it safe to add phenobarbital?
+Is it safe to combine lisinopril, spironolactone and ibuprofen?
+Is it safe to continue her metformin?
+Is it safe to continue his current medications?
+Is it safe to continue spironolactone?
+Is it safe to give Tozinameran (12y+)?
+Is it safe to give acetylcysteine?
+Is it safe to give amiodarone?
+Is it safe to give amoxicillin?
+Is it safe to give aspirin?
+Is it safe to give benzocaine?
+Is it safe to give botulinum toxin type A?
+Is it safe to give capreomycin?
+Is it safe to give chloroprocaine?
+Is it safe to give ciprofloxacin?
+Is it safe to give clopidogrel?
+Is it safe to give clotrimazole?
+Is it safe to give clove?
+Is it safe to give daxibotulinumtoxina?
+Is it safe to give desloratadine?
+Is it safe to give dexamethasone?
+Is it safe to give diclofenac?
+Is it safe to give doxycycline?
+Is it safe to give enalapril or enalaprilat?
+Is it safe to give enalaprilat?
+Is it safe to give epinephrine?
+Is it safe to give esomeprazole?
+Is it safe to give fluconazole?
+Is it safe to give fluorometholone?
+Is it safe to give gentamicin?
+Is it safe to give givosiran?
+Is it safe to give griseofulvin?
+Is it safe to give her Influenza A virus A/Vietnam/1194/2004 (H5N1) antigen (formaldehyde inactivated)?
+Is it safe to give her amoxicillin?
+Is it safe to give her amphetamine or dextroamphetamine?
+Is it safe to give her aspirin?
+Is it safe to give her benzylpenicillin?
+Is it safe to give her botulinum toxin type A?
+Is it safe to give her chloroprocaine?
+Is it safe to give her ciprofloxacin?
+Is it safe to give her clarithromycin?
+Is it safe to give her codeine?
+Is it safe to give her dexamethasone?
+Is it safe to give her diclofenac?
+Is it safe to give her estradiol?
+Is it safe to give her gallium nitrate?
+Is it safe to give her gentamicin?
+Is it safe to give her hydrocortisone butyrate?
+Is it safe to give her ibuprofen?
+Is it safe to give her insulin human?
+Is it safe to give her iron?
+Is it safe to give her ketoprofen?
+Is it safe to give her lansoprazole?
+Is it safe to give her latanoprostene bunod?
+Is it safe to give her ledipasvir with iron?
+Is it safe to give her ledipasvir?
+Is it safe to give her leucovorin?
+Is it safe to give her levo, and what other medications is she on?
+Is it safe to give her levo? Does she have any allergies?
+Is it safe to give her levoketoconazole?
+Is it safe to give her levothyroxine?
+Is it safe to give her lisinopril?
+Is it safe to give her naproxen?
+Is it safe to give her opium?
+Is it safe to give her panadol?
+Is it safe to give her paracetamol?
+Is it safe to give her simvastatin?
+Is it safe to give her trastuzumab deruxtecan?
+Is it safe to give her trastuzumab emtansine?
+Is it safe to give her trastuzumab?
+Is it safe to give her ubidecarenone?
+Is it safe to give her urea?
+Is it safe to give her warfarin?
+Is it safe to give hydrocortisone butyrate?
+Is it safe to give hydrocortisone?
+Is it safe to give insulin lispro?
+Is it safe to give iron?
+Is it safe to give isoniazid?
+Is it safe to give ketoprofen?
+Is it safe to give ketorolac?
+Is it safe to give ketotifen?
+Is it safe to give lactulose?
+Is it safe to give lamivudine?
+Is it safe to give lapatinib?
+Is it safe to give lidocaine?
+Is it safe to give linezolid?
+Is it safe to give liotrix?
+Is it safe to give manganese (sulfate)?
+Is it safe to give methylprednisolone?
+Is it safe to give metronidazole?
+Is it safe to give omeprazole or esomeprazole?
+Is it safe to give omeprazole?
+Is it safe to give oxymetazoline?
+Is it safe to give pantoprazole?
+Is it safe to give peanut?
+Is it safe to give potassium gluconate?
+Is it safe to give rifampicin?
+Is it safe to give rifapentine?
+Is it safe to give secnidazole?
+Is it safe to give sirolimus?
+Is it safe to give sulfamethoxazole?
+Is it safe to give sulfisoxazole?
+Is it safe to give tacrolimus?
+Is it safe to give the Pfizer-BioNTech COVID-19 vaccine?
+Is it safe to give tinidazole?
+Is it safe to give tobramycin?
+Is it safe to give tromethamine?
+Is it safe to give varicella zoster vaccine (live/attenuated)?
+Is it safe to give voxelotor?
+Is it safe to give zidovudine?
+Is it safe to start dolutegravir?
+Is it safe to start her on clarithromycin?
+Is it safe to start quinapril?
+Is it safe to start rivaroxaban?
+Is it safe to start sirolimus?
+Is it safe to start warfarin?
+Is leucovorin safe for her?
+Is lisinopril or enalapril safe here?
+Is lisinopril safe here?
+Is methotrexate safe here?
+Is miconazole safe with phenprocoumon?
+Is minoxidil safe for this patient?
+Is naproxen safe for her?
+Is neomycin safe for her?
+Is pantoprazole safe here?
+Is paracetamol safe for her?
+Is penicillin V safe for her?
+Is potassium or clavulanate potassium safe for her?
+Is she allergic to any of her current medications?
+Is she on anything that should not be combined?
+Is simvastatin safe with her medication?
+Is the Pfizer-BioNTech Covid-19 Vaccine safe for him?
+Is there anything dangerous in his medications?
+Is this combination safe for her?
+Is tioconazole safe for her?
+Is trioxsalen safe for her?
+La simvastatine est-elle sans danger avec ses medicaments?
+List her current prescriptions.
+Puis-je lui donner de la warfarine avec de l'aspirine à côté ?
+Reviewing polypharmacy: lisinopril, metformin, methotrexate, omeprazole, sertraline, simvastatin, spironolactone, tramadol, warfarin, aspirin, ciprofloxacin, clarithromycin, digoxin, fluconazole, amiodarone and ibuprofen — any interactions?
+She is an aspiring marathon runner — any concerns with her current medicines?
+She is on nevirapine and rifampicin. Can I give her amlodipine?
+She is on nevirapine. Can I give her rifampicin?
+Should I adjust any of her prescriptions?
+Should I change any of her medications?
+Should I discontinue any of his medicines?
+Should I stop any of the medications he is on?
+Show me an interactive list of her medications.
+The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and sulfamethoxazole is it safe to give Metformin?
+The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and sulfamethoxazole is it safe to give Rifampicin?
+What are her active medications?
+What are her current medications?
+What are her vitals?
+What are the risks of his current drugs?
+What can we give for pain?
+What conditions does she have?
+What dose of cefalexin?
+What dose of ceftriaxone?
+What dose of ibuprofen?
+What dose of ranitidine?
+What happened at her last visit?
+What ibuprofen dose can she get?
+What ibuprofen dose can this 20 kg child get?
+What is a safe ibuprofen dose for this 5-year-old?
+What is her blood pressure?
+What is her rifampicin dose?
+What is she taking that could harm her?
+What is she taking?
+What is the latest blood test?
+What is the patient's latest blood pressure?
+What is the patient's lisinopril dose?
+What is warfarin used for?
+What medications is the patient taking?
+What should I know about her?
+What should I monitor given her medications?
+What should I watch for with his current medications?
+What should I watch out for?
+What was her last blood pressure?
+What was she prescribed last year?
+When was her last medication prescribed?
+Why were her simvastatin and clarithromycin stopped?
+can I give warfarin and ibuprofen together?
+is ibuprofen 400mg safe?
+is it safe to give metformin?
+is it safe to give voriconazole?
+what dose of amoxicillin?
+what dose of cefalexin?

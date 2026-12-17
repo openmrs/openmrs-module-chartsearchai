@@ -167,15 +167,6 @@ public class DdiDrugReferenceSourceTest extends DdiDrugReferenceSourceTestSuppor
 	}
 
 	/**
-	 * The real shared-{@code rxnorm_name} slices — the four Dexamethasone route variants, the two
-	 * Sirolimus formulations, the two Iron products and their partners, with their own mechanism
-	 * texts — parsed by the real production parser.
-	 */
-	private static List<DrugReference> routeVariantEntries() throws Exception {
-		return DrugReferenceTestSupport.ddiFixtureEntries(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
-	}
-
-	/**
 	 * Issue #242's other half — the same silence inside a test run rather than on a deployment. A fixture
 	 * omitting {@code interactions} parses to nothing, so every assertion written against it holds
 	 * whatever the production code does. Issue #242 records two tests of issue #183's measurement pass as
@@ -283,10 +274,6 @@ public class DdiDrugReferenceSourceTest extends DdiDrugReferenceSourceTestSuppor
 		assertEquals("Dolutegravir interacts with active order Iron — Major. " + DOLUTEGRAVIR_MECHANISM,
 				warnings.get(0).getDetail(),
 				"the chip detail must read as a sentence, with the mechanism text intact");
-	}
-
-	private static DrugSafetyValidator routeVariantValidator() throws Exception {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.serviceWith(routeVariantEntries()));
 	}
 
 	@Test

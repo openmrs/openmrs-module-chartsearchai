@@ -52,9 +52,7 @@ import org.junit.jupiter.api.Test;
  * rank — the KB publishes no row named their stem at all — so they pin the shape the widening must
  * never reach rather than the rank it takes, which each of their comments says.
  */
-public class PresentationMoietyAllergenTest {
-
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_PRESENTATION_MOIETY;
+public class PresentationMoietyAllergenTest extends PresentationMoietyAllergenTestSupport {
 
 	private static List<SafetyWarning> warningsFor(String question, String allergy) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))

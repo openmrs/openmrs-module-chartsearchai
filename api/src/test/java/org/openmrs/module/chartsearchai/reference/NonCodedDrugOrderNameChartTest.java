@@ -12,13 +12,16 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.Patient;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -40,7 +43,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * {@link #aRecordedAllergenWithANewlineStaysOneToken} and
  * {@code NonCodedDrugOrderNameTest#aConditionSpacedIrregularlyStillMatchesAMultiWordCuratedToken}, kept
  * with this issue's cases because the collapse is this issue's change.
+ *
+ * <p>Its reading cases each run a test of {@code NonCodedDrugOrderNameTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class NonCodedDrugOrderNameChartTest extends NonCodedDrugOrderNameTestSupport {
 
 	/** The texts of the injected active-order records, through the shared accessor — this filter had
@@ -235,5 +242,22 @@ public class NonCodedDrugOrderNameChartTest extends NonCodedDrugOrderNameTestSup
 		assertFalse(result.getText().contains("\n[99] "),
 				"and no line of the chart may be authored by the free text — a forged index is a"
 						+ " citable clinical fact with no record behind it, was: " + result.getText());
+	}
+
+	/**
+	 * The reading case of {@code NonCodedDrugOrderNameTest.anOrderWhoseConceptAndTextNameDifferentDrugsReportsBoth}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anOrderWhoseConceptAndTextNameDifferentDrugsReportsBoth() {
+		recordTheOrderAsFreeText("Warfarin");
+		DrugSafetyValidator validator =
+				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
+
+		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
+		validator.validate("", KeptRequests.keep(reading("Can I give methotrexate?")), context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

@@ -10,20 +10,29 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * chartsearchai's case of the collapse {@code SharedMechanismChipCollapseTest} describes: the orders each injected
  * finding's record carries.
+ *
+ * <p>Its reading cases each run a test of {@code SharedMechanismChipCollapseTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class SharedMechanismChipCollapseChartTest extends SharedMechanismChipCollapseTestSupport {
 
 	@Test
@@ -57,5 +66,43 @@ public class SharedMechanismChipCollapseChartTest extends SharedMechanismChipCol
 								+ mapping.getResourceType() + " " + mapping.getFindingPartners());
 			}
 		}
+	}
+
+	/**
+	 * A copy of {@code SharedMechanismChipCollapseTestSupport.interactionsFor} for this class's reading cases
+	 * (ADR Decision 844).
+	 */
+	protected static List<SafetyWarning> copiedInteractionsFor(PairChipExtent.Sink sink) throws IOException {
+		return sharedMechanismInteractionChips(sink);
+	}
+
+	/**
+	 * A copy of {@code DrugReferenceTestSupport.sharedMechanismInteractionChips} for this class's reading cases
+	 * (ADR Decision 844).
+	 */
+	private static List<SafetyWarning> sharedMechanismInteractionChips(PairChipExtent.Sink sink)
+			throws IOException {
+		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(DrugReferenceTestSupport.DDI_SHARED_MECHANISM_PARTNERS)))
+				.validate("", KeptRequests.keep(reading(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION)), DrugReferenceTestSupport.sharedMechanismContext(), null, null, sink);
+		List<SafetyWarning> interactions = new ArrayList<SafetyWarning>();
+		for (SafetyWarning warning : warnings) {
+			if (SafetyWarning.TYPE_INTERACTION.equals(warning.getType())) {
+				interactions.add(warning);
+			}
+		}
+		return interactions;
+	}
+
+	/**
+	 * The reading case of {@code SharedMechanismChipCollapseTest.theCollapseDoesNotMoveThePairCount}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theCollapseDoesNotMoveThePairCount() throws IOException {
+		PairChipExtent.Sink sink = new PairChipExtent.Sink();
+		copiedInteractionsFor(sink);
+
+		KeptRequests.assertMade(1);
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

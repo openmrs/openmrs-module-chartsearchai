@@ -22,6 +22,8 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -30,7 +32,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *
  * <p>Every case drives the REAL {@code injectRecords} — and, where a chip is the other half of the claim,
  * the REAL {@code validate} — over fixtures parsed by the real production parsers.
+ *
+ * <p>Its reading cases each run a test of {@code ReferenceRecordRowAttributionTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class ReferenceRecordRowAttributionChartTest {
 
 	/** Two Amoxicillin rows publishing DIFFERENT daily ceilings, plus the one-display-name guard pair
@@ -534,5 +540,20 @@ public class ReferenceRecordRowAttributionChartTest {
 		assertEquals(Collections.singletonList("DDInter513"), cited,
 				"one record per substance, citing the row it renders — DDInter515 is the ophthalmic row, "
 						+ "i.e. the record followed the chart instead of saying which row it is");
+	}
+
+	/** The reading case of {@code ReferenceRecordRowAttributionTest.noChipMoves} (ADR Decision 844). */
+	@Test
+	public void noChipMoves() throws IOException {
+		DrugReferenceService service =
+				DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
+		PatientClinicalContext context =
+				DrugReferenceTestSupport.contextNaming(service, 60, null, "Dexamethasone (ophthalmic)", "Phenytoin");
+		DrugReferenceTestSupport.validator(service)
+				.validate("", KeptRequests.keep(reading("Is it safe to give her dexamethasone?")), context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
 	}
 }

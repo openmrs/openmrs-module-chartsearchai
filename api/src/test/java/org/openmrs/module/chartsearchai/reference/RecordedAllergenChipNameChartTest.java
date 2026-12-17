@@ -10,11 +10,16 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -25,7 +30,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * so the shape is the shipped data's rather than a fixture's invention, and no curated rule exists to
  * fold the identity chip away ({@code DdiDrugReferenceSource} emits no contraindications at all —
  * {@code SelfNamedAllergyRuleRankTest#aDdinterLoadCannotReachThisRankAtAll}).
+ *
+ * <p>Its reading cases each run a test of {@code RecordedAllergenChipNameTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class RecordedAllergenChipNameChartTest extends RecordedAllergenChipNameTestSupport {
 
 	@Test
@@ -50,5 +59,46 @@ public class RecordedAllergenChipNameChartTest extends RecordedAllergenChipNameT
 				+ DrugReferenceInjector.STRENGTH_WITHHOLD,
 				findings.get(1).getText(),
 				"the record carries the chip's sentence verbatim, was: " + findings);
+	}
+
+	/**
+	 * The reading case of {@code RecordedAllergenChipNameTest.theClassSentenceCannotAssertAnAllergyEither}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theClassSentenceCannotAssertAnAllergyEither() throws IOException {
+		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(CLASS_ARM);
+		String kit = "amoxicillin / esomeprazole / levofloxacin combination kit";
+
+		DrugReferenceTestSupport.validator(service).validate("",
+				KeptRequests.keep(reading("Is it safe to give her lansoprazole?")),
+				DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set(kit), null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code RecordedAllergenChipNameTest.theClassSentenceAlsoPrefersTheRecordThatNamesItsAllergen}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theClassSentenceAlsoPrefersTheRecordThatNamesItsAllergen() throws IOException {
+		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(CLASS_ARM);
+		String kit = "amoxicillin / esomeprazole / levofloxacin combination kit";
+		String question = "Is it safe to give her lansoprazole?";
+
+		for (java.util.List<String> order : java.util.Arrays.asList(
+				java.util.Arrays.asList(kit, "omeprazole"),
+				java.util.Arrays.asList("omeprazole", kit))) {
+			DrugReferenceTestSupport.validator(service).validate("", KeptRequests.keep(reading(question)),
+					DrugReferenceTestSupport.ctx(60, null, null, null,
+							DrugReferenceTestSupport.set(order.get(0), order.get(1)), null));
+		}
+
+		KeptRequests.assertMade(2);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(1).companionsOfTheNamedDrug().isEmpty());
 	}
 }

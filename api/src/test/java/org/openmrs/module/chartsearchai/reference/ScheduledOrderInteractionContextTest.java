@@ -18,11 +18,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * Issue #553: an order scheduled to start in the future is still screened, but no finding's detail these
@@ -31,24 +28,9 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * {@code ScheduledDrugOrderTestData.xml}'s started Nevirapine and scheduled Rifampicin — and screened over
  * the verbatim DDInter slice that relates the two.
  */
-public class ScheduledOrderInteractionContextTest extends BaseModuleContextSensitiveTest {
-
-	private static final String SLICE = "chartsearchai-test/ddi-listed-medications-proposal.json";
+public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteractionContextTestSupport {
 
 	private static final String STARTS = "scheduled to start 2099-01-01";
-
-	private DrugSafetyValidator validator;
-
-	private Patient patient;
-
-	@BeforeEach
-	public void setUp() throws IOException {
-		executeDataSet("ScheduledDrugOrderTestData.xml");
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(SLICE));
-		patient = Context.getPatientService().getPatient(7);
-	}
 
 	private List<SafetyWarning> chips(String question) {
 		return validator.validate("", reading(question), patient);

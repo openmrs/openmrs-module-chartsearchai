@@ -79,16 +79,6 @@ public class RuleTokenAliasOrderMatchingTest extends RuleTokenAliasOrderMatching
 
 	private static final String WARFARIN_ANSWER = "Warfarin could be started with INR monitoring.";
 
-	/** The screening question verbatim from issue #113, which names no drug — so the active-order
-	 *  screening arm is the only thing that can chip and an assertion about it cannot be satisfied by
-	 *  a question-driven arm. The empty answer is the PRE-answer production shape
-	 *  ({@code DrugReferenceInjector.preAnswerFindings} calls the validator exactly that way). */
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	private DrugSafetyValidator validator() throws IOException {
-		return DrugReferenceTestSupport.validator(service());
-	}
-
 	@Test
 	public void anOrderUnderTheDrugsChemicalNameIsStillCheckedAgainstTheRule() throws IOException {
 		// Issue #136's headline. Both order names are real rows in the 3.7.1 demo dictionary and both

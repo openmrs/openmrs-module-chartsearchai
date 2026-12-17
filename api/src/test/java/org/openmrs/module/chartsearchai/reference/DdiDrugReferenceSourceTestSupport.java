@@ -26,4 +26,17 @@ public abstract class DdiDrugReferenceSourceTestSupport {
 	protected static List<DrugReference> markerFixtureEntries() throws Exception {
 		return DrugReferenceTestSupport.ddiFixtureEntries(MARKER_FIXTURE);
 	}
+
+	/**
+	 * The real shared-{@code rxnorm_name} slices — the four Dexamethasone route variants, the two
+	 * Sirolimus formulations, the two Iron products and their partners, with their own mechanism
+	 * texts — parsed by the real production parser.
+	 */
+	protected static List<DrugReference> routeVariantEntries() throws Exception {
+		return DrugReferenceTestSupport.ddiFixtureEntries(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
+	}
+
+	protected static DrugSafetyValidator routeVariantValidator() throws Exception {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.serviceWith(routeVariantEntries()));
+	}
 }

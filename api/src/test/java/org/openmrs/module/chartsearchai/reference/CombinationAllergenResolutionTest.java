@@ -41,18 +41,13 @@ import org.junit.jupiter.api.Test;
  * prove nothing. The {@code theFixtureReallyCarries…} cases are their premises, stated through the
  * production predicates.
  */
-public class CombinationAllergenResolutionTest {
-
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN;
+public class CombinationAllergenResolutionTest extends CombinationAllergenResolutionTestSupport {
 
 	/** The co-trimoxazole name as the shipped KB publishes it, and as issue #193 measured it. */
 	private static final String COTRIMOXAZOLE = "sulfamethoxazole / trimethoprim";
 
 	/** The PPI combination whose class the ranking dropped. */
 	private static final String OMEPRAZOLE_BICARBONATE = "omeprazole / sodium bicarbonate";
-
-	/** A combination name BOTH of whose constituents claim it equally — the 1367-name population. */
-	private static final String ABACAVIR_LAMIVUDINE = "abacavir / lamivudine";
 
 	/** A combination name carrying NO separator and no qualifier, so only the equal claim reaches its
 	 *  ingredients. The KB spells many combinations this way ({@code rifampicin and isoniazid},

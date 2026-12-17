@@ -109,7 +109,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 				"Acetylsalicylate sodium"),
 			flattenedCodes, null, null,
 			Arrays.asList(
-				PatientClinicalContext.ActiveDrugOrder.named("order-warf", "Coagubrand",
+				DrugReferenceTestSupport.namedOrder("order-warf", "Coagubrand",
 					DrugReferenceTestSupport.set("Coagubrand", "Warfarin"), brandOrderCodes, null,
 					brandOrderConcept),
 				DrugReferenceTestSupport.activeOrder("order-aspirin", "Aspirin 81mg",

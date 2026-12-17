@@ -258,7 +258,7 @@ public class InteractionScreenSilenceNoteTest {
 	@Test
 	public void onePrescriptionOfAMultiRowSubstanceIsNotAPair() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(UNRELATED_PAIR_FIXTURE);
-		assertTrue(service.findByDrugName("Methylprednisolone").size() > 1,
+		assertTrue(service.findImpliedByDrugName("Methylprednisolone").size() > 1,
 				"precondition: this fixture must file the substance as more than one row, or the case "
 						+ "cannot reach the row-versus-substance difference it is about");
 

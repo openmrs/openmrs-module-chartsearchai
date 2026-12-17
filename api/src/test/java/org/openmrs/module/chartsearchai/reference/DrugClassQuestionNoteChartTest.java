@@ -433,9 +433,7 @@ public class DrugClassQuestionNoteChartTest {
 	/** A service over the excerpt carrying exactly {@code groups} — the real production pairing, in
 	 *  the order {@code DrugReferenceTestSupport.withEntriesAndGroups} records as load-bearing. */
 	private static DrugReferenceService serviceWithCuratedGroups(CrossReactivityGroup... groups) {
-		DrugReferenceService service = ddinterService();
-		service.setCrossReactivityGroups(Arrays.asList(groups));
-		return service;
+		return DrugReferenceTestSupport.ddinterServiceWithGroups(Arrays.asList(groups));
 	}
 
 	/**

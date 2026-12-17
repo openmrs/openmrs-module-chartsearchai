@@ -28,8 +28,7 @@ public class DrugSafetyEvalChartTest extends DrugSafetyEvalTestSupport {
 	@ParameterizedTest(name = "[{index}] {0}")
 	@MethodSource("cases")
 	public void drugSafety_perCase(String id, EvalCase c) {
-		DrugSafetyValidator validator = new DrugSafetyValidator();
-		validator.setDrugReferenceService(DrugReferenceTestSupport.curatedService());
+		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext ctx = new PatientClinicalContext(c.ageYears, c.weightKg,
 				toSet(c.activeDrugs), toSet(c.activeDrugAtcCodes),

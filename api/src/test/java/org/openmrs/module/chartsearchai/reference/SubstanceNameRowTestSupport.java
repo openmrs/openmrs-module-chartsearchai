@@ -33,7 +33,7 @@ public abstract class SubstanceNameRowTestSupport {
 	 *  This fixture's own concern is issue #259's two-ceiling record, so the cases that use it read the
 	 *  claims they depend on off the real parse: a change to those rows reddens them loudly, naming what
 	 *  it found, rather than quietly asserting nothing. */
-	protected static final String DIFFERING_ALIASES =
+	public static final String DIFFERING_ALIASES =
 	        "chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
 	
 	/** The brand alias only that fixture's route-qualified Clobetasol row publishes — a recorded order
@@ -44,6 +44,11 @@ public abstract class SubstanceNameRowTestSupport {
 	 *  printed clause is refused by {@code worthNamingApart} whatever the floor says, and only rows with
 	 *  distinct display names can show the floor deciding the prose. */
 	protected static final String ALIAS_ONLY_ORDER = "Clobex";
+
+	/** The order name that TIES that fixture's two Clobetasol rows on {@code nameMatchStrength}, so nothing a chart
+	 *  naming it says picks one of them: {@code ReferenceRecordRowAttributionChartTest}'s case of a subject the fold
+	 *  moved charts it (ADR Decision 846). */
+	public static final String TYING_ORDER = "Clobetasol 0.05%";
 
 	/** The CIEL name BOTH botulinum rows of the slice publish — a recorded order name that is neither
 	 *  row's display name, so it claims the two EQUALLY. The shipped KB writes it on both rows of that

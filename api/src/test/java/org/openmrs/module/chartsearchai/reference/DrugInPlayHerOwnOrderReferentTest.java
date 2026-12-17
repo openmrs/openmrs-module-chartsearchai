@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -142,5 +143,103 @@ public class DrugInPlayHerOwnOrderReferentTest extends DrugInPlayHerOwnOrderRefe
 
 		assertFalse(daily.isAboutACurrentMedication(), "she is on no ibuprofen: " + daily.getDetail());
 		assertFalse(perDose.isAboutACurrentMedication(), "she is on no ibuprofen: " + perDose.getDetail());
+	}
+
+	/** The ATC codes the data files the question's drug under, over every row of its substance the
+	 *  question or her orders resolved — what a case's premise about which groups those are is asked of. */
+	private static Set<String> codesOfTheQuestionsDrug(DrugReferenceService service, PatientClinicalContext context,
+			String question) {
+		Set<Object> asked = new HashSet<Object>();
+		List<DrugReference> rows = new ArrayList<DrugReference>(service.findImpliedByQuery(question));
+		for (DrugReference row : rows) {
+			asked.add(row.substanceGroupKey());
+		}
+		rows.addAll(service.findForActiveOrders(context));
+		Set<String> codes = new LinkedHashSet<String>();
+		for (DrugReference row : rows) {
+			if (asked.contains(row.substanceGroupKey())) {
+				codes.addAll(row.normalizedAtcCodes());
+			}
+		}
+		return codes;
+	}
+
+	/** That the data files the question's drug under no other group: it files the question's
+	 *  drug under ATC codes, and {@link DrugReference#isLocallyAppliedAtcCode} answers true for each. */
+	private static void assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(DrugReferenceService service,
+			PatientClinicalContext context, String question) {
+		Set<String> codes = codesOfTheQuestionsDrug(service, context, question);
+		assertFalse(codes.isEmpty(), "the data files the question's drug under ATC codes");
+		for (String code : codes) {
+			assertTrue(DrugReference.isLocallyAppliedAtcCode(code),
+					"the data files the question's drug under locally applied groups alone: " + codes);
+		}
+	}
+
+	/**
+	 * The premise of {@code DrugInPlayHerOwnOrderReferentChartTest.aDrugSheHoldsOnlyAsALocallyAppliedPresentationStillStatesTheProposalCall}:
+	 * the shipped data files diclofenac under a code outside the locally applied groups, so an oral course is another
+	 * presentation for the question to propose (ADR Decision 846).
+	 */
+	@Test
+	public void theDataFilesOralDiclofenacUnderACodeOutsideTheLocallyAppliedGroups() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.shippedEntries());
+		boolean filedOutsideThoseGroups = false;
+		for (String code : codesOfTheQuestionsDrug(service, voltarenGelBesideWarfarin(service), ORAL_DICLOFENAC)) {
+			filedOutsideThoseGroups |= !DrugReference.isLocallyAppliedAtcCode(code);
+		}
+		assertTrue(filedOutsideThoseGroups,
+				"the data files diclofenac under a code outside the locally applied groups");
+	}
+
+	/**
+	 * The premise of {@code DrugInPlayHerOwnOrderReferentChartTest.aDrugTheDataFilesOnlyUnderLocallyAppliedGroupsStatesTheCurrentMedicationCall}
+	 * (ADR Decision 846).
+	 */
+	@Test
+	public void theDataFilesSalicylicAcidOnlyUnderLocallyAppliedGroups() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.shippedEntries());
+		assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(service, salicylicAcidBesideMethotrexate(service),
+				SALICYLIC_ACID);
+	}
+
+	/**
+	 * The premise of {@code DrugInPlayHerOwnOrderReferentChartTest.aSystemicDrugTheDataFilesOnlyUnderALocallyAppliedGroupStatesTheCurrentMedicationCall}
+	 * (ADR Decision 846).
+	 */
+	@Test
+	public void theDataFilesSulfasalazineOnlyUnderALocallyAppliedGroup() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.shippedEntries());
+		assertEveryCodeOfTheQuestionsDrugIsLocallyApplied(service, sulfasalazineBesideWarfarin(service), SULFASALAZINE);
+	}
+
+	/**
+	 * The premise of {@code DrugInPlayHerOwnOrderReferentChartTest.anOrderCarryingALocallyAppliedCodeBesideSystemicOnesStatesTheCurrentMedicationCall}:
+	 * her aspirin order mixes a locally applied code with systemic ones, so that case tells every code from any (ADR
+	 * Decision 846).
+	 */
+	@Test
+	public void herAspirinOrderMixesALocallyAppliedCodeWithSystemicOnes() {
+		boolean anyLocallyApplied = false;
+		boolean everyLocallyApplied = true;
+		for (String code : DrugReferenceTestSupport.ASPIRIN_ORDER_CODES) {
+			anyLocallyApplied |= DrugReference.isLocallyAppliedAtcCode(code);
+			everyLocallyApplied &= DrugReference.isLocallyAppliedAtcCode(code);
+		}
+		assertTrue(anyLocallyApplied && !everyLocallyApplied,
+				"the order mixes a locally applied code with systemic ones: "
+						+ DrugReferenceTestSupport.ASPIRIN_ORDER_CODES);
+	}
+
+	/**
+	 * The premise of {@code DrugInPlayHerOwnOrderReferentChartTest.anOrderThatDoesNotEstablishTheDrugIsNotAskedWhichPresentationSheTakes}:
+	 * the tablet's code is a systemic one, so it would keep the drug hers if it counted (ADR Decision 846).
+	 */
+	@Test
+	public void theTabletsCodeIsASystemicOne() {
+		assertFalse(DrugReference.isLocallyAppliedAtcCode(TABLET_CODE), "the tablet's code is a systemic one");
 	}
 }

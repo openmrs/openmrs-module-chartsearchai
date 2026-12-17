@@ -60,7 +60,7 @@ public class OneActiveOrderScreenContextTest extends BaseModuleContextSensitiveT
 		// not one she is taking.
 		Date start = new GregorianCalendar(2099, Calendar.JANUARY, 1).getTime();
 		PatientChart chart = screen("Does she have any drug interactions?",
-			PatientClinicalContext.ActiveDrugOrder.named("order-rif", "Rifampicin 150mg",
+			DrugReferenceTestSupport.namedOrder("order-rif", "Rifampicin 150mg",
 				DrugReferenceTestSupport.set("Rifampicin 150mg", "Rifampicin"), null, null, null, start));
 
 		assertEquals("This patient has one medication order, Rifampicin 150mg ("

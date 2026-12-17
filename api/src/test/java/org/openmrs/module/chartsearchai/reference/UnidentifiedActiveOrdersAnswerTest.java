@@ -172,7 +172,7 @@ public class UnidentifiedActiveOrdersAnswerTest extends BaseModuleContextSensiti
 						DrugReferenceTestSupport.set("Infant formula")),
 				new PatientClinicalContext.ActiveDrugOrder("order-polio", "Polio vaccination, oral",
 						DrugReferenceTestSupport.set("Polio vaccination, oral")),
-				PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-coded", "J07BC01",
+				DrugReferenceTestSupport.codesOnlyOrderDisplayedAs("order-coded", "J07BC01",
 						DrugReferenceTestSupport.set("J07BC01")));
 		PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(shipped()).injectRecords(
 				DrugReferenceChartTestSupport.oneRecordChart(),

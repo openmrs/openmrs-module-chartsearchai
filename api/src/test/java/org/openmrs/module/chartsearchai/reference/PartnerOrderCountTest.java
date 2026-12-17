@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -72,8 +71,7 @@ public class PartnerOrderCountTest extends BaseModuleContextSensitiveTest {
 	public void anOrderThatHasNotStartedIsNotCountedAsAnActiveOne() {
 		List<PatientClinicalContext.ActiveDrugOrder> orders = new ArrayList<PatientClinicalContext.ActiveDrugOrder>();
 		orders.add(DrugReferenceTestSupport.activeOrder("order-Isoniazid-1", "Isoniazid", "Isoniazid"));
-		orders.add(PatientClinicalContext.ActiveDrugOrder.named("order-Isoniazid-2", "Isoniazid",
-			DrugReferenceTestSupport.set("Isoniazid"), Collections.<String> emptySet(), Collections.<String> emptySet(), null,
+		orders.add(DrugReferenceTestSupport.notStartedOrder("order-Isoniazid-2", "Isoniazid",
 			new Date(System.currentTimeMillis() + 7L * 24 * 3600 * 1000)));
 		String line = interactionLine(ask(orders, "Isoniazid", "Can i give him panadol?"), "Acetaminophen");
 		assertTrue(!line.contains("orders)"), "one started order is one active order: " + line);

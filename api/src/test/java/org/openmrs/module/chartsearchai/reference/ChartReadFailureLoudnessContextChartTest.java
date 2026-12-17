@@ -43,8 +43,7 @@ public class ChartReadFailureLoudnessContextChartTest extends ChartReadFailureLo
 	public void aPassThatThrowsAfterReadingTheChartStillStatesWhatItRead() {
 		enableTheScreen();
 		Patient patient = Context.getPatientService().getPatient(7);
-		DrugReferenceService throwing = new DrugReferenceService();
-		throwing.setSource(() -> {
+		DrugReferenceService throwing = DrugReferenceTestSupport.serviceOver(() -> {
 			throw new IllegalStateException("boom, after the chart was read");
 		});
 		DrugReferenceInjector injector = DrugReferenceChartTestSupport.injector(throwing);

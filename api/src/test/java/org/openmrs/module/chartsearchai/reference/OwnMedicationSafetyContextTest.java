@@ -211,9 +211,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		java.util.Date start = java.util.Date.from(java.time.LocalDate.of(2026, 10, 28)
 				.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant());
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
-			PatientClinicalContext.ActiveDrugOrder.named("order-ibuprofen", "Ibuprofen 400mg",
-				new LinkedHashSet<String>(Arrays.asList("Ibuprofen 400mg")), java.util.Collections.<String> emptySet(),
-				java.util.Collections.<String> emptySet(), null, start),
+			DrugReferenceTestSupport.notStartedOrder("order-ibuprofen", "Ibuprofen 400mg", start),
 			DrugReferenceTestSupport.activeOrder("order-celecoxib", "Celecoxib 200mg"),
 			DrugReferenceTestSupport.activeOrder("order-prednisone", "Prednisone 5mg"),
 			DrugReferenceTestSupport.activeOrder("order-dexamethasone", "Dexamethasone 8mg"));

@@ -140,8 +140,8 @@ public class NamelessActiveOrderPartnerChartTest extends NamelessActiveOrderPart
 	public void aCodeOnlyOrderDoesNotTakeTheNamingOfAPartnerFromANamedOne() {
 		DrugSafetyValidator withGroups = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
-		PatientClinicalContext.ActiveDrugOrder nameless = PatientClinicalContext.ActiveDrugOrder
-				.namedByCodesOnly("order-nameless", "[ATC N02BA99]",
+		PatientClinicalContext.ActiveDrugOrder nameless = DrugReferenceTestSupport
+				.codesOnlyOrderDisplayedAs("order-nameless", "[ATC N02BA99]",
 					DrugReferenceTestSupport.set(UNCOVERED_NSAID_ATC));
 		PatientClinicalContext.ActiveDrugOrder named = DrugReferenceTestSupport.activeOrder(
 			"order-named", "Aspirin 81mg", DrugReferenceTestSupport.set("aspirin 81mg"),

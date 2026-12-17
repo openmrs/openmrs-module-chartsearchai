@@ -70,10 +70,10 @@ public class ReferenceRecordSubstanceCollapseTest {
 
 	@Test
 	public void theFixtureReallyResolvesFourRowsForOneQuestionWord() throws IOException {
-		// The premise, through the production resolver: without it a one-record assertion below could pass
-		// because the question resolved one row all along.
+		// The premise, through the lookup the injector's question terms start from: without it a one-record
+		// assertion below could pass because the question resolved one row all along.
 		List<DrugReference> rows = DrugReferenceTestSupport.ddiFixtureService(FIXTURE)
-				.findByQuery("Is it safe to give dexamethasone?");
+				.findImpliedByQuery("Is it safe to give dexamethasone?");
 
 		assertEquals(4, rows.size(), "one question word must resolve all four dexamethasone rows, was: "
 				+ DrugReferenceTestSupport.names(rows));

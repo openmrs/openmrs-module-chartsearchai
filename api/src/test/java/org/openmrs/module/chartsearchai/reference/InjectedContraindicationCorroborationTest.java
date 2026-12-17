@@ -364,24 +364,27 @@ public class InjectedContraindicationCorroborationTest {
 		assertEquals("[Amphotericin B (liposomal), Amphotericin B deoxycholate]",
 				DrugReferenceTestSupport.names(service.findImpliedSubstances("amphotericin b")).toString(),
 				"precondition: the recorded name must imply BOTH rows, by a tie");
-		assertEquals("[]", DrugReferenceTestSupport.names(service.findNamedSubstances("amphotericin b",
-				service.findImpliedSubstances("amphotericin b"))).toString(),
-				"precondition: and must NAME neither, or the two readings do not differ here");
 
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null,
 				DrugReferenceTestSupport.set("amphotericin b", "Deoxyribose"), null);
-		// The allergen arm raises its IDENTITY chip for this substance — in issue #268's SECOND sentence
-		// form, because the recorded name implies the row without naming it, which is the same fact that
-		// makes findNamedSubstances empty above. So the two questions compose rather than compete: that
-		// one narrows what a sentence may SAY, and this gate has to take the wider implied set to agree
-		// with the chip being raised at all.
-		assertTrue(DrugReferenceTestSupport
-				.contraindicationDetails(DrugReferenceTestSupport.validator(service)
-						.validate("", reading("Is it safe to give her amphotericin B deoxycholate?"), context))
-				.contains("Amphotericin B deoxycholate is contraindicated by a recorded allergy to "
-						+ "\"amphotericin b\"."),
-				"precondition: the allergen arm must raise its identity-rank chip for this very substance, "
-						+ "or there is no chip for the record to agree with");
+		// The allergen arm raises its IDENTITY chip for each row this name implies, in issue #268's SECOND
+		// sentence form where the recorded name implies the row without naming it: the fact that leaves
+		// findNamedSubstances empty here. So the two questions compose rather than compete: that one narrows
+		// what a sentence may SAY, and this gate has to take the wider implied set to agree with the chip
+		// being raised at all.
+		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
+				DrugReferenceTestSupport.validator(service)
+						.validate("", reading("Is it safe to give her amphotericin B deoxycholate?"), context));
+		assertTrue(details.contains("Amphotericin B (liposomal) is contraindicated by a recorded allergy to "
+				+ "\"amphotericin b\"."),
+				"precondition: the question must put both rows in play and the recorded name must NAME neither, "
+						+ "or the two readings do not differ here: each row's identity chip takes the sentence of a "
+						+ "name that implies it without naming it, was: " + details);
+		assertTrue(details.contains("Amphotericin B deoxycholate is contraindicated by a recorded allergy to "
+				+ "\"amphotericin b\"."),
+				"precondition: the allergen arm must raise its identity-rank chip for this very substance, in that "
+						+ "same sentence: or there is no chip for the record to agree with, or the recorded name NAMES "
+						+ "this row and the two readings do not differ here, was: " + details);
 
 		String record = record(service, "Amphotericin B deoxycholate",
 				"Is it safe to give her amphotericin B deoxycholate?", context);

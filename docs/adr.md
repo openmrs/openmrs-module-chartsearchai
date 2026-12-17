@@ -38118,7 +38118,8 @@ neither half could move with the class.
   records of its own, its tests name a helper class of chartsearchai's.
 - Some of chartsearchai's tests reach the side's package-private production members themselves, as
   `DrugReferenceInjectorTest` reaches `PatientClinicalContextBuilder.codeOnlyDisplay`, and need a public route before
-  they can leave the package.
+  they can leave the package. **Closed by Decision 846**, but for the context-taking `validate` overloads, which the
+  move publishes.
 - `ProjectInstructionsGuardTest` finds a cited test by the last segment of its name anywhere in the sources, so it
   cannot tell that a cited test has moved to another class. **Closed by Decision 842**, but for the spellings it leaves
   to that search, as a test's class cited by its qualified name under a misspelled package.
@@ -38710,7 +38711,8 @@ The other 45 hold 359 of the side's tests and 212 of chartsearchai's.
 
 ## Decision 844: chartsearchai pins what its question reader answers the side's tests
 
-**Status: Accepted** (December 2026).
+**Status: Accepted** (December 2026). **Amended by Decision 846**, by which three reading cases change at their fixture
+sites.
 699 of the drug-safety side's tests make the check's request through chartsearchai's question reader,
 `QuestionSafetyCheckRequest.reading(question)`, and much of what the reader answers was pinned by them alone. Each
 answer they alone pinned now has a test of chartsearchai's that pins it too: 214 reading cases, each a side test's own
@@ -38879,10 +38881,12 @@ second has them state their request outright.
   until the side has records of its own.
 - chartsearchai's tests reach 22 of the side's members outside its API, the context-taking `validate` overloads among
   them: the move publishes them or gives chartsearchai's tests another way to what they reach.
+  **Closed by Decision 846**, which leaves the four context-taking `validate` overloads, which the move publishes.
 
 ## Decision 845: The side's tests state the request they make
 
-**Status: Accepted** (December 2026).
+**Status: Accepted** (December 2026). **Amended by Decision 846**, by which three of the reading cases change at their
+fixture sites.
 The 699 tests of the drug-safety side that made the check's request through chartsearchai's question reader,
 `QuestionSafetyCheckRequest.reading(question)`, now state it: `asked(words)` in `DrugReferenceTestSupport` names what
 the side's own lookup finds in the words and takes them as the request's subject, and each test states beyond that
@@ -39001,10 +39005,222 @@ is the fourth of the test changes the move of Decision 829 needs, after Decision
   nothing in play than for one naming a drug would redden no test.
 - `asked` and its statements are side test code in chartsearchai's repository; the next step publishes the side's test
   API whole, them with it. chartsearchai's tests reach the same 22 of the side's members outside its API as before, and
-  `ActiveOrderContraindicationTest.ECHOING_ANSWER` stays its class's (Decision 844).
+  `ActiveOrderContraindicationTest.ECHOING_ANSWER` stays its class's (Decision 844). Decision 846 takes the 22 to the
+  four context-taking `validate` overloads, which the move publishes.
 - A test of chartsearchai's that reads its request beside a side test stating it, as `FindingPartnerLogDisclosureTest`
   does beside `SharedMechanismChipCollapseTestSupport.interactionsFor`, makes the same request only while the reader
   answers the words as the side states them. The reading cases pin only the answers a side test's outcome turned on, and
   whether `SHARED_MECHANISM_QUESTION`'s request proposes its drug, which the check reads, is not one of them: a change
   of the reader's there would part the two with no reading case red. The javadoc of `interactionsFor`, and of
   `DrugReferenceTestSupport.sharedMechanismInteractionChips` that it calls, says so.
+
+## Decision 846: chartsearchai's tests reach the side only through what the move publishes
+
+**Status: Accepted** (December 2026).
+chartsearchai's api tests build the side's fixtures through the side's test API, and assert what they need of the side's
+data through its public API, or leave it to a side test over the same fixture. After the move of Decision 829 they
+compile against the side's public API and its test API alone, and reach none of the side's members it keeps
+package-private. It is the fifth of the test changes the move needs, after Decisions 841, 843, 844 and 845.
+
+### Context
+
+- A scratch move of main, the nine classes of Decision 829 to `api.impl` with the side's members they reach made
+  public and chartsearchai's 219 api test files with them, left chartsearchai's tests reaching two kinds of the side's
+  members besides the context-taking `validate` overloads and the side's test API, which the move publishes:
+  - **fixture construction**, 22 calls in 21 statements: `PatientClinicalContext.ActiveDrugOrder.named` and
+    `namedByCodesOnly`, `PatientClinicalContextBuilder.codeOnlyDisplay`, `DrugReferenceService`'s `setEntries`,
+    `setSource` and `setCrossReactivityGroups`, and `DrugSafetyValidator.setDrugReferenceService`;
+  - **premises** asserted of the side's data or predicates, 19 calls and 2 constant reads on 18 lines in 9 classes:
+    `selfNamedAllergyRule`, `hasAllergyToken`, `nameMatchStrength`, `isLocallyAppliedAtcCode`, `isNamed`,
+    `normalizeName`, `findByDrugName`, `findNamedSubstances`, `findByQuery` and `findByActiveOrders`.
+- The move publishes the context-taking `validate` overloads as the side's entry point for a consumer that holds its own
+  context rather than a saved patient's, as the O3 order basket Decision 826 names first would, its draft orders in no
+  saved chart. No production code outside the side calls them today: chartsearchai's injector reaches the widest
+  overload, which the move replaces, so chartsearchai's tests are their only callers outside the side.
+- A premise is what a test asserts of its fixture so that a change of the data cannot leave the test passing for
+  another reason. Asserted through a member the side keeps package-private, it would have the move publish that member
+  for a test alone, which Decision 841 rejected for the nine's members, and would freeze it: `reference/CLAUDE.md`
+  keeps `findByActiveOrders` and `findNamedSubstances` package-private on purpose, and calls `findByQuery` and
+  `findByDrugName` the unranked primitives underneath the lookups, which answer a different question.
+- Eight of the premises have a public form the injector reads, itself or through a lookup it calls. Three are the
+  private predicate by definition (`contraindicationFinding` answers the entry's `substanceGroupKey()` exactly when
+  `selfNamedAllergyRule` holds; `recordedContraindicationKind` answers "active allergy" for an allergy rule exactly when
+  `hasAllergyToken` holds; `worthNamingApart` is two non-blank names' `normalizeName` inequality). Five answer the
+  premise on the test's own fixture, and part from it on other data (Measured): `findImpliedByQuery`, which the
+  question's terms start from, for `findByQuery`; `findImpliedByDrugName`, through which `findForActiveOrders` resolves
+  her order names, for `findByDrugName`; `interactionSubject` and `recordNamesMoreStrongly` (what `chartAnchoredSubject`
+  reads) for the `zantac` rows' `nameMatchStrength`; `activeOrderEntryFor` (what the injector's fold reads) for
+  `isNamed`; and the allergen arm's identity chips, whose sentence `findNamedSubstances` decides, for that lookup naming
+  neither row. `findImpliedByQuery` and `findImpliedByDrugName` are public now. Five of the other six rest on six
+  members of `DrugSafetyValidator` (`contraindicationFinding`, `recordedContraindicationKind`, `worthNamingApart`,
+  `interactionSubject`, `recordNamesMoreStrongly` and `activeOrderEntryFor`), the `zantac` premise on two of them,
+  package-private on main and public after the move, which publishes them as the side's API for the nine, as it does the
+  context-taking `validate` the sixth's chips come from.
+- Three have none: `isLocallyAppliedAtcCode`, which no route of the injector reads; the tie of the two Clobetasol rows
+  on one order name, which `recordNamesMoreStrongly` reads false both ways for claims that are not ties too; and
+  `findByActiveOrders` resolving nothing for an order known by name alone.
+
+### Decision
+
+- **A fixture is built through the side's test API.** A site an existing builder builds the same thing for calls it:
+  `serviceWith`, `serviceWithGroups`, `ddinterServiceWithGroups()`, `validator(curatedService())`, `notStartedOrder`,
+  and `codesOnlyOrder(uuid, codes...)` where the display spelled by hand is the one it builds, but for one reading case
+  (below). Otherwise `DrugReferenceTestSupport` gains a builder taking the site's arguments and making its calls:
+  `namedOrder`, in the three shapes of `ActiveDrugOrder.named` chartsearchai's tests use;
+  `codesOnlyOrderDisplayedAs(uuid, display, codes)`, named apart from `codesOnlyOrder(uuid, codes...)` so that a display
+  is never read as a code; `serviceOver(source)`; and `ddinterServiceWithGroups(groups)`. They are package-private,
+  every caller of theirs being in the side's package until the move publishes the test API whole (Decision 841). This
+  settles what Decision 841 left to the move: chartsearchai's tests go on composing the side's fixture pieces, as the
+  reading cases arrange their side tests' fixtures (Decision 844) and the chart halves share their side halves'
+  (Decision 843).
+- **A premise with a public form the injector reads is asserted through it**, and stays in the test:
+  - `findByQuery` → `findImpliedByQuery` (`ReferenceRecordSubstanceCollapseTest`), and `findByDrugName` →
+    `findImpliedByDrugName` (`InteractionScreenSilenceNoteTest`);
+  - the `zantac` rows → `interactionSubject` answering the second row and `recordNamesMoreStrongly` ranking it over
+    the first, over the context the case injects (`ReferenceRecordRowAttributionChartTest`);
+  - `selfNamedAllergyRule` → `contraindicationFinding` answering the entry's `substanceGroupKey()`, the message saying
+    why a rule's own key cannot equal it, and `hasAllergyToken` → `recordedContraindicationKind` answering
+    "active allergy" (`InjectedContraindicationClauseTest`);
+  - `normalizeName` equality → `worthNamingApart` false (`ReferenceRecordSubstanceCeilingsTest`);
+  - `isNamed` → `activeOrderEntryFor` over her resolved orders answering the Warfarin row for each of Ibuprofen's
+    rules (`InjectedInteractionNoteCollapseTest`);
+  - `findNamedSubstances` naming neither row → both implied rows' identity chips, from the `validate` call the test
+    already made, in the sentence of a name that implies a row without naming it
+    (`InjectedContraindicationCorroborationTest`).
+- **A premise without one is a side test's**, over the same fixture, and the chartsearchai test's statement becomes a
+  comment naming that test:
+  - the five `isLocallyAppliedAtcCode` premises of `DrugInPlayHerOwnOrderReferentChartTest` → five tests in
+    `DrugInPlayHerOwnOrderReferentTest`, its side half. Their shared support now holds the arrangements and questions
+    both halves use (`voltarenGelBesideWarfarin` with `ORAL_DICLOFENAC`, `salicylicAcidBesideMethotrexate` with
+    `SALICYLIC_ACID`, `sulfasalazineBesideWarfarin` with `SULFASALAZINE`, and `TABLET_CODE`), and the builders `coded`
+    and `chartOf`, which the chartsearchai half uses too (this `chartOf` makes a context, not the chart
+    `DrugReferenceChartTestSupport.chartOf` makes);
+  - the Clobetasol tie → `SubstanceNameRowTest.theTyingOrderNameClaimsBothClobetasolRowsAlike`, over its support's
+    `DIFFERING_ALIASES` and the new `TYING_ORDER`, which the chartsearchai case now reads: `DIFFERING_ALIASES` is made
+    `public`, and the case's class defines its own constant for the file from it;
+  - `findByActiveOrders` → `DrugReferenceServiceTest.findByActiveOrdersResolvesNothingForAnOrderKnownByNameAlone`,
+    over `OrderDrivenInjectionResolutionTest`'s own order: `ASPIRIN_ORDER` and `byName` move to a new
+    `OrderDrivenInjectionResolutionTestSupport`, which that test extends. An order the union resolves is what makes
+    the side's test go red if the primitive gained a name leg; a context with no order would stay green.
+
+  Data is never copied: the two tests share one declaration in a `TestSupport`, Decision 843's mechanism, `protected`
+  where chartsearchai's class extends it and `public` where it does not, the side's test being in the support's package.
+  A side test of this kind calls the side's member directly, as the precondition it takes over did, over the case's own
+  arrangement, and so does a public form asserted in chartsearchai's test, as main's preconditions did with the members
+  they replace: an exception to the root `CLAUDE.md`'s rule that a test does not call an internal method directly with
+  hand-crafted inputs, made because a premise states what a case's fixture is and the case it guards still runs the
+  production path. The side's own tests of its lookups call them so already, as `DrugReferenceServiceTest`'s of
+  `findByActiveOrders` do. The drug-safety instruction file, `reference/CLAUDE.md`, records the exception beside the
+  side's code, where the root file sends whoever changes it.
+- **A reading case is rewritten at its sites like any test of chartsearchai's**, and its side test keeps its own, the
+  factories and setters being legal in the side's package. This amends Decision 844, by which a case is its test's
+  method "with these changes and no other", and Decision 845, by which the reading cases "change in nothing": three
+  cases change, at four statements on main. `DrugSafetyEvalChartTest`'s validator and its service become one call;
+  `SubstanceInSeveralActiveOrdersChartTest` and `NamelessActiveOrderPartnerChartTest` change one order each, through
+  `codesOnlyOrderDisplayedAs(uuid, display, codes)`, which keeps the display each spells by hand: the last spells the
+  one `codesOnlyOrder(uuid, codes...)` builds, and keeps spelling it, as its side test builds its orders by hand on
+  purpose.
+- **omod's `SafetyWarningFixtures`** stays in the side's package, where Decision 92 put it, until the side has an
+  artifact of its own, whose test API it then joins.
+- No production code changes. An assertion changes only where a premise moves to the side test that asserts it, or is
+  restated through its public form, which asserts it as the injector reads it: the two agree on each test's fixture
+  (Measured), and where they part, as on the shipped data, the form decides. Two forms need more of their fixture than
+  the premise did, and their messages say so: `InjectedContraindicationCorroborationTest`'s chips need the question to
+  put both rows in play, and `InjectedInteractionNoteCollapseTest`'s form needs her order to resolve the Warfarin row.
+
+### Rejected
+
+- **Publishing the predicates and factories at the move**: the side would commit, as API, to members only
+  chartsearchai's test preconditions use (Decision 841), two of them kept private on purpose.
+- **Test-API forwarders to the predicates and lookups**: the same coupling under another name, a test asserting the
+  side's internals through its test API. The builders this decision adds forward too, but to the factories and setters a
+  fixture is arranged with: they say what a fixture is, which is what the side's test API is for, and not how the side
+  behaves.
+- **Every premise to a side test, the public forms included**: once the side leaves the repository, a side test
+  guards chartsearchai's case only through the side's release; eight premises keep guarding it through what the
+  injector reads.
+- **The side tests taking their reading cases' rewrite**, so each case keeps matching its test: Decision 845 already
+  parted the cases from their tests, a case reading the request its test states, so it restores no equality.
+- **The `isNamed` premise through `lookupByToken`**: it answers the strongest name claim, containment included, and
+  still answers the Warfarin row for `coumadin` with that alias spelled `coumadín`, where the fold no longer finds the
+  row.
+- **Moving `OrderDrivenInjectionResolutionTest`'s premise test whole**: one statement is refused, and the rest is the
+  premise the class's cases rest on, asserted publicly.
+- **Dropping the premises with no public form**: it weakens the tests.
+- **An api test-jar for omod's fixtures now**: api's test classes, 580 on main, on omod's test classpath for one class;
+  the side's own artifact is the vehicle.
+- **Leaving it all to the move**: the compiler forces it either way, and done first it is checked on its own.
+
+### Measured (2026-12-17)
+
+- **The move's compile.** The scratch move over the result, publishing exactly what the move will: the nine's 100
+  targets less the 25 members whose replacement it publishes instead, the four context-taking `validate` overloads
+  chartsearchai's tests call, and the side's test package whole. chartsearchai's moved api tests compile but for the
+  move's own three items: `ArchitectureGuardTest` naming `DrugReferenceInjector`, `EndedOrderFindingReferentTest`
+  reaching `DrugReferenceChartTestSupport`, and `PairChipExtentContextTest`'s spy overriding the six-argument
+  `validate` package-private. Every error in main's sources is one of those 25 members, which the nine still reach.
+- **What chartsearchai's tests read of the move's publications.** The same scratch move publishing only the
+  context-taking `validate` overloads, and the types among the nine's targets so that a member is refused by name,
+  refuses in the moved tests 16 members, at 62 reaches in 14 files: `DrugReference`'s `substanceGroupKey`,
+  `substanceKey` and `canonicalRow`; `DrugSafetyValidator`'s `interactionSubject`, `recordNamesMoreStrongly`,
+  `contraindicationFinding`, `recordedContraindicationKind`, `worthNamingApart`, `activeOrderEntryFor`,
+  `licensesWithholding`, `substancesOf` and `unresolvedDrugAllergens`; `PatientClinicalContextBuilder.build` and
+  `DrugClassNames.terms`, whose classes it refuses too where the types stay package-private; the two-argument
+  `DrugReferenceService.withReferenceNames`; and `BelowFloorPair.mechanismOnFile`. Over main's tests the same move
+  refuses twelve of them, and the factories, setters, predicates, lookups and constants this decision takes away: the
+  four the result reads besides are `recordNamesMoreStrongly`, `recordedContraindicationKind`, `worthNamingApart` and
+  `activeOrderEntryFor`.
+- **What they reach outside the side's API**, by the rule Decision 845 counted with: 22 members on main, 4 on the
+  result, the context-taking `validate` overloads; the other 18 are among the factories, setters, predicates, lookups
+  and constants above. The rule does not count three more the result takes away, the six-argument `named`, `findByQuery`
+  and `findByActiveOrders`, which the move's compile covers. By Decision 841's rule for tests, the seven new tests are
+  the side's, and no other test changes side.
+- **The public forms**, over each test's own fixture and context:
+  - `findImpliedByQuery` and `findByQuery` answer the same four dexamethasone rows; `findImpliedByDrugName` and
+    `findByDrugName` the same two methylprednisolone rows. On the shipped data the forms part, the unranked lookup
+    answering 3 rows for trastuzumab where the ranked one answers 1, and 4 for hydrocortisone where it answers 3, in
+    both pairs, so the comparison tells them apart.
+  - With `zantac` charted, `interactionSubject` answers the second row and `recordNamesMoreStrongly` ranks it over
+    the first, not the reverse; with `ranitidine` charted, or nothing, both read false and the subject is the
+    rendered row.
+  - `activeOrderEntryFor` answers the Warfarin row for both of Ibuprofen's rules; with `coumadin` dropped from
+    Warfarin's aliases, or spelled `coumadín`, it answers nothing for that rule, as `isNamed` fails.
+  - With `amphotericin b` charted, both rows' identity chips take the second sentence; with
+    `Amphotericin B (liposomal)` charted, that row is named and its chip takes the first.
+  - The three equal by definition agree on every case a probe gave them: `selfNamedAllergyRule` on the 11 rules of the
+    case's fixture and a second one, 8 of them self-named; `hasAllergyToken`, for the case's recorded allergy, on those
+    8, 2 of them matching it; and `normalizeName` equality on the 225 ordered pairs of the dosing-ceilings fixture's 15
+    names, 17 of them equal.
+- **The builders.** `notStartedOrder` and `codesOnlyOrder(uuid, codes...)` build, field by field, what their sites
+  built; a two-name order and a hand-spelled display, as controls, differ.
+- **Each side test goes red when its premise fails**: `findByActiveOrders` given a name leg reddens
+  `findByActiveOrdersResolvesNothingForAnOrderKnownByNameAlone`; `isLocallyAppliedAtcCode` answering true for every
+  code reddens three of `DrugInPlayHerOwnOrderReferentTest`'s five, and answering false for every code three, the five
+  between them; the topical Clobetasol row also publishing the tying name reddens
+  `theTyingOrderNameClaimsBothClobetasolRowsAlike`.
+- **The reading cases.** Decision 844's check of each case's code against its test's, statement by statement,
+  reports on the result the four statements above, removed, and the three that replace them, added, and nothing else;
+  on main, and on Decision 844's own result, nothing.
+- **Requests and results.** The whole api suite run on main and on the result, each test's requests logged with every
+  answer the check read and its value, as Decision 845 measured: the same 8,414 requests, each made by the same test
+  with the same words, stated or read alike, every answer read at the same value; every test ends as it did, and the
+  seven new side tests pass. The comparison reports a planted change of words, of stated or read, of an answer's value,
+  a dropped request, a dropped answer and a changed outcome.
+- The api and omod suites pass.
+
+### Not yet
+
+- Once the side leaves the repository, a premise its test holds guards chartsearchai's case only through the side's
+  release: a change of the side's data updates the side's test, and chartsearchai's case could pass vacuously. That is
+  the three premises with no public form.
+- chartsearchai's tests read 16 of the members the move publishes for the nine (Measured), four of them by the forms
+  this decision adds, so each is published for chartsearchai's tests as well as for its code: a change of the side's API
+  that drops one the nine no longer read breaks those tests too.
+- The context-taking `validate` overloads have no caller outside the side but chartsearchai's tests until a consumer
+  holding its own context calls them (Context).
+- The move publishes the six-argument `validate`, which `PairChipExtentContextTest`'s anonymous spy overrides
+  package-private: the move makes that override public, and the overload becomes an override point of the side's API.
+- After the move, omod's `SafetyWarningFixtures` is the one class of chartsearchai's in the side's package.
+- After the move the premise exception binds chartsearchai's tests in `api.impl` too, outside the directory of the
+  drug-safety instruction file that states it: the move gives the bullet a home that reaches them, as the root file's
+  placement rule asks of a rule binding several packages.

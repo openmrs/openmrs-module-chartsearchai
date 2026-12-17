@@ -11,9 +11,14 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+
+import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -23,7 +28,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>All scenarios run the real pipeline: a real dataset — the DDInter excerpt — parsed by the real source, real
  * {@code validate}/{@code injectRecords} overloads, GP reads on their no-context defaults.
+ *
+ * <p>Its reading cases each run a test of {@code DrugSafetyQuestionPairInteractionTest} as that test runs, and assert
+ * what the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DrugSafetyQuestionPairInteractionChartTest extends DrugSafetyQuestionPairInteractionTestSupport {
 
 	@Test
@@ -79,5 +88,52 @@ public class DrugSafetyQuestionPairInteractionChartTest extends DrugSafetyQuesti
 		assertTrue(findingChars <= 12000,
 				"nor an unbounded number of characters, was " + findingChars + " over " + findings
 						+ " finding record(s)");
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyQuestionPairInteractionTest.theActiveOrderChipWinsWhenThePatientIsOnOneOfTheNamedDrugs}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theActiveOrderChipWinsWhenThePatientIsOnOneOfTheNamedDrugs() {
+		ddinterValidator().validate(
+				"Warfarin and aspirin together increase bleeding risk.", KeptRequests.keep(reading(PAIR_QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
+						DrugReferenceTestSupport.set("N02BA01"), null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugSafetyQuestionPairInteractionTest.routeVariantEntriesSharingAMatchTokenAreReportedAsOnePair}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void routeVariantEntriesSharingAMatchTokenAreReportedAsOnePair() throws IOException {
+		DrugReferenceService fixture = pairFixtureService();
+		String question = "Does voxelotor interact with dexamethasone?";
+
+		DrugReferenceTestSupport.validator(fixture).validate(
+				"The records do not address this combination.", KeptRequests.keep(reading(question)), patientOnNeitherDrug());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).namedDrugsListedAsHers().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyQuestionPairInteractionTest.everyDistinctPairAmongThreeNamedDrugsIsReported}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void everyDistinctPairAmongThreeNamedDrugsIsReported() {
+		ddinterValidator().validate(
+				"These are commonly co-prescribed.",
+				KeptRequests.keep(reading("Is it safe to combine lisinopril, spironolactone and ibuprofen?")), patientOnNeitherDrug());
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).namedDrugsListedAsHers().isEmpty());
 	}
 }

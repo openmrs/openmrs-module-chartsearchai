@@ -73,10 +73,6 @@ public class AmbiguousBrandNamedOrderTest extends AmbiguousBrandNamedOrderTestSu
 	 *  below find silent. */
 	private static final String THIRD_DRUG_QUESTION = "Can I give her pregabalin?";
 
-	private static DrugSafetyValidator shippedValidator() {
-		return DrugReferenceTestSupport.validator(shippedService());
-	}
-
 	@Test
 	public void eachOfThoseBrandsResolvesTwoSubstancesInOneClassAndSpellsNeitherOfThem() {
 		// The premise every case below rests on, stated through the production resolution rather than

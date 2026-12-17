@@ -91,29 +91,7 @@ import org.junit.jupiter.api.Test;
  * they are outside this change, and the second of them keeps its file locator apart from
  * {@code ModuleSourceRoot} for a reason its own javadoc states.
  */
-public class CoMedicationResolutionPerPassTest {
-
-	/** The real service over the pinned excerpt, counting the calls that begin a dataset walk. */
-	private static final class SweepCountingService extends DrugReferenceService {
-
-		private int sweeps;
-
-		@Override
-		public List<DrugReference> getAll() {
-			sweeps++;
-			return super.getAll();
-		}
-	}
-
-	/** Eight active orders the concept dictionary mapped to no ATC code — the majority shape on the
-	 *  3.7.1 reference dictionary, and the one whose partner is resolved by NAME (issue #228). */
-	private static final List<String> ORDER_NAMES = Arrays.asList("Warfarin", "Digoxin", "Amiodarone",
-			"Sertraline", "Spironolactone", "Metformin", "Tramadol", "Ciprofloxacin");
-
-	/** Five substances the excerpt classifies, so each reaches the class arm and asks the pass for its
-	 *  co-medications. */
-	private static final List<String> IN_PLAY = Arrays.asList("simvastatin", "clarithromycin",
-			"fluconazole", "methotrexate", "ibuprofen");
+public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPerPassTestSupport {
 
 	/**
 	 * Every chip the two-drug question raises, in order, as {@code type | severity | lead} — the lead
@@ -159,23 +137,6 @@ public class CoMedicationResolutionPerPassTest {
 			// unchanged, which is what keeps this case about issue #256's invariance.
 			"interaction | Moderate | Clarithromycin interacts with active order Tramadol and Ciprofloxacin",
 			"interaction | Major | Simvastatin interacts with Clarithromycin, also named in the question");
-
-	/** A question naming nothing the excerpt classifies, so no arm asks for a co-medication. */
-	private static final String NAMES_NO_DRUG = "How old is she?";
-
-	private static SweepCountingService service() {
-		return DrugReferenceTestSupport.withEntriesAndGroups(new SweepCountingService(),
-				DrugReferenceTestSupport.ddinterEntries());
-	}
-
-	private static PatientClinicalContext chartWithOrders() {
-		return DrugReferenceTestSupport.rawContextNaming(60, 70.0,
-				ORDER_NAMES.toArray(new String[0]));
-	}
-
-	private static String questionNaming(int drugs) {
-		return DrugReferenceTestSupport.questionNaming(IN_PLAY, drugs);
-	}
 
 	@Test
 	public void theCoMedicationResolutionDoesNotGrowWithTheDrugsInPlay() {

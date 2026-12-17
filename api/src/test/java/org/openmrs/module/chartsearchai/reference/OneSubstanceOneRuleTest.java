@@ -45,19 +45,7 @@ import org.junit.jupiter.api.Test;
  * {@link DdiDrugReferenceSource}, the real {@code validate} entry point, real question and answer
  * strings, GP reads on their no-context defaults.
  */
-public class OneSubstanceOneRuleTest {
-
-	/** The canonical screening question, verbatim from issue #113 — it must name no drug. */
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/**
-	 * A verbatim slice of the shipped KB whose {@code Insulin human} family reaches ONE partner
-	 * substance ({@code fluticasone}) at two different ratings from two different rows: the family's
-	 * FIRST row only through a Minor rule, its second row through a Moderate one. It is also the only
-	 * family in the shipped KB where a single alias resolves the milder row ALONE while an order name
-	 * resolves both, which is what makes issue #175's under-report reachable on shipped data.
-	 */
-	private static final String ASYMMETRY = "chartsearchai-test/ddi-substance-rule-asymmetry.json";
+public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 
 	/** The Moderate rule's note as the real parser assembles it (mechanism group 5607, whose
 	 *  {@code INTERVAL:} field marker the parser strips). */
@@ -69,9 +57,6 @@ public class OneSubstanceOneRuleTest {
 	private static final String MINOR_MECHANISM_OPENING =
 			"The efficacy of insulin and other antidiabetic agents may be diminished by topical";
 
-	/** The order name that resolves BOTH insulin rows, and the only alias naming the second. */
-	private static final String INHALED_INSULIN_ORDER = "Insulin human (inhalation, rapid acting)";
-
 	private static List<SafetyWarning> interactionChips(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
@@ -80,12 +65,6 @@ public class OneSubstanceOneRuleTest {
 			}
 		}
 		return out;
-	}
-
-	/** Both of the patient's own orders, insulin first so the insulin side reaches the pair first. */
-	private static PatientClinicalContext bothOrders() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set(INHALED_INSULIN_ORDER, "Fluticasone"), null, null, null);
 	}
 
 	@Test

@@ -9,6 +9,7 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+
 /**
  * The constants {@link RecordedAllergenChipNameTest} shares with the other tests that extend this class, each
  * declared once.
@@ -20,4 +21,9 @@ public abstract class RecordedAllergenChipNameTestSupport {
 	protected static final String SHARED_CIEL_LIST = "chartsearchai-test/ddi-alias-names-another-substance.json";
 
 	protected static final String KADCYLA = "ado-trastuzumab emtansine";
+
+	/** Four shipped rows publishing one combination name, of which the name NAMES three — plus the
+	 *  class partner that makes the fourth reachable through the CLASS arm rather than the identity
+	 *  one. The fixture's own {@code note} describes it. */
+	protected static final String CLASS_ARM = "chartsearchai-test/ddi-class-arm-unnamed-allergen.json";
 }

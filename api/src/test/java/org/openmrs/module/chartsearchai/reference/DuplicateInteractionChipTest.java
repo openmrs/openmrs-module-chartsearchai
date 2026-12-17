@@ -28,27 +28,13 @@ import org.junit.jupiter.api.Test;
  * its own: an aspirin entry publishing the three ATC codes DDInter's does, rules against it carrying
  * only the first, and an order mapped to the third. See {@code DrugSafetyValidator.ruleAbout}.
  */
-public class DuplicateInteractionChipTest {
+public class DuplicateInteractionChipTest extends DuplicateInteractionChipTestSupport {
 
 	private static final String FIXTURE = "chartsearchai-test/drug-reference-sameclass.json";
-
-	private static final String FOLD_FIXTURE = "chartsearchai-test/drug-reference-crossarm-fold.json";
 
 	private DrugSafetyValidator validator() throws Exception {
 		return DrugReferenceTestSupport.validator(
 				DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.fixtureEntries(FIXTURE)));
-	}
-
-	/**
-	 * A validator over {@link #FOLD_FIXTURE} WITH the real bundled cross-reactivity groups, which
-	 * {@code setEntries} otherwise pins empty — ibuprofen and aspirin sit in different ATC branches,
-	 * so the curated NSAID group is the only thing that class-links them.
-	 */
-	private DrugSafetyValidator foldValidator() throws Exception {
-		DrugReferenceService service = DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FOLD_FIXTURE));
-		service.setCrossReactivityGroups(DrugReferenceTestSupport.bundledGroups());
-		return DrugReferenceTestSupport.validator(service);
 	}
 
 	/** Active order: ramipril (ATC C09AA05). */

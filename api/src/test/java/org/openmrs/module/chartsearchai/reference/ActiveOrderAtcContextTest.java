@@ -15,11 +15,7 @@ import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequ
 
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openmrs.Patient;
-import org.openmrs.api.context.Context;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * The builder half of issue #132, end to end: an active order's ATC codes must reach the safety layer
@@ -45,37 +41,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * than engineered away: its order is its own by name, so it contributes no witness either, and a
  * dictionary where the order name happens to be recognised is the realistic case.
  */
-public class ActiveOrderAtcContextTest extends BaseModuleContextSensitiveTest {
-
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/** Concept 88 (ASPIRIN) — the concept behind patient 7's single active drug order. */
-	private static final int ORDERED_CONCEPT = 88;
-
-	private static final String SIMVASTATIN_ATC = "C10AA01";
-
-	private static final String CLARITHROMYCIN_ATC = "J01FA09";
-
-	private DrugSafetyValidator validator;
-
-	private Patient patient;
-
-	@BeforeEach
-	public void setUp() {
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		validator = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
-		patient = Context.getPatientService().getPatient(7);
-	}
-
-	/**
-	 * Maps {@code codes} onto the ordered concept through a source whose name carries "ATC" — the same
-	 * shape the reference demo dictionary uses ({@code WHOATC}), which is what
-	 * {@link PatientClinicalContextBuilder} recognises.
-	 */
-	private void mapOrderedConceptToAtc(String... codes) {
-		DrugReferenceTestSupport.mapConceptToAtc(ORDERED_CONCEPT, codes);
-	}
+public class ActiveOrderAtcContextTest extends ActiveOrderAtcContextTestSupport {
 
 	private static long interactionChips(List<SafetyWarning> warnings) {
 		return warnings.stream().filter(w -> SafetyWarning.TYPE_INTERACTION.equals(w.getType())).count();

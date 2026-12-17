@@ -54,17 +54,7 @@ import org.junit.jupiter.api.Test;
  * {@link DrugSafetyValidator#validate(String, SafetyCheckRequest.Maker, PatientClinicalContext)}, with GP reads on
  * their no-context defaults (severity floor {@code minor}).
  */
-public class AllergenNameResolutionTest {
-
-	/** Warfarin, aspirin, clarithromycin, simvastatin and four nested-name pairs — see the fixture's
-	 *  own {@code metadata.note}. Shared with {@link RuleTokenAliasOrderMatchingTest}, which pins the
-	 *  order-name half of the same asymmetry. */
-	static final String FIXTURE = DrugReferenceTestSupport.DDI_ALIAS_DRUG_NAMES;
-
-	private DrugSafetyValidator validator() throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport
-				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(FIXTURE)));
-	}
+public class AllergenNameResolutionTest extends AllergenNameResolutionTestSupport {
 
 	private long contraindicationCount(List<SafetyWarning> warnings) {
 		return warnings.stream()

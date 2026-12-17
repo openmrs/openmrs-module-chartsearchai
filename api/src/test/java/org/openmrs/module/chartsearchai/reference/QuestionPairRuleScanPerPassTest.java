@@ -14,10 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
-import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -45,11 +43,7 @@ import org.junit.jupiter.api.Test;
  * same lists — {@code bestRulePerPartner} walks every in-play row's rules — so a total is not this
  * arm's, while what each ADDITIONAL drug in the question costs is.
  */
-public class QuestionPairRuleScanPerPassTest {
-
-	/** Excerpt drugs whose own name resolves exactly one row, asserted per step below. */
-	private static final List<String> EXCERPT_DRUGS = Arrays.asList("warfarin", "simvastatin",
-			"clarithromycin", "amiodarone", "digoxin", "fluconazole", "sertraline", "tramadol");
+public class QuestionPairRuleScanPerPassTest extends QuestionPairRuleScanPerPassTestSupport {
 
 	/**
 	 * Every chip the eight-drug excerpt question raises, in order, as {@code type | severity | lead} —
@@ -71,49 +65,6 @@ public class QuestionPairRuleScanPerPassTest {
 			"interaction | Major | Warfarin interacts with Fluconazole, also named in the question",
 			"interaction | Major | Warfarin interacts with Amiodarone, also named in the question",
 			"interaction | Major | Clarithromycin interacts with Digoxin, also named in the question");
-
-	/** Drugs no rule of any other relates, so {@code pairKeyNames}' break never fires — the shape the
-	 *  excerpt cannot express, its 120 links being all 120 pairs its 16 drugs admit. */
-	private static final String UNRELATED_FIXTURE = "chartsearchai-test/drug-reference-unrelated-pairs.json";
-
-	private static final List<String> UNRELATED_DRUGS = Arrays.asList("alfazine", "betazine",
-			"gammazine", "deltazine", "epsilzine", "zetazine", "iotazine", "kappazine");
-
-	/** Counts the times production asks a rule list for an iterator. Same elements, same order. */
-	private static final class CountingRules extends AbstractList<DrugReference.Interaction> {
-
-		private static int walks;
-
-		private final List<DrugReference.Interaction> delegate;
-
-		CountingRules(List<DrugReference.Interaction> delegate) {
-			this.delegate = delegate;
-		}
-
-		@Override
-		public DrugReference.Interaction get(int index) {
-			return delegate.get(index);
-		}
-
-		@Override
-		public int size() {
-			return delegate.size();
-		}
-
-		@Override
-		public Iterator<DrugReference.Interaction> iterator() {
-			walks++;
-			return super.iterator();
-		}
-	}
-
-	private static List<DrugReference> counting(List<DrugReference> entries) {
-		for (DrugReference entry : entries) {
-			entry.setInteractions(new CountingRules(
-					new ArrayList<DrugReference.Interaction>(entry.getInteractions())));
-		}
-		return entries;
-	}
 
 	/**
 	 * @return the rule-list walks one {@code validate} pass spends at each drug count from 2 up to

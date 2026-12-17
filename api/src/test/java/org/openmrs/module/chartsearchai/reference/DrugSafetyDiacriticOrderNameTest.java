@@ -74,20 +74,6 @@ public class DrugSafetyDiacriticOrderNameTest extends DrugSafetyDiacriticOrderNa
 
 	private static final String QUINAPRIL_ANSWER = "Quinapril could be started with monitoring.";
 
-	private DrugSafetyValidator validator() throws IOException {
-		return DrugReferenceTestSupport.validator(diacriticService());
-	}
-
-	/**
-	 * The context shape the production builder assembles for the live probe patients: active-order
-	 * display names, no ATC codes. Deliberately no ATC — the name arm is what diacritics break, and an
-	 * ATC-fed context would let the class arm mask it.
-	 */
-	private PatientClinicalContext onOrders(String... orderNames) {
-		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orderNames), null,
-				null, null);
-	}
-
 	private long interactionCount(List<SafetyWarning> warnings) {
 		return warnings.stream().filter(w -> SafetyWarning.TYPE_INTERACTION.equals(w.getType())).count();
 	}

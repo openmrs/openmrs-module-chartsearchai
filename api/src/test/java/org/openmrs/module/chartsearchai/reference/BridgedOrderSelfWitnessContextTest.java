@@ -17,12 +17,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openmrs.api.context.Context;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * The two sites where issue #353's bridged-concept leg SILENCES rather than adds, one case each
@@ -49,48 +45,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * (CIEL 103166) is that shape in {@code ddi-combination-allergen.json}, verbatim from the shipped
  * dataset, and the rating is the dataset's own.
  */
-public class BridgedOrderSelfWitnessContextTest extends BaseModuleContextSensitiveTest {
-
-	/** The uuid the shipped bridge records for CIEL 103166, {@code Abacavir / lamivudine} — filed on
-	 *  Abacavir AND Lamivudine, and the fixture carries the KB's own {@code Unknown} rule between
-	 *  them. */
-	private static final String ABACAVIR_LAMIVUDINE_CONCEPT = "103166AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-	/** How a francophone dictionary spells that combination — a string the fixture carries in no field
-	 *  of any entry, so the concept key is provably the only thing that can reach either substance. */
-	private static final String KIVEXA_ORDER = "Kivexa 600/300";
-
-	private DrugReferenceService service;
-
-	@BeforeEach
-	public void loadTheFixtureAndLowerTheFloor() throws Exception {
-		// Unknown is what DDInter rates two constituents of one tablet against each other, so nothing
-		// below this floor can show either suppression at all.
-		Context.getAdministrationService().setGlobalProperty(
-			DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "unknown");
-		service = DrugReferenceTestSupport
-				.ddiFixtureService(DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN);
-	}
-
-	private static PatientClinicalContext.ActiveDrugOrder kivexaOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-kivexa", KIVEXA_ORDER,
-			DrugReferenceTestSupport.set(KIVEXA_ORDER), null, null, ABACAVIR_LAMIVUDINE_CONCEPT);
-	}
-
-	private static PatientClinicalContext.ActiveDrugOrder lamivudineOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-lamivudine", "Lamivudine 150mg",
-			DrugReferenceTestSupport.set("Lamivudine 150mg", "lamivudine"), null, null, null);
-	}
-
-	private static PatientClinicalContext chart(PatientClinicalContext.ActiveDrugOrder... orders) {
-		Set<String> names = DrugReferenceTestSupport.set();
-		Set<String> codes = DrugReferenceTestSupport.set();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-			codes.addAll(order.getAtcCodes());
-		}
-		return DrugReferenceTestSupport.ctx(38, null, names, codes, null, null, Arrays.asList(orders));
-	}
+public class BridgedOrderSelfWitnessContextTest extends BridgedOrderSelfWitnessContextTestSupport {
 
 	private static List<String> bridgeTexts(SafetyWarning warning) {
 		List<String> bridged = new ArrayList<String>();

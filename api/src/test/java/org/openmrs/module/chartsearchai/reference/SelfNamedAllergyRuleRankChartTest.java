@@ -10,11 +10,15 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -23,7 +27,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>Its case drives the real {@code injectRecords}, with the real {@code validate} set on the injector, over a
  * dataset parsed by the real production parser.
+ *
+ * <p>Its reading cases each run a test of {@code SelfNamedAllergyRuleRankTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class SelfNamedAllergyRuleRankChartTest extends SelfNamedAllergyRuleRankTestSupport {
 
 	@Test
@@ -61,5 +69,24 @@ public class SelfNamedAllergyRuleRankChartTest extends SelfNamedAllergyRuleRankT
 				+ "Opium: The patient has a recorded allergy to Opium."
 				+ DrugReferenceInjector.FINDING_NO_SEVERITY + DrugReferenceInjector.STRENGTH_WITHHOLD, findings.get(0).getText(),
 				"carrying the SURVIVING chip's detail verbatim, was: " + findings);
+	}
+
+	/**
+	 * The reading case of {@code SelfNamedAllergyRuleRankTest.theOrderDrivenJoinRanksTheSameWay} (ADR Decision 844).
+	 */
+	@Test
+	public void theOrderDrivenJoinRanksTheSameWay() throws IOException {
+		DrugReferenceService service = fixtureService();
+		DrugReferenceTestSupport.validator(service).validate("",
+				KeptRequests.keep(reading("Are there any problems with her medications?")),
+				service.withReferenceNames(DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Opium"), null,
+						DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null,
+						java.util.Collections.singletonList(
+								DrugReferenceTestSupport.activeOrder("order-opium", "Opium", "opium")))));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).coversHerActiveOrders());
 	}
 }

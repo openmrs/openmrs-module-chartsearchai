@@ -54,14 +54,7 @@ import org.junit.jupiter.api.Test;
  * order literally named {@code Hydrocortisone (topical)}, and that assertion is untouched by this
  * change.
  */
-public class UnmappedOrderAdministrationSiteTest {
-
-	/** The four hydrocortisone rows beside a dexamethasone row carrying its whole ATC list — the slice
-	 *  {@code UnmappedOrderClassPartnerTest} already uses for this arm, so a chip's wording here can be
-	 *  compared with the one it pins. */
-	private static final String FIXTURE = DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS;
-
-	private static final String DEXAMETHASONE_QUESTION = "Is it safe to give dexamethasone?";
+public class UnmappedOrderAdministrationSiteTest extends UnmappedOrderAdministrationSiteTestSupport {
 
 	private static final String ASPIRIN_QUESTION = "Is it safe to give aspirin?";
 
@@ -79,13 +72,6 @@ public class UnmappedOrderAdministrationSiteTest {
 	private static final String NSAID_GROUP_SENTENCE = "Acetylsalicylic acid (aspirin) is in the same"
 			+ " cross-reactivity group (NSAID) as active order Ketoprofen — possible additive or"
 			+ " duplicate-class therapy";
-
-	/** The ticket's own order name, verbatim. */
-	private static final String CREAM = "Hydrocortisone cream 1%";
-
-	/** A recorded route that names the skin and nothing else. NOT {@code Topical}: see
-	 *  {@link #aTermNamingMoreThanOneSiteNamesNone}, which is why that word is not a term. */
-	private static final String CUTANEOUS = "Cutaneous administration";
 
 	/** The chip the ticket reports as wrong: a topical presentation named in a SYSTEMIC corticosteroid
 	 *  class. Worded exactly as the arm produces it today for an order recording no administration. */
@@ -733,37 +719,6 @@ public class UnmappedOrderAdministrationSiteTest {
 				+ " — possible duplicate therapy"),
 				DrugReferenceTestSupport.details(DrugReferenceTestSupport.ordersSharingASubstance(warnings)));
 		return DrugReferenceTestSupport.details(DrugReferenceTestSupport.besideOrdersSharingASubstance(warnings));
-	}
-
-	/** One patient, two unmapped hydrocortisone orders — a cutaneous cream and an eye preparation — in
-	 *  either sequence, which is the only thing that differs between the two contexts. */
-	private static PatientClinicalContext creamAndEyePreparation(boolean creamFirst) {
-		Set<String> creamNames = DrugReferenceTestSupport.set(CREAM);
-		Set<String> dropNames = DrugReferenceTestSupport.set("Hydrocortisone eye preparation");
-		PatientClinicalContext.ActiveDrugOrder cream = DrugReferenceTestSupport.activeOrder(
-				"order-234-cream", CREAM, creamNames, null, DrugReferenceTestSupport.set(CUTANEOUS));
-		PatientClinicalContext.ActiveDrugOrder drop = DrugReferenceTestSupport.activeOrder(
-				"order-234-drop", "Hydrocortisone eye preparation", dropNames, null,
-				DrugReferenceTestSupport.set("Bilateral eye administration"));
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set(CREAM, "Hydrocortisone eye preparation"), null, null, null,
-				creamFirst ? Arrays.asList(cream, drop) : Arrays.asList(drop, cream));
-	}
-
-	/** One patient, two unmapped hydrocortisone orders — a topical cream and an oral tablet — in either
-	 *  sequence, which is the only thing that differs between the two contexts. */
-	private static PatientClinicalContext twoPresentations(boolean creamFirst) {
-		Set<String> creamNames = DrugReferenceTestSupport.set(CREAM);
-		Set<String> tabletNames = DrugReferenceTestSupport.set("Hydrocortisone 20mg tablet");
-		PatientClinicalContext.ActiveDrugOrder cream = DrugReferenceTestSupport
-				.activeOrder("order-234-cream", CREAM, creamNames, null,
-						DrugReferenceTestSupport.set(CUTANEOUS));
-		PatientClinicalContext.ActiveDrugOrder tablet = DrugReferenceTestSupport
-				.activeOrder("order-234-tablet", "Hydrocortisone 20mg tablet", tabletNames, null,
-						DrugReferenceTestSupport.set("Oral administration"));
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set(CREAM, "Hydrocortisone 20mg tablet"), null, null, null,
-				creamFirst ? Arrays.asList(cream, tablet) : Arrays.asList(tablet, cream));
 	}
 
 	/** One unmapped active order — no ATC codes, so the arm reaches it only by name — carrying whatever

@@ -16,22 +16,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
-import java.io.File;
-import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Collections;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 import org.openmrs.util.PrivilegeConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 
@@ -42,40 +36,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /** Verifies the shared checked, limited, and unavailable safety-status contract
  * through the public patient entry point and real OpenMRS configuration. */
-public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
-
-	private DrugSafetyValidator validator;
-
-	private Patient patient;
-
-	private DrugReferenceService referenceService;
-
-	private final List<File> created = new ArrayList<>();
-
-	@AfterEach
-	public void removeTestDatasets() throws IOException {
-		for (File file : created) {
-			Files.deleteIfExists(file.toPath());
-		}
-	}
-
-	@BeforeEach
-	public void setUp() {
-		set(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
-		set(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
-		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "true");
-		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_INTERACTIONS, "true");
-		set(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
-		set(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT, DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
-		set(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH, "");
-		referenceService = new DrugReferenceService();
-		validator = DrugReferenceTestSupport.validator(referenceService);
-		patient = Context.getPatientService().getPatient(7);
-	}
-
-	private static void set(String property, String value) {
-		Context.getAdministrationService().setGlobalProperty(property, value);
-	}
+public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 
 	private static JsonNode fixtureCase(String id) throws IOException {
 		try (InputStream input = DrugSafetyStatusTest.class
@@ -101,26 +62,6 @@ public class DrugSafetyStatusTest extends BaseModuleContextSensitiveTest {
 		assertEquals(fixtureCase("drug-safety.complete-check-is-checked")
 				.path("expected_status").asText(), result.getStatus(), result.getIssues().toString());
 		assertTrue(result.getIssues().isEmpty());
-	}
-
-	private void prepareCompletePatient() {
-		Context.getAdministrationService().executeSQL("update orders set voided = 1 where patient_id = 7", false);
-		Context.flushSession();
-		Context.clearSession();
-		patient = Context.getPatientService().getPatient(7);
-		org.openmrs.Concept weightConcept = Context.getConceptService().getConcept(5089);
-		org.openmrs.Obs weight = new org.openmrs.Obs(patient, weightConcept, new java.util.Date(),
-				Context.getLocationService().getLocation(1));
-		weight.setValueNumeric(70.0);
-		Context.getObsService().saveObs(weight, null);
-		set(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, weightConcept.getUuid());
-		assertFalse(referenceService.getLoadStatus().isInert());
-		assertTrue(patient.getAge() >= 18);
-		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		assertTrue(context.activeDrugOrdersRead());
-		assertTrue(context.contraindicationRecordsRead());
-		assertEquals(70.0, context.getWeightKg());
-		assertTrue(context.getActiveDrugOrders().isEmpty(), "positive case must not hide unmapped active orders");
 	}
 
 	@Test

@@ -10,11 +10,15 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.Patient;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -27,7 +31,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * the builder puts into the context, so a hand-built {@code ActiveDrugOrder} would bypass the entire
  * change. Patient 7's single active drug order (order 111, drug "ASPIRIN", concept 88) is the
  * arrangement, made nameless the only way the platform allows.
+ *
+ * <p>Its reading cases each run a test of {@code NamelessActiveOrderPartnerTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class NamelessActiveOrderPartnerChartTest extends NamelessActiveOrderPartnerTestSupport {
 
 	/**
@@ -80,5 +88,72 @@ public class NamelessActiveOrderPartnerChartTest extends NamelessActiveOrderPart
 		assertEquals("e1f95924-697a-11e3-bd76-0800271c1b75", orders.get(0).getResourceUuid(),
 				"and it must carry the real Order uuid — with no names, uuid is the ONLY way the"
 						+ " reconciliation can substantiate this order");
+	}
+
+	/**
+	 * The reading case of
+	 * {@code NamelessActiveOrderPartnerTest.aPartlyCoveredNamelessOrderKeepsTheDatasetNameAndStillRaisesOneChip}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aPartlyCoveredNamelessOrderKeepsTheDatasetNameAndStillRaisesOneChip() {
+		DrugSafetyValidator withGroups = DrugReferenceTestSupport
+				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
+		mapOrderedConceptToAtc(ASPIRIN_ATC, UNCOVERED_NSAID_ATC);
+		makeTheOrderNameless();
+
+		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
+		withGroups.validate("", KeptRequests.keep(reading(QUESTION)), context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code NamelessActiveOrderPartnerTest.aRealDisplayWithNoMatchTokensStillOutranksTheDatasetName}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aRealDisplayWithNoMatchTokensStillOutranksTheDatasetName() {
+		DrugSafetyValidator withGroups = DrugReferenceTestSupport
+				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
+		PatientClinicalContext.ActiveDrugOrder noTokens = new PatientClinicalContext.ActiveDrugOrder(
+				"order-uuid-no-tokens", "Aspirin 81mg", java.util.Collections.<String> emptySet(),
+				DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
+
+		withGroups.validate("", KeptRequests.keep(reading(QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null, null,
+						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,
+						java.util.Arrays.asList(noTokens)));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code NamelessActiveOrderPartnerTest.aCodeOnlyOrderDoesNotTakeTheNamingOfAPartnerFromANamedOne}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aCodeOnlyOrderDoesNotTakeTheNamingOfAPartnerFromANamedOne() {
+		DrugSafetyValidator withGroups = DrugReferenceTestSupport
+				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
+		PatientClinicalContext.ActiveDrugOrder nameless = PatientClinicalContext.ActiveDrugOrder
+				.namedByCodesOnly("order-nameless", "[ATC N02BA99]",
+					DrugReferenceTestSupport.set(UNCOVERED_NSAID_ATC));
+		PatientClinicalContext.ActiveDrugOrder named = DrugReferenceTestSupport.activeOrder(
+			"order-named", "Aspirin 81mg", DrugReferenceTestSupport.set("aspirin 81mg"),
+			DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
+
+		withGroups.validate("", KeptRequests.keep(reading(QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Aspirin 81mg"),
+						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,
+						java.util.Arrays.asList(nameless, named)));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

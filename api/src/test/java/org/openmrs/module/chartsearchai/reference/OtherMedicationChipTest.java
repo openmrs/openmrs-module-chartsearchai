@@ -33,24 +33,7 @@ import org.junit.jupiter.api.Test;
  * <p>Every case drives the real validator over the bundled curated dataset (its Ibuprofen entry carries the
  * brand {@code advil}), over a chart carrying one {@code ActiveDrugOrder} per prescription.
  */
-public class OtherMedicationChipTest {
-
-	private static final PatientClinicalContext.ActiveDrugOrder ADVIL =
-			DrugReferenceTestSupport.activeOrder("uuid-advil", "Advil 400mg", "advil");
-
-	private static final PatientClinicalContext.ActiveDrugOrder METFORMIN =
-			DrugReferenceTestSupport.activeOrder("uuid-metformin", "Metformin 500mg", "metformin");
-
-	private static DrugSafetyValidator curatedValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-	}
-
-	/** Her Advil and metformin prescriptions, and a recorded ibuprofen allergy. */
-	private static PatientClinicalContext advilAndAnIbuprofenAllergy() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("advil 400mg", "metformin 500mg"), DrugReferenceTestSupport.set("M01AE01"),
-				DrugReferenceTestSupport.set("ibuprofen"), null, Arrays.asList(ADVIL, METFORMIN));
-	}
+public class OtherMedicationChipTest extends OtherMedicationChipTestSupport {
 
 	private static List<SafetyWarning> contraindications(String answer, String question) {
 		return DrugReferenceTestSupport.contraindications(

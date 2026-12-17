@@ -33,30 +33,13 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Seven of the shipped KB's multi-row families name their route-unspecified row somewhere other
  * than first, which is what makes the choice observable at all; {@code Chloroprocaine} is one of
- * them, and the fixture below is a verbatim slice of it.
+ * them, and {@code ScreeningSubjectLabelTestSupport.FIXTURE} is a verbatim slice of it.
  *
  * <p>Every scenario runs the REAL production path: a verbatim DDInter KB slice parsed by the real
  * {@link DdiDrugReferenceSource}, the real {@code validate} entry point, real question strings, GP
  * reads on their no-context defaults.
  */
-public class ScreeningSubjectLabelTest {
-
-	/** The canonical screening question, verbatim from issue #113. */
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/**
-	 * The verbatim slice whose {@code Chloroprocaine} family lists its OPHTHALMIC row first and
-	 * carries lidocaine's rule on that row alone — so a first-row subject and a canonical-row
-	 * subject are two different strings. Shared with
-	 * {@code DrugSafetyInteractionScreeningTest}'s cross-arm cases, which assert the ledger this one
-	 * does not exercise.
-	 */
-	private static final String FIXTURE = "chartsearchai-test/ddi-crossarm-canonical-duplicate.json";
-
-	private static PatientClinicalContext bothOrders() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("Chloroprocaine 20mg/mL", "Lidocaine 2%"), null, null, null);
-	}
+public class ScreeningSubjectLabelTest extends ScreeningSubjectLabelTestSupport {
 
 	@Test
 	public void theScreenNamesTheSubstanceNotWhicheverRowResolvedFirst() throws Exception {

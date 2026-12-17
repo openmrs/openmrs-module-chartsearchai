@@ -22,10 +22,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * A bounded pairwise interaction list says it is bounded (issue
@@ -57,13 +55,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * one pass STATES about its screen is one question, and three arms answering it in three classes is
  * three chances to answer it differently.
  */
-public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
-
-	/** The 16-drug polypharmacy question — the shared constant, not a copy of it, so the 72 this
-	 *  class states and the 72 {@code PairChipCapContextTest} shows are one measurement. */
-	private static final String POLYPHARMACY_QUESTION = DrugReferenceTestSupport.POLYPHARMACY_QUESTION;
-
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
+public class PairChipExtentContextTest extends PairChipExtentContextTestSupport {
 
 	/** Above-floor pairs among the excerpt's 16 question-named drugs. */
 	private static final int QUESTION_PAIRS = 72;
@@ -71,48 +63,10 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 	/** Above-floor pairs among the six active orders the screening arrangement carries. */
 	private static final int SCREENED_PAIRS = 15;
 
-	/** The curated slice whose interaction rows name a partner the file carries no ENTRY for, so a
-	 *  pair keys on {@code DrugSafetyValidator.partnerLabel} rather than on a {@code DrugReference} —
-	 *  the issue #155/#290 key space, and the one in which a cede recorded along partner-nullness
-	 *  would be invisible. Shared with {@code InteractionPartnerGroupingTest} and
-	 *  {@code InjectedInteractionNoteCollapseTest}, which state other properties of the same rows. */
-	private static final String PARTNER_WITHOUT_AN_ENTRY =
-			"chartsearchai-test/drug-reference-partner-label-variants.json";
-
-	private DrugSafetyValidator validator;
-
-	/** The same service object the validator resolves through, so a case asserting what a question
-	 *  RESOLVES and a case asserting what the pass then STATES cannot be reading two datasets. */
-	private DrugReferenceService service;
-
-	@BeforeEach
-	public void setUp() {
-		service = DrugReferenceTestSupport.ddinterService();
-		validator = DrugReferenceTestSupport.validator(service);
-	}
-
 	/** @return how many reference entries {@code question} puts in play — the number the two
 	 *          question-driven gates gate on, asserted where a case's whole point is which arm ran. */
 	private int entriesResolvedBy(String question) {
 		return service.findImpliedByQuery(question).size();
-	}
-
-	private void configureCap(String value) {
-		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, value);
-	}
-
-	/** One pass, holding both what the pass reported and what it said about how much it withheld. */
-	private static final class Pass {
-
-		private final List<SafetyWarning> chips;
-
-		private final PairChipExtent extent;
-
-		Pass(List<SafetyWarning> chips, PairChipExtent extent) {
-			this.chips = chips;
-			this.extent = extent;
-		}
 	}
 
 	/** The question-pair arm on a patient taking nothing, so only that arm can chip. */
@@ -126,32 +80,6 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 	 *  fact rather than an intention. */
 	private Pass screeningPass() {
 		return pass(SCREENING_QUESTION, DrugReferenceTestSupport.screenedSixOrderChart());
-	}
-
-	/** Issue #336's own third row in miniature: a chart carrying the ibuprofen the question also
-	 *  names, plus one further order the excerpt relates BOTH question drugs to, so the pairs the
-	 *  chart arm reports OUTNUMBER the pairs the question-pair arm has to say anything about. That
-	 *  inequality is the whole point and the question-pair cede cases below need it: where the two counts
-	 *  coincide, no assertion can tell the arm DECLINING to speak from the arm counting a ceded pair
-	 *  into its own numbers — the cross-arm sum ADR Decision 65 refuses — and, on the partial
-	 *  case, none can tell the arm KEEPING the field from the arm yielding it. Measured: on a chart holding
-	 *  the ibuprofen alone the partial case reads {@code found: 1} either way. Each order carries its
-	 *  name AND its code because that is what {@code PatientClinicalContextBuilder} builds for a
-	 *  mapped concept; no case here separates the two legs of {@code hasActiveDrug}, so read this as
-	 *  the arrangement's shape rather than as a claim that either leg alone would cede. */
-	private static PatientClinicalContext chartOwningTheQuestionsOnlyPair() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("Ibuprofen 400mg", "Aspirin 81mg"),
-				DrugReferenceTestSupport.set("M01AE01", "N02BA01"), null, null);
-	}
-
-	/** One active order, related to nothing the questions below name above the floor. Called by the
-	 *  SCREENING case that relates no pair and by the drug-in-play cases at the bottom, so "the two
-	 *  arms are measured on one patient" is a fact about this method rather than about two copies of
-	 *  a chart that can be edited apart. */
-	private static PatientClinicalContext oneSimvastatinOrder() {
-		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Simvastatin"),
-				DrugReferenceTestSupport.set("C10AA01"), null, null);
 	}
 
 	/** Runs the real validate over an explicit clinical context, which is the arity every other
@@ -689,12 +617,6 @@ public class PairChipExtentContextTest extends BaseModuleContextSensitiveTest {
 		assertEquals(10, partial.extent.getReported(),
 				"reported at a cap that cut nothing, so it equals what the arm kept");
 	}
-
-	/** A question about dexamethasone and voxelotor over {@link DrugReferenceTestSupport#DDI_ROUTE_VARIANTS},
-	 *  whose four dexamethasone rows share one {@code drugbank_id} and so are one substance — which is
-	 *  what puts all four in play from the one question word and makes one clinical pair arrive as four
-	 *  entry pairs. */
-	private static final String ROUTE_VARIANT_QUESTION = "Does dexamethasone interact with voxelotor?";
 
 	/**
 	 * As {@link #pass(String, PatientClinicalContext)}, over

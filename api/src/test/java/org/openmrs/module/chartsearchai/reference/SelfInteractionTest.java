@@ -60,14 +60,6 @@ import org.junit.jupiter.api.Test;
  */
 public class SelfInteractionTest extends SelfInteractionTestSupport {
 
-	/**
-	 * The shape only the guard's ID leg can catch: KB rows publishing NO {@code rxnorm_name},
-	 * one of them paired with itself. That last row is the fixture's one authored row — see its own
-	 * {@code metadata.note} for why no verbatim slice can carry it.
-	 */
-	private static final String UNNAMED_SUBSTANCE_FIXTURE =
-			"chartsearchai-test/ddi-self-pair-unnamed-substance.json";
-
 	private static DrugReference entry(List<DrugReference> entries, String name) {
 		for (DrugReference entry : entries) {
 			if (name.equals(entry.getName())) {

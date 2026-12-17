@@ -49,9 +49,9 @@ import org.junit.jupiter.api.Test;
  * <p>Driven through the real {@link DrugSafetyValidator#validate} over datasets read by the real
  * parsers, because the defect is in what the two arms make of a real context: the bundled curated seed
  * through its real load path, the bundled DDInter sample, a pinned DDInter excerpt, and the json
- * fixtures named below.
+ * fixtures named below and in {@code FoldedChipOnePartnerNameTestSupport}.
  */
-public class FoldedChipOnePartnerNameTest {
+public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSupport {
 
 	/** The three {@code WHOATC} codes the 3.7.1 demo dictionary maps an aspirin order's concept to, and
 	 *  the ones the ticket's live run carried. The curated seed carries none of them, which is what
@@ -61,8 +61,6 @@ public class FoldedChipOnePartnerNameTest {
 	/** What {@code PatientClinicalContextBuilder.codeOnlyDisplay} builds for an order no name could be
 	 *  read for: the codes it carries, labelled as codes, sorted. */
 	private static final String CODE_ONLY_DISPLAY = DrugReferenceTestSupport.CODE_ONLY_DISPLAY;
-
-	private static final String QUESTION = "Can I give ibuprofen?";
 
 	/**
 	 * An ATC code as the ladder renders one when it has no name: a code carrying a LETTER group after its
@@ -94,12 +92,6 @@ public class FoldedChipOnePartnerNameTest {
 	 *  produces the alias overlap itself rather than a hand-written alias list standing in for it. */
 	private static final String AMBIGUOUS_TOKEN_FIXTURE =
 			"chartsearchai-test/ddi-fold-ambiguous-token.json";
-
-	/** The ticket's own arrangement (issue #296), taken from the shipped KB: two substances the data
-	 *  files under ONE {@code rxnorm_name} and one {@code rxcui}, publishing the same four ATC codes, so
-	 *  the token names both — but it is one of them's own display NAME and only the other's alias. */
-	private static final String OUTRANKED_TOKEN_FIXTURE =
-			"chartsearchai-test/ddi-fold-outranked-token.json";
 
 	/** {@link #TIED_TOKEN_FIXTURE} without the rival substance, so the token names ONE substance filed as
 	 *  two rows and the ladder lands on the weaker-claiming presentation. */

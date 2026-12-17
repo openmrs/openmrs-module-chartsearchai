@@ -58,4 +58,13 @@ public abstract class NamelessActiveOrderPartnerTestSupport extends BaseModuleCo
 	protected void makeTheOrderNameless() {
 		DrugReferenceTestSupport.makeOrderNameless(ORDER, ORDERED_CONCEPT);
 	}
+
+	/** Aspirin's {@code N02BA01} — covered by the bundled DDInter sample — beside an uncovered code in
+	 *  the same subgroup, which is the partly-covered shape. Both fall under the curated NSAID group's
+	 *  {@code N02BA} prefix, and the subject ibuprofen under its {@code M01AE}. */
+	protected static final String ASPIRIN_ATC = "N02BA01";
+
+	protected static final String UNCOVERED_NSAID_ATC = "N02BA99";
+
+	protected static final String QUESTION = "Can I give ibuprofen?";
 }

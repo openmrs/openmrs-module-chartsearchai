@@ -10,12 +10,16 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -27,7 +31,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * {@link DrugReferenceInjector#injectRecords} with the real {@code validate} set on it, GP reads on their no-context
  * defaults (so the severity floor is the production {@code minor}, which filters the {@code Unknown} rows this slice
  * carries verbatim).
+ *
+ * <p>Its reading cases each run a test of {@code DrugSafetyDiacriticOrderNameTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DrugSafetyDiacriticOrderNameChartTest extends DrugSafetyDiacriticOrderNameTestSupport {
 
 	@Test
@@ -60,5 +68,27 @@ public class DrugSafetyDiacriticOrderNameChartTest extends DrugSafetyDiacriticOr
 		assertEquals(0, injectedOrders,
 				"the chart record names this order in the other locale's spelling, so it substantiates "
 						+ "it and nothing may be injected: " + result.getText());
+	}
+
+	/**
+	 * The reading case of {@code DrugSafetyDiacriticOrderNameTest.accentedOrderNamesAreScreenedAgainstEachOther}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void accentedOrderNamesAreScreenedAgainstEachOther() throws IOException {
+		DrugSafetyValidator validator = validator();
+		String screeningQuestion = "Are there any interactions between her medications?";
+
+		validator.validate("", KeptRequests.keep(reading(screeningQuestion)),
+				onOrders("Dexamethasone Injection vial 8mg", "Levofloxacin"));
+
+		validator.validate("", KeptRequests.keep(reading(screeningQuestion)),
+				onOrders("Dexaméthasone", "Lévofloxacine"));
+
+		KeptRequests.assertMade(2);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+		assertTrue(KeptRequests.made(1).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(1).screensHerOrdersAgainstEachOther());
 	}
 }

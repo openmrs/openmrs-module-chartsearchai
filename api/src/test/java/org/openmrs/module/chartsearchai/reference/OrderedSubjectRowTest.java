@@ -58,25 +58,7 @@ import org.junit.jupiter.api.Test;
  * {@link DdiDrugReferenceSource}, the real {@code validate} entry point, real question strings, GP
  * reads on their no-context defaults.
  */
-public class OrderedSubjectRowTest {
-
-	/** The canonical screening question, verbatim from issue #113 — it must name no drug. */
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/** The order name the demo dictionary's concept 4259 carries, verbatim — no strength suffix, which
-	 *  is what {@link PatientClinicalContextBuilder} attaches for an order with no drug row. */
-	private static final String BOTULINUM_A_ORDER = "Botulinum toxin type A";
-
-	private static PatientClinicalContext bothSerotypes() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set(BOTULINUM_A_ORDER, "Botulinum Toxin Type B"),
-				null, null, null);
-	}
-
-	private static DrugReferenceService service() throws Exception {
-		return DrugReferenceTestSupport
-				.ddiFixtureService(DrugReferenceTestSupport.DDI_SUBSTANCE_IDENTITY);
-	}
+public class OrderedSubjectRowTest extends OrderedSubjectRowTestSupport {
 
 	@Test
 	public void theFixtureReallyPutsTheTrapRowFirstAndTiesTheCanonicalFold() throws Exception {
@@ -235,10 +217,6 @@ public class OrderedSubjectRowTest {
 				"was: " + overdose.getDetail());
 	}
 
-	/** The order name the CIEL-aliased second row of the COVID substance carries as its own display
-	 *  name, verbatim from the shipped KB — the trap the fold cannot reach after issue #250. */
-	private static final String COVID_ORDER = "Pfizer-BioNTech Covid-19 Vaccine";
-
 	@Test
 	public void theFixtureStillCarriesATrapTheFoldCannotReach() throws Exception {
 		// The premise for the case below, and the reason it exists at all. Issue #250's second rung asks
@@ -264,11 +242,6 @@ public class OrderedSubjectRowTest {
 		assertEquals(DrugReference.NAME_IS_ANOTHER_NAME, tozinameran.nameMatchStrength(COVID_ORDER),
 				"precondition: which the trap row claims only as one of its CIEL names");
 	}
-
-	/** The typhoid concept's own CIEL name, verbatim — the second order's name, and what makes the pair
-	 *  reachable at all: the COVID rows' rule token IS this string, while neither row's rule carries an
-	 *  ATC code, so a context naming that order any other way leaves the arm with no partner to match. */
-	private static final String TYPHOID_ORDER = "Salmonella typhi Ty21a live antigen";
 
 	@Test
 	public void theOrderNamedRowIsNamedWhereTheFoldCannotReachIt() throws Exception {

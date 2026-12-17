@@ -28,4 +28,8 @@ public abstract class DirectAllergyContraindicationTestSupport {
 	protected static DrugReferenceService fixtureService() throws IOException {
 		return DrugReferenceTestSupport.ddiFixtureService(FIXTURE);
 	}
+
+	protected static DrugSafetyValidator fixtureValidator() throws IOException {
+		return DrugReferenceTestSupport.validator(fixtureService());
+	}
 }

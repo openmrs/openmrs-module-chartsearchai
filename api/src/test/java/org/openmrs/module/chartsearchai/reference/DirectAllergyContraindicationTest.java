@@ -279,8 +279,4 @@ public class DirectAllergyContraindicationTest extends DirectAllergyContraindica
 		assertEquals("The patient has a recorded allergy to Iron.", warnings.get(0).getDetail(),
 				"and the surviving chip is the identity one, about the row the allergy resolved to");
 	}
-
-	private static DrugSafetyValidator fixtureValidator() throws IOException {
-		return DrugReferenceTestSupport.validator(fixtureService());
-	}
 }

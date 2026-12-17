@@ -130,19 +130,6 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		    "and must not attribute an oestrogen's mechanism to a diagnostic tracer, nor carry the "
 		            + "tracer's own prose, was: " + warnings.get(0).getDetail());
 	}
-
-	/** The slice that files a rated rule on the TRACER row — the estradiol slice, {@link #ESTRADIOL_FIXTURE}, files
-	 *  none, so it cannot pose a pooled tracer rule at all. Its own concern is
-	 *  {@code DrugReferenceValidity}'s derivative-merged finding across six families
-	 *  ({@code DrugReferenceValidityContextTest}), which is why the case below reads the ratings it
-	 *  depends on off the real parse rather than assuming them: a change to those rows reddens it loudly,
-	 *  naming what it found, instead of quietly asserting nothing. */
-	private static final String MERGED_FAMILIES =
-	        "chartsearchai-test/ddi-derivative-merged-into-one-substance.json";
-	
-	/** The active order that slice's tracer rule points at, verbatim from it — an oestrogen
-	 *  agonist/antagonist, which is what the tracer's own mechanism prose is about. */
-	private static final String TRACER_RULE_PARTNER = "Ospemifene";
 	
 	@Test
 	public void theChipNamesTheElectedRowWhereThePooledWinningRuleIsTheTracers() throws Exception {
@@ -755,7 +742,6 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 			            + " now publishes " + row.normalizedAtcCodes());
 		}
 	}
-
 
 	/** The verbatim slice for the SECOND consumer of the corrected predicate — the question-PAIR arm's
 	 *  use of {@code DrugSafetyValidator.outranks}. See the fixture's own note. */

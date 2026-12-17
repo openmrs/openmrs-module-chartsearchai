@@ -15,12 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -30,7 +32,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * <p>A case asserting particular chip or record TEXT reads a slice, so a refresh that leaves one family
  * alone cannot rewrite what it expects. Every scenario runs a real production entry point with real
  * question strings and GP reads on their no-context defaults.
+ *
+ * <p>Its reading cases each run a test of {@code SubstanceNameRowTest} as that test runs, and assert what the reader
+ * answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class SubstanceNameRowChartTest extends SubstanceNameRowTestSupport {
 
 	@Test
@@ -226,5 +232,23 @@ public class SubstanceNameRowChartTest extends SubstanceNameRowTestSupport {
 		assertFalse(record.contains(DrugReferenceChartTestSupport.ROW_ATTRIBUTION_LEAD),
 		    "and it must attribute its row to nobody, since the chart claims both rows alike, was: "
 		            + record);
+	}
+
+	/**
+	 * The reading case of {@code SubstanceNameRowTest.theChipNamesTheElectedRowWhereThePooledWinningRuleIsTheTracers}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theChipNamesTheElectedRowWhereThePooledWinningRuleIsTheTracers() throws Exception {
+
+		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(MERGED_FAMILIES);
+		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
+		    DrugReferenceTestSupport.set(TRACER_RULE_PARTNER), null, null, null);
+		
+		DrugReferenceTestSupport.validator(service)
+		        .validate("", KeptRequests.keep(reading(ESTRADIOL_QUESTION)), context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

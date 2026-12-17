@@ -10,16 +10,25 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 
 /**
  * chartsearchai's case of the defect {@code InteractionRouteVariantTest} describes: one chip is one citable
  * record in the prompt, not one per route variant.
+ *
+ * <p>Its reading cases each run a test of {@code InteractionRouteVariantTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class InteractionRouteVariantChartTest extends InteractionRouteVariantTestSupport {
 
 	@Test
@@ -39,5 +48,52 @@ public class InteractionRouteVariantChartTest extends InteractionRouteVariantTes
 
 		assertEquals(1, findings.size(),
 				"one chip is one citable record, not one per route variant, was: " + findings);
+	}
+
+	/**
+	 * The reading case of {@code InteractionRouteVariantTest.severityStillOutranksTheRoutePreference}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void severityStillOutranksTheRoutePreference() throws IOException {
+		DrugReferenceTestSupport
+				.validator(DrugReferenceTestSupport
+						.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS))
+				.validate("", KeptRequests.keep(reading("Is it safe to give sirolimus?")), DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Lapatinib 250mg"), null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code InteractionRouteVariantTest.twoDistinctSubstancesTheKbFilesUnderOneSubstanceNameStayTwoChips}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void twoDistinctSubstancesTheKbFilesUnderOneSubstanceNameStayTwoChips() throws IOException {
+		validator().validate("",
+				KeptRequests.keep(reading("Is it safe to give omeprazole or esomeprazole?")), DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Kanamycin 500mg"), null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+	}
+
+	/**
+	 * The reading case of {@code InteractionRouteVariantTest.differentPartnersSharingOneMechanismAreOneChipNamingBoth}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void differentPartnersSharingOneMechanismAreOneChipNamingBoth() throws IOException {
+		validator().validate("", KeptRequests.keep(reading("Is it safe to give hydrocortisone?")),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Diclofenac 50mg", "Ketorolac 10mg"), null, null,
+						null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

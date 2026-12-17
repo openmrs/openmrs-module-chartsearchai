@@ -57,18 +57,7 @@ import org.junit.jupiter.api.Test;
  * concern, so leaving one out of the list does not leave the old answer in place — it makes that
  * group the new answer.
  */
-public class CrossReactivityClassChoiceTest {
-
-	/** Rows copied from the shipped 19 MB KB with brand_names omitted, in KB order — the corticosteroid family
-	 *  whose route codes outnumber its systemic one, a topical-only azole pair, the psoralens, and the
-	 *  three pairs whose locally-applied class is not one of the anatomical main groups. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-shared-class-choice.json";
-
-	/** The same azole pair, with the ALLERGEN's {@code atc} array written descending — the one
-	 *  deviation from that file, because every KB array is ascending and the scan order is otherwise
-	 *  unobservable. */
-	private static final String DESCENDING_FIXTURE =
-			"chartsearchai-test/ddi-shared-class-descending-atc.json";
+public class CrossReactivityClassChoiceTest extends CrossReactivityClassChoiceTestSupport {
 
 	/** A question that resolves no reference drug and is not an interaction screen, so the only arm
 	 *  that can chip is the order-driven one ({@code addActiveOrderContraindications}). */
@@ -317,9 +306,5 @@ public class CrossReactivityClassChoiceTest {
 		Set<String> out = new TreeSet<String>(allergen.atcSubgroups());
 		out.retainAll(inPlay.get(0).atcSubgroups());
 		return out;
-	}
-
-	private static DrugSafetyValidator fixtureValidator(String fixture) throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture));
 	}
 }

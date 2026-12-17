@@ -10,10 +10,15 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -23,7 +28,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * <p>Every case runs the real pipeline — a verbatim KB slice through the real
  * {@link DdiDrugReferenceSource}, then the real {@link DrugReferenceInjector#injectRecords} — with GP reads on
  * their no-context defaults (severity floor {@code minor}).
+ *
+ * <p>Its reading cases each run a test of {@code RuleTokenAliasOrderMatchingTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class RuleTokenAliasOrderMatchingChartTest extends RuleTokenAliasOrderMatchingTestSupport {
 
 	@Test
@@ -43,5 +52,49 @@ public class RuleTokenAliasOrderMatchingChartTest extends RuleTokenAliasOrderMat
 		String reference = DrugReferenceChartTestSupport.injectedReference(chart).getText();
 		assertTrue(reference.contains("Interactions: aspirin (Major"),
 				"the promoted segment must lead with the partner the chip names, was: " + reference);
+	}
+
+	/**
+	 * The reading case of
+	 * {@code RuleTokenAliasOrderMatchingTest.oneCombinationOrderUnderALocalizedNameDoesNotInteractWithItself}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void oneCombinationOrderUnderALocalizedNameDoesNotInteractWithItself() throws IOException {
+		DrugSafetyValidator validator = validator();
+		String combination = "Simvastatine et clarithromycine 500mg";
+		validator.validate("", KeptRequests.keep(reading(SCREENING_QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(combination), null,
+						null, null, Collections.singletonList(
+								DrugReferenceTestSupport.activeOrder("order-combination", combination))));
+
+		validator.validate("", KeptRequests.keep(reading(SCREENING_QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Simvastatine 20mg", "Clarithromycine Co 500mg"),
+						null, null, null, Arrays.asList(
+								DrugReferenceTestSupport.activeOrder("order-1", "Simvastatine 20mg"),
+								DrugReferenceTestSupport.activeOrder("order-2", "Clarithromycine Co 500mg"))));
+
+		KeptRequests.assertMade(2);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+		assertTrue(KeptRequests.made(1).companionsOfTheNamedDrug().isEmpty());
+		assertTrue(KeptRequests.made(1).screensHerOrdersAgainstEachOther());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code RuleTokenAliasOrderMatchingTest.aPairBetweenTwoLocalizedOrderNamesIsScreenedWithoutPerOrderStructure}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aPairBetweenTwoLocalizedOrderNamesIsScreenedWithoutPerOrderStructure() throws IOException {
+		validator().validate("", KeptRequests.keep(reading(SCREENING_QUESTION)),
+				DrugReferenceTestSupport.ctx(60, null,
+						DrugReferenceTestSupport.set("Simvastatine 20mg", "Clarithromycine Co 500mg"),
+						null, null, null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
 	}
 }

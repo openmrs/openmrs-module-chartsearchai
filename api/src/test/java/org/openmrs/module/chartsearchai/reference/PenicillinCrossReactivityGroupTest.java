@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * The bundled Penicillins cross-reactivity group (ADR Decision 229): an allergy recorded to one penicillin is
@@ -27,9 +26,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * amoxicillin, and an amoxicillin-clavulanate allergy nothing against penicillin V. Over the bundled groups file and a
  * verbatim slice of the shipped knowledge base.
  */
-public class PenicillinCrossReactivityGroupTest extends BaseModuleContextSensitiveTest {
-
-	private static final String FIXTURE = "chartsearchai-test/ddi-penicillin-family.json";
+public class PenicillinCrossReactivityGroupTest extends PenicillinCrossReactivityGroupTestSupport {
 
 	@Test
 	public void aPenicillinGAllergyIsCrossReactiveWithAmoxicillin() throws IOException {

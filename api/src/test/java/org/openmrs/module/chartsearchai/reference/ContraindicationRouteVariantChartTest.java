@@ -10,17 +10,25 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 
 /**
  * chartsearchai's case of the defect {@code ContraindicationRouteVariantTest} describes: one chip is one citable
  * record in the prompt, not one per route variant.
+ *
+ * <p>Its reading cases each run a test of {@code ContraindicationRouteVariantTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
-public class ContraindicationRouteVariantChartTest {
+@ExtendWith(KeptRequests.class)
+public class ContraindicationRouteVariantChartTest extends ContraindicationRouteVariantTestSupport {
 
 	@Test
 	public void eachCollapsedChipIsInjectedIntoThePromptExactlyOnce() throws IOException {
@@ -41,5 +49,22 @@ public class ContraindicationRouteVariantChartTest {
 
 		assertEquals(1, findings.size(),
 				"one chip is one citable record, not one per route variant, was: " + findings);
+	}
+
+	/**
+	 * The reading case of
+	 * {@code ContraindicationRouteVariantTest.aPrescribedRouteVariantFamilyTheyAreAllergicToRaisesOneChip}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aPrescribedRouteVariantFamilyTheyAreAllergicToRaisesOneChip() throws IOException {
+		fixtureValidator(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS)
+				.validate("", KeptRequests.keep(reading("Is it safe to give dexamethasone?")),
+						DrugReferenceTestSupport.ctx(60, null,
+								DrugReferenceTestSupport.set("Dexamethasone: 4.0 Milligram Oral Once daily"),
+								null, DrugReferenceTestSupport.set("Dexamethasone"), null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

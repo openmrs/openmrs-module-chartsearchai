@@ -10,7 +10,9 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -18,13 +20,19 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * chartsearchai's cases of the defect {@code SubstanceInSeveralActiveOrdersTest} describes: every finding about
  * the drug in play reaching the model in one referent, on the issue's own question too.
+ *
+ * <p>Its reading cases each run a test of {@code SubstanceInSeveralActiveOrdersTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class SubstanceInSeveralActiveOrdersChartTest extends SubstanceInSeveralActiveOrdersTestSupport {
 
 	/** Pinned as literals rather than read off {@code DrugReferenceInjector}'s constants — the clause is
@@ -89,5 +97,141 @@ public class SubstanceInSeveralActiveOrdersChartTest extends SubstanceInSeveralA
 		}
 		assertTrue(sawTheFinding, "precondition: this issue's finding reached the prompt: " + chart.getText());
 		return clauses;
+	}
+
+	/** A copy of {@code SubstanceInSeveralActiveOrdersTest.chips} for this class's reading cases (ADR Decision 844). */
+	private static List<SafetyWarning> chips(String fixture, String question, PatientClinicalContext context)
+			throws IOException {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
+				.validate("", KeptRequests.keep(reading(question)), context);
+	}
+
+	/**
+	 * The reading case of
+	 * {@code SubstanceInSeveralActiveOrdersTest.oneOrderContainingItIsStillRestatingExistingTherapy}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void oneOrderContainingItIsStillRestatingExistingTherapy() throws IOException {
+		PatientClinicalContext context = contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
+				DrugReferenceTestSupport.activeOrder("order-pza", "Pyrazinamide"));
+
+		chips(FIXTURE, "What is her rifampicin dose?", context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code SubstanceInSeveralActiveOrdersTest.aProposalOfTheDrugOneOfHerOrdersCarriesIsToldThatOrderCarriesIt}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aProposalOfTheDrugOneOfHerOrdersCarriesIsToldThatOrderCarriesIt() throws IOException {
+		PatientClinicalContext context = contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ));
+
+		chips(FIXTURE, QUESTION, context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code SubstanceInSeveralActiveOrdersTest.anOrderWhoseOtherRecordedNameNamesTheDrugButWhoseDisplayDoesNotIsNotCounted}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anOrderWhoseOtherRecordedNameNamesTheDrugButWhoseDisplayDoesNotIsNotCounted()
+			throws IOException {
+		PatientClinicalContext context = contextOf(
+				DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
+				DrugReferenceTestSupport.activeOrder("order-inh", "Isoniazid 300mg", "Rifampicin 150mg"));
+
+		chips(FIXTURE, QUESTION, context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of {@code SubstanceInSeveralActiveOrdersTest.anOrderTheModuleCouldReadNoNameForIsNotCounted}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anOrderTheModuleCouldReadNoNameForIsNotCounted() throws IOException {
+		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null,
+				DrugReferenceTestSupport.set(RHZ), DrugReferenceTestSupport.set("J04AB02"), null, null,
+				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
+						PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly("order-codes", "Rifampicin 150mg",
+								DrugReferenceTestSupport.set("J04AB02"))));
+
+		chips(FIXTURE, QUESTION, context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of {@code SubstanceInSeveralActiveOrdersTest.aSharedAtcCodeAloneDoesNotPutTheSubstanceInAnOrder}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aSharedAtcCodeAloneDoesNotPutTheSubstanceInAnOrder() throws IOException {
+		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null,
+				DrugReferenceTestSupport.set("Omeprazole 20mg", "Esomeprazole 40mg"),
+				DrugReferenceTestSupport.set("A02BC01", "A02BC05"), null, null,
+				Arrays.asList(
+						DrugReferenceTestSupport.activeOrder("order-ome", "Omeprazole 20mg",
+								DrugReferenceTestSupport.set("Omeprazole 20mg"), DrugReferenceTestSupport.set("A02BC01")),
+						DrugReferenceTestSupport.activeOrder("order-eso", "Esomeprazole 40mg",
+								DrugReferenceTestSupport.set("Esomeprazole 40mg"),
+								DrugReferenceTestSupport.set("A02BC05"))));
+
+		chips(PPI_FIXTURE, "Is it safe to give omeprazole?", context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of {@code SubstanceInSeveralActiveOrdersTest.aBrandTheDataFilesUnderTwoSubstancesNamesNeither}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aBrandTheDataFilesUnderTwoSubstancesNamesNeither() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.shippedEntries());
+		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 60, null,
+				"Nexium 40mg", "Omeprazole 20mg");
+
+		DrugReferenceTestSupport.validator(service).validate("",
+				KeptRequests.keep(reading("Is it safe to give omeprazole?")), context);
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).proposesTheNamedDrugs());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code SubstanceInSeveralActiveOrdersTest.theReproductionOverTheShippedKnowledgeBaseNamesBothCombinations}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void theReproductionOverTheShippedKnowledgeBaseNamesBothCombinations() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+				DrugReferenceTestSupport.shippedEntries());
+		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 40, 60.0,
+				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
+
+		DrugReferenceTestSupport.validator(service).validate("",
+				KeptRequests.keep(reading("The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
+						+ " sulfamethoxazole is it safe to give Rifampicin?")),
+				context);
+
+		KeptRequests.assertMade(1);
+		assertFalse(KeptRequests.made(0).proposesTheNamedDrugs());
 	}
 }

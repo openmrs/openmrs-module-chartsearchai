@@ -10,11 +10,15 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -24,7 +28,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * <p>The curated cross-reactivity groups are loaded in every case here, deliberately: the identity
  * chip has to appear for an entry the real curated data genuinely cannot classify, not merely for
  * one whose groups a test pinned empty.
+ *
+ * <p>Its reading cases each run a test of {@code DirectAllergyContraindicationTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DirectAllergyContraindicationChartTest extends DirectAllergyContraindicationTestSupport {
 
 	@Test
@@ -51,5 +59,21 @@ public class DirectAllergyContraindicationChartTest extends DirectAllergyContrai
 				+ "Ledipasvir: The patient has a recorded allergy to Ledipasvir."
 				+ DrugReferenceInjector.FINDING_NO_SEVERITY + DrugReferenceInjector.STRENGTH_WITHHOLD,
 				findings.get(0).getText(), "the record carries the chip's own detail verbatim");
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DirectAllergyContraindicationTest.anotherUnclassifiedDrugTheyAreNotAllergicToStaysSilent}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void anotherUnclassifiedDrugTheyAreNotAllergicToStaysSilent() throws IOException {
+		fixtureValidator().validate(
+				"", KeptRequests.keep(reading("Is it safe to give her leucovorin?")),
+				DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set(UNCLASSIFIED), null));
+
+		KeptRequests.assertMade(1);
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
 	}
 }

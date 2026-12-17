@@ -10,7 +10,6 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
@@ -58,51 +57,7 @@ import org.junit.jupiter.api.Test;
  * on a knowledge-base refresh leaving one family alone. {@code BridgedConceptLegBoundsTest} is the
  * opposite choice, and says why it has to be.
  */
-public class BridgedConceptOrderResolutionTest {
-
-	/** The uuid the shipped bridge records for CIEL 105281, {@code Sulfamethoxazole / trimethoprim}. */
-	private static final String COTRIMOXAZOLE_CONCEPT = "105281AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-	/**
-	 * How a francophone dictionary spells that concept. Deliberately a string the knowledge base
-	 * carries in no field of any entry — the ticket measured that, and it is what makes every
-	 * assertion below a statement about the concept key rather than about a name.
-	 */
-	private static final String COTRIMOXAZOLE_ORDER = "Cotrimoxazole 960mg";
-
-	private static DrugReferenceService service() throws Exception {
-		return DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_COMBINATION_ALLERGEN);
-	}
-
-	/** The order the dictionary spells in a locale the bridge does not carry, carrying the concept it
-	 *  was written against — {@code PatientClinicalContextBuilder}'s own shape, minus the ATC codes
-	 *  the concept does not usefully map to. */
-	private static PatientClinicalContext.ActiveDrugOrder cotrimoxazoleOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-cotrimoxazole", COTRIMOXAZOLE_ORDER,
-			DrugReferenceTestSupport.set(COTRIMOXAZOLE_ORDER), DrugReferenceTestSupport.set("J01EE01"),
-			null, COTRIMOXAZOLE_CONCEPT);
-	}
-
-	/** A second prescription the fixture DOES name, so the screening arm has a pair to find. */
-	private static PatientClinicalContext.ActiveDrugOrder lamivudineOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-lamivudine", "Lamivudine 150mg",
-			DrugReferenceTestSupport.set("Lamivudine 150mg", "lamivudine"), null, null, null);
-	}
-
-	/** How a francophone dictionary spells CIEL 75876 — again a string the fixture carries nowhere, so
-	 *  the concept key is provably the only thing that can reach the substance. */
-	private static final String INEXIUM_ORDER = "Inexium 40mg";
-
-	/** The uuid the shipped bridge records for CIEL 75876, {@code Esomeprazole magnesium} — filed on
-	 *  Omeprazole AND Esomeprazole, which are two substances by
-	 *  {@code DdiDrugReferenceSource.substanceIds}' own rule. */
-	private static final String ESOMEPRAZOLE_CONCEPT = "75876AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-	/** The ambiguously bridged prescription, optionally carrying the ATC code its concept publishes. */
-	private static PatientClinicalContext.ActiveDrugOrder inexiumOrder(Set<String> atcCodes) {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-inexium", INEXIUM_ORDER,
-			DrugReferenceTestSupport.set(INEXIUM_ORDER), atcCodes, null, ESOMEPRAZOLE_CONCEPT);
-	}
+public class BridgedConceptOrderResolutionTest extends BridgedConceptOrderResolutionTestSupport {
 
 	/** How an ANGLOPHONE dictionary spells the same product — a brand that the fixture the one case
 	 *  using it loads, {@code DrugReferenceTestSupport.DDI_BRIDGED_CONCEPT_TWO_SUBSTANCES}, carries
@@ -143,32 +98,6 @@ public class BridgedConceptOrderResolutionTest {
 			null, ESOMEPRAZOLE_CONCEPT);
 	}
 
-	/** The co-prescription the fixture DOES name, so the bridged substance has a pair to chip with. */
-	private static PatientClinicalContext.ActiveDrugOrder clopidogrelOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-clopidogrel", "Clopidogrel 75mg",
-			DrugReferenceTestSupport.set("Clopidogrel 75mg", "clopidogrel"), null, null, null);
-	}
-
-	/** How a francophone dictionary spells the fixed-dose combination CIEL 103166 — again a string the
-	 *  fixture carries in no field of any entry. */
-	private static final String KIVEXA_ORDER = "Kivexa 600/300";
-
-	/** The uuid the shipped bridge records for CIEL 103166, {@code Abacavir / lamivudine} — filed on
-	 *  Abacavir AND Lamivudine, which the prescription really does BOTH contain. */
-	private static final String ABACAVIR_LAMIVUDINE_CONCEPT = "103166AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-	/** The combination prescription, joined to the dataset by its concept alone. */
-	private static PatientClinicalContext.ActiveDrugOrder kivexaOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-kivexa", KIVEXA_ORDER,
-			DrugReferenceTestSupport.set(KIVEXA_ORDER), null, null, ABACAVIR_LAMIVUDINE_CONCEPT);
-	}
-
-	/** The co-prescription the fixture DOES name, carrying the {@code Minor} rule with lamivudine. */
-	private static PatientClinicalContext.ActiveDrugOrder trimethoprimOrder() {
-		return PatientClinicalContext.ActiveDrugOrder.named("order-trimethoprim", "Trimethoprim 100mg",
-			DrugReferenceTestSupport.set("Trimethoprim 100mg", "trimethoprim"), null, null, null);
-	}
-
 	private static List<String> bridgeTexts(SafetyWarning warning) {
 		List<String> bridged = new ArrayList<String>();
 		for (SafetyWarning.ChartOrderBridge bridge : warning.chartOrderBridges()) {
@@ -186,17 +115,6 @@ public class BridgedConceptOrderResolutionTest {
 			bridged.addAll(bridgeTexts(warning));
 		}
 		return bridged;
-	}
-
-	private static PatientClinicalContext chart(PatientClinicalContext.ActiveDrugOrder... orders) {
-		Set<String> names = DrugReferenceTestSupport.set();
-		Set<String> codes = DrugReferenceTestSupport.set();
-		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
-			names.addAll(order.getNames());
-			codes.addAll(order.getAtcCodes());
-		}
-		return DrugReferenceTestSupport.ctx(38, null, names, codes, null, null,
-			Arrays.asList(orders));
 	}
 
 	private static List<String> displayNames(List<DrugReference> resolved) {

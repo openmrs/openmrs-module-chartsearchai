@@ -13,13 +13,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.TUMOUR_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ULCER_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chart;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -65,93 +68,13 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * where the allergen and the order are DIFFERENT substances does the finding side run on its own — with
  * one substance the drug side is satisfied by the same words and the leg never executes.
  */
-public class SubjectMatterScopedContraindicationTest {
-
-	/** The order name as a chart carries it — the shared one, so this class and the standing surface
-	 *  cannot come to measure two charts spelled alike. */
-	private static final String IBUPROFEN_ORDER = DrugReferenceTestSupport.IBUPROFEN_ORDER;
-
-	/** The order record the patient's chart carries, and the one an answer about her medications cites. */
-	private static final RecordMapping ORDER_RECORD =
-			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
-
-	/** A chart record about something else entirely — the shape of the cancer question that prompted this. */
-	private static final RecordMapping TUMOUR_RECORD = new RecordMapping(1,
-			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-1", null,
-			"Condition: Malignant tumor of base of tongue");
-
-	/**
-	 * The condition one of ibuprofen's curated rules fires on, as a chart record an answer can cite.
-	 * Deliberately in TITLE CASE, as a clinician's chart writes it: {@code containsFolded} folds the
-	 * haystack but does not lower-case it, so the normalisation {@link SubjectMatter} applies on the way
-	 * in is load-bearing here. With all-lower-case prose, removing it changed no test — measured.
-	 */
-	private static final RecordMapping ULCER_RECORD = new RecordMapping(3,
-			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-3", null,
-			"Condition: Peptic Ulcer Disease");
-
-	/**
-	 * A charted allergy record naming a DIFFERENT substance from the order — aspirin against an
-	 * ibuprofen order — so a case citing it exercises the finding side alone. The two are linked by
-	 * the shipped curated NSAID group ({@code M01AE} + {@code N02BA}), which is cross-branch and so
-	 * unreachable through ATC subgroups.
-	 */
-	private static final RecordMapping ASPIRIN_ALLERGY_RECORD = new RecordMapping(4,
-			ChartSearchAiConstants.RESOURCE_TYPE_ALLERGY, "allergy-uuid-4", null,
-			"Allergy: Aspirin. Reaction: rash");
-
-	private static DrugSafetyValidator validator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-	}
-
-	/**
-	 * The DDInter excerpt plus the curated cross-reactivity groups: the curated four carry no
-	 * two entries sharing a class, so a finding-side case needs a dataset where the allergen and the
-	 * order are genuinely different substances the data still relates.
-	 */
-	private static DrugSafetyValidator nsaidValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
-	}
-
-	private static PatientClinicalContext ctx(java.util.Set<String> allergies,
-			java.util.Set<String> conditions) {
-		return DrugReferenceTestSupport.prescribedIbuprofenChart(allergies, conditions);
-	}
-
-	/**
-	 * A chart with TWO contraindicated prescriptions, her findings split across both chart lists:
-	 * {@code docs/drug-kb-demo.md}'s Margaret Holloway reduced to what this arm reads. The single-order
-	 * {@link #ctx} above cannot separate "the arm is scoped" from "the arm found its only subject" —
-	 * with one prescription there is no second chip for a scoping failure to leak.
-	 */
-	private static PatientClinicalContext twoPrescriptionsCtx() {
-		return DrugReferenceTestSupport.ctx(60, null,
-				DrugReferenceTestSupport.set("Amoxicillin 500mg", "Gentamicin 80mg"), null,
-				DrugReferenceTestSupport.set("Penicillin drug class", "Aminoglycoside"),
-				DrugReferenceTestSupport.set("Significant renal impairment"));
-	}
-
-	private static PatientChart chart(RecordMapping... records) {
-		return DrugReferenceChartTestSupport.chartOf(records);
-	}
-
-	private static List<String> detailsOf(List<SafetyWarning> warnings) {
-		List<String> out = new ArrayList<String>();
-		for (SafetyWarning warning : warnings) {
-			out.add(warning.getDetail());
-		}
-		return out;
-	}
+public class SubjectMatterScopedContraindicationTest extends SubjectMatterScopedContraindicationTestSupport {
 
 	/** The contraindication chips {@code question} raises for {@code context}, by detail — the
 	 *  pre-answer production shape, so the only thing varying between calls is the question. */
 	private static List<String> contraindicationDetails(String question,
 			PatientClinicalContext context) {
 		return detailsOf(contraindications(validator().validate("", reading(question), context, null)));
-	}
-
-	private static List<SafetyWarning> contraindications(List<SafetyWarning> warnings) {
-		return DrugReferenceTestSupport.contraindications(warnings);
 	}
 
 	@Test

@@ -35,6 +35,7 @@ import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSuppor
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.shippedServiceWithGroups;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.standardDatasetDrugOrder;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.validator;
+import static org.openmrs.module.chartsearchai.reference.ActiveOrderContraindicationTestSupport.IBUPROFEN_ORDER;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -1103,5 +1104,45 @@ public final class DrugReferenceChartTestSupport {
 	public static PatientChart withTheModelAnswering(PatientChart chart) {
 		chart.markModuleAnswer(null);
 		return chart;
+	}
+
+	/** The patient's real querystore {@code drug_order} chart record for her ibuprofen order — the record an
+	 *  answer about her medications cites, and so the record echo scoping attributes the mention to. */
+	public static final RecordMapping ORDER_RECORD =
+			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
+
+	/** A chart holding an obs and that drug-order record, as the serializer numbers them. */
+	public static PatientChart chartWithTheOrderRecord() {
+		return DrugReferenceChartTestSupport.chartOf(
+				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"), ORDER_RECORD);
+	}
+
+	/** A chart record about something else entirely — the shape of the cancer question that prompted this. */
+	public static final RecordMapping TUMOUR_RECORD = new RecordMapping(1,
+			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-1", null,
+			"Condition: Malignant tumor of base of tongue");
+
+	/**
+	 * The condition one of ibuprofen's curated rules fires on, as a chart record an answer can cite.
+	 * Deliberately in TITLE CASE, as a clinician's chart writes it: {@code containsFolded} folds the
+	 * haystack but does not lower-case it, so the normalisation {@link SubjectMatter} applies on the way
+	 * in is load-bearing here. With all-lower-case prose, removing it changed no test — measured.
+	 */
+	public static final RecordMapping ULCER_RECORD = new RecordMapping(3,
+			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-3", null,
+			"Condition: Peptic Ulcer Disease");
+
+	/**
+	 * A charted allergy record naming a DIFFERENT substance from the order — aspirin against an
+	 * ibuprofen order — so a case citing it exercises the finding side alone. The two are linked by
+	 * the shipped curated NSAID group ({@code M01AE} + {@code N02BA}), which is cross-branch and so
+	 * unreachable through ATC subgroups.
+	 */
+	public static final RecordMapping ASPIRIN_ALLERGY_RECORD = new RecordMapping(4,
+			ChartSearchAiConstants.RESOURCE_TYPE_ALLERGY, "allergy-uuid-4", null,
+			"Allergy: Aspirin. Reaction: rash");
+
+	public static PatientChart chart(RecordMapping... records) {
+		return DrugReferenceChartTestSupport.chartOf(records);
 	}
 }

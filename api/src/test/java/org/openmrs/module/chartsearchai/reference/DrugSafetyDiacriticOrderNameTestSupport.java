@@ -31,4 +31,18 @@ public abstract class DrugSafetyDiacriticOrderNameTestSupport {
 		return DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.ddiFixtureEntries(DIACRITIC_SLICE));
 	}
+
+	protected DrugSafetyValidator validator() throws IOException {
+		return DrugReferenceTestSupport.validator(diacriticService());
+	}
+
+	/**
+	 * The context shape the production builder assembles for the live probe patients: active-order
+	 * display names, no ATC codes. Deliberately no ATC — the name arm is what diacritics break, and an
+	 * ATC-fed context would let the class arm mask it.
+	 */
+	protected PatientClinicalContext onOrders(String... orderNames) {
+		return DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orderNames), null,
+				null, null);
+	}
 }

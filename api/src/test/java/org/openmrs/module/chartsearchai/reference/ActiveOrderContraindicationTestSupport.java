@@ -30,4 +30,17 @@ public abstract class ActiveOrderContraindicationTestSupport {
 	protected static List<SafetyWarning> contraindications(List<SafetyWarning> warnings) {
 		return DrugReferenceTestSupport.contraindications(warnings);
 	}
+
+	/** The order name as a chart carries it, and what {@code getActiveDrugNames} holds — the shared
+	 *  one, so the tests that read it and the standing surface cannot come to measure two charts spelled alike. */
+	protected static final String IBUPROFEN_ORDER = DrugReferenceTestSupport.IBUPROFEN_ORDER;
+
+	/** The question that opens the interaction screen's gate (issue #113) — it resolves no reference
+	 *  drug, which is exactly what that arm requires, so it is the one question shape under which the
+	 *  new arm and the screen both run. See {@code ActiveOrderContraindicationTest.thePatientsOwnContraindicationsLeadTheScreensPairChips}. */
+	protected static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
+
+	protected static DrugSafetyValidator validator() {
+		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
+	}
 }

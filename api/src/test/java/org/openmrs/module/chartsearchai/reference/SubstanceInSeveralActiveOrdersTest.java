@@ -40,9 +40,6 @@ import org.junit.jupiter.api.Test;
  */
 public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActiveOrdersTestSupport {
 
-	/** The #185 fixture, whose Omeprazole row publishes only esomeprazole's code. */
-	private static final String PPI_FIXTURE = "chartsearchai-test/ddi-duplicate-therapy-self.json";
-
 	/** The finding for one order carrying the drug a question proposes (issue #548). The order is a
 	 *  combination, so adding rifampicin would duplicate the rifampicin it carries and not the order (review
 	 *  round 3 of PR #554). */

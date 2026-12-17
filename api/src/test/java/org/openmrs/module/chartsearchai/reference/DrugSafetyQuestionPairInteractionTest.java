@@ -42,29 +42,15 @@ import org.junit.jupiter.api.Test;
  */
 public class DrugSafetyQuestionPairInteractionTest extends DrugSafetyQuestionPairInteractionTestSupport {
 
-	/** Shapes the DDInter excerpt cannot express — route variants sharing a match token, a
-	 *  pair joined by two differently-tokened rules, an ATC-only rule — each a miniature of a shape
-	 *  the full KB carries; see the fixture's own description. */
-	private static final String PAIR_FIXTURE = "chartsearchai-test/drug-reference-question-pairs.json";
-
 	/** The abstention the standalone actually produced for {@link #PAIR_QUESTION} — the chip must
 	 *  not depend on the answer naming anything, so the defect's own answer text is used. */
 	private static final String ABSTAINING_ANSWER = "The records do not address the interaction between warfarin and aspirin.";
-
-	private static DrugSafetyValidator ddinterValidator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
-	}
 
 	/** The real parsed entry for {@code name}, from the same DDInter excerpt this class's validator runs
 	 *  over (real parser, real data) — never the bundled default, which since ADR Decision 36 is the whole
 	 *  knowledge base and would make every premise here a statement about data the assertions never see. */
 	private static DrugReference ddinterEntry(String name) {
 		return DrugReferenceTestSupport.row(DrugReferenceTestSupport.ddinterEntries(), name);
-	}
-
-	/** A service over {@link #PAIR_FIXTURE}, parsed by the real {@link JsonDrugReferenceSource}. */
-	private static DrugReferenceService pairFixtureService() throws IOException {
-		return DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.fixtureEntries(PAIR_FIXTURE));
 	}
 
 	private static long interactionChips(List<SafetyWarning> warnings) {

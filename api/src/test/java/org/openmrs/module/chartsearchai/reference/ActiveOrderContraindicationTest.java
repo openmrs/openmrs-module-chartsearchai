@@ -14,12 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * "Is the patient allergic to something they are already taking?" — the contraindication question
@@ -92,34 +93,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  */
 public class ActiveOrderContraindicationTest extends ActiveOrderContraindicationTestSupport {
 
-	/** The order name as a chart carries it, and what {@code getActiveDrugNames} holds — the shared
-	 *  one, so this class and the standing surface cannot come to measure two charts spelled alike. */
-	private static final String IBUPROFEN_ORDER = DrugReferenceTestSupport.IBUPROFEN_ORDER;
-
-	/** The question that opens the interaction screen's gate (issue #113) — it resolves no reference
-	 *  drug, which is exactly what that arm requires, so it is the one question shape under which the
-	 *  new arm and the screen both run. See {@link #thePatientsOwnContraindicationsLeadTheScreensPairChips}. */
-	private static final String SCREENING_QUESTION = DrugReferenceTestSupport.SCREENING_QUESTION;
-
-	/** The patient's real querystore {@code drug_order} chart record for that order — the record an
-	 *  answer about her medications cites, and so the record echo scoping attributes the mention to. */
-	private static final RecordMapping ORDER_RECORD =
-			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
-
 	/** An answer that names the drug ONLY by reciting the cited drug-order record — the echo the
 	 *  scoping attributes to that record, and so the answer shape the defect needs. */
 	private static final String ECHOING_ANSWER = "Her only active medication is " + IBUPROFEN_ORDER
 			+ " [" + ORDER_RECORD.getIndex() + "].";
-
-	private static DrugSafetyValidator validator() {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
-	}
-
-	/** A chart holding an obs and that drug-order record, as the serializer numbers them. */
-	private static PatientChart chartWithTheOrderRecord() {
-		return DrugReferenceChartTestSupport.chartOf(
-				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"), ORDER_RECORD);
-	}
 
 	@Test
 	public void aPrescribedDrugTheAnswerOnlyEchoesIsStillCheckedAgainstTheAllergyList() {

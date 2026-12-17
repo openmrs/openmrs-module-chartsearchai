@@ -43,8 +43,6 @@ import org.junit.jupiter.api.Test;
  */
 public class ConditionMediatedFindingTest extends ConditionMediatedFindingTestSupport {
 
-	private static final String TYPE = "condition-mediated";
-
 	private static List<SafetyWarning> conditionMediated(String question, PatientClinicalContext context) {
 		return DrugReferenceTestSupport.ofType(
 				DrugReferenceTestSupport.validator(shippedService()).validate("", reading(question), context), TYPE);

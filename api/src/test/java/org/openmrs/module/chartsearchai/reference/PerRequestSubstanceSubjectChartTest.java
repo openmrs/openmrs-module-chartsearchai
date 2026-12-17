@@ -10,6 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
@@ -17,7 +18,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -54,7 +57,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * test-classpath fixture, the real {@code injectRecords} / {@code preAnswerFindings} for the pre-answer
  * pass and the real {@code validate} for the chips pass, real question and answer strings, GP reads on
  * their no-context defaults.
+ *
+ * <p>Its reading cases each run a test of {@code PerRequestSubstanceSubjectTest} as that test runs, and assert what the
+ * reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class PerRequestSubstanceSubjectChartTest extends PerRequestSubstanceSubjectTestSupport {
 
 	private static String keyOf(SafetyWarning warning) {
@@ -167,5 +174,22 @@ public class PerRequestSubstanceSubjectChartTest extends PerRequestSubstanceSubj
 						+ "(botulinum toxin type a)...' and the chips pass printed '...Botulinum toxin type A...' "
 						+ "for the identical pair, which is ADR Decision 49's own reproducer: pre-answer="
 						+ preAnswerPair.getDetail() + " | chips=" + chipPair.getDetail());
+	}
+
+	/**
+	 * The reading case of
+	 * {@code PerRequestSubstanceSubjectTest.aCeilingOnlyASiblingRowPublishesIsStillReportedAgainstThatRow}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aCeilingOnlyASiblingRowPublishesIsStillReportedAgainstThatRow() throws Exception {
+		DrugReferenceService service = service();
+		PatientClinicalContext context = onWarfarin(service);
+
+		DrugReferenceTestSupport.validator(service)
+				.validate("Estrone sulfate 2500 mg daily is fine.", KeptRequests.keep(reading(QUESTION)), context);
+
+		KeptRequests.assertMade(1);
+		assertFalse(KeptRequests.made(0).asksWhetherAllergicToOneThing());
 	}
 }

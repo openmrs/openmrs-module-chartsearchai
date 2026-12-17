@@ -54,4 +54,7 @@ public abstract class SubstanceInSeveralActiveOrdersTestSupport {
 		return DrugReferenceTestSupport.ctx(40, null,
 				new LinkedHashSet<String>(names), null, null, null, Arrays.asList(orders));
 	}
+
+	/** The #185 fixture, whose Omeprazole row publishes only esomeprazole's code. */
+	protected static final String PPI_FIXTURE = "chartsearchai-test/ddi-duplicate-therapy-self.json";
 }

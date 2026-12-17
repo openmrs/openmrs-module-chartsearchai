@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * An allergy recorded by the NAME of a curated cross-reactivity group — CIEL's drug-class concept "Penicillins", a
@@ -27,9 +26,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * George Anderson's "NSAID" allergy was reported unchecked beside every drug. Over the bundled groups file and verbatim
  * slices of the shipped knowledge base.
  */
-public class ClassNamedAllergyTest extends BaseModuleContextSensitiveTest {
-
-	private static final String PENICILLINS = "chartsearchai-test/ddi-penicillin-family.json";
+public class ClassNamedAllergyTest extends ClassNamedAllergyTestSupport {
 
 	private static final String NSAIDS = "chartsearchai-test/ddi-nsaid-branches.json";
 
@@ -63,10 +60,5 @@ public class ClassNamedAllergyTest extends BaseModuleContextSensitiveTest {
 		return DrugReferenceTestSupport.details(DrugReferenceTestSupport.contraindications(
 			DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
 					.validate("", reading(question), context(allergen))));
-	}
-
-	private static PatientClinicalContext context(String... allergens) {
-		return DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set(), null,
-			DrugReferenceTestSupport.set(allergens), null, Collections.<PatientClinicalContext.ActiveDrugOrder> emptyList());
 	}
 }

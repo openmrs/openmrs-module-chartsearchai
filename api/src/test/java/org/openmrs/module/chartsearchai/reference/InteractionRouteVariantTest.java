@@ -53,10 +53,6 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 	 */
 	private static final String NOT_FIRST_FIXTURE = "chartsearchai-test/ddi-canonical-subject-label.json";
 
-	private static DrugSafetyValidator validator() throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
-	}
-
 	private static List<SafetyWarning> interactionChips(List<SafetyWarning> warnings) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {

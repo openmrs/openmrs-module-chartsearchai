@@ -54,19 +54,7 @@ import org.junit.jupiter.api.Test;
  * the real {@link DdiDrugReferenceSource}. Nothing here calls an internal or hand-builds a
  * {@link DrugReference}.
  */
-public class ContraindicationSubjectLabelTest {
-
-	/** Verbatim KB rows, in KB order: the two {@code chloroprocaine} rows the KB files
-	 *  route-qualified-first, {@code Lorazepam} as the interaction partner (its rule sits on the
-	 *  unqualified row only) and {@code Procaine} and {@code Tetracaine} as two class-related
-	 *  allergens. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-contraindication-subject-label.json";
-
-	/** A question that resolves no reference drug and is not an interaction screen, so the only arm that
-	 *  can chip is the order-driven one ({@code addActiveOrderContraindications}). */
-	private static final String NO_DRUG_QUESTION = "What are her current medications?";
-
-	private static final String QUESTION = "Is it safe to give chloroprocaine?";
+public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLabelTestSupport {
 
 	@Test
 	public void theFixtureReallyFilesTheUnqualifiedRowSecond() throws IOException {
@@ -247,9 +235,5 @@ public class ContraindicationSubjectLabelTest {
 			named.add(warning.getDrug());
 		}
 		return named;
-	}
-
-	private static DrugSafetyValidator fixtureValidator() throws IOException {
-		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE));
 	}
 }

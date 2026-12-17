@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -62,7 +64,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * that decision corrected the shipped omeprazole row that gave all three legs their shape; the biosimilar
  * case still runs over the shipped file. The gate asks the establishing orders alone, a drug the question lists as
  * current is not asked it, and the referent never widens the resolution: a case each.
+ *
+ * <p>Its reading cases each run a test of {@code DrugInPlayHerOwnOrderReferentTest} as that test runs, and assert what
+ * the reader answered its passes (ADR Decision 844).
  */
+@ExtendWith(KeptRequests.class)
 public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrderReferentTestSupport {
 
 	/** Methylphenidate × Modafinil, rated Minor, both filed under N06BA — the fold of a rule and a class
@@ -1004,5 +1010,31 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 			}
 		}
 		return !findings.isEmpty();
+	}
+
+	/**
+	 * The reading case of
+	 * {@code DrugInPlayHerOwnOrderReferentTest.aDrugOfHersOnlyTheAnswerNamesIsAboutACurrentMedicationOnTheChipsPass}
+	 * (ADR Decision 844).
+	 */
+	@Test
+	public void aDrugOfHersOnlyTheAnswerNamesIsAboutACurrentMedicationOnTheChipsPass() throws IOException {
+		DrugReferenceService service = DrugReferenceTestSupport.ddiFixtureService(ALIAS_FIXTURE);
+		PatientClinicalContext context = DrugReferenceTestSupport.contextNaming(service, 40, null, "Simvastatin",
+			"Clarithromycin");
+		String question = "Is it safe to give her warfarin?";
+		String answer = "Warfarin can be given. She also takes simvastatin and clarithromycin.";
+
+		DrugReferenceTestSupport.validator(service).validate("", KeptRequests.keep(reading(question)), context);
+
+		DrugReferenceTestSupport.validator(service).validate(answer, KeptRequests.keep(reading(question)), context);
+
+		KeptRequests.assertMade(2);
+		assertFalse(KeptRequests.made(0).asksWhetherAllergicToOneThing());
+		assertTrue(KeptRequests.made(0).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(0).screensHerOrdersAgainstEachOther());
+		assertFalse(KeptRequests.made(1).asksWhetherAllergicToOneThing());
+		assertTrue(KeptRequests.made(1).companionsOfTheNamedDrug().isEmpty());
+		assertFalse(KeptRequests.made(1).screensHerOrdersAgainstEachOther());
 	}
 }

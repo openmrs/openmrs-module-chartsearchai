@@ -12,22 +12,13 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Data-driven eval for the post-LLM drug-safety validator. Loads
@@ -44,34 +35,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * four cases for a reason that is not the validator's, and relaxing those four to match would delete
  * the only specification those arms have.
  */
-public class DrugSafetyEvalTest {
-
-	private static final String DATASET = "evals/drug-reference/drug-safety-eval.json";
-
-	private static Dataset dataset;
-
-	private static Dataset dataset() {
-		if (dataset == null) {
-			try (InputStream in = DrugSafetyEvalTest.class.getClassLoader().getResourceAsStream(DATASET)) {
-				if (in == null) {
-					throw new IllegalStateException("Eval dataset not found: " + DATASET);
-				}
-				dataset = new ObjectMapper().readValue(in, Dataset.class);
-			}
-			catch (IOException e) {
-				throw new RuntimeException(e);
-			}
-		}
-		return dataset;
-	}
-
-	static Stream<Arguments> cases() {
-		List<Arguments> args = new ArrayList<Arguments>();
-		for (EvalCase c : dataset().cases) {
-			args.add(Arguments.of(c.id, c));
-		}
-		return args.stream();
-	}
+public class DrugSafetyEvalTest extends DrugSafetyEvalTestSupport {
 
 	@Test
 	public void datasetLoads() {
@@ -102,39 +66,5 @@ public class DrugSafetyEvalTest {
 		if (expected.isEmpty()) {
 			assertTrue(warnings.isEmpty(), id + ": expected no warnings but got " + warnings);
 		}
-	}
-
-	private static Set<String> toSet(List<String> values) {
-		return values == null ? Collections.<String> emptySet() : new HashSet<String>(values);
-	}
-
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	static class Dataset {
-
-		public List<EvalCase> cases;
-	}
-
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	static class EvalCase {
-
-		public String id;
-
-		public String question;
-
-		public String answer;
-
-		public Integer ageYears;
-
-		public Double weightKg;
-
-		public List<String> activeDrugs;
-
-		public List<String> activeDrugAtcCodes;
-
-		public List<String> allergies;
-
-		public List<String> conditions;
-
-		public List<String> expectWarningTypes;
 	}
 }

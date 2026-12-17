@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.List;
@@ -51,7 +51,9 @@ public class ActiveOrderAtcAttributionTest extends ActiveOrderAtcAttributionTest
 		// The empty answer is the pre-answer production shape: no answer-named drug can contribute, so
 		// every chip here comes from the screening arm.
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService())
-				.validate("", reading(SCREENING_QUESTION), context);
+				.validate("",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context);
 	}
 
 	@Test

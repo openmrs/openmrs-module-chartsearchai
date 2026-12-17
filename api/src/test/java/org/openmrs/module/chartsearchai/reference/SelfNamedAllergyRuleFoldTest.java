@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -114,7 +114,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		// THE case, on sourceFormat=json, the shipped default until ADR Decision 36. Pre-fix: 2 chips, one per arm.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService())
-				.validate("", reading("Is it safe to give her ibuprofen?"),
+				.validate("", asked("Is it safe to give her ibuprofen?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("ibuprofen"), null));
 
@@ -137,7 +137,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		// identity arm is the only thing that can chip at all. It was one chip before and must stay one.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService())
-				.validate("", reading("Is it safe to give her gentamicin?"),
+				.validate("", asked("Is it safe to give her gentamicin?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("gentamicin"), null));
 
@@ -155,7 +155,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		// fired for this entry" would silence the class rule and lose a genuine second finding.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService())
-				.validate("", reading("Is it safe to give her ibuprofen?"),
+				.validate("", asked("Is it safe to give her ibuprofen?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("ibuprofen", "nsaid"), null));
 
@@ -175,7 +175,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		// "Ibuprofen is contraindicated by an active allergy: ibuprofen" — strictly less than the
 		// identity sentence says. So the fold must keep identity here, not the rule.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixtureService())
-				.validate("", reading("Is it safe to give her ibuprofen?"),
+				.validate("", asked("Is it safe to give her ibuprofen?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("ibuprofen"), null));
 
@@ -203,7 +203,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 						+ "for Opium");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her opium?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give her opium?").proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Tiotropium"), null));
 
 		assertEquals(1, warnings.size(), "the curated arm alone must still chip, was: " + warnings);
@@ -225,7 +225,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 				"precondition: the allergen must name no entry, so the allergen arm cannot chip");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her codeine?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give her codeine?").proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("dihydrocodeine"), null));
 
 		assertEquals(1, warnings.size(), "the curated rule must still chip, was: " + warnings);
@@ -241,7 +241,7 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		// beside the folded allergy chip. Ungated, it would land on the identity key at the same rank as
 		// the allergy rule and one of the two findings would be lost to the incumbent.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixtureService()).validate("",
-				reading("Is it safe to give her diclofenac?"),
+				asked("Is it safe to give her diclofenac?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("diclofenac"),
 						DrugReferenceTestSupport.set("diclofenac-induced gastropathy")));
@@ -277,8 +277,9 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her naproxen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("nsaid"), null));
+				asked("Is it safe to give her naproxen?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("nsaid"),
+						null));
 
 		assertEquals(1, warnings.size(), "one rule is one chip however it is spelled, was: " + warnings);
 		assertEquals("Naproxen is contraindicated by an active allergy: NSAID hypersensitivity",
@@ -301,8 +302,9 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her lisinopril?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("lisinopril"), null));
+				asked("Is it safe to give her lisinopril?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("lisinopril"),
+						null));
 
 		assertEquals(1, warnings.size(), "the identity arm alone, exactly as before, was: " + warnings);
 		assertEquals("The patient has a recorded allergy to Lisinopril.", warnings.get(0).getDetail(),
@@ -336,8 +338,9 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 		assertEquals(2, ruleBearing, "precondition: with the rule authored on two of the three rows");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her ibuprofen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("ibuprofen"), null));
+				asked("Is it safe to give her ibuprofen?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("ibuprofen"),
+						null));
 
 		assertEquals(1, warnings.size(),
 				"one substance, one allergy, one chip — however many rows carry the rule, was: "
@@ -371,8 +374,9 @@ public class SelfNamedAllergyRuleFoldTest extends SelfNamedAllergyRuleFoldTestSu
 				"precondition: and the FIRST of them must carry no rule, or identity is not raised first");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her ibuprofen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("ibuprofen"), null));
+				asked("Is it safe to give her ibuprofen?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("ibuprofen"),
+						null));
 
 		assertEquals(1, warnings.size(), "still one chip, was: " + warnings);
 		assertEquals("Ibuprofen is contraindicated by an active allergy: documented ibuprofen "

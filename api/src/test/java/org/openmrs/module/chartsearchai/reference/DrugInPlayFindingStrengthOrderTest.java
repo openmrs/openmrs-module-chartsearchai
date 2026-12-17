@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.List;
@@ -48,7 +48,7 @@ public class DrugInPlayFindingStrengthOrderTest extends DrugInPlayFindingStrengt
 	 */
 	private static List<SafetyWarning> chips() {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService()).validate("",
-			reading(QUESTION),
+			asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, 70.0,
 				DrugReferenceTestSupport.set("Metformin 500mg", "Methotrexate 2.5mg", "Fluconazole 150mg",
 					"Amiodarone 200mg", "Ibuprofen 400mg"),
@@ -115,7 +115,7 @@ public class DrugInPlayFindingStrengthOrderTest extends DrugInPlayFindingStrengt
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport
 						.ddiFixtureEntries(DrugReferenceTestSupport.DDI_FOLDED_CAUTION_ORDER)))
-				.validate("", reading("Can I give her simvastatin?"),
+				.validate("", asked("Can I give her simvastatin?").proposing(),
 					DrugReferenceTestSupport.rawContextNaming(60, 70.0, "Metformin 500mg",
 						"Atorvastatin 20mg"));
 

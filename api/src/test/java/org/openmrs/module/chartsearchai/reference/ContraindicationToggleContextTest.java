@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 
@@ -48,12 +48,12 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * .theQuestionAloneCanLeaveThePreAnswerPassWithNothingToPromote}, which is that arrangement exactly.
  * The toggle argument is unaffected, since it only needs the two channels to share this flag.
  *
- * <p><b>The question in the fixture below is load-bearing and reads as if it were incidental.</b> This
+ * <p><b>The request in the fixture below is load-bearing and reads as if it were incidental.</b> This
  * class used to say the arm "fires on EVERY question", which was true when it was written and is not
  * since {@code DrugSafetyValidator.SubjectMatter} bounded the arm to what the response is about. What
- * keeps the enabled case chipping is that "What are her current medications?" is a medication-domain
- * question, so her whole active-order list is subject matter; swap it for a cue-free one and the
- * enabled assertion goes red for a reason that has nothing to do with the toggle.
+ * keeps the enabled case chipping is that its request, "What are her current medications?", covers her
+ * active orders, so her whole active-order list is subject matter; a request that did not would turn
+ * the enabled assertion red for a reason that has nothing to do with the toggle.
  */
 public class ContraindicationToggleContextTest extends BaseModuleContextSensitiveTest {
 
@@ -69,7 +69,7 @@ public class ContraindicationToggleContextTest extends BaseModuleContextSensitiv
 	 */
 	private List<SafetyWarning> chipsForAPrescribedAllergy() {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService()).validate("",
-				reading("What are her current medications?"),
+				asked("What are her current medications?").coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Ibuprofen 400mg"),
 						null, DrugReferenceTestSupport.set("ibuprofen"), null));
 	}

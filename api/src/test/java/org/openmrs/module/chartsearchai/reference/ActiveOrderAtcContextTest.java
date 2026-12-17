@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 
@@ -79,7 +79,9 @@ public class ActiveOrderAtcContextTest extends ActiveOrderAtcContextTestSupport 
 		assertEquals(2, resolved.size(),
 				"precondition: the order's two codes must resolve two reference entries, was: " + resolved);
 
-		List<SafetyWarning> warnings = validator.validate("", reading(SCREENING_QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate("",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+				patient);
 
 		assertEquals(0, interactionChips(warnings),
 				"a patient on ONE order cannot be told its two ATC codes interact with each other, was: "
@@ -93,7 +95,7 @@ public class ActiveOrderAtcContextTest extends ActiveOrderAtcContextTestSupport 
 		// resolve to — which is the drug-in-play arm doing its own job against the chart, so the named
 		// pair is asserted rather than the count.)
 		assertTrue(DrugReferenceTestSupport.detailContains(
-				validator.validate("", reading("Is it safe to start warfarin?"), patient),
+				validator.validate("", asked("Is it safe to start warfarin?").proposing(), patient),
 				SafetyWarning.TYPE_INTERACTION, "Warfarin", "active order aspirin", "Major"),
 				"precondition: the same path must still raise a genuine active-order interaction");
 	}

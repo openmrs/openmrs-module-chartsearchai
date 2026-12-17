@@ -72,6 +72,9 @@ public abstract class DrugSafetyEvalTestSupport {
 
 		public String question;
 
+		/** The question proposes the drugs it names (ADR Decision 845). */
+		public boolean proposes;
+
 		public String answer;
 
 		public Integer ageYears;

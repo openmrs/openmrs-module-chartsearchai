@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -146,8 +146,9 @@ public class SubstanceIdentityTest {
 		// only row that could have matched by identity was not among the drugs in play.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading("Is Tetryzoline (nasal) safe for her?"), DrugReferenceTestSupport.ctx(60, null,
-						null, null, DrugReferenceTestSupport.set("Tetryzoline (ophthalmic)"), null));
+				.validate("", asked("Is Tetryzoline (nasal) safe for her?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set("Tetryzoline (ophthalmic)"), null));
 
 		assertEquals(1, warnings.size(), "one substance, one finding, was: " + warnings);
 		assertEquals(SafetyWarning.TYPE_CONTRAINDICATION, warnings.get(0).getType());
@@ -188,7 +189,7 @@ public class SubstanceIdentityTest {
 		// cross-reactivity": the KB's own rxcui and rxnorm_name say those are one substance.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading("Is the Pfizer-BioNTech Covid-19 Vaccine safe for him?"),
+				.validate("", asked("Is the Pfizer-BioNTech Covid-19 Vaccine safe for him?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Tozinameran"), null));
 
@@ -207,7 +208,7 @@ public class SubstanceIdentityTest {
 		// toxin type a — Moderate. …", a drug interacting with itself.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading("Is it safe to give daxibotulinumtoxina?"),
+				.validate("", asked("Is it safe to give daxibotulinumtoxina?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Botulinum toxin type A 100 units"), null, null,
 								null));
@@ -224,7 +225,7 @@ public class SubstanceIdentityTest {
 		// found the old javadoc denying.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading("Is it safe to give daxibotulinumtoxina?"),
+				.validate("", asked("Is it safe to give daxibotulinumtoxina?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Botulinum Toxin Type B 5000 units"), null, null,
 								null));
@@ -255,8 +256,9 @@ public class SubstanceIdentityTest {
 				"precondition: neither row may carry an ATC subgroup, or a class chip could mask this");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is Typhoid vaccine (live) safe for her?"), DrugReferenceTestSupport.ctx(60, null, null,
-						null, DrugReferenceTestSupport.set("Typhoid vaccine live"), null));
+				asked("Is Typhoid vaccine (live) safe for her?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set("Typhoid vaccine live"), null));
 
 		assertEquals(1, warnings.size(), "the direct allergy must be reported, was: " + warnings);
 		assertEquals("The patient has a recorded allergy to Typhoid vaccine live (salmonella typhi ty21a"
@@ -273,7 +275,7 @@ public class SubstanceIdentityTest {
 		// with one chip.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading("Is it safe to give enalapril or enalaprilat?"),
+				.validate("", asked("Is it safe to give enalapril or enalaprilat?"),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Potassium chloride 600mg"), null, null, null));
 

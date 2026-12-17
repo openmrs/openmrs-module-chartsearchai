@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -112,7 +112,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 		// (findImpliedByDrugName runs it only for a name matching two or more entries — which is what
 		// the shared alias makes true). Without them only findByDrugName is exercised, and reverting
 		// the two nameMatchStrength hoists leaves the whole suite green.
-		DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her warfarin?"),
+		DrugReferenceTestSupport.validator(service).validate("", asked("Can I give her warfarin?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin 81mg", "Ibuprofen 400mg", SHARED_ALIAS + " 5mg"),
 						null, DrugReferenceTestSupport.set(SHARED_ALIAS), null));
@@ -166,7 +166,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(entries);
 
 		DrugReferenceTestSupport.validator(service).validate("",
-				reading("Puis-je lui donner de la warfarine avec de l'aspirine \u00e0 c\u00f4t\u00e9 ?"),
+				asked("Puis-je lui donner de la warfarine avec de l'aspirine \u00e0 c\u00f4t\u00e9 ?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
 		assertFalse(first.prose.isEmpty(), "the probes must have been reached by a prose scan at all");
@@ -213,7 +213,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-only.json"));
 
 		List<SafetyWarning> byOrderName = DrugReferenceTestSupport.validator(service).validate("",
-				reading("What are her current medications?"),
+				asked("What are her current medications?").coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Ketoprofene 100mg"), null,
 						DrugReferenceTestSupport.set("aspirine"), null));
@@ -226,7 +226,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 						+ "spells the alias as it is written, was: " + byOrderName);
 
 		List<SafetyWarning> byProse = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Can I give her ketoprofene?"),
+				asked("Can I give her ketoprofene?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byProse,
@@ -258,7 +258,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-only.json"));
 
 		List<SafetyWarning> byAccentedProse = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Can I give her kétoprofène?"),
+				asked("Can I give her kétoprofène?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byAccentedProse,
@@ -303,7 +303,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 				.fixtureEntries("chartsearchai-test/drug-reference-accented-alias-with-sibling.json"));
 
 		List<SafetyWarning> byOrderName = DrugReferenceTestSupport.validator(service).validate("",
-				reading("What are her current medications?"),
+				asked("What are her current medications?").coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Ketoprofene 100mg"), null,
 						DrugReferenceTestSupport.set("aspirine"), null));
@@ -314,7 +314,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 						+ "carries the narrowing past rowsOf's empty-set fallback, was: " + byOrderName);
 
 		List<SafetyWarning> byProse = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Can I give her ketoprofene?"),
+				asked("Can I give her ketoprofene?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("aspirine"), null));
 		assertTrue(DrugReferenceTestSupport.detailContains(byProse,

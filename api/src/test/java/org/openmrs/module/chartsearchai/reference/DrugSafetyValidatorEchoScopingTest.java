@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -51,7 +51,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 				new RecordMapping(230, "allergy", "allergy-uuid-1", null, "Allergy: Aspirin (severity unknown)"));
 		String answer = "The patient has a recorded allergy to Aspirin [230]. "
 				+ "No information regarding an allergy or contraindication to Panadol is recorded.";
-		List<SafetyWarning> warnings = validator().validate(answer, reading("Is it safe to give her panadol?"),
+		List<SafetyWarning> warnings = validator().validate(answer, asked("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), mappings);
 
 		assertTrue(warnings.isEmpty(),
@@ -66,7 +66,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		List<RecordMapping> mappings = Arrays.asList(
 				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen would be a reasonable choice.",
-				reading("What can we give for pain?"), aspirinOrderCtx(), mappings);
+				asked("What can we give for pain?").screeningHerOrders(), aspirinOrderCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
 				"an answer-proposed drug must keep its safety check");
@@ -80,7 +80,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
 		List<SafetyWarning> warnings = validator().validate(
 				"Ibuprofen is appropriate given her pain score [3].",
-				reading("What can we give for pain?"), aspirinOrderCtx(), mappings);
+				asked("What can we give for pain?").screeningHerOrders(), aspirinOrderCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
 				"a cited record that does not name the drug must not exempt the proposal");
@@ -92,7 +92,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		// context the feature GP reads fail-safe to disabled, so it must return empty and never
 		// throw — the same never-break-the-answer-path contract as the 3-arg entry.
 		List<SafetyWarning> warnings = validator().validate(
-				"Ibuprofen would be a reasonable choice.", reading("What can we give for pain?"),
+				"Ibuprofen would be a reasonable choice.", asked("What can we give for pain?").screeningHerOrders(),
 				(org.openmrs.Patient) null, Collections.<RecordMapping> emptyList());
 
 		assertTrue(warnings.isEmpty(), "no OpenMRS context -> feature reads disabled -> empty, no throw");
@@ -106,7 +106,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		// thing — DrugSafetyValidatorEchoScopingChartTest.uncitedRecitationOfAnInjectedRecordIsNotValidatedAsAProposal pins the
 		// uncited-but-attributable half.
 		List<SafetyWarning> warnings = validator().validate(
-				"The patient has a recorded allergy to Aspirin [230].", reading("Is it safe to give her panadol?"),
+				"The patient has a recorded allergy to Aspirin [230].", asked("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), Collections.<RecordMapping> emptyList());
 
 		assertFalse(warnings.isEmpty(),

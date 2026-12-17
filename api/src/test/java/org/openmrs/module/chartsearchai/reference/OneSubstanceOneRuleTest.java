@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -82,7 +82,9 @@ public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 						+ "the screen used to keep");
 
 		List<SafetyWarning> chips = interactionChips(DrugReferenceTestSupport.validator(service)
-				.validate("", reading(SCREENING_QUESTION), context));
+				.validate("",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context));
 
 		assertEquals(1, chips.size(), "one substance against one partner is one chip, was: " + chips);
 		assertTrue(chips.get(0).getDetail().endsWith(" — " + MODERATE_NOTE),
@@ -104,9 +106,11 @@ public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 		PatientClinicalContext context = bothOrders();
 
 		List<SafetyWarning> screened = interactionChips(
-				validator.validate("", reading(SCREENING_QUESTION), context));
+				validator.validate("",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context));
 		List<SafetyWarning> named = interactionChips(
-				validator.validate("", reading("Is it safe to give her insulin human?"), context));
+				validator.validate("", asked("Is it safe to give her insulin human?").proposing(), context));
 
 		assertEquals(1, screened.size(), "precondition: the screen must chip, was: " + screened);
 		assertEquals(1, named.size(),
@@ -133,7 +137,9 @@ public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 						+ "see the same rows and there is nothing to under-report");
 
 		List<SafetyWarning> chips = interactionChips(DrugReferenceTestSupport.validator(service)
-				.validate("Her insulin human dose may need review.", reading(SCREENING_QUESTION), context));
+				.validate("Her insulin human dose may need review.",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context));
 
 		assertEquals(1, chips.size(),
 				"the pair is still reported exactly once — issue #173's cross-arm ledger stands, was: "
@@ -166,7 +172,9 @@ public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 				"precondition: the MODERATE row must resolve before the Major one");
 
 		List<SafetyWarning> chips = interactionChips(DrugReferenceTestSupport.validator(service)
-				.validate("", reading(SCREENING_QUESTION), context));
+				.validate("",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context));
 
 		assertEquals(1, chips.size(), "one substance, one partner, one chip, was: " + chips);
 		assertTrue(chips.get(0).getDetail()
@@ -191,7 +199,7 @@ public class OneSubstanceOneRuleTest extends OneSubstanceOneRuleTestSupport {
 				"precondition: the MODERATE row must be the first entry pair the walk reaches");
 
 		List<SafetyWarning> chips = interactionChips(DrugReferenceTestSupport.validator(service)
-				.validate("", reading(question), DrugReferenceTestSupport.ctx(60, null, null, null, null, null)));
+				.validate("", asked(question), DrugReferenceTestSupport.ctx(60, null, null, null, null, null)));
 
 		assertEquals(1, chips.size(), "one clinical pair is one chip, was: " + chips);
 		assertTrue(chips.get(0).getDetail().startsWith(

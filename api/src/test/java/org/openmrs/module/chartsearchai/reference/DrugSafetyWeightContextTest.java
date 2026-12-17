@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Date;
 import java.util.List;
@@ -64,7 +64,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 	@Test
 	public void weightAwarePerDoseOverdoseFiresEndToEnd() {
 		saveWeightObs(50.0, new Date());
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(1, overdoseCount(warnings),
 				"a fresh 50 kg weight must drive the per-dose check through the full production path");
 		String detail = overdoseDetail(warnings);
@@ -77,7 +77,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		// The only weight on record is older than the freshness window (default 90 days): the
 		// weight-aware arm must stay silent rather than compute mg/kg from an outdated weight.
 		saveWeightObs(50.0, daysAgo(200));
-		assertEquals(0, overdoseCount(validator.validate(ANSWER, reading(QUESTION), patient)),
+		assertEquals(0, overdoseCount(validator.validate(ANSWER, asked(QUESTION), patient)),
 				"a weight older than weightMaxAgeDays must not drive the per-dose check");
 	}
 
@@ -88,7 +88,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		// would be 1000 mg and nothing would fire — so the warning proves newest-wins selection.
 		saveWeightObs(100.0, daysAgo(10));
 		saveWeightObs(50.0, new Date());
-		assertEquals(1, overdoseCount(validator.validate(ANSWER, reading(QUESTION), patient)),
+		assertEquals(1, overdoseCount(validator.validate(ANSWER, asked(QUESTION), patient)),
 				"the most recent weight observation must drive the per-dose ceiling");
 	}
 
@@ -124,7 +124,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 			Context.getAdministrationService().purgeGlobalProperty(seeded);
 		}
 		saveWeightObsOnDefaultCielConcept();
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(1, overdoseCount(warnings),
 				"with no GP row the weight arm must use the bundled default concept UUID; got: " + warnings);
 	}
@@ -140,7 +140,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID,
 				DrugSafetySettings.DRUG_SAFETY_WEIGHT_CONCEPT_DISABLED);
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(0, overdoseCount(warnings),
 				"the none sentinel is the operator opt-out for the weight-aware arm; got: " + warnings);
 	}
@@ -152,7 +152,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		saveWeightObsOnDefaultCielConcept();
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, " NoNe ");
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(0, overdoseCount(warnings),
 				"the none sentinel must disable the arm regardless of case/padding; got: " + warnings);
 	}
@@ -164,7 +164,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_DOSE_EXCESS, "false");
 		saveWeightObs(50.0, new Date());
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(0, overdoseCount(warnings),
 				"warnOnDoseExcess=false must silence the weight-aware arm; got: " + warnings);
 	}
@@ -177,7 +177,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		saveWeightObsOnDefaultCielConcept();
 		Context.getAdministrationService()
 				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_CONCEPT_UUID, "");
-		List<SafetyWarning> warnings = validator.validate(ANSWER, reading(QUESTION), patient);
+		List<SafetyWarning> warnings = validator.validate(ANSWER, asked(QUESTION), patient);
 		assertEquals(1, overdoseCount(warnings),
 				"a blanked GP reads back as null and must fall back to the default; got: " + warnings);
 	}
@@ -194,7 +194,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		DrugSafetyValidator brokenValidator = new DrugSafetyValidator();
 		brokenValidator.setDrugReferenceService(broken);
 		saveWeightObs(50.0, new Date());
-		assertTrue(brokenValidator.validate(ANSWER, reading(QUESTION), patient).isEmpty(),
+		assertTrue(brokenValidator.validate(ANSWER, asked(QUESTION), patient).isEmpty(),
 				"a throwing dataset source must degrade to no warnings, not break the query");
 	}
 
@@ -203,7 +203,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		Context.getAdministrationService()
 				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WEIGHT_MAX_AGE_DAYS, "not-a-number");
 		saveWeightObs(50.0, daysAgo(10));
-		assertEquals(1, overdoseCount(validator.validate(ANSWER, reading(QUESTION), patient)),
+		assertEquals(1, overdoseCount(validator.validate(ANSWER, asked(QUESTION), patient)),
 				"an unparseable freshness GP must fall back to the 90-day default, not disable the arm");
 	}
 
@@ -212,7 +212,7 @@ public class DrugSafetyWeightContextTest extends DrugSafetyWeightContextTestSupp
 		Context.getAdministrationService()
 				.setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "false");
 		saveWeightObs(50.0, new Date());
-		assertTrue(validator.validate(ANSWER, reading(QUESTION), patient).isEmpty(),
+		assertTrue(validator.validate(ANSWER, asked(QUESTION), patient).isEmpty(),
 				"with the master switch off the production entry must return no warnings at all");
 	}
 }

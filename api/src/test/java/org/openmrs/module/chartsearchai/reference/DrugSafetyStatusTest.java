@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -51,7 +51,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	}
 
 	private DrugSafetyValidator.SafetyCheckResult validate(Patient selectedPatient) {
-		return validator.validateWithStatus("Ibuprofen 200 mg twice daily.", reading("Can I take ibuprofen?"),
+		return validator.validateWithStatus("Ibuprofen 200 mg twice daily.", asked("Can I take ibuprofen?"),
 				selectedPatient, Collections.emptyList(), new PairChipExtent.Sink());
 	}
 
@@ -153,7 +153,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		List<SafetyWarning> warnings = validator.validate("Warfarin and ibuprofen were discussed.",
-				reading("Do warfarin and ibuprofen interact?"), null, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Do warfarin and ibuprofen interact?"), null, Collections.emptyList(), new PairChipExtent.Sink());
 		assertTrue(warnings.stream().anyMatch(w -> SafetyWarning.TYPE_INTERACTION.equals(w.getType())),
 				warnings.toString());
 	}
@@ -162,7 +162,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void answerWithoutAnAssessableDoseDoesNotClaimTheChartIsIncomplete() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
-				"Ibuprofen and paracetamol were discussed.", reading("Do ibuprofen and paracetamol interact?"),
+				"Ibuprofen and paracetamol were discussed.", asked("Do ibuprofen and paracetamol interact?"),
 				patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
@@ -172,7 +172,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aDoseWithoutAStatedFrequencyIsNotAnAssessableDailyTotal() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("Ibuprofen 200 mg.",
-				reading("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -182,7 +182,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
 				"Paracetamol 500 mg four times daily. Paracetamol 1000 mg may be given for severe pain.",
-				reading("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -192,7 +192,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aDoseInMilligramsPerKilogramIsNotAssessed() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
-				"Paracetamol 100 mg/kg four times daily.", reading("Can I give her paracetamol?"), patient,
+				"Paracetamol 100 mg/kg four times daily.", asked("Can I give her paracetamol?").proposing(), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertTrue(result.getIssues().contains("dose_not_assessable"), result.getIssues().toString());
@@ -205,7 +205,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		for (String answer : Arrays.asList("Paracetamol 100 mg per kg four times daily.",
 				"Paracetamol 100 mg/kilogram four times daily.")) {
 			DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(answer,
-					reading("Can I give her paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+					asked("Can I give her paracetamol?").proposing(), patient, Collections.emptyList(),
+							new PairChipExtent.Sink());
 			assertEquals("limited", result.getStatus(), answer + " " + result.getIssues());
 			assertTrue(result.getIssues().contains("dose_not_assessable"), answer + " " + result.getIssues());
 		}
@@ -216,7 +217,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aDoseWithAThousandsSeparatorIsNotAssessed() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
-				"Paracetamol 1,500 mg four times daily.", reading("Can I give her paracetamol?"), patient,
+				"Paracetamol 1,500 mg four times daily.", asked("Can I give her paracetamol?").proposing(), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertTrue(result.getIssues().contains("dose_not_assessable"), result.getIssues().toString());
@@ -227,14 +228,15 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aCeilingRecitedAsAMaximumOfAnAmountIsNotAStatedDose() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult plain = validator.validateWithStatus(
-				"Paracetamol 1000 mg four times daily.", reading("Can I give her paracetamol?"), patient,
+				"Paracetamol 1000 mg four times daily.", asked("Can I give her paracetamol?").proposing(), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		for (String answer : Arrays.asList(
 				"Paracetamol 1000 mg four times daily, up to a maximum of 4,000 mg per day.",
 				"Paracetamol 1000 mg four times daily, to a maximum daily dose of 4,000 mg.",
 				"Paracetamol 1000 mg four times daily, up to a maximum of 4000 mg per day.")) {
 			DrugSafetyValidator.SafetyCheckResult recited = validator.validateWithStatus(answer,
-					reading("Can I give her paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+					asked("Can I give her paracetamol?").proposing(), patient, Collections.emptyList(),
+							new PairChipExtent.Sink());
 			assertEquals(plain.getStatus(), recited.getStatus(), answer + " " + recited.getIssues());
 			assertEquals(plain.getIssues(), recited.getIssues(), answer);
 			assertEquals(plain.getWarnings().size(), recited.getWarnings().size(), answer + " " + recited.getWarnings());
@@ -249,7 +251,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		for (String answer : Arrays.asList("Paracetamol 500 mg/5 ml oral suspension, 15 ml four times daily.",
 				"Paracetamol 500 mg/5 millilitres oral suspension, 15 ml four times daily.")) {
 			DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(answer,
-					reading("Can I give her paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+					asked("Can I give her paracetamol?").proposing(), patient, Collections.emptyList(),
+							new PairChipExtent.Sink());
 			assertEquals("limited", result.getStatus(), answer + " " + result.getIssues());
 			assertTrue(result.getIssues().contains("dose_not_assessable"), answer + " " + result.getIssues());
 		}
@@ -266,7 +269,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 				"Ibuprofen 400 mg every 8 hours and paracetamol 1000 mg every 4 hours.",
 				"Paracetamol 1000 mg every 6 hours plus 1000 mg at bedtime.")) {
 			DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(answer,
-					reading("Can I give her paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+					asked("Can I give her paracetamol?").proposing(), patient, Collections.emptyList(),
+							new PairChipExtent.Sink());
 			assertEquals("limited", result.getStatus(), answer + " " + result.getIssues());
 			assertTrue(result.getIssues().contains("dose_not_assessable"), answer + " " + result.getIssues());
 		}
@@ -277,12 +281,13 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aVolumeWithoutAConcentrationOrAsACeilingIsNotADose() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult plain = validator.validateWithStatus(
-				"Paracetamol 1000 mg four times daily.", reading("Can I give her paracetamol?"), patient,
+				"Paracetamol 1000 mg four times daily.", asked("Can I give her paracetamol?").proposing(), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		for (String answer : Arrays.asList("Paracetamol 1000 mg four times daily, her eGFR is 85 mL/min.",
 				"Paracetamol 1000 mg four times daily, or the 500 mg/5 ml suspension up to 40 ml per day.")) {
 			DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(answer,
-					reading("Can I give her paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+					asked("Can I give her paracetamol?").proposing(), patient, Collections.emptyList(),
+							new PairChipExtent.Sink());
 			assertEquals(plain.getStatus(), result.getStatus(), answer + " " + result.getIssues());
 			assertEquals(plain.getIssues(), result.getIssues(), answer);
 		}
@@ -293,7 +298,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
 				"Paracetamol 500 mg four times daily. Paracetamol 5 g four times daily.",
-				reading("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -302,15 +307,15 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aDoseRangeIsReadAsBeforeAndNotAsANegativeDose() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult range = validator.validateWithStatus(
-				"Paracetamol 500-1000 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 500-1000 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		DrugSafetyValidator.SafetyCheckResult upper = validator.validateWithStatus(
-				"Paracetamol 1000 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 1000 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals(upper.getStatus(), range.getStatus(), range.getIssues().toString());
 		assertEquals(upper.getIssues(), range.getIssues());
 		DrugSafetyValidator.SafetyCheckResult spaced = validator.validateWithStatus(
-				"Paracetamol 500 - 1000 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 500 - 1000 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals(upper.getIssues(), spaced.getIssues());
 	}
@@ -319,7 +324,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aNegativeDoseIsNotAssessed() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("Ibuprofen -200 mg daily.",
-				reading("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -329,7 +334,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
 				"Paracetamol 500 mg four times daily. Paracetamol \u22121000 mg four times daily.",
-				reading("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take paracetamol?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -338,7 +343,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aDailyDoseInAnotherUnitIsNotAssessed() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
-				"Paracetamol 500 mg four times daily. Paracetamol 5 g/day.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 500 mg four times daily. Paracetamol 5 g/day.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
@@ -348,10 +353,11 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aConcentrationPerVolumeIsNotADose() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult plain = validator.validateWithStatus(
-				"Paracetamol 500 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 500 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		DrugSafetyValidator.SafetyCheckResult withStrength = validator.validateWithStatus(
-				"Paracetamol 500 mg four times daily, from the 0.5 g/10 ml suspension.", reading("Can I take paracetamol?"),
+				"Paracetamol 500 mg four times daily, from the 0.5 g/10 ml suspension.",
+						asked("Can I take paracetamol?"),
 				patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals(plain.getStatus(), withStrength.getStatus(), withStrength.getIssues().toString());
 		assertEquals(plain.getIssues(), withStrength.getIssues());
@@ -361,10 +367,10 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void aRangeWithWideSpacingIsStillARange() {
 		prepareCompletePatient();
 		DrugSafetyValidator.SafetyCheckResult upper = validator.validateWithStatus(
-				"Paracetamol 1000 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 1000 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		DrugSafetyValidator.SafetyCheckResult spaced = validator.validateWithStatus(
-				"Paracetamol 500     - 1000 mg four times daily.", reading("Can I take paracetamol?"), patient,
+				"Paracetamol 500     - 1000 mg four times daily.", asked("Can I take paracetamol?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals(upper.getStatus(), spaced.getStatus(), spaced.getIssues().toString());
 		assertEquals(upper.getIssues(), spaced.getIssues());
@@ -400,7 +406,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("DailyProbe was discussed.",
-				reading("Can I take DailyProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take DailyProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -422,7 +428,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertEquals(0, (int) patient.getAge());
 		assertEquals(8.0, PatientClinicalContextBuilder.build(patient).getWeightKg());
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("Ibuprofen was discussed.",
-				reading("Can I give her ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I give her ibuprofen?").proposing(), patient, Collections.emptyList(),
+						new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertEquals(Collections.singletonList("dose_not_assessable"), result.getIssues());
 	}
@@ -449,7 +456,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		DrugSafetyValidator.SafetyCheckResult healthy = validator.validateWithStatus("GroupProbe 100 mg twice daily.",
-				reading("Can I take GroupProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take GroupProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("checked", healthy.getStatus(), healthy.getIssues().toString());
 		assertTrue(healthy.getWarnings().stream().anyMatch(w -> w.getDetail().contains("cross-reactivity group")));
 		set(DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
@@ -457,7 +464,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
 		DrugSafetyValidator.SafetyCheckResult degraded = validator.validateWithStatus("GroupProbe 100 mg twice daily.",
-				reading("Can I take GroupProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take GroupProbe?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", degraded.getStatus());
 		assertEquals(Collections.singletonList("cross_reactivity_data_partially_invalid"), degraded.getIssues());
 		assertFalse(degraded.getWarnings().stream().anyMatch(w -> w.getDetail().contains("cross-reactivity group")));
@@ -535,7 +542,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 				DrugReferenceTestSupport.copyDatasetToAppData(fixture, "status-" + drug + "-slice.json", created));
 		referenceService = new DrugReferenceService();
 		validator = DrugReferenceTestSupport.validator(referenceService);
-		return validator.validateWithStatus("", reading("Can I take " + drug + "?"), patient, Collections.emptyList(),
+		return validator.validateWithStatus("", asked("Can I take " + drug + "?"), patient, Collections.emptyList(),
 				new PairChipExtent.Sink());
 	}
 
@@ -647,7 +654,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	@Test
 	public void aPartnerOrderTheContraindicationArmDoesNotScreenDoesNotLimitItsConditionRules() throws IOException {
 		DrugSafetyValidator.SafetyCheckResult result = ibuprofenBesideAParacetamolOrderWithoutConditionRules(null,
-				"Can I take ibuprofen?");
+				asked("Can I take ibuprofen?"));
 		assertFalse(result.getIssues().contains("condition_rules_unavailable"), result.getIssues().toString());
 	}
 
@@ -656,21 +663,21 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	@Test
 	public void aPartnerOrderOutsideTheQuestionsSubjectMatterDoesNotLimitItsConditionRules() throws IOException {
 		DrugSafetyValidator.SafetyCheckResult result = ibuprofenBesideAParacetamolOrderWithoutConditionRules(
-				"penicillin", "Can I take ibuprofen?");
+				"penicillin", asked("Can I take ibuprofen?"));
 		assertFalse(result.getIssues().contains("condition_rules_unavailable"), result.getIssues().toString());
 	}
 
 	@Test
 	public void aPartnerOrderScreenedAgainstHerRecordsStillReportsItsMissingConditionRules() throws IOException {
 		DrugSafetyValidator.SafetyCheckResult result = ibuprofenBesideAParacetamolOrderWithoutConditionRules(
-				"penicillin", "Can I take ibuprofen with her current medications?");
+				"penicillin", asked("Can I take ibuprofen with her current medications?").coveringHerActiveOrders());
 		assertEquals("limited", result.getStatus());
 		assertTrue(result.getIssues().contains("condition_rules_unavailable"), result.getIssues().toString());
 	}
 
 	/** Her order 111 as paracetamol, whose condition rule is removed, optionally a recorded allergy, asked about. */
 	private DrugSafetyValidator.SafetyCheckResult ibuprofenBesideAParacetamolOrderWithoutConditionRules(
-			String allergen, String question) throws IOException {
+			String allergen, SafetyCheckRequest.Maker request) throws IOException {
 		ObjectMapper mapper = new ObjectMapper();
 		ObjectNode dataset;
 		try (InputStream input = DrugSafetyStatusTest.class.getResourceAsStream("/chartsearchai/drug-reference.json")) {
@@ -706,7 +713,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertEquals(allergen == null, context.getAllergyTokens().isEmpty());
 		assertTrue(referenceService.findForActiveOrders(context).stream()
 				.anyMatch(ref -> "paracetamol".equals(ref.getId())), "precondition: her order resolves to paracetamol");
-		return validator.validateWithStatus("Ibuprofen 200 mg twice daily.", reading(question), patient,
+		return validator.validateWithStatus("Ibuprofen 200 mg twice daily.", request, patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 	}
 
@@ -733,7 +740,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertTrue(context.getAllergyTokens().isEmpty());
 		assertTrue(context.getConditionTokens().isEmpty());
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus(
-				"Latest blood test recorded.", reading("What is the latest blood test?"), patient,
+				"Latest blood test recorded.", asked("What is the latest blood test?"), patient,
 				Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertTrue(result.getIssues().contains("no_applicable_check"));
@@ -763,7 +770,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 	public void anUnrecognisedDrugBesideTwoOfHerOrdersIsNoApplicableCheck() throws Exception {
 		DrugSafetyValidator.SafetyCheckResult result = herTwoOrdersWith(
 				"No interaction check was run: \"zorblatine\" is not a drug name the interaction data recognises.",
-				"Does zorblatine interact with any of her medications?");
+				asked("Does zorblatine interact with any of her medications?").onlyAboutHerInteractions());
 		assertTrue(result.getWarnings().isEmpty(), result.getWarnings().toString());
 		assertEquals("limited", result.getStatus(), result.getIssues().toString());
 		assertTrue(result.getIssues().contains("no_applicable_check"), result.getIssues().toString());
@@ -771,7 +778,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 
 	@Test
 	public void aScreenOfTwoOfHerOrdersIsAnApplicableCheck() throws Exception {
-		DrugSafetyValidator.SafetyCheckResult result = herTwoOrdersWith("", "Do any of her medications interact?");
+		DrugSafetyValidator.SafetyCheckResult result = herTwoOrdersWith("",
+				asked("Do any of her medications interact?").screeningHerOrders().onlyAboutHerInteractions());
 		assertFalse(result.getIssues().contains("no_applicable_check"), result.getIssues().toString());
 	}
 
@@ -813,10 +821,12 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertEquals(Collections.singletonList("Ibuprofen"),
 				DrugReferenceTestSupport.names(referenceService.findForActiveOrders(context)));
 		assertTrue(referenceService.findImpliedByQuery(question).isEmpty(), "precondition: the question names no entry");
-		return validator.validateWithStatus("", reading(question), patient, Collections.emptyList(), new PairChipExtent.Sink());
+		return validator.validateWithStatus("", asked(question).screeningHerOrders(), patient, Collections.emptyList(),
+				new PairChipExtent.Sink());
 	}
 
-	private DrugSafetyValidator.SafetyCheckResult herTwoOrdersWith(String answer, String question) throws Exception {
+	private DrugSafetyValidator.SafetyCheckResult herTwoOrdersWith(String answer,
+			SafetyCheckRequest.Maker request) throws Exception {
 		executeDataSet("AnswerFromFindingsWarfarinOrderTestData.xml");
 		DrugReferenceTestSupport.nameTheConcept(88, "Other non-coded drug");
 		Context.getAdministrationService().executeSQL("update orders set concept_id = 88 where order_id = 9469", false);
@@ -831,7 +841,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertEquals(2, context.getActiveDrugOrders().size(), context.getActiveDrugOrders().toString());
 		assertTrue(context.getAllergyTokens().isEmpty());
 		assertTrue(context.getConditionTokens().isEmpty());
-		return validator.validateWithStatus(answer, reading(question), patient, Collections.emptyList(),
+		return validator.validateWithStatus(answer, request, patient, Collections.emptyList(),
 				new PairChipExtent.Sink());
 	}
 
@@ -845,8 +855,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		DrugReferenceTestSupport.recordFreeTextAllergy(patient, 88, allergen);
 		patient = Context.getPatientService().getPatient(7);
 		// An empty answer, as in the review's reproduction: the question alone puts her orders in scope.
-		return validator.validateWithStatus("", reading("What are her current medications?"), patient,
-				Collections.emptyList(), new PairChipExtent.Sink());
+		return validator.validateWithStatus("", asked("What are her current medications?").coveringHerActiveOrders(),
+				patient, Collections.emptyList(), new PairChipExtent.Sink());
 	}
 
 	// The infant ibuprofen band publishes a per-kg ceiling and no daily one, so without a weight the
@@ -862,7 +872,8 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 		assertEquals(0, (int) patient.getAge());
 		assertEquals(null, PatientClinicalContextBuilder.build(patient).getWeightKg());
 		DrugSafetyValidator.SafetyCheckResult result = validator.validateWithStatus("Ibuprofen 100 mg every 8 hours.",
-				reading("Can I give her ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I give her ibuprofen?").proposing(), patient, Collections.emptyList(),
+						new PairChipExtent.Sink());
 		assertEquals("limited", result.getStatus());
 		assertTrue(result.getIssues().contains("weight_unavailable"), result.getIssues().toString());
 		assertFalse(result.getIssues().contains("no_actionable_dose_reference"), result.getIssues().toString());
@@ -892,7 +903,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 			}
 		});
 		DrugSafetyValidator.SafetyCheckResult result = throwing.validateWithStatus("Ibuprofen 200 mg twice daily.",
-				reading("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
+				asked("Can I take ibuprofen?"), patient, Collections.emptyList(), new PairChipExtent.Sink());
 		assertEquals("unavailable", result.getStatus());
 		assertTrue(result.getIssues().contains("execution_failed"), result.getIssues().toString());
 		assertTrue(result.getWarnings().isEmpty());

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		// Sarah Taylor's live shape exactly. Three hydrocortisone rows are in play; two of them carry a
 		// diclofenac rule, so before this fix the clinician saw two chips for one clinical fact — and one
 		// of them named a route ("Hydrocortisone (ophthalmic)") against a systemic order.
-		List<SafetyWarning> warnings = validator().validate("", reading("Is it safe to give hydrocortisone?"),
+		List<SafetyWarning> warnings = validator().validate("", asked("Is it safe to give hydrocortisone?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Diclofenac 50mg"), null, null, null));
 
@@ -159,7 +159,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		assertFalse(unqualifiedNote.contains("topically administered"),
 				"precondition: while the surviving row's own note does not, was: " + unqualifiedNote);
 
-		List<SafetyWarning> warnings = validator().validate("", reading("Is it safe to give ketorolac?"),
+		List<SafetyWarning> warnings = validator().validate("", asked("Is it safe to give ketorolac?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Lepirudin 15mg"), null, null, null));
 
@@ -198,7 +198,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS))
-				.validate("", reading("Is it safe to give sirolimus?"), DrugReferenceTestSupport.ctx(60, null,
+				.validate("", asked("Is it safe to give sirolimus?").proposing(), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Lapatinib 250mg"), null, null, null));
 
 		assertEquals(1, interactionChips(warnings).size(),
@@ -221,7 +221,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		// The collapse must still be one chip for them — and the label is then the family's
 		// first row, qualifier included, because the KB publishes no unqualified name to use instead and
 		// building one by string surgery on a display name is the mistake issue #148 had to undo.
-		List<SafetyWarning> warnings = validator().validate("", reading("Is it safe to give oxymetazoline?"),
+		List<SafetyWarning> warnings = validator().validate("", asked("Is it safe to give oxymetazoline?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Phenelzine 15mg"), null, null, null));
 
@@ -246,7 +246,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		// case DEPENDING on it, and it gains the over-NARROWING direction, where dropping a PPI fails this.
 		// See ContraindicationRouteVariantTest's sibling case for the same note in full.
 		List<SafetyWarning> warnings = validator().validate("",
-				reading("Is it safe to give omeprazole or esomeprazole?"), DrugReferenceTestSupport.ctx(60, null,
+				asked("Is it safe to give omeprazole or esomeprazole?"), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Kanamycin 500mg"), null, null, null));
 
 		assertEquals(2, warnings.size(),
@@ -278,8 +278,9 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 						+ DrugReferenceTestSupport.names(rows));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Is it safe to give chloroprocaine?"), DrugReferenceTestSupport.ctx(60, null,
-						DrugReferenceTestSupport.set("Lorazepam 1mg"), null, null, null));
+				.validate("", asked("Is it safe to give chloroprocaine?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Lorazepam 1mg"), null,
+						null, null));
 
 		List<SafetyWarning> chips = interactionChips(warnings);
 		assertEquals(1, chips.size(), "the two rows are one subject and one chip, was: " + warnings);
@@ -302,7 +303,7 @@ public class InteractionRouteVariantTest extends InteractionRouteVariantTestSupp
 		// This used to assert a chip apiece, which re-sent that sentence — the spec is now that a shared
 		// mechanism is stated once and NAMES every order it covers, so what is pinned here is that
 		// neither partner is lost to the collapse.
-		List<SafetyWarning> warnings = validator().validate("", reading("Is it safe to give hydrocortisone?"),
+		List<SafetyWarning> warnings = validator().validate("", asked("Is it safe to give hydrocortisone?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Diclofenac 50mg", "Ketorolac 10mg"), null, null,
 						null));

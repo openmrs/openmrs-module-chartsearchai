@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 
@@ -52,7 +52,7 @@ public class InjectedInteractionRelevanceOrderTest extends InjectedInteractionRe
 		// and the chip path is untouched.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddinterService())
-				.validate("Metformin may be given.", reading(METFORMIN_QUESTION),
+				.validate("Metformin may be given.", asked(METFORMIN_QUESTION).proposing(),
 						DrugReferenceTestSupport.ctx(60, null,
 								DrugReferenceTestSupport.set("Fluconazole"), null, null, null));
 

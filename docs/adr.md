@@ -38879,3 +38879,132 @@ second has them state their request outright.
   until the side has records of its own.
 - chartsearchai's tests reach 22 of the side's members outside its API, the context-taking `validate` overloads among
   them: the move publishes them or gives chartsearchai's tests another way to what they reach.
+
+## Decision 845: The side's tests state the request they make
+
+**Status: Accepted** (December 2026).
+The 699 tests of the drug-safety side that made the check's request through chartsearchai's question reader,
+`QuestionSafetyCheckRequest.reading(question)`, now state it: `asked(words)` in `DrugReferenceTestSupport` names what
+the side's own lookup finds in the words and takes them as the request's subject, and each test states beyond that
+what the reader answered its requests. No test of the side's reaches the reader, so Decision 841's allowance for it
+ends, and what the reader answers is pinned by chartsearchai's tests alone, Decision 844's reading cases among them. It
+is the fourth of the test changes the move of Decision 829 needs, after Decisions 841, 843 and 844.
+
+### Context
+
+- Of the request's 14 answers, the named drugs are the side's own lookup with the rows chartsearchai's terms name
+  added, and the other 13 are chartsearchai's reading of the question (Decision 844). Changing the named drugs reddens
+  side tests at 370 (question, value, change) pins on main; Decision 844 left those changes out of its units, as they
+  move the side's lookup and chartsearchai's terms at once. Every other answer the side's tests pinned is pinned by a
+  test of chartsearchai's since Decision 844.
+- The check reads an answer of its request only where it needs it, so what a test asks the check is the answers the
+  check read of its requests. On main, the side's 692 tests that ask a question made 956 requests of 360 questions; of
+  the reader's answers the check read of them, it read four only as nothing asked would answer them: the companions of
+  a named drug, a combination product, whether she is allergic to one thing, and a group of hers. Each of the other
+  eight it read true of one request or more, the listing as naming drugs of hers.
+
+### Decision
+
+- **`asked(words)`** makes a request naming what `DrugReferenceService.findImpliedByQuery` finds in `words` among the
+  pass's references, with `words` lowercased (`Locale.ROOT`) as its subject, null where they are blank, as the reader's
+  is; every other answer is `SafetyCheckRequest.NOTHING_ASKED`'s, but for what a test states of it: `proposing()`,
+  `listingAsHers(names...)`, `screeningHerOrders()`, `onlyAboutHerInteractions()`, `whetherToGiveThemTogether()`,
+  `coveringHerActiveOrders()`, `coveringHerAllergyRecords()` and `coveringHerConditionRecords()`. An answer no side
+  test's request was read as giving has no method. Each statement returns a new request, so one held in a constant, as
+  the corpus's are, is never changed by a test that states more of it. A named listing that is not exactly one of the
+  drugs the words name fails the test where the request is made, with an `AssertionError` naming the words and the
+  drugs: an error, which the check's fail-safes, catching `RuntimeException`, do not turn into a pass that raised
+  nothing. So does a screen stated of words that name a drug: a request naming a drug never asks for one
+  (`SafetyCheckRequest.screensHerOrdersAgainstEachOther`), as the reader's never does.
+- **What each call states**: each answer the check read true of the requests that call made on main, where no request
+  read it otherwise; an answer one request read and another did not is stated, as the check reads by the answers it
+  reads. One question is stated one way throughout the side's tests: where the side's requests of the same words, made
+  elsewhere, read an answer true that a call's own did not read, it is stated there too, which four questions needed
+  (`DrugReferenceTestSupport.SCREENING_QUESTION` and three others asking about her current medications). A call whose
+  pass never builds its request, as where the reference service throws first, states what the side's requests of its
+  words read.
+- **The calls**: 531 rewritten in place, each `reading(Q)` becoming `asked(Q)` and its statements; a helper whose
+  question only passes on to the reader takes the request instead (`SafetyCheckRequest.Maker request`), its callers
+  passing it stated and its javadoc linking it by its new signature and naming the request where it named the question,
+  13 helpers and 90 calls; a loop over a list of questions whose requests read differently runs over the stated
+  requests, its messages naming `words()`, seven loops; and by hand, `CoMedicationResolutionPerPassTest`'s loop over one
+  to five named drugs (one drug proposed, several asked whether to give together), the two kill-set tables of
+  `DrugSafetyDiacriticOrderNameTest` and `RuleTokenAliasOrderMatchingTest`, whose question column holds each row's
+  request, `DrugSafetyEvalTest`, whose cases gain `"proposes": true` (four cases, three of its six questions; the file's
+  description and README's row for it say that a case states nothing else of its request), and the phrasing corpus.
+  Nothing else of a test changes but one local: `CoMedicationResolutionPerPassTest`'s sweep counts `unasked` and `asked`
+  are `unaskedSweeps` and `askedSweeps`, as their statement now calls `asked(...)`.
+- **The phrasing corpus** keeps its 28 questions in its three lists in `DrugSafetyScreeningPhrasingCorpusTestSupport`,
+  each now a request stated as its row was read; the lists give `DrugSafetyScreeningPhrasingCorpusChartTest`'s reading
+  cases the words as before, and the side's tests take each question's request from them by its words. Its javadoc is
+  each half's own: the side's says it pins what the check does with each request.
+- **The four helpers that run the check over a request read from a question**, `chipsOverAnswer`,
+  `chipsOverAnswerFromDataset`, `chipsOverOrders` and `sharedMechanismInteractionChips`, which Decision 841 keeps with
+  the side until it has a request of its own, take the request (`SafetyCheckRequest.Maker request` where the question
+  was). The side's caller, `SharedMechanismChipCollapseTestSupport.interactionsFor`, states it; chartsearchai's callers,
+  in seven classes, read it through a twin of the same name in `DrugReferenceChartTestSupport`, which takes the question
+  as before. The new parameter makes every caller choose: none of chartsearchai's is left stating a request it read
+  before.
+- **Comments.** A comment or message of a converted test that said how the words are read is reworded to what the side's
+  test does, or dropped where it said nothing else, in ten files, the eval's cases among them. Read for it were the 108
+  lines of 71 of the side's converted tests, and of five helpers on their way to a request, that name a mutation, the
+  reader, a cue, an intent, a phrasing or the router, and the 79 lines of the side's changed files that name
+  chartsearchai, one of its reading classes or their predicates, a cue, the router, the reader or its trigger. Kept are
+  a mutation of the side's own code, which still reddens the side's test; "a reader" meaning a person, "intent" a
+  statement of intent, a cue in an answer's text and a chip's phrase; "the question names" a drug, which the side's
+  lookup still names; history, what a measurement found and why; and every test's name, which its reading case shares
+  where it has one (Decision 844), though some, as
+  `DrugSafetyInteractionScreeningTest.aShorterScreeningPhrasingAlsoTriggers`, name what the reader made of the words.
+- **The reading cases** of Decision 844 change in nothing, and pin, of each answer a side test's outcome turned on, its
+  exact value on main, which the side's tests did not: a change of the reader's that the side's tests tolerated reddens
+  them.
+
+### Rejected
+
+- **Stating, at each call, only what its own requests were read as**: four questions would be stated two ways in the
+  side's tests, as if an answer the check reads on one path and not on another told their requests apart.
+- **A request table keyed by question for the whole side**: it would keep, as a map from the words to the answers, what
+  chartsearchai's reader made of each of the side's questions: the grammar a reader in the side would carry (below).
+  Each test states its own request instead, and its words decide only the drugs they name and the subject.
+- **Moving the three helpers only chartsearchai's tests call to `DrugReferenceChartTestSupport` whole**: they run the
+  side's check, which Decision 841 keeps with the side however few of its tests call it, as it does `chipsOverOrders`.
+- **The corpus's tests taking a request from side-only lists**: its 28 questions would be written twice, and the copies
+  could part.
+- **A reader in the side**: the side would carry chartsearchai's grammar of questions, which Decision 829 keeps out.
+
+### Measured
+
+- Request equality: the whole api suite run on main and on the result, each test's requests logged with every answer
+  the check read and its value. The side's 956 requests in 692 tests are each stated on the result and ask the same
+  words, the check reading the same answers with the same values, request by request; chartsearchai's 7,458, in 2,033
+  tests, are read the same. The comparison reports three changed values and a dropped answer planted in a copy of
+  main's logs.
+- The named-drug pins: on main, the named drugs taken away, or one of her orders' entries or another added, redden side
+  tests at 370 (question, value, change) pins, recomputed from main's runs by Decision 844's rule; on the result, the
+  same changes made where `asked` takes the lookup's names redden them at the same 370, no more. A request naming a drug
+  never asks for a screen, so on main a side test whose outcome turned on a screen it asked for pinned too that the
+  lookup names no drug in its words, and on the result `asked` refuses that screen, so the side's test still pins it:
+  the lookup made to name ibuprofen in "Is his current regimen safe?" reddens the corpus's side test where its request
+  is made, and that question's reading case.
+- What reaches the reader: Decision 841's rule for tests without its allowance for the reader gives chartsearchai 699
+  of the side's tests on main and none on the result, where with it the two give each test the same side; the side's
+  tests reaching `reading` by the scan Decision 844 counted them with, 699 in 98 classes on main and none; Decision
+  841's rule for members without the allowance, on main the four helpers above and
+  `SharedMechanismChipCollapseTestSupport.interactionsFor`, and none on the result.
+- chartsearchai's tests reach 22 of the side's members outside its API, on main and on the result, the same 22.
+- The api and omod suites pass.
+
+### Not yet
+
+- The gap Decision 844 left open is open now: `aQuestionPuttingNoSubstanceInPlayDoesNotResolveTheChartAtAll`'s
+  comparison is the side's alone, so a reader that made her orders cost more dataset sweeps for a question putting
+  nothing in play than for one naming a drug would redden no test.
+- `asked` and its statements are side test code in chartsearchai's repository; the next step publishes the side's test
+  API whole, them with it. chartsearchai's tests reach the same 22 of the side's members outside its API as before, and
+  `ActiveOrderContraindicationTest.ECHOING_ANSWER` stays its class's (Decision 844).
+- A test of chartsearchai's that reads its request beside a side test stating it, as `FindingPartnerLogDisclosureTest`
+  does beside `SharedMechanismChipCollapseTestSupport.interactionsFor`, makes the same request only while the reader
+  answers the words as the side states them. The reading cases pin only the answers a side test's outcome turned on, and
+  whether `SHARED_MECHANISM_QUESTION`'s request proposes its drug, which the check reads, is not one of them: a change
+  of the reader's there would part the two with no reading case red. The javadoc of `interactionsFor`, and of
+  `DrugReferenceTestSupport.sharedMechanismInteractionChips` that it calls, says so.

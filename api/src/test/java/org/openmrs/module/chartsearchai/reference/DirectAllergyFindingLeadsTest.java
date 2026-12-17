@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -117,15 +117,14 @@ public class DirectAllergyFindingLeadsTest {
 		// The arm the ticket measured: a prescription checked against the chart's allergy records rather
 		// than a drug the question resolved. Neither the question nor the answer names it, so the
 		// question-driven arm has no anchor and addActiveOrderContraindications reaches the prescription.
-		// WHICH widening admits it is not this case's subject and is not pinned here: measured by
-		// neutering each in turn, the question matches the medications cues as well as the allergy ones
-		// and either alone admits it. What this case pins is the ORDER of the two findings that arm
-		// raises about one prescription.
+		// WHICH widening admits it is not this case's subject and is not pinned here: its request covers
+		// her active orders as well as her allergy records, and either alone admits it. What this case pins
+		// is the ORDER of the two findings that arm raises about one prescription.
 		// That this arm reaches the identity check at all is
 		// ActiveOrderContraindicationTest.thePrescribedDrugIsCheckedByTheIdentityArmToo; what is new
 		// here is the ORDER the two findings about one prescription are stated in.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				reading("Does she have any drug allergies?"),
+				asked("Does she have any drug allergies?").coveringHerActiveOrders().coveringHerAllergyRecords(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(PRESCRIPTION), null,
 						DrugReferenceTestSupport.set("Levofloxacin", "Ciprofloxacin"), null,
 						Collections.singletonList(DrugReferenceTestSupport.activeOrder(
@@ -152,7 +151,7 @@ public class DirectAllergyFindingLeadsTest {
 	 *  point of the case is which of the two findings the arm emitted first. */
 	private static void assertLeadsWithTheDirectAllergy(DrugSafetyValidator validator, String question,
 			Set<String> allergies, String identity, String crossReactivity) {
-		List<SafetyWarning> warnings = validator.validate("", reading(question),
+		List<SafetyWarning> warnings = validator.validate("", asked(question).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, allergies, null));
 
 		// Kept, not suppressed: two recorded allergens are two findings and stay two chips (issue #145).

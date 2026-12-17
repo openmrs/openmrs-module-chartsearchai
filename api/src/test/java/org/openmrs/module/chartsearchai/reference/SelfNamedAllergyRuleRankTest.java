@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -81,7 +81,7 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 				"precondition: and the other must resolve somewhere else entirely");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her opium?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give her opium?").proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null));
 
 		assertEquals(1, warnings.size(), "one substance, one chip, was: " + warnings);
@@ -97,7 +97,7 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 		// the allergen arm's fact, so it keeps the identity chip's rank and the deployment's own wording
 		// survives.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(fixtureService()).validate("",
-				reading("Is it safe to give her opium?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give her opium?").proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Opium"), null));
 
 		assertEquals(1, warnings.size(), "still one chip, was: " + warnings);
@@ -121,8 +121,9 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 						+ "available and only the RANK decides which is read");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her ibuprofen?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("Ibuprofène"), null));
+				asked("Is it safe to give her ibuprofen?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("Ibuprofène"),
+						null));
 
 		assertEquals(1, warnings.size(), "one chip, was: " + warnings);
 		assertEquals("Ibuprofen is contraindicated by an active allergy: documented ibuprofen allergy",
@@ -151,7 +152,8 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 						+ "so there is a rank to lose");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her levothyroxine?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give her levothyroxine?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Levothyroxine"), null));
 
 		assertEquals(1, warnings.size(), "one chip, was: " + warnings);
@@ -170,7 +172,7 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 		// the composition a shared rank method can get wrong by being handed a differently-built context.
 		DrugReferenceService service = fixtureService();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Are there any problems with her medications?"),
+				asked("Are there any problems with her medications?").screeningHerOrders().coveringHerActiveOrders(),
 				service.withReferenceNames(DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Opium"), null,
 						DrugReferenceTestSupport.set("Papaveretum", "Tiotropium"), null,
@@ -199,8 +201,9 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 						+ "there is no identity chip on the borrowing entry to displace");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her levoketoconazole?"), DrugReferenceTestSupport.ctx(60, null, null,
-						null, DrugReferenceTestSupport.set("ketoconazole"), null));
+				asked("Is it safe to give her levoketoconazole?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("ketoconazole"),
+						null));
 
 		// Exactly one chip and its whole detail, which together already say that "The patient has a
 		// recorded allergy to Levoketoconazole." is absent — an assertFalse on that string beside them
@@ -238,8 +241,9 @@ public class SelfNamedAllergyRuleRankTest extends SelfNamedAllergyRuleRankTestSu
 		DrugReference lisinopril = service.lookupByToken("lisinopril");
 		assertNotNull(lisinopril, "precondition: the probe entry must resolve");
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her lisinopril?"), DrugReferenceTestSupport.ctx(60, null, null, null,
-						DrugReferenceTestSupport.set("lisinopril"), null));
+				asked("Is it safe to give her lisinopril?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("lisinopril"),
+						null));
 
 		assertEquals(1, warnings.size(), "the identity arm alone, exactly as before, was: " + warnings);
 		assertEquals("The patient has a recorded allergy to Lisinopril.", warnings.get(0).getDetail(),

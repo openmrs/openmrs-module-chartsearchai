@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -123,7 +123,7 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 		// Issue #176's live observation, on the arm that prints the resolved row: a Botulinum toxin type A
 		// allergy was reported as an allergy to Daxibotulinumtoxina, a different product.
 		List<SafetyWarning> warnings = fixtureValidator(IDENTITY_FIXTURE)
-				.validate("", reading("Is it safe to give botulinum toxin type A?"),
+				.validate("", asked("Is it safe to give botulinum toxin type A?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Botulinum toxin type A"), null));
 
@@ -176,8 +176,9 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 		// curated group — so the class comparisons had nothing to compare and the arm returned no chip at
 		// all. Issue #135's direct-allergy gap, reached through misresolution.
 		List<SafetyWarning> warnings = fixtureValidator(IDENTITY_FIXTURE)
-				.validate("", reading("Is it safe to give enalaprilat?"), DrugReferenceTestSupport.ctx(60, null,
-						null, null, DrugReferenceTestSupport.set("Enalaprilat"), null));
+				.validate("", asked("Is it safe to give enalaprilat?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("Enalaprilat"),
+						null));
 
 		assertEquals(1, warnings.size(), "the recorded allergy must be reported, was: " + warnings);
 		assertEquals(SafetyWarning.TYPE_CONTRAINDICATION, warnings.get(0).getType());
@@ -205,8 +206,9 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 		// twoDistinctSubstancesTheKbFilesUnderOneSubstanceNameStayTwoChips, both in
 		// ContraindicationRouteVariantTest over this same fixture.
 		List<SafetyWarning> warnings = fixtureValidator(PPI_FIXTURE)
-				.validate("", reading("Is it safe to give esomeprazole?"), DrugReferenceTestSupport.ctx(60, null,
-						null, null, DrugReferenceTestSupport.set("Esomeprazole"), null));
+				.validate("", asked("Is it safe to give esomeprazole?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set("Esomeprazole"),
+						null));
 
 		assertEquals(1, warnings.size(),
 				"the substance the question named, and no other, was: " + warnings);
@@ -232,7 +234,7 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 		// word. That was the admission count, not the collapse this case is about, and the ester remains a
 		// separate substance with its own chip wherever it is genuinely in play.
 		List<SafetyWarning> warnings = fixtureValidator(PPI_FIXTURE)
-				.validate("", reading("Is hydrocortisone safe for her?"),
+				.validate("", asked("Is hydrocortisone safe for her?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport
 								.set("Hydrocortisone (ophthalmic)", "Hydrocortisone (topical)"), null));
 
@@ -274,8 +276,9 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 	public void anAllergyResolvesToTheRowWhoseOwnNameItIsRatherThanAnEarlierRowWhoseNameOccursInsideIt()
 			throws IOException {
 		List<SafetyWarning> warnings = fixtureValidator(NAME_CLAIM_FIXTURE)
-				.validate("", reading("Is it safe to give ciprofloxacin?"), DrugReferenceTestSupport.ctx(60, null,
-						null, null, DrugReferenceTestSupport.set("Ciprofloxacin lactate"), null));
+				.validate("", asked("Is it safe to give ciprofloxacin?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set("Ciprofloxacin lactate"), null));
 
 		assertEquals(1, warnings.size(), "the recorded allergy must be reported, was: " + warnings);
 		assertEquals(SafetyWarning.TYPE_CONTRAINDICATION, warnings.get(0).getType());
@@ -313,7 +316,7 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 				"the earliest of two equal claimants wins");
 
 		List<SafetyWarning> warnings = fixtureValidator(IDENTITY_FIXTURE)
-				.validate("", reading("Is it safe to give botulinum toxin type A?"),
+				.validate("", asked("Is it safe to give botulinum toxin type A?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(shared), null));
 
@@ -349,8 +352,9 @@ public class AllergenExactNameResolutionTest extends AllergenExactNameResolution
 		// ranking now refuses. Nothing about the fallback changed, and the `lookupByToken` assertions above
 		// are where it is asserted directly.
 		List<SafetyWarning> warnings = fixtureValidator(PPI_FIXTURE)
-				.validate("", reading("Is it safe to give esomeprazole?"), DrugReferenceTestSupport.ctx(60, null,
-						null, null, DrugReferenceTestSupport.set("Pantoprazole Co 40mg"), null));
+				.validate("", asked("Is it safe to give esomeprazole?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
+						DrugReferenceTestSupport.set("Pantoprazole Co 40mg"), null));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);
 		assertEquals("Esomeprazole is in the same ATC class (A02BC) as the patient's allergy to"

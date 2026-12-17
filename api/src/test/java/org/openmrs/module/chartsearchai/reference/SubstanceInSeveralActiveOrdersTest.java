@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -56,7 +56,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 
 	@Test
 	public void aDrugInPlayThatTwoOfHerOrdersContainIsNamedAsAlreadyTakenInBoth() throws IOException {
-		List<SafetyWarning> warnings = chips(FIXTURE, QUESTION, twoTuberculosisCombinations());
+		List<SafetyWarning> warnings = chips(FIXTURE, asked(QUESTION).proposing(), twoTuberculosisCombinations());
 
 		// The whole response, so the finding's POSITION is decided rather than incidental, and so the
 		// chips this issue must not move are held too: the Major against pyrazinamide and the Minor
@@ -97,7 +97,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
 				DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading(QUESTION), twoTuberculosisCombinations(), null, null, sink);
+				.validate("", asked(QUESTION).proposing(), twoTuberculosisCombinations(), null, null, sink);
 
 		assertEquals(1, alreadyIn(warnings).size(),
 				"precondition: the finding was raised in this pass: " + warnings);
@@ -115,7 +115,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 		PatientClinicalContext context = contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ),
 				DrugReferenceTestSupport.activeOrder("order-pza", "Pyrazinamide"));
 
-		List<SafetyWarning> warnings = chips(FIXTURE, "What is her rifampicin dose?", context);
+		List<SafetyWarning> warnings = chips(FIXTURE, asked("What is her rifampicin dose?"), context);
 		assertTrue(warnings.stream().anyMatch(w -> w.getDrug().startsWith("Rifampicin")),
 				"precondition: the question puts rifampicin in play and the arm raises its chips: "
 						+ DrugReferenceTestSupport.details(warnings));
@@ -128,7 +128,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 		// the one order is named — the case above's chart, asked the proposal this class asks.
 		PatientClinicalContext context = contextOf(DrugReferenceTestSupport.activeOrder("order-rhz", RHZ));
 
-		List<SafetyWarning> found = alreadyIn(chips(FIXTURE, QUESTION, context));
+		List<SafetyWarning> found = alreadyIn(chips(FIXTURE, asked(QUESTION).proposing(), context));
 
 		assertEquals(1, found.size());
 		assertEquals(RIFAMPICIN_IN_RHZ, found.get(0).getDetail());
@@ -149,8 +149,9 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 						DrugReferenceTestSupport.activeOrder("order-rhze", RHZE,
 								DrugReferenceTestSupport.set(RHZE), DrugReferenceTestSupport.set("J04AM06"))));
 
-		assertTrue(DrugReferenceTestSupport.details(chips(FIXTURE, QUESTION, context)).contains(RIFAMPICIN_IN_BOTH),
-				"was: " + DrugReferenceTestSupport.details(chips(FIXTURE, QUESTION, context)));
+		assertTrue(DrugReferenceTestSupport.details(chips(FIXTURE, asked(QUESTION).proposing(),
+				context)).contains(RIFAMPICIN_IN_BOTH),
+				"was: " + DrugReferenceTestSupport.details(chips(FIXTURE, asked(QUESTION).proposing(), context)));
 	}
 
 	@Test
@@ -166,7 +167,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 
 		// The question proposes the drug and one order's display does name it, so since issue #548 the
 		// finding is stated for that ONE order — and only for it.
-		assertOnlyAlreadyIn(chips(FIXTURE, QUESTION, context), RIFAMPICIN_IN_RHZ);
+		assertOnlyAlreadyIn(chips(FIXTURE, asked(QUESTION).proposing(), context), RIFAMPICIN_IN_RHZ);
 	}
 
 	@Test
@@ -183,7 +184,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 
 		// The question proposes the drug and one order's display does name it, so since issue #548 the
 		// finding is stated for that ONE order — and only for it.
-		assertOnlyAlreadyIn(chips(FIXTURE, QUESTION, context), RIFAMPICIN_IN_RHZ);
+		assertOnlyAlreadyIn(chips(FIXTURE, asked(QUESTION).proposing(), context), RIFAMPICIN_IN_RHZ);
 	}
 
 	@Test
@@ -203,7 +204,8 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 
 		// The question proposes the drug and one order's display does name it, so since issue #548 the
 		// finding is stated for that ONE order — and only for it.
-		assertOnlyAlreadyIn(chips(PPI_FIXTURE, "Is it safe to give omeprazole?", context), OMEPRAZOLE_IN_ITS_OWN);
+		assertOnlyAlreadyIn(chips(PPI_FIXTURE, asked("Is it safe to give omeprazole?").proposing(), context),
+				OMEPRAZOLE_IN_ITS_OWN);
 	}
 
 	@Test
@@ -220,7 +222,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 		// The question proposes the drug and one order's display does name it, so since issue #548 the
 		// finding is stated for that ONE order — and only for it.
 		assertOnlyAlreadyIn(DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give omeprazole?"), context), OMEPRAZOLE_IN_ITS_OWN);
+				asked("Is it safe to give omeprazole?").proposing(), context), OMEPRAZOLE_IN_ITS_OWN);
 	}
 
 	@Test
@@ -234,7 +236,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 				"Acticlate", "Doxycycline 100mg");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give doxycycline?"), context);
+				asked("Is it safe to give doxycycline?").proposing(), context);
 
 		List<SafetyWarning> found = alreadyIn(warnings);
 		assertEquals(1, found.size(), "was: " + DrugReferenceTestSupport.details(warnings));
@@ -249,7 +251,7 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 				DrugReferenceTestSupport.activeOrder("order-rif-1", "Rifampicin 150mg"),
 				DrugReferenceTestSupport.activeOrder("order-rif-2", "Rifampicin 150mg"));
 
-		List<SafetyWarning> found = alreadyIn(chips(FIXTURE, QUESTION, context));
+		List<SafetyWarning> found = alreadyIn(chips(FIXTURE, asked(QUESTION).proposing(), context));
 
 		assertEquals(1, found.size());
 		assertEquals("Rifampicin (rifampin) is already in active orders Rifampicin 150mg (2 orders)"
@@ -269,8 +271,10 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
-						+ " sulfamethoxazole is it safe to give Rifampicin?"),
+				asked("The patient is currently on Lamivudine / zidovudine, Efavirenz, Trimethoprim and"
+						+ " sulfamethoxazole is it safe to give Rifampicin?")
+								.listingAsHers("Lamivudine", "Zidovudine", "Efavirenz", "Trimethoprim",
+								"Sulfamethoxazole"),
 				context);
 		List<String> details = DrugReferenceTestSupport.details(warnings);
 
@@ -280,10 +284,11 @@ public class SubstanceInSeveralActiveOrdersTest extends SubstanceInSeveralActive
 						+ details);
 	}
 
-	private static List<SafetyWarning> chips(String fixture, String question, PatientClinicalContext context)
+	private static List<SafetyWarning> chips(String fixture, SafetyCheckRequest.Maker request,
+			PatientClinicalContext context)
 			throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
-				.validate("", reading(question), context);
+				.validate("", request, context);
 	}
 
 	private static void assertNoneAlreadyIn(List<SafetyWarning> warnings) {

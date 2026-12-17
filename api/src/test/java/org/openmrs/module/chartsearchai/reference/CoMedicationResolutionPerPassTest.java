@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -150,13 +150,16 @@ public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPer
 		int chipsAtEveryDrug = -1;
 		for (int drugs = 1; drugs <= IN_PLAY.size(); drugs++) {
 			String question = questionNaming(drugs);
+			// one drug the question proposes; several, it asks whether to give them together
+			SafetyCheckRequest.Maker request = drugs == 1 ? asked(question).proposing()
+					: asked(question).whetherToGiveThemTogether();
 
 			service.sweeps = 0;
-			int chips = validator.validate("", reading(question), withOrders).size();
+			int chips = validator.validate("", request, withOrders).size();
 			int withOrdersSweeps = service.sweeps;
 
 			service.sweeps = 0;
-			validator.validate("", reading(question), noOrders);
+			validator.validate("", request, noOrders);
 			int attributableToOrders = withOrdersSweeps - service.sweeps;
 
 			if (drugs == 1) {
@@ -197,26 +200,27 @@ public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPer
 		PatientClinicalContext withOrders = chartWithOrders();
 		PatientClinicalContext noOrders = DrugReferenceTestSupport.ctx(60, 70.0, null, null, null, null);
 
-		assertEquals(0, validator.validate("", reading(NAMES_NO_DRUG), withOrders).size(),
+		assertEquals(0, validator.validate("", asked(NAMES_NO_DRUG), withOrders).size(),
 			"the arrangement must put no substance in play, or this case is about something else");
-		int unasked = attributableToOrders(validator, service, withOrders, noOrders, NAMES_NO_DRUG);
-		int asked = attributableToOrders(validator, service, withOrders, noOrders, questionNaming(1));
-		assertTrue(unasked < asked,
-			"a question naming no drug the dataset knows cost the same " + unasked + " order-attributable "
+		int unaskedSweeps = attributableToOrders(validator, service, withOrders, noOrders, asked(NAMES_NO_DRUG));
+		int askedSweeps = attributableToOrders(validator, service, withOrders, noOrders,
+				asked(questionNaming(1)).proposing());
+		assertTrue(unaskedSweeps < askedSweeps,
+			"a question naming no drug the dataset knows cost the same " + unaskedSweeps + " order-attributable "
 					+ "dataset sweeps as one naming a drug, so the chart was resolved for a pass that "
 					+ "never asked for it. CoMedications must resolve on first USE, not on construction "
 					+ "(issue #256).");
 	}
 
-	/** The dataset sweeps the patient's ORDERS cost this question — the with-chart pass less the
+	/** The dataset sweeps the patient's ORDERS cost this request — the with-chart pass less the
 	 *  chart-less one, which is what isolates them from the rest of a pass's work. */
 	private static int attributableToOrders(DrugSafetyValidator validator, SweepCountingService service,
-			PatientClinicalContext withOrders, PatientClinicalContext noOrders, String question) {
+			PatientClinicalContext withOrders, PatientClinicalContext noOrders, SafetyCheckRequest.Maker request) {
 		service.sweeps = 0;
-		validator.validate("", reading(question), withOrders);
+		validator.validate("", request, withOrders);
 		int withOrdersSweeps = service.sweeps;
 		service.sweeps = 0;
-		validator.validate("", reading(question), noOrders);
+		validator.validate("", request, noOrders);
 		return withOrdersSweeps - service.sweeps;
 	}
 
@@ -228,7 +232,7 @@ public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPer
 	@Test
 	public void twoSubjectsSharingOneResolutionAreChippedExactlyAsTheyWereWhenEachResolvedItsOwn() {
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service())
-				.validate("", reading(questionNaming(2)), chartWithOrders());
+				.validate("", asked(questionNaming(2)).whetherToGiveThemTogether(), chartWithOrders());
 		assertEquals(TWO_DRUG_CHIPS, DrugReferenceTestSupport.chipLeads(warnings), "the second subject reads the co-medications the first "
 				+ "resolved, so a chip's subject, its partner, that partner's NAME, the pair's rating or "
 				+ "the order the chips arrive in must not have moved (issue #256)");

@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +52,8 @@ public class DrugSafetyEvalTest extends DrugSafetyEvalTestSupport {
 				toSet(c.activeDrugs), toSet(c.activeDrugAtcCodes),
 				toSet(c.allergies), toSet(c.conditions));
 
-		List<SafetyWarning> warnings = validator.validate(c.answer, reading(c.question), ctx);
+		SafetyCheckRequest.Maker request = c.proposes ? asked(c.question).proposing() : asked(c.question);
+		List<SafetyWarning> warnings = validator.validate(c.answer, request, ctx);
 		Set<String> types = new HashSet<String>();
 		for (SafetyWarning w : warnings) {
 			types.add(w.getType());

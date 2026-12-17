@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -85,7 +85,7 @@ public class QuestionPairRuleScanPerPassTest extends QuestionPairRuleScanPerPass
 						+ " or its step is about a route family rather than about this arm's cost: "
 						+ question);
 			CountingRules.walks = 0;
-			validator.validate("", reading(question), noOrders);
+			validator.validate("", asked(question).whetherToGiveThemTogether(), noOrders);
 			walks.add(CountingRules.walks);
 		}
 		return walks;
@@ -141,7 +141,8 @@ public class QuestionPairRuleScanPerPassTest extends QuestionPairRuleScanPerPass
 		// rendering rather than a test constant, and chipLeads' own javadoc says why a filter deciding
 		// which chips a case is counting may not drift into two answers.
 		List<String> leads = DrugReferenceTestSupport.chipLeads(validator.validate("",
-			reading(DrugReferenceTestSupport.questionNaming(EXCERPT_DRUGS, EXCERPT_DRUGS.size())),
+			asked(DrugReferenceTestSupport.questionNaming(EXCERPT_DRUGS,
+					EXCERPT_DRUGS.size())).whetherToGiveThemTogether(),
 			DrugReferenceTestSupport.ctx(60, null, null, null, null, null)));
 
 		assertEquals(EIGHT_DRUG_CHIPS, leads,

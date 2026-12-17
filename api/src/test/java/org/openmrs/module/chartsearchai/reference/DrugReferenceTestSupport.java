@@ -11,7 +11,6 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -26,6 +25,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.openmrs.Allergen;
@@ -209,11 +209,14 @@ public final class DrugReferenceTestSupport {
 	 * The ANSWER is read, as production reads it: a drug only the answer names is put in play and can
 	 * raise a chip no injected finding carries, which is the population a case about that difference
 	 * needs.
+	 *
+	 * @param request the request the pass is asked: {@code DrugReferenceChartTestSupport.chipsOverAnswer} reads it from
+	 *        the question the findings were injected for
 	 */
-	public static List<SafetyWarning> chipsOverAnswer(String answer, String question,
+	public static List<SafetyWarning> chipsOverAnswer(String answer, SafetyCheckRequest.Maker request,
 			Set<String> activeDrugs, Set<String> activeAtcCodes,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		return chipsOverAnswerFromDataset(ddinterServiceWithGroups(), answer, question, activeDrugs,
+		return chipsOverAnswerFromDataset(ddinterServiceWithGroups(), answer, request, activeDrugs,
 				activeAtcCodes, orders);
 	}
 
@@ -230,14 +233,16 @@ public final class DrugReferenceTestSupport {
 	}
 
 	/**
-	 * {@link #chipsOverAnswer(String, String, Set, Set, List)} over {@code service} rather than the
+	 * {@link #chipsOverAnswer(String, SafetyCheckRequest.Maker, Set, Set, List)} over {@code service} rather than the
 	 * excerpt — the chips for the patient
 	 * {@code DrugReferenceChartTestSupport.injectedFindingsOverDataset} injects findings for.
+	 *
+	 * @param request the request the pass is asked, as {@link #chipsOverAnswer} takes it
 	 */
 	public static List<SafetyWarning> chipsOverAnswerFromDataset(DrugReferenceService service, String answer,
-			String question, Set<String> activeDrugs, Set<String> activeAtcCodes,
+			SafetyCheckRequest.Maker request, Set<String> activeDrugs, Set<String> activeAtcCodes,
 			List<PatientClinicalContext.ActiveDrugOrder> orders) {
-		return validator(service).validate(answer, reading(question),
+		return validator(service).validate(answer, request,
 				ctx(60, null, activeDrugs, activeAtcCodes, null, null, orders));
 	}
 
@@ -402,32 +407,30 @@ public final class DrugReferenceTestSupport {
 	 *
 	 * <p>Owned here for the same reason {@link #REFERENCE_LOGGER} is, and for the consequence issue #153
 	 * names: it was copy-pasted into ten test files (six when the issue was filed), and which arm it
-	 * reaches is decided by
-	 * {@link org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter#isInteractionScreening}, so an
-	 * edit to ONE copy could move that file onto a different arm while the rest kept passing.
+	 * reached was decided by how its words were read, so an edit to ONE copy could move that file onto a
+	 * different arm while the rest kept passing.
 	 *
 	 * <p>How big that risk actually was, measured on {@code ae09928} rather than asserted. Nine of the
 	 * ten copies were reworded one file at a time to "any medication conflicts with her current
-	 * medications?" — a paraphrase the classifier deliberately does not match, since "conflict" carries
-	 * an everyday non-drug sense — and that file's suite re-run. <b>Eight of the nine went red;
+	 * medications?" — a paraphrase not read as asking for a screen, since "conflict" carries an everyday
+	 * non-drug sense — and that file's suite re-run. <b>Eight of the nine went red;
 	 * {@code DuplicateInteractionChipTest} stayed GREEN</b>, because its assertion is satisfied by a chip
 	 * the drug-in-play arm also raises. ({@code ActiveOrderAtcContextTest}, the tenth, was not measured —
-	 * it is context-sensitive and slow.) So the divergence the issue names is real but narrow, and what
-	 * removes it is not an assertion: it is that there is no longer a per-file copy to edit. The
-	 * screening-classification case in {@code DrugSafetyInteractionScreeningChartTest} covers the remaining
-	 * direction — a change to the classifier itself, which moves all ten at once — and makes that failure
-	 * name its cause in one place rather than arriving as eight files' worth of chip-count mismatches.
+	 * it is context-sensitive and slow.) So the divergence the issue names was real but narrow, and what
+	 * removed it is not an assertion: it is that there is no longer a per-file copy to edit. A test of the
+	 * side's states the request it makes in these words (ADR Decision 845), so for it the words decide
+	 * only the drugs they name, which are none, and the request's subject.
 	 *
-	 * <p>The pronoun is NOT load-bearing and one string therefore serves every patient's test: the
-	 * classifier reads an {@code interact*} cue and its own MEDICATIONS classification, neither of
-	 * which is gendered. Two constants differing only in pronoun would re-create exactly the
-	 * divergence this one removes.
+	 * <p>The pronoun is NOT load-bearing and one string therefore serves every patient's test: neither
+	 * the drugs the words name nor the request a test states is gendered. Two constants differing only
+	 * in pronoun would re-create exactly the divergence this one removes.
 	 *
-	 * <p>Deliberately NOT the only screening phrasing under test. {@code DrugSafetyInteractionScreening
-	 * Test} also drives "Do any of her meds interact?" and {@code DrugSafetyDiacriticOrderNameTest}
-	 * "Are there any interactions between her medications?" — those are separate phrasings covering the
-	 * classifier's breadth, not copies of this one, and collapsing them into this constant would delete
-	 * that coverage.
+	 * <p>Deliberately NOT the only screening question under test. {@code DrugSafetyInteractionScreening
+	 * Test} also asks "Do any of her meds interact?" and {@code DrugSafetyDiacriticOrderNameTest}
+	 * "Are there any interactions between her medications?" — other words a screen is asked in, not
+	 * copies of this one. That those words ask for a screen is pinned by chartsearchai's reading cases
+	 * of those two tests, which keep their own copies of the words (ADR Decision 844); the side's tests
+	 * state the screen.
 	 */
 	static final String SCREENING_QUESTION = "Are there any drug interactions with her current medications?";
 
@@ -486,14 +489,18 @@ public final class DrugReferenceTestSupport {
 	 * asks what the collapse produced; {@code FindingPartnerLogDisclosureTest} feeds the same chips
 	 * through the real {@code LlmInferenceService} to ask what reaches the log (ADR Decision 102). Two
 	 * copies of the arrangement would make the second file's claim one about an arrangement of its own.
+	 * The first states its request and the second has its own read from the same words by
+	 * chartsearchai's question reader (ADR Decision 845), so the two are one request only while that
+	 * reader answers the words as the first states them.
 	 *
+	 * @param request {@link #SHARED_MECHANISM_QUESTION} as the caller asks it
 	 * @param sink the pair-extent accumulator production supplies per call — a caller that does not
 	 *        read it passes a fresh one
 	 */
-	public static List<SafetyWarning> sharedMechanismInteractionChips(PairChipExtent.Sink sink)
-			throws IOException {
+	public static List<SafetyWarning> sharedMechanismInteractionChips(SafetyCheckRequest.Maker request,
+			PairChipExtent.Sink sink) throws IOException {
 		List<SafetyWarning> warnings = validator(serviceWith(ddiFixtureEntries(DDI_SHARED_MECHANISM_PARTNERS)))
-				.validate("", reading(SHARED_MECHANISM_QUESTION), sharedMechanismContext(), null, null, sink);
+				.validate("", request, sharedMechanismContext(), null, null, sink);
 		List<SafetyWarning> interactions = new ArrayList<SafetyWarning>();
 		for (SafetyWarning warning : warnings) {
 			if (SafetyWarning.TYPE_INTERACTION.equals(warning.getType())) {
@@ -697,15 +704,18 @@ public final class DrugReferenceTestSupport {
 	}
 
 	/**
-	 * The chips the real validator raises for {@code question} over a chart whose active orders carry
+	 * The chips the real validator raises for {@code request} over a chart whose active orders carry
 	 * {@code displays}, one order per display, each with its own uuid — so a display listed twice is two
 	 * prescriptions under one name. Public for a case outside this package that needs a sentence the
 	 * validator really writes, rather than a copy of it (issue #477's finding, read by
 	 * {@code ActiveOrderCitationFidelityTest}).
+	 *
+	 * @param request the request the pass is asked: {@code DrugReferenceChartTestSupport.chipsOverOrders} reads it from
+	 *        the question its findings were injected for
 	 */
-	public static List<SafetyWarning> chipsOverOrders(String fixture, String question, String... displays)
-			throws IOException {
-		return validator(ddiFixtureService(fixture)).validate("", reading(question), contextOverOrders(displays));
+	public static List<SafetyWarning> chipsOverOrders(String fixture, SafetyCheckRequest.Maker request,
+			String... displays) throws IOException {
+		return validator(ddiFixtureService(fixture)).validate("", request, contextOverOrders(displays));
 	}
 
 	/** The patient {@link #chipsOverOrders} and {@code DrugReferenceChartTestSupport.findingsOverOrders} share: one
@@ -1336,11 +1346,11 @@ public final class DrugReferenceTestSupport {
 	 *         {@code "Can I give her X and Y?"}.
 	 *
 	 *         <p>Here rather than in each case for {@link #chipLeads}' reason. Two classes read what
-	 *         this grammar resolves — {@code QuestionPairRuleScanPerPassTest} asserts the reference
+	 *         these words name — {@code QuestionPairRuleScanPerPassTest} asserts the reference
 	 *         ROW COUNT per step, {@code CoMedicationResolutionPerPassTest} the dataset sweeps a pass
-	 *         spends — so a wording change that stopped {@code QueryScopeRouter} recognising it would
-	 *         otherwise be fixed in one and surface in the other as an unexplained count mismatch
-	 *         rather than as a grammar error.
+	 *         spends — so a wording change that stopped the lookup naming its drugs would otherwise be
+	 *         fixed in one and surface in the other as an unexplained count mismatch rather than as a
+	 *         naming error.
 	 */
 	static String questionNaming(List<String> drugs, int count) {
 		StringBuilder question = new StringBuilder("Can I give her ");
@@ -1584,5 +1594,255 @@ public final class DrugReferenceTestSupport {
 						+ " empty list is the read abandoned at it (issue #413), was: "
 						+ context.getActiveDrugOrders());
 		return context.getActiveDrugOrders().get(0);
+	}
+
+	/**
+	 * The request a test of the side's states: it names what {@link DrugReferenceService#findImpliedByQuery} finds in
+	 * {@code words} among the pass's references, takes {@code words} lowercased as its subject, and answers every other
+	 * question as {@link SafetyCheckRequest#NOTHING_ASKED} does, but for what the test states (ADR Decision 845).
+	 *
+	 * @param words the question's words, or null where a test asks none
+	 */
+	public static Asked asked(String words) {
+		return new Asked(words);
+	}
+
+	/**
+	 * {@link #asked}'s maker and the answers a test states beyond its words: only the answers the side's tests state
+	 * have a method (ADR Decision 845). Each statement returns a new request, so a request held in a constant is never
+	 * changed by a test that states more of it.
+	 */
+	public static final class Asked implements SafetyCheckRequest.Maker {
+
+		private final String words;
+
+		private boolean proposes;
+
+		private List<String> listedAsHers = Collections.emptyList();
+
+		private boolean screensHerOrders;
+
+		private boolean onlyAboutHerInteractions;
+
+		private boolean together;
+
+		private boolean coversActiveOrders;
+
+		private boolean coversAllergyRecords;
+
+		private boolean coversConditionRecords;
+
+		private Asked(String words) {
+			this.words = words;
+		}
+
+		/** The words asked, for a test that names its question in a message. */
+		public String words() {
+			return words;
+		}
+
+		/** The request proposes the drugs it names. */
+		public Asked proposing() {
+			Asked stated = copy();
+			stated.proposes = true;
+			return stated;
+		}
+
+		/**
+		 * The request lists these of the drugs it names as hers, each by its name, in this order. A name that is not
+		 * exactly one of them fails the test where the request is made, with an {@code AssertionError}: an error, which
+		 * the check's fail-safes, catching {@code RuntimeException}, do not turn into a pass that raised nothing.
+		 *
+		 * @param names each the name of exactly one of the drugs the request names
+		 */
+		public Asked listingAsHers(String... names) {
+			Asked stated = copy();
+			stated.listedAsHers = Collections.unmodifiableList(new ArrayList<String>(Arrays.asList(names)));
+			return stated;
+		}
+
+		/**
+		 * The request asks for her orders screened against each other, which a request naming a drug never does
+		 * ({@code SafetyCheckRequest.screensHerOrdersAgainstEachOther}): stated of words that name one, it fails the
+		 * test where the request is made, with an {@code AssertionError}.
+		 */
+		public Asked screeningHerOrders() {
+			Asked stated = copy();
+			stated.screensHerOrders = true;
+			return stated;
+		}
+
+		/** The request asks only about her interactions. */
+		public Asked onlyAboutHerInteractions() {
+			Asked stated = copy();
+			stated.onlyAboutHerInteractions = true;
+			return stated;
+		}
+
+		/** The request asks whether to give the drugs it names together. */
+		public Asked whetherToGiveThemTogether() {
+			Asked stated = copy();
+			stated.together = true;
+			return stated;
+		}
+
+		/** The request covers her active orders. */
+		public Asked coveringHerActiveOrders() {
+			Asked stated = copy();
+			stated.coversActiveOrders = true;
+			return stated;
+		}
+
+		/** The request covers her allergy records. */
+		public Asked coveringHerAllergyRecords() {
+			Asked stated = copy();
+			stated.coversAllergyRecords = true;
+			return stated;
+		}
+
+		/** The request covers her condition records. */
+		public Asked coveringHerConditionRecords() {
+			Asked stated = copy();
+			stated.coversConditionRecords = true;
+			return stated;
+		}
+
+		private Asked copy() {
+			Asked copy = new Asked(words);
+			copy.proposes = proposes;
+			copy.listedAsHers = listedAsHers;
+			copy.screensHerOrders = screensHerOrders;
+			copy.onlyAboutHerInteractions = onlyAboutHerInteractions;
+			copy.together = together;
+			copy.coversActiveOrders = coversActiveOrders;
+			copy.coversAllergyRecords = coversAllergyRecords;
+			copy.coversConditionRecords = coversConditionRecords;
+			return copy;
+		}
+
+		@Override
+		public SafetyCheckRequest make(DrugReferenceService references, List<DrugReference> orderEntries,
+				PatientClinicalContext context) {
+			Set<DrugReference> named = Collections.unmodifiableSet(
+				new LinkedHashSet<DrugReference>(references.findImpliedByQuery(words)));
+			if (screensHerOrders && !named.isEmpty()) {
+				throw new AssertionError("\"" + words + "\" names " + namesOf(named)
+						+ ", and a request naming a drug never asks for her orders screened");
+			}
+			List<DrugReference> listed = new ArrayList<DrugReference>();
+			for (String name : listedAsHers) {
+				DrugReference found = null;
+				for (DrugReference entry : named) {
+					if (entry.getName().equals(name)) {
+						if (found != null) {
+							throw new AssertionError(
+									"two of the drugs \"" + words + "\" names are called " + name);
+						}
+						found = entry;
+					}
+				}
+				if (found == null) {
+					throw new AssertionError(
+							"\"" + words + "\" names no drug called " + name + ", but " + namesOf(named));
+				}
+				listed.add(found);
+			}
+			return new Stated(this, named, Collections.unmodifiableList(listed));
+		}
+
+		/** The names of {@code entries}, in their order. */
+		private static List<String> namesOf(Set<DrugReference> entries) {
+			List<String> names = new ArrayList<String>();
+			for (DrugReference entry : entries) {
+				names.add(entry.getName());
+			}
+			return names;
+		}
+	}
+
+	/** A request {@link #asked} made: its named drugs, its subject, and the answers its test stated. */
+	private static final class Stated implements SafetyCheckRequest {
+
+		private final Asked asked;
+
+		private final Set<DrugReference> named;
+
+		private final List<DrugReference> listed;
+
+		private Stated(Asked asked, Set<DrugReference> named, List<DrugReference> listed) {
+			this.asked = asked;
+			this.named = named;
+			this.listed = listed;
+		}
+
+		@Override
+		public Set<DrugReference> namedDrugs() {
+			return named;
+		}
+
+		@Override
+		public List<DrugReference> companionsOfTheNamedDrug() {
+			return Collections.emptyList();
+		}
+
+		@Override
+		public boolean proposesTheNamedDrugs() {
+			return asked.proposes;
+		}
+
+		@Override
+		public List<DrugReference> namedDrugsListedAsHers() {
+			return listed;
+		}
+
+		@Override
+		public Set<Object> combinationProductAskedOf() {
+			return null;
+		}
+
+		@Override
+		public boolean asksWhetherAllergicToOneThing() {
+			return false;
+		}
+
+		@Override
+		public String subjectText() {
+			return asked.words != null && !asked.words.trim().isEmpty() ? asked.words.toLowerCase(Locale.ROOT) : null;
+		}
+
+		@Override
+		public boolean coversHerActiveOrders() {
+			return asked.coversActiveOrders;
+		}
+
+		@Override
+		public boolean coversHerAllergyRecords() {
+			return asked.coversAllergyRecords;
+		}
+
+		@Override
+		public boolean coversHerConditionRecords() {
+			return asked.coversConditionRecords;
+		}
+
+		@Override
+		public boolean screensHerOrdersAgainstEachOther() {
+			return asked.screensHerOrders;
+		}
+
+		@Override
+		public boolean asksOfAGroupOfHers() {
+			return false;
+		}
+
+		@Override
+		public boolean asksOnlyAboutHerInteractions() {
+			return asked.onlyAboutHerInteractions;
+		}
+
+		@Override
+		public boolean asksWhetherToGiveTheNamedDrugsTogether() {
+			return asked.together;
+		}
 	}
 }

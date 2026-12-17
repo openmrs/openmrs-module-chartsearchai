@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -59,6 +59,6 @@ public class PenicillinCrossReactivityGroupTest extends PenicillinCrossReactivit
 			DrugReferenceTestSupport.set(allergen), null, Collections.<PatientClinicalContext.ActiveDrugOrder> emptyList());
 		return DrugReferenceTestSupport.details(DrugReferenceTestSupport.contraindications(
 			DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-					.validate("", reading(question), context)));
+					.validate("", asked(question).proposing(), context)));
 	}
 }

@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -20,6 +20,7 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.Asked;
 
 /**
  * Issue #553: an order scheduled to start in the future is still screened, but no finding's detail these
@@ -32,8 +33,8 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 
 	private static final String STARTS = "scheduled to start 2099-01-01";
 
-	private List<SafetyWarning> chips(String question) {
-		return validator.validate("", reading(question), patient);
+	private List<SafetyWarning> chips(SafetyCheckRequest.Maker request) {
+		return validator.validate("", request, patient);
 	}
 
 	private static boolean namesRifampicin(String text) {
@@ -65,7 +66,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 	@Test
 	public void aDrugInPlayNamesHerScheduledOrderAsScheduledWithItsDate() {
 		// The ticket's second row: "Dabigatran etexilate interacts with active order Rifampicin".
-		List<SafetyWarning> chips = chips("Can I give her amlodipine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her amlodipine?").proposing());
 
 		SafetyWarning chip = chipAbout(chips, "Amlodipine");
 		assertTrue(chip.getDetail().startsWith("Amlodipine interacts with scheduled order Rifampicin (rifampin), "
@@ -78,7 +79,8 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 	@Test
 	public void theScreenStatesThePairButNeverCallsTheScheduledOrderAMedicationSheIsTaking() {
 		// The ticket's first row: "Nevirapine interacts with active order Rifampicin (rifampin)", Major.
-		List<SafetyWarning> chips = chips("Are there any drug interactions among her current medications?");
+		List<SafetyWarning> chips = chips(asked("Are there any drug interactions among her current medications?")
+				.screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders());
 
 		boolean pairStated = false;
 		for (SafetyWarning chip : chips) {
@@ -99,7 +101,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 
 	@Test
 	public void aQuestionAboutHerScheduledDrugDoesNotCallItOneSheIsTaking() {
-		List<SafetyWarning> chips = chips("Can I give her rifampicin?");
+		List<SafetyWarning> chips = chips(asked("Can I give her rifampicin?").proposing());
 
 		boolean any = false;
 		for (SafetyWarning chip : chips) {
@@ -115,7 +117,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 
 	@Test
 	public void aQuestionAboutHerStartedDrugStillStatesItAsHerMedicationAndNamesTheScheduledPartnerAsScheduled() {
-		List<SafetyWarning> chips = chips("Can I give her nevirapine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her nevirapine?").proposing());
 
 		SafetyWarning chip = chipAbout(chips, "Nevirapine");
 		assertTrue(chip.isAboutACurrentMedication(), "Nevirapine has started: it is her medication");
@@ -129,7 +131,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// The class arm's own sentence ("… is in the same ATC class as active order X"), which a chip
 		// states alone or folded onto a rule chip about the same order.
 		executeDataSet("ScheduledStavudineOrderTestData.xml");
-		List<SafetyWarning> chips = chips("Can I give her lamivudine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her lamivudine?").proposing());
 
 		boolean classSentence = false;
 		for (SafetyWarning chip : chips) {
@@ -148,7 +150,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// ATC code rather than off an order's name.
 		executeDataSet("ScheduledStavudineOrderTestData.xml");
 		DrugReferenceTestSupport.mapConceptToAtc(9555, "J05AF04");
-		List<SafetyWarning> chips = chips("Can I give her lamivudine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her lamivudine?").proposing());
 
 		boolean classSentence = false;
 		for (SafetyWarning chip : chips) {
@@ -166,7 +168,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// both halves must name it one way.
 		executeDataSet("ScheduledAspirinOrderTestData.xml");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.validate("", reading("Can I give ibuprofen?"), Context.getPatientService().getPatient(6));
+				.validate("", asked("Can I give ibuprofen?").proposing(), Context.getPatientService().getPatient(6));
 
 		boolean folded = false;
 		for (SafetyWarning chip : chips) {
@@ -190,7 +192,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		executeDataSet("ScheduledStavudineOrderTestData.xml");
 		executeDataSet("StartedStavudineOrderTestData.xml");
 		DrugReferenceTestSupport.mapConceptToAtc(9555, "J05AF04");
-		List<SafetyWarning> chips = chips("Can I give her lamivudine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her lamivudine?").proposing());
 
 		boolean classSentence = false;
 		boolean ordersNamed = false;
@@ -217,7 +219,8 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// Major pair with the order that has NOT started as its subject — and its current-medication clause
 		// would be false of it. A started subject is visited first instead.
 		executeDataSet("StartedAmlodipineOrderTestData.xml");
-		List<SafetyWarning> chips = chips("Are there any drug interactions among her current medications?");
+		List<SafetyWarning> chips = chips(asked("Are there any drug interactions among her current medications?")
+				.screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders());
 
 		SafetyWarning chip = null;
 		for (SafetyWarning candidate : chips) {
@@ -242,7 +245,8 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// The referent stays the order-driven arm's: the proposal clause on a screening question is issue
 		// #348's defect (ADR Decision 126).
 		executeDataSet("ScheduledAmlodipineOrderTestData.xml");
-		List<SafetyWarning> chips = chips("Are there any drug interactions among her current medications?");
+		List<SafetyWarning> chips = chips(asked("Are there any drug interactions among her current medications?")
+				.screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders());
 
 		boolean pair = false;
 		for (SafetyWarning chip : chips) {
@@ -264,7 +268,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		executeDataSet("ScheduledCorticosteroidOrderTestData.xml");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(
 				DrugReferenceTestSupport.DDI_SHARED_MECHANISM_PARTNERS))
-				.validate("", reading(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION), patient);
+				.validate("", asked(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION).proposing(), patient);
 
 		boolean scheduled = false;
 		boolean active = false;
@@ -294,8 +298,11 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// referent (ADR Decision 126), so the chip itself must say the order has not started — and so must
 		// the drug-in-play arm's, on a question listing the drug as one she is on.
 		DrugReferenceTestSupport.recordFreeTextAllergy(patient, 88, "Rifampicin");
-		for (String question : new String[] { "Are there any drug interactions among her current medications?",
-				"Her current medications are nevirapine and rifampicin. Any interactions?" }) {
+		for (Asked question : new Asked[] {
+				asked("Are there any drug interactions among her current medications?").screeningHerOrders()
+						.onlyAboutHerInteractions().coveringHerActiveOrders(),
+				asked("Her current medications are nevirapine and rifampicin. Any interactions?")
+						.coveringHerActiveOrders() }) {
 			List<SafetyWarning> chips = chips(question);
 			SafetyWarning chip = null;
 			for (SafetyWarning candidate : chips) {
@@ -306,12 +313,13 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 					chip = candidate;
 				}
 			}
-			assertTrue(chip != null, question + " — precondition: a contraindication about Rifampicin, chips were: "
-					+ DrugReferenceTestSupport.details(chips));
-			assertTrue(chip.isAboutACurrentMedication(), question + " — the referent stays her medication's: "
+			assertTrue(chip != null,
+					question.words() + " — precondition: a contraindication about Rifampicin, chips were: "
+							+ DrugReferenceTestSupport.details(chips));
+			assertTrue(chip.isAboutACurrentMedication(), question.words() + " — the referent stays her medication's: "
 					+ chip.getDetail());
 			assertTrue(chip.getDetail().endsWith(" Her order for Rifampicin (rifampin) has not started: it is "
-					+ STARTS + "."), question + " — the chip says the order has not started, with its date: "
+					+ STARTS + "."), question.words() + " — the chip says the order has not started, with its date: "
 					+ chip.getDetail());
 		}
 	}
@@ -321,8 +329,11 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// Review round 1 of PR #559: a question that LISTS the drug proposes nothing about it, so the
 		// withholding clause would be ADR Decision 72's defect. The ticket's third row, and a listing
 		// question that proposes another drug.
-		for (String question : new String[] { "Her current medications are nevirapine and rifampicin. Any interactions?",
-				"She is on nevirapine and rifampicin. Can I give her amlodipine?" }) {
+		for (Asked question : new Asked[] {
+				asked("Her current medications are nevirapine and rifampicin. Any interactions?")
+						.coveringHerActiveOrders(),
+				asked("She is on nevirapine and rifampicin. Can I give her amlodipine?")
+						.listingAsHers("Nevirapine", "Rifampicin") }) {
 			List<SafetyWarning> chips = chips(question);
 			SafetyWarning chip = null;
 			for (SafetyWarning candidate : chips) {
@@ -332,12 +343,13 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 					chip = candidate;
 				}
 			}
-			assertTrue(chip != null, question + " — precondition: a chip about Rifampicin naming Nevirapine, chips were: "
-					+ DrugReferenceTestSupport.details(chips));
-			assertTrue(chip.isAboutACurrentMedication(), question + " — a listed drug is not a proposal: "
+			assertTrue(chip != null,
+					question.words() + " — precondition: a chip about Rifampicin naming Nevirapine, chips were: "
+							+ DrugReferenceTestSupport.details(chips));
+			assertTrue(chip.isAboutACurrentMedication(), question.words() + " — a listed drug is not a proposal: "
 					+ chip.getDetail());
 			assertTrue(chip.getDetail().startsWith("Rifampicin (rifampin), " + STARTS
-					+ ", interacts with active order Nevirapine"), question
+					+ ", interacts with active order Nevirapine"), question.words()
 					+ " — the subject is named as scheduled, with its date: " + chip.getDetail());
 		}
 	}
@@ -345,7 +357,8 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 	@Test
 	public void aListingQuestionProposingHerScheduledDrugStatesTheProposal() {
 		// The other value of the listing exemption: the drug the question PROPOSES keeps the proposal.
-		List<SafetyWarning> chips = chips("She is on nevirapine. Can I give her rifampicin?");
+		List<SafetyWarning> chips = chips(asked("She is on nevirapine. Can I give her rifampicin?")
+				.listingAsHers("Nevirapine"));
 
 		boolean any = false;
 		for (SafetyWarning chip : chips) {
@@ -380,13 +393,16 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		executeDataSet("StartedRifampicinOrderTestData.xml");
 		String orders = "active order Rifampicin 300mg and scheduled order Rifampicin (" + STARTS + ")"
 				+ " — possible duplicate therapy";
-		for (String question : new String[] { "Are there any drug interactions among her current medications?",
-				"Can I give her amlodipine?" }) {
+		for (Asked question : new Asked[] {
+				asked("Are there any drug interactions among her current medications?").screeningHerOrders()
+						.onlyAboutHerInteractions().coveringHerActiveOrders(),
+				asked("Can I give her amlodipine?").proposing() }) {
 			List<SafetyWarning> chips = chips(question);
-			assertEquals("Rifampicin (rifampin) is in " + orders, duplicateTherapyChip(chips).getDetail(), question);
+			assertEquals("Rifampicin (rifampin) is in " + orders, duplicateTherapyChip(chips).getDetail(),
+					question.words());
 		}
 		assertEquals("Rifampicin (rifampin) is already in " + orders,
-				duplicateTherapyChip(chips("Can I give her rifampicin?")).getDetail());
+				duplicateTherapyChip(chips(asked("Can I give her rifampicin?").proposing())).getDetail());
 	}
 
 	@Test
@@ -395,10 +411,13 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		executeDataSet("ScheduledRifampicinOrderTestData.xml");
 		String orders = "scheduled orders Rifampicin (" + STARTS + ") and Rifampicin 300mg (" + STARTS + ")"
 				+ " — possible duplicate therapy";
-		for (String question : new String[] { "Are there any drug interactions among her current medications?",
-				"Can I give her rifampicin?" }) {
+		for (Asked question : new Asked[] {
+				asked("Are there any drug interactions among her current medications?").screeningHerOrders()
+						.onlyAboutHerInteractions().coveringHerActiveOrders(),
+				asked("Can I give her rifampicin?").proposing() }) {
 			List<SafetyWarning> chips = chips(question);
-			assertEquals("Rifampicin (rifampin) is in " + orders, duplicateTherapyChip(chips).getDetail(), question);
+			assertEquals("Rifampicin (rifampin) is in " + orders, duplicateTherapyChip(chips).getDetail(),
+					question.words());
 		}
 	}
 
@@ -408,7 +427,7 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		// namedByCodesOnly's rung, which must carry the start date as the named rung does.
 		DrugReferenceTestSupport.mapConceptToAtc(9554, "J04AB02");
 		DrugReferenceTestSupport.makeOrderNameless(9554, 9554);
-		List<SafetyWarning> chips = chips("Can I give her amlodipine?");
+		List<SafetyWarning> chips = chips(asked("Can I give her amlodipine?").proposing());
 
 		SafetyWarning chip = chipAbout(chips, "Amlodipine");
 		assertTrue(chip.getDetail().startsWith("Amlodipine interacts with scheduled order Rifampicin (rifampin), "

@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -96,7 +96,8 @@ public class DrugSafetyOrderNameMatchingTest {
 		String answer = "Linezolid could be considered for this infection.";
 
 		// "Opium tincture" is one of this KB row's own CIEL concept names.
-		List<SafetyWarning> onOpium = validator.validate(answer, reading(question), onOrders("Opium tincture"));
+		List<SafetyWarning> onOpium = validator.validate(answer, asked(question).proposing(),
+				onOrders("Opium tincture"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onOpium, SafetyWarning.TYPE_INTERACTION,
 				"Linezolid", "active order opium", "Major"),
 				"precondition: a patient actually on opium must get the real linezolid x opium Major "
@@ -105,7 +106,8 @@ public class DrugSafetyOrderNameMatchingTest {
 		// Susan Young's live context: the order's concept name is the bare "Tiotropium" (no drug
 		// row on that order), and linezolid x tiotropium is an Unknown-severity row the floor
 		// filters — so ANY warning here is about a drug she is not on.
-		List<SafetyWarning> onTiotropium = validator.validate(answer, reading(question), onOrders("Tiotropium"));
+		List<SafetyWarning> onTiotropium = validator.validate(answer, asked(question).proposing(),
+				onOrders("Tiotropium"));
 		assertTrue(onTiotropium.isEmpty(),
 				"an inhaled tiotropium order must not be reported as an active opium order "
 						+ "(\"tiotr|opium\"), was: " + onTiotropium);
@@ -118,7 +120,7 @@ public class DrugSafetyOrderNameMatchingTest {
 		String answer = "Dolutegravir could be started.";
 
 		// "Iron IR 325mg" is a real drug row in this deployment's dictionary.
-		List<SafetyWarning> onIron = validator.validate(answer, reading(question), onOrders("Iron IR 325mg"));
+		List<SafetyWarning> onIron = validator.validate(answer, asked(question).proposing(), onOrders("Iron IR 325mg"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onIron, SafetyWarning.TYPE_INTERACTION,
 				"Dolutegravir", "active order iron", "Major"),
 				"precondition: a patient actually on iron must get the real dolutegravir x iron Major "
@@ -126,7 +128,7 @@ public class DrugSafetyOrderNameMatchingTest {
 
 		// Melissa Wright's live context: the bare concept name "Spironolactone", which contains
 		// "iron". The KB has no dolutegravir x spironolactone row at all, so nothing may fire.
-		List<SafetyWarning> onSpironolactone = validator.validate(answer, reading(question),
+		List<SafetyWarning> onSpironolactone = validator.validate(answer, asked(question).proposing(),
 				onOrders("Spironolactone"));
 		assertTrue(onSpironolactone.isEmpty(),
 				"a spironolactone order must not be reported as an active iron order "
@@ -144,7 +146,7 @@ public class DrugSafetyOrderNameMatchingTest {
 		String warfarinQuestion = "Is it safe to start warfarin?";
 		String warfarinAnswer = "Warfarin could be started with monitoring.";
 		for (String orderName : new String[] { "Aspirine Co 81mg", "Aspirine", "Aspirina" }) {
-			List<SafetyWarning> warnings = validator.validate(warfarinAnswer, reading(warfarinQuestion),
+			List<SafetyWarning> warnings = validator.validate(warfarinAnswer, asked(warfarinQuestion).proposing(),
 					onOrders(orderName));
 			assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 					"Warfarin", "active order aspirin", "Major"),
@@ -153,7 +155,7 @@ public class DrugSafetyOrderNameMatchingTest {
 		}
 
 		List<SafetyWarning> onClarithromycine = validator.validate(
-				"Simvastatin could be continued.", reading("Is it safe to give her simvastatin?"),
+				"Simvastatin could be continued.", asked("Is it safe to give her simvastatin?").proposing(),
 				onOrders("Clarithromycine Co 500mg"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onClarithromycine,
 				SafetyWarning.TYPE_INTERACTION, "Simvastatin", "active order clarithromycin", "Major"),
@@ -161,7 +163,7 @@ public class DrugSafetyOrderNameMatchingTest {
 						+ "was: " + onClarithromycine);
 
 		List<SafetyWarning> onSimvastatine = validator.validate(
-				"Clarithromycin could be prescribed.", reading("Is it safe to give her clarithromycin?"),
+				"Clarithromycin could be prescribed.", asked("Is it safe to give her clarithromycin?").proposing(),
 				onOrders("Simvastatine"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onSimvastatine,
 				SafetyWarning.TYPE_INTERACTION, "Clarithromycin", "active order simvastatin", "Major"),
@@ -181,14 +183,14 @@ public class DrugSafetyOrderNameMatchingTest {
 		String question = "Is it safe to start warfarin?";
 		String answer = "Warfarin could be started with monitoring.";
 
-		List<SafetyWarning> onEnglishName = validator.validate(answer, reading(question),
+		List<SafetyWarning> onEnglishName = validator.validate(answer, asked(question).proposing(),
 				onOrders("Multivitamin & Iron"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onEnglishName, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order multivitamin", "Moderate"),
 				"precondition: the English spelling of the same product must raise the real "
 						+ "multivitamin x warfarin rule, else this proves nothing, was: " + onEnglishName);
 
-		List<SafetyWarning> onFrenchPlural = validator.validate(answer, reading(question),
+		List<SafetyWarning> onFrenchPlural = validator.validate(answer, asked(question).proposing(),
 				onOrders("Multivitamines et fer"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onFrenchPlural, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order multivitamin", "Moderate"),
@@ -220,14 +222,14 @@ public class DrugSafetyOrderNameMatchingTest {
 		String question = "Is it safe to start warfarin?";
 		String answer = "Warfarin could be started with monitoring.";
 
-		List<SafetyWarning> onHeparin = validator.validate(answer, reading(question),
+		List<SafetyWarning> onHeparin = validator.validate(answer, asked(question).proposing(),
 				onOrders("Heparin sodium 5000 units/mL"));
 		assertTrue(DrugReferenceTestSupport.detailContains(onHeparin, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order heparin", "Major"),
 				"precondition: a patient actually on heparin must get the real warfarin x heparin Major "
 						+ "chip, else this proves nothing, was: " + onHeparin);
 
-		List<SafetyWarning> onHeparinoids = validator.validate(answer, reading(question),
+		List<SafetyWarning> onHeparinoids = validator.validate(answer, asked(question).proposing(),
 				onOrders("Heparinoids / salicylic acid"));
 		assertTrue(onHeparinoids.isEmpty(),
 				"a heparinoid order must not be reported as an active heparin order — four trailing "
@@ -251,7 +253,8 @@ public class DrugSafetyOrderNameMatchingTest {
 		PatientClinicalContext onWarfarin = onOrders("Warfarin 5mg");
 
 		List<SafetyWarning> namingAspirin = validator.validate(
-				"Aspirin could be added for her cardiac risk.", reading("Is it safe to add aspirin?"), onWarfarin);
+				"Aspirin could be added for her cardiac risk.", asked("Is it safe to add aspirin?").proposing(),
+						onWarfarin);
 		assertTrue(DrugReferenceTestSupport.detailContains(namingAspirin, SafetyWarning.TYPE_INTERACTION,
 				"Acetylsalicylic acid (aspirin)", "active order warfarin", "Major"),
 				"precondition: naming aspirin must raise the real aspirin x warfarin Major chip for a "
@@ -259,7 +262,8 @@ public class DrugSafetyOrderNameMatchingTest {
 
 		List<SafetyWarning> merelyAspiring = validator.validate(
 				"Encourage the training plan and keep her INR checks on schedule.",
-				reading("She is an aspiring marathon runner — any concerns with her current medicines?"),
+				asked("She is an aspiring marathon runner — any concerns with her current medicines?")
+						.screeningHerOrders(),
 				onWarfarin);
 		assertTrue(merelyAspiring.isEmpty(),
 				"\"aspiring\" must not put aspirin in play and fabricate a Major bleeding interaction "
@@ -273,20 +277,21 @@ public class DrugSafetyOrderNameMatchingTest {
 		DrugSafetyValidator validator = bundledValidator();
 
 		List<SafetyWarning> agnes = validator.validate("Warfarin could be started with monitoring.",
-				reading("Is it safe to start warfarin?"), onOrders("Aspirin 81mg", "Acetylsalicylate sodium"));
+				asked("Is it safe to start warfarin?").proposing(),
+						onOrders("Aspirin 81mg", "Acetylsalicylate sodium"));
 		assertTrue(DrugReferenceTestSupport.detailContains(agnes, SafetyWarning.TYPE_INTERACTION,
 				"Warfarin", "active order aspirin", "Major"),
 				"a dose-suffixed order name must still match its token, was: " + agnes);
 
 		List<SafetyWarning> mary = validator.validate("Clarithromycin could be prescribed.",
-				reading("Is it safe to give her clarithromycin?"),
+				asked("Is it safe to give her clarithromycin?").proposing(),
 				onOrders("Simvastatin Co 20mg", "Simvastatin"));
 		assertTrue(DrugReferenceTestSupport.detailContains(mary, SafetyWarning.TYPE_INTERACTION,
 				"Clarithromycin", "active order simvastatin", "Major"),
 				"a form-and-dose order name must still match its token, was: " + mary);
 
 		List<SafetyWarning> joshua = validator.validate("Ibuprofen could be considered for pain.",
-				reading("Can I give ibuprofen?"), onOrders("Lisinopril 10 mg", "Lisinopril"));
+				asked("Can I give ibuprofen?").proposing(), onOrders("Lisinopril 10 mg", "Lisinopril"));
 		assertTrue(DrugReferenceTestSupport.detailContains(joshua, SafetyWarning.TYPE_INTERACTION,
 				"Ibuprofen", "active order lisinopril", "Moderate"),
 				"the Moderate ibuprofen x lisinopril rule must still fire, was: " + joshua);

@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
@@ -125,7 +125,7 @@ public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnes
 
 		return DrugReferenceTestSupport.refusingPrivilege(privilege, () -> {
 			try (LogCapture capture = LogCapture.on(BUILDER_LOGGER)) {
-				validator.validate(ANSWER, reading(QUESTION), patient, null, null);
+				validator.validate(ANSWER, asked(QUESTION).proposing(), patient, null, null);
 				return capture.hasEventAtOrAbove(Level.WARN);
 			}
 		});
@@ -168,7 +168,7 @@ public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnes
 
 		DrugReferenceTestSupport.refusingPrivilege(privileges[0], () -> {
 			try (LogCapture capture = LogCapture.on(BUILDER_LOGGER)) {
-				validator.validate(ANSWER, reading(QUESTION), patient, null, null);
+				validator.validate(ANSWER, asked(QUESTION).proposing(), patient, null, null);
 				assertTrue(capture.hasEventAtOrAbove(Level.WARN), whyAudible);
 				assertTrue(capture.hasMessageAt(Level.WARN, needles),
 						"the line reporting the unreadable " + records + " must name every privilege "
@@ -264,7 +264,7 @@ public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnes
 
 		DrugReferenceTestSupport.refusingPrivilege(PrivilegeConstants.GET_ALLERGIES, () -> {
 			try (LogCapture capture = LogCapture.on(BUILDER_LOGGER)) {
-				validator.validate(ANSWER, reading(QUESTION), patient, null, null);
+				validator.validate(ANSWER, asked(QUESTION).proposing(), patient, null, null);
 				assertTrue(capture.hasEventAtOrAbove(Level.WARN),
 						"precondition: the missing privilege must still be reported at WARN");
 				assertFalse(capture.hasThrowableAt(Level.WARN),
@@ -291,7 +291,7 @@ public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnes
 			}
 		}, () -> {
 			try (LogCapture capture = LogCapture.on(BUILDER_LOGGER)) {
-				validator.validate(ANSWER, reading(QUESTION), patient, null, null);
+				validator.validate(ANSWER, asked(QUESTION).proposing(), patient, null, null);
 				assertTrue(capture.hasThrowableAt(Level.WARN),
 						"a cause that is NOT a missing privilege keeps its stack trace — there the "
 								+ "trace is the whole diagnosis, and dropping it would make this "
@@ -372,7 +372,7 @@ public class ChartReadFailureLoudnessContextTest extends ChartReadFailureLoudnes
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		try (LogCapture capture = LogCapture.on(BUILDER_LOGGER)) {
-			validator.validate(ANSWER, reading(QUESTION), unreadableAge, null, null);
+			validator.validate(ANSWER, asked(QUESTION).proposing(), unreadableAge, null, null);
 			assertTrue(capture.hasMessageAt(Level.WARN, "this patient's age"),
 					"a failed age read must be reported at WARN or above: core's shipped log4j2.xml "
 							+ "puts org.openmrs at WARN, so the DEBUG line this replaced was emitted by "

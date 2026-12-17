@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 import java.util.Locale;
@@ -214,13 +214,13 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 					+ "anything, and clavulanate stayed on it.";
 
 	private static List<SafetyWarning> validate(String answer) throws Exception {
-		return validate(answer, QUESTION);
+		return validate(answer, asked(QUESTION));
 	}
 
-	private static List<SafetyWarning> validate(String answer, String question) throws Exception {
+	private static List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request) throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FIXTURE));
-		return DrugReferenceTestSupport.validator(service).validate(answer, reading(question),
+		return DrugReferenceTestSupport.validator(service).validate(answer, request,
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null));
 	}
 
@@ -465,7 +465,7 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 
 	@Test
 	public void andWhereTheContainerPublishesNoBandThatDoseIsTheOnlyWarningThereIs() throws Exception {
-		List<SafetyWarning> warnings = validate(CONTAINER_PUBLISHES_NO_BAND, FRAMYCETIN_QUESTION);
+		List<SafetyWarning> warnings = validate(CONTAINER_PUBLISHES_NO_BAND, asked(FRAMYCETIN_QUESTION).proposing());
 
 		// The same shape as the case above with the fixture's cover removed. There the combination
 		// published a 1 mg/day band of its own, so the container's veto looked like a re-attribution — the
@@ -570,7 +570,7 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 	@Test
 	public void aRivalNamedOnlyInsideThisSubstancesOwnNameDoesNotVetoEither() throws Exception {
 		List<SafetyWarning> warnings = validate(RIVAL_NAMED_ONLY_INSIDE_THIS_SUBSTANCE,
-				POTASSIUM_QUESTION);
+				asked(POTASSIUM_QUESTION));
 
 		// The same principle as the case above, read off the RIVAL. Three names nest here, so barring the
 		// container's veto is not enough on its own: the subject's nested occurrence goes, the container's
@@ -591,7 +591,7 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 
 	@Test
 	public void aDoseStatedForTheInnerNameStaysWithItAndNotWithTheNameThatContainsIt() throws Exception {
-		List<SafetyWarning> warnings = validate(DOSE_STATED_FOR_THE_INNER_NAME, POTASSIUM_QUESTION);
+		List<SafetyWarning> warnings = validate(DOSE_STATED_FOR_THE_INNER_NAME, asked(POTASSIUM_QUESTION));
 
 		// The bound, and the reason the bar is containment against THIS clause's spans rather than a
 		// relation between the two names. Measured: widen the bar to every rival and the second assertion
@@ -607,7 +607,7 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 	@Test
 	public void aRivalNamedOnlyInsideAnotherRivalsNameDoesNotVetoEither() throws Exception {
 		List<SafetyWarning> warnings = validate(RIVAL_NAMED_ONLY_INSIDE_ANOTHER_RIVAL,
-				FRAMYCETIN_QUESTION);
+				asked(FRAMYCETIN_QUESTION).proposing());
 
 		// The same principle once more, one rival further out. The subject's nested occurrence goes, the
 		// container's inherited veto goes — and what was left to veto was `dexamethasone`, a name this
@@ -628,7 +628,8 @@ public class NestedNameDoseTieTest extends NestedNameDoseTieTestSupport {
 
 	@Test
 	public void aSubstanceWhoseOnlyMentionIsNestedLosesTheDoseToNobody() throws Exception {
-		List<SafetyWarning> warnings = validate(ONLY_MENTION_NESTED_AND_NO_BAND, FRAMYCETIN_QUESTION);
+		List<SafetyWarning> warnings = validate(ONLY_MENTION_NESTED_AND_NO_BAND,
+				asked(FRAMYCETIN_QUESTION).proposing());
 
 		// What the containment filter costs in its plainest form, which is also the case it exists for.
 		// The clause doses the combination; the constituent is present only inside that name, so it is

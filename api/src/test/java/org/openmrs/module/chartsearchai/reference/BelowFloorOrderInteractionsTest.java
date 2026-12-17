@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,9 +44,10 @@ public class BelowFloorOrderInteractionsTest {
 		return out;
 	}
 
-	private static PairChipExtent stated(DrugReferenceService service, String question, String... orders) {
+	private static PairChipExtent stated(DrugReferenceService service, SafetyCheckRequest.Maker request,
+			String... orders) {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
-		DrugReferenceTestSupport.validator(service).validate("", reading(question),
+		DrugReferenceTestSupport.validator(service).validate("", request,
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set(orders), null, null, null),
 				null, null, sink);
 		assertNotNull(sink.stated(), "precondition: the screen stated its extent");
@@ -56,7 +57,8 @@ public class BelowFloorOrderInteractionsTest {
 	@Test
 	public void theReportedQuestionStatesHerFourUnratedPairs() {
 		PairChipExtent extent = stated(DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport.shippedEntries()),
-				"Is it safe to start her on clarithromycin?", "Lidocaine", "Metoclopramide", "Neomycin", "Tiotropium");
+				asked("Is it safe to start her on clarithromycin?").proposing(), "Lidocaine", "Metoclopramide",
+						"Neomycin", "Tiotropium");
 
 		assertEquals(0, extent.getFound(), "precondition: nothing clears the floor: " + extent);
 		assertEquals(List.of("Clarithromycin x lidocaine (Unknown)", "Clarithromycin x metoclopramide (Unknown)",
@@ -66,8 +68,8 @@ public class BelowFloorOrderInteractionsTest {
 	@Test
 	public void aPartnerWhoseRuleClearsTheFloorIsAChipAndNotBelowIt() {
 		// The excerpt rates Metformin x Warfarin Moderate (a chip) and Metformin x Fluconazole Unknown.
-		PairChipExtent extent = stated(DrugReferenceTestSupport.ddinterService(), "is it safe to give metformin?",
-				"Warfarin", "Fluconazole");
+		PairChipExtent extent = stated(DrugReferenceTestSupport.ddinterService(),
+				asked("is it safe to give metformin?").proposing(), "Warfarin", "Fluconazole");
 
 		assertEquals(1, extent.getFound(), "precondition: the Moderate pair is the one pair found: " + extent);
 		assertEquals(List.of("Metformin x fluconazole (Unknown)"), pairs(extent));
@@ -79,7 +81,7 @@ public class BelowFloorOrderInteractionsTest {
 		// must not also publish it as a pair the floor kept out, which would contradict the chip beside it.
 		PairChipExtent extent = stated(DrugReferenceTestSupport.curatedFixtureService(
 				"chartsearchai-test/drug-reference-partner-rated-and-unrated-rows.json"),
-				"is it safe to give voriconazole?", "Warfarin", "Fluconazole");
+				asked("is it safe to give voriconazole?").proposing(), "Warfarin", "Fluconazole");
 
 		assertEquals(1, extent.getFound(), "precondition: the Moderate warfarin row is the pair found: " + extent);
 		assertEquals(List.of("Voriconazole x fluconazole (Unknown)"), pairs(extent));
@@ -88,7 +90,7 @@ public class BelowFloorOrderInteractionsTest {
 	@Test
 	public void aScreenRelatingNoSubFloorPairOfHersStatesNoneRatherThanNothing() {
 		assertEquals(List.of(), pairs(stated(DrugReferenceTestSupport.ddinterService(),
-				"is it safe to give metformin?", "Warfarin")));
+				asked("is it safe to give metformin?").proposing(), "Warfarin")));
 	}
 
 	@Test
@@ -96,7 +98,7 @@ public class BelowFloorOrderInteractionsTest {
 		// Two drugs in the question: the question-pair arm owns the field (issue #356), and it is not
 		// the arm that measures this.
 		PairChipExtent extent = stated(DrugReferenceTestSupport.ddinterService(),
-				"can I give warfarin and ibuprofen together?", "Fluconazole");
+				asked("can I give warfarin and ibuprofen together?").whetherToGiveThemTogether(), "Fluconazole");
 
 		assertNull(extent.getBelowFloor(), "null is no measurement, never an empty one: " + extent);
 	}

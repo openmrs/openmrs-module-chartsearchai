@@ -44,7 +44,7 @@ public class RestatedReversePairsTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
 		}
-		return DrugReferenceTestSupport.ofType(DrugReferenceTestSupport.chipsOverAnswerFromDataset(
+		return DrugReferenceTestSupport.ofType(DrugReferenceChartTestSupport.chipsOverAnswerFromDataset(
 			service, "", question, names, null, Arrays.asList(orders)),
 			SafetyWarning.TYPE_INTERACTION);
 	}

@@ -1810,7 +1810,7 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 		private final RecordMapping alreadyIn;
 
 		private SeveralOrders() throws Exception {
-			chips = DrugReferenceTestSupport.chipsOverOrders(FIXTURE, QUESTION, RHZ, RHZE);
+			chips = DrugReferenceChartTestSupport.chipsOverOrders(FIXTURE, QUESTION, RHZ, RHZE);
 			chart = DrugReferenceChartTestSupport.findingsOverOrders(baseChart(), FIXTURE, QUESTION, RHZ, RHZE);
 			RecordMapping found = null;
 			for (RecordMapping finding : DrugReferenceChartTestSupport.injectedFindings(chart)) {
@@ -1868,8 +1868,9 @@ public class InteractionClaimPairFidelityTest extends BaseModuleContextSensitive
 
 		private List<SafetyWarning> chipsOver(String answer) {
 			return dataset == null
-					? DrugReferenceTestSupport.chipsOverAnswer(answer, question, drugs, atc, orders)
-					: DrugReferenceTestSupport.chipsOverAnswerFromDataset(dataset, answer, question, drugs, atc, orders);
+					? DrugReferenceChartTestSupport.chipsOverAnswer(answer, question, drugs, atc, orders)
+					: DrugReferenceChartTestSupport.chipsOverAnswerFromDataset(dataset, answer, question, drugs, atc,
+							orders);
 		}
 
 		/** The citation number of the {@code active_drug_order} record the injector wrote for the order

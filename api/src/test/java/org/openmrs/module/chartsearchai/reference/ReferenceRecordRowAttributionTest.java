@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -62,7 +62,7 @@ public class ReferenceRecordRowAttributionTest {
 		PatientClinicalContext context =
 				DrugReferenceTestSupport.contextNaming(service, 60, null, "Dexamethasone (ophthalmic)", "Phenytoin");
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Is it safe to give her dexamethasone?"), context);
+				.validate("", asked("Is it safe to give her dexamethasone?").proposing(), context);
 
 		// The partner is named "Phenytoin" and not "phenytoin" since issue #339: an unfolded rule chip
 		// asks the same reconciliation a folded one does, so the co-medication is named as the dataset

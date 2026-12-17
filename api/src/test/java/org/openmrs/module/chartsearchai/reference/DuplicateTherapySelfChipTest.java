@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -357,7 +357,8 @@ public class DuplicateTherapySelfChipTest extends DuplicateTherapySelfChipTestSu
 		// chips() gives.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
 				DrugReferenceTestSupport.validator(service)
-						.validate("", reading("Is it safe to give hydrocortisone butyrate?"), hydrocortisoneOrder()));
+						.validate("", asked("Is it safe to give hydrocortisone butyrate?").proposing(),
+								hydrocortisoneOrder()));
 
 		assertEquals(1, warnings.size(), "was: " + warnings);
 		assertEquals("Hydrocortisone butyrate is in the same ATC class (H02AB) as active order"
@@ -374,7 +375,7 @@ public class DuplicateTherapySelfChipTest extends DuplicateTherapySelfChipTestSu
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport
 						.ddiFixtureService(DrugReferenceTestSupport.DDI_CONTRA_ROUTE_VARIANTS))
-				.validate("", reading("Is it safe to give hydrocortisone?"), hydrocortisoneOrder());
+				.validate("", asked("Is it safe to give hydrocortisone?").proposing(), hydrocortisoneOrder());
 
 		// Beside issue #548's finding, for the reason chips() gives.
 		assertEquals(Collections.<String> emptyList(),
@@ -407,6 +408,6 @@ public class DuplicateTherapySelfChipTest extends DuplicateTherapySelfChipTestSu
 		// these cases assert is the class arm's skip, which that finding does not decide.
 		return DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-						.validate("", reading(question), context));
+						.validate("", asked(question).proposing(), context));
 	}
 }

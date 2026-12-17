@@ -105,7 +105,7 @@ public class SomethingToEatOrDrinkTest extends BaseModuleContextSensitiveTest {
 		for (PatientClinicalContext.ActiveDrugOrder order : NSAIDS) {
 			names.addAll(order.getNames());
 		}
-		List<SafetyWarning> chips = DrugReferenceTestSupport.chipsOverAnswerFromDataset(
+		List<SafetyWarning> chips = DrugReferenceChartTestSupport.chipsOverAnswerFromDataset(
 			DrugReferenceTestSupport.shippedServiceWithGroups(), "No — peanut butter should not be consumed.",
 			"Can she have peanut butter?", names, null, NSAIDS);
 		assertTrue(chips.isEmpty(), "no chip of the extract after the answer: " + chips);

@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +68,7 @@ public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTe
 		makeTheOrderNameless();
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(), context);
 
 		assertEquals(1, context.getActiveDrugOrders().size(),
 				"the nameless order must still reach the per-order list — its codes reach the flattened"
@@ -136,7 +136,7 @@ public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTe
 		makeTheOrderNameless();
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION), context);
+		List<SafetyWarning> warnings = withGroups.validate("", asked(QUESTION).proposing(), context);
 
 		assertEquals(1, warnings.size(),
 				"ONE chip for one prescription — before issue #290 the covered code and the uncovered one"
@@ -174,7 +174,7 @@ public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTe
 				"order-uuid-no-tokens", "Aspirin 81mg", java.util.Collections.<String> emptySet(),
 				DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
 
-		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = withGroups.validate("", asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null,
 						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,
 						java.util.Arrays.asList(noTokens)));
@@ -215,7 +215,8 @@ public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTe
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
 		List<SafetyWarning> warnings = ddinter.validate("",
-				reading(DrugReferenceTestSupport.SCREENING_QUESTION), context);
+				asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+						.coveringHerActiveOrders(), context);
 
 		List<String> interactions = new ArrayList<String>();
 		for (SafetyWarning w : warnings) {
@@ -296,7 +297,7 @@ public class NamelessActiveOrderPartnerTest extends NamelessActiveOrderPartnerTe
 			"order-named", "Aspirin 81mg", DrugReferenceTestSupport.set("aspirin 81mg"),
 			DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC));
 
-		List<SafetyWarning> warnings = withGroups.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = withGroups.validate("", asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin 81mg"),
 						DrugReferenceTestSupport.set(ASPIRIN_ATC, UNCOVERED_NSAID_ATC), null, null,

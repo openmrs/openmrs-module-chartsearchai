@@ -11,12 +11,13 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.Asked;
 
 /**
  * A chip about one of her OTHER medications, beside a response about a different drug, says so: a
@@ -35,14 +36,15 @@ import org.junit.jupiter.api.Test;
  */
 public class OtherMedicationChipTest extends OtherMedicationChipTestSupport {
 
-	private static List<SafetyWarning> contraindications(String answer, String question) {
+	private static List<SafetyWarning> contraindications(String answer, SafetyCheckRequest.Maker request) {
 		return DrugReferenceTestSupport.contraindications(
-				curatedValidator().validate(answer, reading(question), advilAndAnIbuprofenAllergy()));
+				curatedValidator().validate(answer, request, advilAndAnIbuprofenAllergy()));
 	}
 
 	@Test
 	public void aChipAboutHerOwnPrescriptionBesideAQuestionAboutAnotherDrugSaysSo() {
-		List<SafetyWarning> chips = contraindications("", "Can I give her amoxicillin given her allergies?");
+		List<SafetyWarning> chips = contraindications("",
+				asked("Can I give her amoxicillin given her allergies?").coveringHerAllergyRecords());
 
 		assertFalse(chips.isEmpty(), "precondition: the question's allergies put her ibuprofen allergy in scope");
 		for (SafetyWarning chip : chips) {
@@ -55,17 +57,19 @@ public class OtherMedicationChipTest extends OtherMedicationChipTestSupport {
 
 	@Test
 	public void aChipAboutTheDrugTheQuestionNamesIsNotAboutAnotherMedicationEvenWhereSheTakesIt() {
-		for (String question : Arrays.asList("Can I give her ibuprofen?", "Is her Advil safe given her allergies?")) {
+		for (Asked question : Arrays.asList(asked("Can I give her ibuprofen?").proposing(),
+				asked("Is her Advil safe given her allergies?").coveringHerAllergyRecords())) {
 			List<SafetyWarning> chips = contraindications("", question);
 
-			assertFalse(chips.isEmpty(), "precondition: her allergy raises a chip about the drug, " + question);
+			assertFalse(chips.isEmpty(), "precondition: her allergy raises a chip about the drug, " + question.words());
 			for (SafetyWarning chip : chips) {
 				assertTrue(chip.isAboutACurrentMedication(),
-						"precondition: her Advil order establishes she takes ibuprofen (#402), " + question + ": "
-								+ chip);
+						"precondition: her Advil order establishes she takes ibuprofen (#402), " + question.words()
+								+ ": " + chip);
 				assertFalse(chip.isAboutAnotherOfHerMedications(),
-						"the drug the question asks about is not ANOTHER medication, " + question + ": " + chip);
-				assertFalse(chip.isAboutADrugOtherThanTheOneProposed(), question + ": " + chip);
+						"the drug the question asks about is not ANOTHER medication, " + question.words() + ": "
+								+ chip);
+				assertFalse(chip.isAboutADrugOtherThanTheOneProposed(), question.words() + ": " + chip);
 			}
 		}
 	}
@@ -73,7 +77,9 @@ public class OtherMedicationChipTest extends OtherMedicationChipTestSupport {
 	@Test
 	public void aResponseThatPutsNoDrugInPlayHasNoOtherMedication() {
 		// Asked about her own medications and nothing else, a chip about one of them IS the answer.
-		List<SafetyWarning> chips = contraindications("", "Is she allergic to any of her current medications?");
+		List<SafetyWarning> chips = contraindications("",
+				asked("Is she allergic to any of her current medications?").coveringHerActiveOrders()
+						.coveringHerAllergyRecords());
 
 		assertFalse(chips.isEmpty(), "precondition: her ibuprofen allergy against her Advil raises a chip");
 		for (SafetyWarning chip : chips) {

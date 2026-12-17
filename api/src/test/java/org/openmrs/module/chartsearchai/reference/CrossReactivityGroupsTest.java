@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -224,7 +224,7 @@ public class CrossReactivityGroupsTest extends CrossReactivityGroupsTestSupport 
 		// answer never names it, the patient has an ibuprofen allergy -> still fires.
 		List<SafetyWarning> warnings = validator(atcService(true)).validate(
 				"The patient has an allergy to NSAID (drug allergen).",
-				reading("Is acetylsalicylic acid a good option for her?"),
+				asked("Is acetylsalicylic acid a good option for her?").proposing(),
 				ctx(40, null, set("ibuprofen")));
 		assertTrue(has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "acetylsalicylic"),
 				"the question-driven check must apply curated groups too");

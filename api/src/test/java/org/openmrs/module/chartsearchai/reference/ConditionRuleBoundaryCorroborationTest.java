@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -148,7 +148,8 @@ public class ConditionRuleBoundaryCorroborationTest extends ConditionRuleBoundar
 	public void theChipCarriesTheSameProvenanceAnswerTheRecordDoes() throws IOException {
 		DrugReferenceService service = fixtureService();
 		SafetyWarning hedged = DrugReferenceTestSupport.onlyOfType(
-				DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her naltrexone?"),
+				DrugReferenceTestSupport.validator(service).validate("",
+						asked("Can I give her naltrexone?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Status Post Cesarean Delivery"))),
 				SafetyWarning.TYPE_CONTRAINDICATION);
@@ -158,7 +159,7 @@ public class ConditionRuleBoundaryCorroborationTest extends ConditionRuleBoundar
 
 		SafetyWarning stated = DrugReferenceTestSupport.onlyOfType(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Can I give her naltrexone?"),
+						asked("Can I give her naltrexone?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, null,
 								DrugReferenceTestSupport.set("Chronic liver disease"))),
 				SafetyWarning.TYPE_CONTRAINDICATION);

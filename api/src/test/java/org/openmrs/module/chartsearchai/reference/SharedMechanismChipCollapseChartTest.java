@@ -40,7 +40,8 @@ public class SharedMechanismChipCollapseChartTest extends SharedMechanismChipCol
 		// Issue #516: ADR Decision 100 names the orders of the findings an answer CITES, and a marker
 		// reaches a record, never a chip — so each injected finding's record carries its own chip's
 		// orders, written where the record is, and every other record carries none.
-		List<SafetyWarning> chips = interactionsFor(new PairChipExtent.Sink());
+		List<SafetyWarning> chips = DrugReferenceChartTestSupport
+				.sharedMechanismInteractionChips(new PairChipExtent.Sink());
 		PatientChart chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(
 				DrugReferenceChartTestSupport.oneRecordChart());
 

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -71,7 +71,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 
 	/** The question-pair arm on a patient taking nothing, so only that arm can chip. */
 	private Pass questionPairPass() {
-		return pass(POLYPHARMACY_QUESTION,
+		return pass(asked(POLYPHARMACY_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 	}
 
@@ -79,7 +79,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	 *  screening test build, not a copy of it, which is what makes "the three cannot drift apart" a
 	 *  fact rather than an intention. */
 	private Pass screeningPass() {
-		return pass(SCREENING_QUESTION, DrugReferenceTestSupport.screenedSixOrderChart());
+		return pass(asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+				DrugReferenceTestSupport.screenedSixOrderChart());
 	}
 
 	/** Runs the real validate over an explicit clinical context, which is the arity every other
@@ -87,19 +88,20 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	 *  the public {@code Patient} entry point down to the arm, is its own case below; without it a
 	 *  mutation of the delegation leaves this whole class green (measured). The empty answer is the
 	 *  pre-answer production shape ({@code DrugReferenceInjector.preAnswerFindings}). */
-	private Pass pass(String question, PatientClinicalContext context) {
-		return passWithAnswer("", question, context);
+	private Pass pass(SafetyCheckRequest.Maker request, PatientClinicalContext context) {
+		return passWithAnswer("", request, context);
 	}
 
-	/** As {@link #pass(String, PatientClinicalContext)}, over an explicit ANSWER — the post-answer
-	 *  production shape, and the only one that can put a drug in play the question did not name
-	 *  ({@code inPlay} is the question's drugs UNION the answer's, echo-scoped). Every case above
+	/** As {@link #pass(SafetyCheckRequest.Maker, PatientClinicalContext)}, over an explicit ANSWER — the
+	 *  post-answer production shape, and the only one that can put a drug in play the question did not
+	 *  name ({@code inPlay} is the question's drugs UNION the answer's, echo-scoped). Every case above
 	 *  drives the empty answer, so none of them can express an answer-side drug at all. Named apart
-	 *  from {@link #pass(String, PatientClinicalContext)} rather than overloading it: both take a
-	 *  leading {@code String} and a reader cannot see from a call site which of the two it is. */
-	private Pass passWithAnswer(String answer, String question, PatientClinicalContext context) {
+	 *  from {@link #pass(SafetyCheckRequest.Maker, PatientClinicalContext)} rather than overloading it,
+	 *  as both took a leading {@code String} until ADR Decision 845 and a reader could not see from a
+	 *  call site which of the two it was. */
+	private Pass passWithAnswer(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext context) {
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
-		List<SafetyWarning> chips = validator.validate(answer, reading(question), context, null, null, sink);
+		List<SafetyWarning> chips = validator.validate(answer, request, context, null, null, sink);
 		return new Pass(chips, sink.stated());
 	}
 
@@ -196,7 +198,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// Zero is a measurement: this screen ran over the patient's orders and the reference data
 		// related none of the pairs it enumerated. A caller told nothing at all could not tell that
 		// COMPLETE result from a question that never asked to be screened.
-		Pass screened = pass(SCREENING_QUESTION, oneSimvastatinOrder());
+		Pass screened = pass(asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+				.coveringHerActiveOrders(), oneSimvastatinOrder());
 
 		assertTrue(screened.chips.isEmpty(),
 				"precondition: one order relates to nothing, so no pair chip is raised");
@@ -213,7 +216,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// carries, with the floor raised above the only rating that relates them.
 		Context.getAdministrationService().setGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY, "major");
-		Pass none = pass("Do simvastatin and warfarin interact?",
+		Pass none = pass(asked("Do simvastatin and warfarin interact?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
 		assertTrue(none.chips.isEmpty(),
@@ -247,7 +250,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		spy.setDrugReferenceService(DrugReferenceTestSupport.ddinterService());
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 
-		spy.validate("", reading(POLYPHARMACY_QUESTION), Context.getPatientService().getPatient(7), null, sink);
+		spy.validate("", asked(POLYPHARMACY_QUESTION), Context.getPatientService().getPatient(7), null, sink);
 
 		assertEquals(1, handedDown.size(), "the public entry point must reach the pass exactly once");
 		assertSame(sink, handedDown.get(0),
@@ -279,7 +282,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		});
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 
-		List<SafetyWarning> chips = throwing.validate("", reading(SCREENING_QUESTION),
+		List<SafetyWarning> chips = throwing.validate("",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				Context.getPatientService().getPatient(7), null, sink);
 
 		assertTrue(chips.isEmpty(), "precondition: the fail-safe answers a throw with no warnings");
@@ -297,7 +301,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// this arrangement silent is the chart: it records no medication, so there was nothing to
 		// screen warfarin against. See aDrugInPlayArmWithNoMedicationToScreenAgainstStatesNothing,
 		// which asks the same of a prescribing question.
-		Pass none = pass("What is warfarin used for?",
+		Pass none = pass(asked("What is warfarin used for?"),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
 		assertNull(none.extent,
@@ -316,7 +320,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// question-pair arm instead, which is why the metformin and clarithromycin of these cases were
 		// each checked against findImpliedByQuery over the excerpt rather than assumed to be one drug
 		// apiece.
-		Pass none = pass("Can I give this patient metformin?", oneSimvastatinOrder());
+		Pass none = pass(asked("Can I give this patient metformin?").proposing(), oneSimvastatinOrder());
 
 		// Asserted, not assumed: on entries of TWO substances the question-pair arm runs instead and
 		// returns of(0, 0) for a pair it does not relate, so every assertion below would go on holding
@@ -337,7 +341,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	public void aDrugInPlayScreenThatRelatesAnActiveOrderStatesWhatItRelated() {
 		// The other half: zero has to be a value in a range, not the only thing this arm can say. The
 		// excerpt rates Clarithromycin x Simvastatin Major.
-		Pass related = pass("Can I give this patient clarithromycin?", oneSimvastatinOrder());
+		Pass related = pass(asked("Can I give this patient clarithromycin?").proposing(), oneSimvastatinOrder());
 
 		assertEquals(1, related.chips.size(), "precondition: one order, one rated relationship: "
 				+ DrugReferenceTestSupport.details(related.chips));
@@ -354,7 +358,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// comment says so, and the question-pair arm has no such branch — so an unrated
 		// shared-subgroup relationship is a chip and not a pair found. An order the excerpt cannot
 		// name, carrying a C10AA code Simvastatin's own subgroup covers.
-		Pass classOnly = pass("Can I give this patient simvastatin?",
+		Pass classOnly = pass(asked("Can I give this patient simvastatin?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Atorvastatin 20mg"),
 						DrugReferenceTestSupport.set("C10AA05"), null, null,
@@ -382,9 +386,10 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	public void aDrugInPlayArmWithNoMedicationToScreenAgainstStatesNothing() {
 		// A prescribing question on a patient taking nothing. There is no population to screen and no
 		// request to screen one, so nothing is stated — absence, which README tells a client not to
-		// read as completeness. Unlike the case above it, this asks it of the question shape the
-		// ticket is about, so a gate that read the question's INTENT instead would part them.
-		Pass none = pass("Can I give this patient clarithromycin?",
+		// read as completeness. Unlike aQuestionThatRunsNeitherPairwiseArmStatesNothing, which asks
+		// it of a request proposing nothing, this asks it in the shape of request the ticket is
+		// about, a proposal, so a gate that read whether the request proposes instead would part them.
+		Pass none = pass(asked("Can I give this patient clarithromycin?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 
 		assertTrue(none.chips.isEmpty(), "precondition: nothing to relate her to: "
@@ -397,11 +402,11 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	public void aDrugOnlyTheAnswerNamedStatesNothingOnItsOwn() {
 		// The ticket's last row, and the one it says is the one to get right: found: 0 must mean
 		// "screened and related nothing", never "could not resolve the drug". This question resolves
-		// no reference drug and carries no interaction cue, so no arm is anchored on anything the
+		// no reference drug and its request asks for no screen, so no arm is anchored on anything the
 		// clinician asked about — but the ANSWER names one, which reaches the drug-in-play arm. The
 		// statement is the question's, so there is none.
 		Pass none = passWithAnswer("Clarithromycin would be a reasonable choice.",
-				"What should I watch out for?", oneSimvastatinOrder());
+				asked("What should I watch out for?"), oneSimvastatinOrder());
 
 		assertEquals(1, none.chips.size(),
 				"precondition: the arm ran on the answer's own drug and related the order, so this case "
@@ -417,7 +422,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// the order: accumulated over inPlay this reads {1, 1} and describes a screen of a drug
 		// nobody asked about.
 		Pass mixed = passWithAnswer("Clarithromycin would be a reasonable choice.",
-				"Can I give this patient metformin?", oneSimvastatinOrder());
+				asked("Can I give this patient metformin?").proposing(), oneSimvastatinOrder());
 
 		assertEquals(1, mixed.chips.size(),
 				"precondition: the answer's drug relates the order and the question's does not: "
@@ -434,7 +439,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// relating each of the two to the order. The pairwise statement is about a BOUNDED list and
 		// this one is not, so summing them into two integers publishes a ratio over two populations.
 		// The pairwise arm keeps the field.
-		Pass both = pass("Do clarithromycin and warfarin interact?", oneSimvastatinOrder());
+		Pass both = pass(asked("Do clarithromycin and warfarin interact?"), oneSimvastatinOrder());
 
 		assertTrue(both.chips.size() > 1,
 				"precondition: the drug-in-play arm relates the order too, so a sum would be visible: "
@@ -457,7 +462,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// is false here. Having ceded every one of them the arm has no bounded list of its own to
 		// describe, so it states nothing and the arm that DID report them speaks instead.
 		String twoDrugs = "Can I give her warfarin and ibuprofen?";
-		Pass ceded = pass(twoDrugs, chartOwningTheQuestionsOnlyPair());
+		Pass ceded = pass(asked(twoDrugs).whetherToGiveThemTogether(), chartOwningTheQuestionsOnlyPair());
 
 		assertEquals(2, entriesResolvedBy(twoDrugs),
 				"precondition: two resolved entries, or the question-pair arm never ran and this case "
@@ -490,7 +495,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// the statement on ANY cede instead and this reads the chart arm's three, having forfeited the
 		// bounded claim issue #336 exists to publish for a number no cap cut.
 		String threeDrugs = "Interactions for warfarin, ibuprofen and simvastatin?";
-		Pass partial = pass(threeDrugs, chartOwningTheQuestionsOnlyPair());
+		Pass partial = pass(asked(threeDrugs), chartOwningTheQuestionsOnlyPair());
 
 		assertEquals(3, entriesResolvedBy(threeDrugs), "precondition: three resolved entries");
 		assertEquals(4, partial.chips.size(),
@@ -520,7 +525,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// #356 fallback is gated on questionDrugScreened, which is false whenever this arm ran at all
 		// (its own gate is questionDrugs.isEmpty()), and the count no fallback can supply would be the
 		// ANSWER's — the answer-dependence ADR Decision 65 refuses for this field's value.
-		Pass ceded = passWithAnswer("Ibuprofen is on the list.", SCREENING_QUESTION,
+		Pass ceded = passWithAnswer("Ibuprofen is on the list.",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				chartOwningTheQuestionsOnlyPair());
 
 		assertEquals(1, ceded.chips.size(),
@@ -536,7 +542,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// The control that makes this arrangement's cede a measurement rather than an assumption: the
 		// SAME chart, with the answer that names nothing, and the screen states its own pair. So the
 		// pair is related on this chart and only the answer moved which arm reported it.
-		Pass unceded = pass(SCREENING_QUESTION, chartOwningTheQuestionsOnlyPair());
+		Pass unceded = pass(asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+				.coveringHerActiveOrders(), chartOwningTheQuestionsOnlyPair());
 		assertNotNull(unceded.extent, "precondition: the screen states its own extent on this chart");
 		assertEquals(1, unceded.extent.getFound(),
 				"precondition: and the pair it relates is the one the case above cedes, so the cede is "
@@ -562,7 +569,9 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		PatientClinicalContext chart = DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Fluconazole 200mg", "Warfarin 5mg"), null, null, null);
 
-		Pass ceded = passWithAnswer("Fluconazole is on the list.", SCREENING_QUESTION, chart);
+		Pass ceded = passWithAnswer("Fluconazole is on the list.",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+				chart);
 
 		assertEquals(Arrays.asList("Fluconazole"),
 				DrugReferenceTestSupport.names(service.findForActiveOrders(chart)),
@@ -576,7 +585,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// The control the case above also takes: the SAME chart with the answer that names nothing,
 		// where the screen keeps the pair and states it. So the pair is related on this chart and only
 		// the answer moved which arm reported it.
-		Pass unceded = pass(SCREENING_QUESTION, chart);
+		Pass unceded = pass(asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+				.coveringHerActiveOrders(), chart);
 		assertNotNull(unceded.extent, "precondition: the screen states its own extent on this chart");
 		assertEquals(1, unceded.extent.getFound(),
 				"precondition: and the pair it relates is the one this case cedes, so the cede is what "
@@ -598,7 +608,8 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// rather than a cut: at the shipped cap of 10 the kept list is exactly 10 and the two readings
 		// coincide.
 		configureCap("20");
-		Pass partial = passWithAnswer("Warfarin is on the list.", SCREENING_QUESTION,
+		Pass partial = passWithAnswer("Warfarin is on the list.",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.screenedSixOrderChart());
 
 		assertEquals(10 + 5, DrugReferenceTestSupport.pairsStated(partial.chips),
@@ -619,17 +630,17 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 	}
 
 	/**
-	 * As {@link #pass(String, PatientClinicalContext)}, over
+	 * As {@link #pass(SafetyCheckRequest.Maker, PatientClinicalContext)}, over
 	 * {@link DrugReferenceTestSupport#DDI_ROUTE_VARIANTS} instead of the excerpt. Reassigns BOTH
 	 * fields, so {@link #entriesResolvedBy} keeps reading the dataset the pass ran over — a case
 	 * asserting what a question resolves and a case asserting what the pass then states must not be
 	 * reading two datasets, which is what this class's {@code service} field exists for.
 	 */
-	private Pass passOverRouteVariants(String question, PatientClinicalContext context)
+	private Pass passOverRouteVariants(SafetyCheckRequest.Maker request, PatientClinicalContext context)
 			throws IOException {
 		service = DrugReferenceTestSupport.ddiFixtureService(DrugReferenceTestSupport.DDI_ROUTE_VARIANTS);
 		validator = DrugReferenceTestSupport.validator(service);
-		return pass(question, context);
+		return pass(request, context);
 	}
 
 	@Test
@@ -654,7 +665,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// kept nothing and states nothing, and the arm that did report the pair speaks. Decide the cede
 		// on the candidate map and it publishes of(0, 0) beside those chips instead — issue #336's own
 		// defect, on a shape neither case above reaches.
-		Pass ceded = passOverRouteVariants(ROUTE_VARIANT_QUESTION,
+		Pass ceded = passOverRouteVariants(asked(ROUTE_VARIANT_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Voxelotor 1500mg"),
 						null, null, null));
 
@@ -691,7 +702,7 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		// rows of one substance are not a pair any more than one row is: the arm has no list to
 		// describe, states nothing, and the arm that DID screen her medications speaks.
 		String oneSubstance = "Is dexamethasone safe for her?";
-		Pass screened = passOverRouteVariants(oneSubstance,
+		Pass screened = passOverRouteVariants(asked(oneSubstance).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Voxelotor 1500mg"),
 						null, null, null));
 

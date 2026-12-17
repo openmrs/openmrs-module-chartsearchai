@@ -132,7 +132,7 @@ public class FindingPartnerLogDisclosureTest {
 
 	@BeforeEach
 	public void setUp() throws IOException {
-		chips = DrugReferenceTestSupport.sharedMechanismInteractionChips(new PairChipExtent.Sink());
+		chips = DrugReferenceChartTestSupport.sharedMechanismInteractionChips(new PairChipExtent.Sink());
 		partners = DrugReferenceTestSupport.namedPartners(chips);
 		assertTrue(partners.size() >= 2,
 				"the premise every case below rests on: the real validator raised chips naming more "

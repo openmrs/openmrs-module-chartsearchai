@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -112,7 +112,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 		// conventions, one response, nothing in the text explaining why.
 		DrugReferenceService service = service();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading(IBUPROFEN_QUESTION), chart(service, ASPIRIN_ORDER, WARFARIN_ORDER));
+				.validate("", asked(IBUPROFEN_QUESTION).proposing(), chart(service, ASPIRIN_ORDER, WARFARIN_ORDER));
 
 		assertEquals(2, warnings.size(), "the arrangement must raise one chip per order, was: "
 				+ warnings);
@@ -132,10 +132,10 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 		// One prescription, two names, decided by what was asked about it.
 		DrugReferenceService service = service();
 		List<SafetyWarning> inPlay = DrugReferenceTestSupport.validator(service)
-				.validate("", reading(IBUPROFEN_QUESTION), chart(service, ASPIRIN_ORDER, WARFARIN_ORDER));
+				.validate("", asked(IBUPROFEN_QUESTION).proposing(), chart(service, ASPIRIN_ORDER, WARFARIN_ORDER));
 		List<SafetyWarning> screened = DrugReferenceTestSupport.validator(service).validate("",
-				reading(DrugReferenceTestSupport.SCREENING_QUESTION), chart(service, ASPIRIN_ORDER,
-						WARFARIN_ORDER));
+				asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+						.coveringHerActiveOrders(), chart(service, ASPIRIN_ORDER, WARFARIN_ORDER));
 
 		assertTrue(orderNames(inPlay).contains(ASPIRIN_ENTRY_NAME),
 			"precondition: the drug-in-play arm reconciles this order, was: " + inPlay);
@@ -164,7 +164,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(UNFOLDED_AMBIGUOUS_TOKEN_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is pantoprazole safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is pantoprazole safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("omeprazole 20mg"),
 				DrugReferenceTestSupport.set("A02BC05"), null, null));
 
@@ -203,7 +203,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				COMBINATION_DISPLAY, DrugReferenceTestSupport.set("isoniazid / rifapentine"), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her carbamazepine?"), chart);
+				.validate("", asked("Can I give her carbamazepine?").proposing(), chart);
 
 		assertEquals(2, warnings.size(),
 			"precondition: two rules about the two halves of one prescription must chip separately —"
@@ -235,7 +235,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				.serviceWith(DrugReferenceTestSupport.shippedEntries());
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-			reading("Can I give her hydrocortisone?"),
+			asked("Can I give her hydrocortisone?").proposing(),
 			chart(service, "Celecoxib", "Diclofenac", "Ibuprofen", "Dexamethasone", "Prednisone",
 				"Budesonide", "Methylprednisolone"));
 
@@ -277,7 +277,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 			null));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Is methotrexate safe here?"), flat);
+				.validate("", asked("Is methotrexate safe here?").proposing(), flat);
 
 		assertTrue(flat.getActiveDrugOrders().isEmpty(),
 			"precondition: the flattened shape carries no per-order structure");
@@ -356,7 +356,8 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 					"order-isoniazid", "Isoniazid 300mg", DrugReferenceTestSupport.set("Isoniazid 300mg", "Isoniazid"),
 					DrugReferenceTestSupport.set("J04AC01"))));
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.besideTheProposedDrugAlreadyOrdered(
-				DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her isoniazid?"), chart));
+				DrugReferenceTestSupport.validator(service).validate("", asked("Can I give her isoniazid?").proposing(),
+						chart));
 
 		assertEquals(1, warnings.size(), "one chip, was: " + warnings);
 		assertEquals(java.util.Arrays.asList(COMBINATION_DISPLAY), orderNames(warnings),
@@ -400,7 +401,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 					DrugReferenceTestSupport.set("isoniazid"), isoniazidCodes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her carbamazepine?"), chart);
+				.validate("", asked("Can I give her carbamazepine?").proposing(), chart);
 
 		assertEquals(java.util.Arrays.asList("Isoniazid", COMBINATION_DISPLAY), orderNames(warnings),
 			"the isoniazid rule must name the isoniazid PRESCRIPTION and the rifapentine rule the "
@@ -446,7 +447,8 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				DrugReferenceTestSupport.set(COVID_ORDER), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Is " + TYPHOID_ORDER + " safe here?"), service.withReferenceNames(chart));
+				.validate("", asked("Is " + TYPHOID_ORDER + " safe here?").proposing(),
+						service.withReferenceNames(chart));
 
 		assertTrue(!warnings.isEmpty(), "precondition: the pair must chip at all, was: " + warnings);
 		assertEquals(java.util.Arrays.asList(charted.displayLabel()), orderNames(warnings),
@@ -494,7 +496,8 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				TOPICAL_STEROID_ORDER, DrugReferenceTestSupport.set(TOPICAL_STEROID_ORDER), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-			reading("Can I give her prednisolone and warfarin?"), service.withReferenceNames(chart));
+			asked("Can I give her prednisolone and warfarin?").whetherToGiveThemTogether(),
+					service.withReferenceNames(chart));
 
 		boolean classOnly = false;
 		boolean rule = false;
@@ -545,7 +548,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				"Warfarin 5mg tablet", "warfarin")));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give ibuprofen?"), service.withReferenceNames(chart));
+				.validate("", asked("Can I give ibuprofen?").proposing(), service.withReferenceNames(chart));
 
 		assertEquals(1, warnings.size(),
 			"the covered order must still chip beside a code the dataset cannot name and no order "
@@ -594,7 +597,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				"Ketoconazole", DrugReferenceTestSupport.set("Ketoconazole"), codes))));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her abacavir and ketoconazole?"), chart);
+				.validate("", asked("Can I give her abacavir and ketoconazole?").whetherToGiveThemTogether(), chart);
 
 		// Her one ketoconazole prescription resolves to both entries, so the second is no partner of the first: it is the
 		// prescription's own (ADR Decision 624). What is left is abacavir's chip, naming the prescription once.
@@ -652,7 +655,8 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 					DrugReferenceTestSupport.set("Isoniazid 300mg", "Isoniazid"), DrugReferenceTestSupport.set("J04AC01"))));
 
 		List<SafetyWarning> warnings = interactionsBetweenOrders(
-				DrugReferenceTestSupport.validator(service).validate("", reading("Can I give her isoniazid and carbamazepine?"), chart));
+				DrugReferenceTestSupport.validator(service).validate("",
+						asked("Can I give her isoniazid and carbamazepine?").whetherToGiveThemTogether(), chart));
 
 		assertEquals(2, warnings.size(),
 			"precondition: two subjects must chip about the one co-medication, or there are not two"
@@ -712,7 +716,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 					DrugReferenceTestSupport.set("Lisinopril 10mg", "Lisinopril"), DrugReferenceTestSupport.set("C09AA03")))));
 
 		List<SafetyWarning> warnings = interactionsBetweenOrders(DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her lisinopril and amiodarone?"), chart));
+				.validate("", asked("Can I give her lisinopril and amiodarone?").whetherToGiveThemTogether(), chart));
 
 		assertEquals(2, warnings.size(),
 			"precondition: the shipped data must rule on this prescription from both subjects, or"
@@ -764,8 +768,10 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 					DrugReferenceTestSupport.set("rifapentine"), rifapentineCodes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading(DrugReferenceTestSupport.SCREENING_QUESTION),
-					service.withReferenceNames(chart));
+				.validate("",
+						asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders()
+								.onlyAboutHerInteractions().coveringHerActiveOrders(),
+								service.withReferenceNames(chart));
 
 		assertEquals(java.util.Arrays.asList("Rifapentine 300mg"), orderNames(warnings),
 			"the screening arm must name a prescription by the same ladder every other arm names it"
@@ -814,7 +820,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				FOLDED_COMBINATION_DISPLAY, DrugReferenceTestSupport.set("rifapentine"), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her rifampicin and paracetamol?"), chart);
+				.validate("", asked("Can I give her rifampicin and paracetamol?").whetherToGiveThemTogether(), chart);
 
 		assertEquals(1, warnings.size(), "one chip, was: "
 				+ DrugReferenceTestSupport.details(warnings));
@@ -858,7 +864,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				codes))));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her amlodipine and simvastatin?"), chart);
+				.validate("", asked("Can I give her amlodipine and simvastatin?").whetherToGiveThemTogether(), chart);
 
 		SafetyWarning folded = null;
 		for (SafetyWarning warning : warnings) {
@@ -915,7 +921,9 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				FOLDED_COMBINATION_DISPLAY, DrugReferenceTestSupport.set("rifapentine"), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her rifampicin, rifabutin and paracetamol?"), chart);
+				.validate("",
+						asked("Can I give her rifampicin, rifabutin and paracetamol?").whetherToGiveThemTogether(),
+						chart);
 
 		assertEquals(2, warnings.size(),
 			"precondition: one folded chip and one class-ONLY chip about the one co-medication, or"
@@ -965,7 +973,9 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				DrugReferenceTestSupport.set(ANTIRETROVIRAL_COMBINATION_DISPLAY), codes))));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her dolutegravir, emtricitabine and entecavir?"), chart);
+				.validate("",
+						asked("Can I give her dolutegravir, emtricitabine and entecavir?").whetherToGiveThemTogether(),
+						chart);
 
 		boolean classOnly = false;
 		for (SafetyWarning warning : warnings) {
@@ -1022,7 +1032,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 				FOLDED_COMBINATION_DISPLAY, DrugReferenceTestSupport.set("rifapentine"), codes)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her rifabutin and paracetamol?"), chart);
+				.validate("", asked("Can I give her rifabutin and paracetamol?").whetherToGiveThemTogether(), chart);
 
 		assertEquals(java.util.Arrays.asList(FOLDED_COMBINATION_DISPLAY), orderNames(warnings),
 			"an order the dataset covers no entry for has no dataset row to elect, and the bare ATC"
@@ -1069,7 +1079,7 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 			DrugReferenceTestSupport.ddiFixtureEntries(TWO_RULES_ONE_NOTE_FIXTURE));
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Can I give her bedaquiline?"), truvadaChart(), null, null, sink);
+				.validate("", asked("Can I give her bedaquiline?").proposing(), truvadaChart(), null, null, sink);
 
 		assertEquals(1, warnings.size(),
 			"two rules about ONE prescription that the reconciliation now names alike, rated alike and"
@@ -1122,7 +1132,9 @@ public class OneOrderNameAcrossOneResponseTest extends OneOrderNameAcrossOneResp
 
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading(DrugReferenceTestSupport.SCREENING_QUESTION), chart, null, null, sink);
+				.validate("",
+						asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders()
+								.onlyAboutHerInteractions().coveringHerActiveOrders(), chart, null, null, sink);
 
 		assertEquals(1, warnings.size(),
 			"a screen of one prescription against one other order states their one relationship once,"

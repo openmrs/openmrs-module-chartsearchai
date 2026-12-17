@@ -36,6 +36,7 @@ import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSuppor
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.standardDatasetDrugOrder;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.validator;
 import static org.openmrs.module.chartsearchai.reference.ActiveOrderContraindicationTestSupport.IBUPROFEN_ORDER;
+import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -462,6 +463,26 @@ public final class DrugReferenceChartTestSupport {
 	}
 
 	/**
+	 * {@link DrugReferenceTestSupport#chipsOverAnswer} asked {@code question} through chartsearchai's reader, for
+	 * chartsearchai's cases over those chips (ADR Decision 845).
+	 */
+	public static List<SafetyWarning> chipsOverAnswer(String answer, String question, Set<String> activeDrugs,
+			Set<String> activeAtcCodes, List<PatientClinicalContext.ActiveDrugOrder> orders) {
+		return DrugReferenceTestSupport.chipsOverAnswer(answer, reading(question), activeDrugs, activeAtcCodes, orders);
+	}
+
+	/**
+	 * {@link DrugReferenceTestSupport#chipsOverAnswerFromDataset} asked {@code question} through chartsearchai's
+	 * reader, for chartsearchai's cases over those chips (ADR Decision 845).
+	 */
+	public static List<SafetyWarning> chipsOverAnswerFromDataset(DrugReferenceService service, String answer,
+			String question, Set<String> activeDrugs, Set<String> activeAtcCodes,
+			List<PatientClinicalContext.ActiveDrugOrder> orders) {
+		return DrugReferenceTestSupport.chipsOverAnswerFromDataset(service, answer, reading(question), activeDrugs,
+				activeAtcCodes, orders);
+	}
+
+	/**
 	 * {@link #injectedFindingsOverWithRecordedAllergies(PatientChart, String, Set, Set, Set)} over
 	 * {@code service} rather than the excerpt — for a case whose premise is a finding the SHIPPED
 	 * knowledge base raises for a patient with recorded allergies (issue #560: her prednisone order
@@ -680,6 +701,15 @@ public final class DrugReferenceChartTestSupport {
 	}
 
 	/**
+	 * {@link DrugReferenceTestSupport#sharedMechanismInteractionChips} asked
+	 * {@link DrugReferenceTestSupport#SHARED_MECHANISM_QUESTION} through chartsearchai's reader, for chartsearchai's
+	 * cases over those chips (ADR Decision 845).
+	 */
+	public static List<SafetyWarning> sharedMechanismInteractionChips(PairChipExtent.Sink sink) throws IOException {
+		return DrugReferenceTestSupport.sharedMechanismInteractionChips(reading(SHARED_MECHANISM_QUESTION), sink);
+	}
+
+	/**
 	 * {@code base} with the safety findings the REAL injector writes for the arrangement
 	 * {@link DrugReferenceTestSupport#sharedMechanismInteractionChips} raises its chips over — the same fixture, the
 	 * same patient and the same question, so the records a case cites and the chips it is handed are one
@@ -691,6 +721,15 @@ public final class DrugReferenceChartTestSupport {
 	public static PatientChart sharedMechanismFindingsOver(PatientChart base) throws IOException {
 		return injectedOrThrow(serviceWith(ddiFixtureEntries(DDI_SHARED_MECHANISM_PARTNERS)), base,
 				sharedMechanismContext(), SHARED_MECHANISM_QUESTION, "the shared-mechanism arrangement");
+	}
+
+	/**
+	 * {@link DrugReferenceTestSupport#chipsOverOrders} asked {@code question} through chartsearchai's reader, for
+	 * chartsearchai's cases over those chips (ADR Decision 845).
+	 */
+	public static List<SafetyWarning> chipsOverOrders(String fixture, String question, String... displays)
+			throws IOException {
+		return DrugReferenceTestSupport.chipsOverOrders(fixture, reading(question), displays);
 	}
 
 	/**

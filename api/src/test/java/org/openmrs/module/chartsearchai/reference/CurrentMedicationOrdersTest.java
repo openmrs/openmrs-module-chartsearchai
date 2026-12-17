@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.Asked;
 
 /**
  * A contraindication chip about one of the patient's own active orders names EVERY order it is about,
@@ -90,7 +91,7 @@ public class CurrentMedicationOrdersTest extends CurrentMedicationOrdersTestSupp
 				null, Collections.singletonList(METFORMIN));
 
 		List<SafetyWarning> chips = DrugReferenceTestSupport.contraindications(
-				curatedValidator().validate("", reading("Can I give her ibuprofen?"), chart));
+				curatedValidator().validate("", asked("Can I give her ibuprofen?").proposing(), chart));
 
 		assertFalse(chips.isEmpty(), "precondition: proposing a drug she is allergic to raises a chip");
 		for (SafetyWarning chip : chips) {
@@ -112,16 +113,19 @@ public class CurrentMedicationOrdersTest extends CurrentMedicationOrdersTestSupp
 				DrugReferenceTestSupport.set("advil 400mg", "metformin 500mg"), null,
 				DrugReferenceTestSupport.set("ibuprofen"), null, Arrays.asList(METFORMIN, ADVIL));
 
-		for (String question : Arrays.asList("Can I give her ibuprofen?", "Is her Advil safe given her allergies?")) {
+		for (Asked question : Arrays.asList(asked("Can I give her ibuprofen?").proposing(),
+				asked("Is her Advil safe given her allergies?").coveringHerAllergyRecords())) {
 			List<SafetyWarning> chips = DrugReferenceTestSupport.contraindications(
-					curatedValidator().validate("", reading(question), chart));
+					curatedValidator().validate("", question, chart));
 
-			assertFalse(chips.isEmpty(), "precondition: her allergy raises a chip about the drug " + question);
+			assertFalse(chips.isEmpty(), "precondition: her allergy raises a chip about the drug " + question.words());
 			for (SafetyWarning chip : chips) {
 				assertTrue(chip.isAboutACurrentMedication(),
-						"precondition: her Advil order establishes she takes ibuprofen (#402), " + question + ": " + chip);
+						"precondition: her Advil order establishes she takes ibuprofen (#402), " + question.words()
+								+ ": " + chip);
 				assertEquals(Collections.singletonList(order(ADVIL)), chip.currentMedicationOrders(),
-						"the chip names the order it is about, and not her metformin, " + question + ": " + chip);
+						"the chip names the order it is about, and not her metformin, " + question.words() + ": "
+								+ chip);
 			}
 		}
 	}
@@ -161,7 +165,7 @@ public class CurrentMedicationOrdersTest extends CurrentMedicationOrdersTestSupp
 						+ ", Nexium " + nexiumReadings);
 
 		List<SafetyWarning> chips = DrugReferenceTestSupport.contraindications(
-				DrugReferenceTestSupport.validator(service).validate("", reading(question), chart));
+				DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(), chart));
 
 		assertFalse(chips.isEmpty(), "precondition: her omeprazole allergy raises a chip");
 		for (SafetyWarning chip : chips) {
@@ -194,17 +198,20 @@ public class CurrentMedicationOrdersTest extends CurrentMedicationOrdersTestSupp
 				DrugReferenceTestSupport.set("Levoketoconazole (gel)"), null,
 				DrugReferenceTestSupport.set("Ketoconazole", "Levocetirizine"), null, Collections.singletonList(gel));
 
-		for (String question : Arrays.asList("Is it safe to give her levo, and what other medications is she on?",
-				"Is it safe to give her levo? Does she have any allergies?")) {
+		for (Asked question : Arrays.asList(asked("Is it safe to give her levo, and what other medications is she on?")
+				.coveringHerActiveOrders(),
+				asked("Is it safe to give her levo? Does she have any allergies?").proposing()
+						.coveringHerAllergyRecords())) {
 			List<SafetyWarning> chips = DrugReferenceTestSupport.contraindications(
-					DrugReferenceTestSupport.validator(service).validate("", reading(question), chart));
+					DrugReferenceTestSupport.validator(service).validate("", question, chart));
 
-			assertEquals(1, chips.size(), "precondition: one substance is one chip, " + question + ": " + chips);
+			assertEquals(1, chips.size(),
+					"precondition: one substance is one chip, " + question.words() + ": " + chips);
 			SafetyWarning chip = chips.get(0);
 			assertFalse(chip.isAboutACurrentMedication(),
-					"precondition: the question proposed this substance, " + question + ": " + chip);
+					"precondition: the question proposed this substance, " + question.words() + ": " + chip);
 			assertEquals(Collections.emptyList(), chip.currentMedicationOrders(),
-					"a proposal chip names none of her orders, " + question + ": " + chip);
+					"a proposal chip names none of her orders, " + question.words() + ": " + chip);
 		}
 	}
 }

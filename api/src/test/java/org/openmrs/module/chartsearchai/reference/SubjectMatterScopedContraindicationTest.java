@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.TUMOUR_RECORD;
@@ -70,11 +70,11 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  */
 public class SubjectMatterScopedContraindicationTest extends SubjectMatterScopedContraindicationTestSupport {
 
-	/** The contraindication chips {@code question} raises for {@code context}, by detail — the
-	 *  pre-answer production shape, so the only thing varying between calls is the question. */
-	private static List<String> contraindicationDetails(String question,
+	/** The contraindication chips {@code request} raises for {@code context}, by detail — the
+	 *  pre-answer production shape, so the only thing varying between calls is the request. */
+	private static List<String> contraindicationDetails(SafetyCheckRequest.Maker request,
 			PatientClinicalContext context) {
-		return detailsOf(contraindications(validator().validate("", reading(question), context, null)));
+		return detailsOf(contraindications(validator().validate("", request, context, null)));
 	}
 
 	@Test
@@ -83,7 +83,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// asked about her cancer. The order record is IN the chart and simply not what the answer is
 		// about — nothing here is a drug question, an allergy question, or a citation naming either.
 		List<SafetyWarning> warnings = validator().validate(
-				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading("Does she have cancer?"),
+				"Yes — the patient has a Malignant tumor of base of tongue [1].", asked("Does she have cancer?"),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD).getMappings());
 
@@ -106,7 +106,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 				"Drug reference — Ibuprofen (ATC M01AE01). Interactions: aspirin (Major).");
 
 		List<SafetyWarning> warnings = validator().validate(
-				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading("Does she have cancer?"),
+				"Yes — the patient has a Malignant tumor of base of tongue [1].", asked("Does she have cancer?"),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD, uncitedReference).getMappings());
 
@@ -121,7 +121,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// drug_order record, so #105's echo rule keeps it out of the in-play set and this arm is the
 		// only one that can check it. Here the drug IS the subject matter.
 		List<SafetyWarning> warnings = validator().validate(
-				"Her only active medication is " + IBUPROFEN_ORDER + " [2].", reading("What is she taking?"),
+				"Her only active medication is " + IBUPROFEN_ORDER + " [2].", asked("What is she taking?"),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD).getMappings());
 
@@ -143,14 +143,14 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The ANSWER is the only carrier: it names the ulcer and cites the tumour record, so the ulcer
 		// record sitting uncited in the same chart cannot be what put the chip in scope.
 		//
-		// The QUESTION is deliberately cue-free — no medication, allergy or CONDITION cue — because a
-		// conditions-domain question ("what is on her problem list?", which this case used to ask) is
-		// itself a widening since aConditionsQuestionPutsHerRecordedConditionsInSubjectMatter below, and
+		// The REQUEST deliberately covers none of her records — no medications, allergies or CONDITIONS —
+		// because one covering her conditions ("what is on her problem list?", which this case used to ask)
+		// is itself a widening since aConditionsQuestionPutsHerRecordedConditionsInSubjectMatter below, and
 		// it would satisfy the gate on its own. This case would still pass, for a reason that is not the
 		// one it is named for, and the answer-carrier leg would go unpinned.
 		List<SafetyWarning> warnings = validator().validate(
 				"Her problems include Peptic Ulcer Disease, and a tumour of the tongue [1].",
-				reading("What should I know about her?"),
+				asked("What should I know about her?"),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer disease")),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ULCER_RECORD).getMappings());
 
@@ -169,7 +169,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// names the ulcer and the answer does not, in the case the LLM answers about something else.
 		List<SafetyWarning> warnings = validator().validate(
 				"Yes — the patient has a Malignant tumor of base of tongue [1].",
-				reading("Does her Peptic Ulcer Disease rule out an anti-inflammatory?"),
+				asked("Does her Peptic Ulcer Disease rule out an anti-inflammatory?"),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer disease")),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ULCER_RECORD).getMappings());
 
@@ -184,7 +184,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// and the finding it passes on is not the one the rule fired on. This is the cancer case again
 		// at token granularity, and the reason the gate is asked of the rule's own token.
 		List<SafetyWarning> warnings = validator().validate(
-				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading("Does she have cancer?"),
+				"Yes — the patient has a Malignant tumor of base of tongue [1].", asked("Does she have cancer?"),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer disease")),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ULCER_RECORD).getMappings());
 
@@ -197,12 +197,12 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The finding side through a CITATION and nothing else, which the identity case cannot show:
 		// there the allergen IS the drug, so the drug side is satisfied by the same words and this leg
 		// never runs. Here they are different substances — an aspirin allergy against an ibuprofen
-		// order, linked by the shipped curated NSAID group across ATC branches — the question carries
-		// no allergy cue, and the word "ibuprofen" appears nowhere in the response. What puts the chip
+		// order, linked by the shipped curated NSAID group across ATC branches — the request does not
+		// cover her allergy records, and the word "ibuprofen" appears nowhere in the response. What puts the chip
 		// in scope is that the answer cited the allergy record.
 		List<SafetyWarning> warnings = nsaidValidator().validate(
 				"The reaction documented at that visit is recorded here [4].",
-				reading("What happened at her last visit?"),
+				asked("What happened at her last visit?"),
 				ctx(DrugReferenceTestSupport.set("aspirin"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ASPIRIN_ALLERGY_RECORD).getMappings());
 
@@ -225,12 +225,13 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		//
 		// Same shape here in the fixture the cross-reactivity cases already use: aspirin is her ALLERGEN
 		// and ibuprofen is her order, related by the shipped curated NSAID group. A question naming a
-		// DRUG is a question about that drug. What says a question is about her ALLERGIES is
-		// QueryScopeRouter.asksAboutAllergies, which still widens, and a clinician's own citation of the
+		// DRUG is a question about that drug. What says a request is about her ALLERGIES is its covering
+		// her allergy records, which still widens, and a clinician's own citation of the
 		// allergy record still opens it — anAllergyTheResponseCitesReachesADrugItCrossReactsWith above
 		// is that case and must stay green beside this one.
 		List<SafetyWarning> warnings = nsaidValidator().validate(
-				"No \u2014 the patient has a recorded allergy to aspirin.", reading("Is aspirin safe for her?"),
+				"No \u2014 the patient has a recorded allergy to aspirin.",
+						asked("Is aspirin safe for her?").proposing(),
 				ctx(DrugReferenceTestSupport.set("aspirin"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ASPIRIN_ALLERGY_RECORD).getMappings());
 
@@ -244,7 +245,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The control that makes the case above about the citation rather than about the chart: same
 		// patient, same order, same allergy, same chart — only the record the answer cites differs.
 		List<SafetyWarning> warnings = nsaidValidator().validate(
-				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading("Does she have cancer?"),
+				"Yes — the patient has a Malignant tumor of base of tongue [1].", asked("Does she have cancer?"),
 				ctx(DrugReferenceTestSupport.set("aspirin"), null),
 				chart(TUMOUR_RECORD, ORDER_RECORD, ASPIRIN_ALLERGY_RECORD).getMappings());
 
@@ -264,17 +265,19 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		//
 		// The arrangement has to leave the pre-answer pass with something to promote or the comparison
 		// below is over an empty list and pins nothing — which is what a first version of this case did,
-		// asserting 0 pre-answer findings and then iterating them. A MEDICATION-domain question is what
-		// gives it a finding with no answer yet, and it is also the leg most likely to break monotonicity,
-		// since the drug side is satisfied by the question-derived widening rather than by a text the
+		// asserting 0 pre-answer findings and then iterating them. A request covering her MEDICATIONS is
+		// what gives it a finding with no answer yet, and it is also the leg most likely to break
+		// monotonicity, since the drug side is satisfied by the request's widening rather than by a text the
 		// chips pass would only ever add to. The answer is about her tumour, so it names neither side and
 		// contributes nothing of its own: the chip beside it has to come from the same widening.
 		PatientClinicalContext context = ctx(DrugReferenceTestSupport.set("ibuprofen"), null);
 		String question = "What are her current medications?";
 
-		List<SafetyWarning> preAnswer = validator().validate("", reading(question), context, null);
+		List<SafetyWarning> preAnswer = validator().validate("", asked(question).coveringHerActiveOrders(), context,
+				null);
 		List<SafetyWarning> chips = validator().validate(
-				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading(question), context,
+				"Yes — the patient has a Malignant tumor of base of tongue [1].",
+						asked(question).coveringHerActiveOrders(), context,
 				chart(TUMOUR_RECORD, ORDER_RECORD).getMappings());
 
 		// The anti-vacuity guard, asserted rather than assumed: without it a later change that emptied
@@ -293,17 +296,17 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 	@Test
 	public void theQuestionAloneCanLeaveThePreAnswerPassWithNothingToPromote() {
 		// The other side of the pair above, and the reason the subset is a subset rather than an
-		// equality: this question names neither side and carries no widening cue, so the prompt gets no
-		// finding, while the answer citing the drug_order record puts the drug in subject matter and the
-		// chip appears beside the answer. A finding in the chips that was not in the prompt is the
-		// direction that has always been allowed — a drug only the ANSWER names cannot be known before
-		// there is an answer.
+		// equality: this question names neither side and its request covers none of her records, so the
+		// prompt gets no finding, while the answer citing the drug_order record puts the drug in subject
+		// matter and the chip appears beside the answer. A finding in the chips that was not in the
+		// prompt is the direction that has always been allowed — a drug only the ANSWER names cannot be
+		// known before there is an answer.
 		PatientClinicalContext context = ctx(DrugReferenceTestSupport.set("ibuprofen"), null);
 		String question = "What is she taking?";
 
-		List<SafetyWarning> preAnswer = validator().validate("", reading(question), context, null);
+		List<SafetyWarning> preAnswer = validator().validate("", asked(question), context, null);
 		List<SafetyWarning> chips = validator().validate(
-				"Her only active medication is " + IBUPROFEN_ORDER + " [2].", reading(question), context,
+				"Her only active medication is " + IBUPROFEN_ORDER + " [2].", asked(question), context,
 				chart(TUMOUR_RECORD, ORDER_RECORD).getMappings());
 
 		assertEquals(0, contraindications(preAnswer).size(),
@@ -317,7 +320,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The widening, drug side: "what is she on" makes her medication list the topic even though no
 		// individual drug name is written anywhere. Without it the arm would depend on the LLM happening
 		// to write a name, which is the sort of prose-shaped gate issue #143 was right to distrust.
-		List<SafetyWarning> warnings = validator().validate("", reading("What are her current medications?"),
+		List<SafetyWarning> warnings = validator().validate("",
+				asked("What are her current medications?").coveringHerActiveOrders(),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), null);
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -329,7 +333,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The widening, finding side, and the shape the reported "any allergies?" case takes: the
 		// question is about her allergies, so a drug one of them contraindicates is worth a chip even
 		// when the answer names neither.
-		List<SafetyWarning> warnings = validator().validate("", reading("Does she have any allergies?"),
+		List<SafetyWarning> warnings = validator().validate("",
+				asked("Does she have any allergies?").coveringHerAllergyRecords(),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), null);
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -349,7 +354,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// The empty answer is the pre-answer production shape (DrugReferenceInjector.preAnswerFindings),
 		// which is where the asymmetry actually bit: with an answer, an enumeration usually spells the
 		// condition out and containsToken reaches it without any widening at all.
-		List<SafetyWarning> warnings = validator().validate("", reading("What conditions does she have?"),
+		List<SafetyWarning> warnings = validator().validate("",
+				asked("What conditions does she have?").coveringHerConditionRecords(),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer disease")), null);
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -367,8 +373,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// disappear is the one about the order the response is NOT about, and with one order there is no
 		// such chip to miss. This is Margaret Holloway's chart from docs/drug-kb-demo.md, reduced: the
 		// amoxicillin question must carry her penicillin chip and neither of the gentamicin ones.
-		List<SafetyWarning> warnings = validator().validate("", reading("Is amoxicillin safe for this patient?"),
-				twoPrescriptionsCtx(), null);
+		List<SafetyWarning> warnings = validator().validate("",
+				asked("Is amoxicillin safe for this patient?").proposing(), twoPrescriptionsCtx(), null);
 
 		assertEquals(1, contraindications(warnings).size(),
 				"the question's own drug, and nothing about the other prescription, was: " + warnings);
@@ -386,8 +392,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// contraindication chips about her five corticosteroid orders and her steroid allergies, none of
 		// which the clinician asked about.
 		//
-		// No widening opened them — QueryScopeRouter.asksAboutMedications is false for that question,
-		// driven against the built jar. The ANSWER opened them: aspirin interacts with every one of her
+		// No widening opened them — that question's request covers none of her records, as its words were
+		// read when measured against the built jar. The ANSWER opened them: aspirin interacts with every one of her
 		// nine active orders, so the answer named every one as an interaction PARTNER, and that naming was
 		// read as the response being ABOUT those drugs. The same question about a drug interacting with
 		// nothing she was on ("Is amoxicillin safe for her?") raised none, so the off-question noise
@@ -403,7 +409,7 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 
 		List<SafetyWarning> warnings = validator().validate(
 				"Amoxicillin interacts with active order Gentamicin [1].",
-				reading("Is amoxicillin safe for this patient?"), twoPrescriptionsCtx(),
+				asked("Is amoxicillin safe for this patient?").proposing(), twoPrescriptionsCtx(),
 				chart(finding).getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -424,9 +430,11 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		PatientClinicalContext context = twoPrescriptionsCtx();
 
 		List<String> onMedications =
-				contraindicationDetails("What are her current medications?", context);
-		List<String> onAllergies = contraindicationDetails("Does she have any allergies?", context);
-		List<String> onConditions = contraindicationDetails("What conditions does she have?", context);
+				contraindicationDetails(asked("What are her current medications?").coveringHerActiveOrders(), context);
+		List<String> onAllergies = contraindicationDetails(asked("Does she have any allergies?")
+				.coveringHerAllergyRecords(), context);
+		List<String> onConditions = contraindicationDetails(asked("What conditions does she have?")
+				.coveringHerConditionRecords(), context);
 
 		assertEquals(3, onMedications.size(),
 				"the medication widening is her whole active-order list, was: " + onMedications);
@@ -450,7 +458,8 @@ public class SubjectMatterScopedContraindicationTest extends SubjectMatterScoped
 		// separation aFindingTheResponseIsNotAboutStaysSilent holds at token granularity, held here
 		// between the widenings themselves. Without it the three collapse into one "asks about her
 		// chart", and a question naming any record domain would carry chips about every other.
-		List<SafetyWarning> warnings = validator().validate("", reading("What conditions does she have?"),
+		List<SafetyWarning> warnings = validator().validate("",
+				asked("What conditions does she have?").coveringHerConditionRecords(),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), null);
 
 		assertEquals(0, contraindications(warnings).size(),

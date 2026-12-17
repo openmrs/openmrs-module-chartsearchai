@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -35,7 +35,9 @@ public class NsaidCrossReactivityGroupTest extends NsaidCrossReactivityGroupTest
 	public void anIbuprofenAllergyIsCrossReactiveWithADiclofenacOrderAndNotWithCelecoxib() throws IOException {
 		List<String> details = DrugReferenceTestSupport.details(DrugReferenceTestSupport.contraindications(
 			DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-					.validate("", reading("Are her current medications safe to take together?"), context())));
+					.validate("",
+							asked("Are her current medications safe to take together?").screeningHerOrders()
+									.coveringHerActiveOrders(), context())));
 
 		assertTrue(details.contains("Diclofenac is in the same cross-reactivity group (NSAID) as the patient's allergy to "
 				+ "Ibuprofen — possible cross-reactivity"), "the acetic-acid branch is an NSAID: " + details);

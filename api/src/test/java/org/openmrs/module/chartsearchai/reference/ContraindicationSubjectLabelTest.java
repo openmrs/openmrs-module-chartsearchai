@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.LinkedHashSet;
@@ -80,7 +80,7 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 		// THE case. One response carrying an interaction chip and a contraindication chip about the SAME
 		// substance: the patient is on lorazepam (which chloroprocaine interacts with) and allergic to
 		// procaine (which shares ATC subgroup N01BA with it), and the question names chloroprocaine.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = fixtureValidator().validate("", asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Lorazepam"), null,
 						DrugReferenceTestSupport.set("Procaine"), null));
 
@@ -110,7 +110,7 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 		// AllergenExactNameResolutionTest.twoRecordedAllergiesToOneSubstanceStillRaiseOneChipPerSubject,
 		// because two allergy records resolving two rows of one substance then key apart. So
 		// substanceGroupKey is a requirement, not a statement of intent — see ContraindicationChips.add.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = fixtureValidator().validate("", asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Procaine", "Tetracaine"), null));
 
@@ -135,7 +135,7 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 		// records exactly this.
 		//
 		// Measured by mutation: subjecting the identity chip too fails this and four existing cases.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = fixtureValidator().validate("", asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Chloroprocaine (ophthalmic)", "Procaine"), null));
 
@@ -154,8 +154,8 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 		// resolved from the patient's own ORDER and the question names no drug at all. It needs the rows of
 		// a substance that is not in play at all to be groupable, which the drug-in-play arm's row groups
 		// never carry.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(NO_DRUG_QUESTION),
-				DrugReferenceTestSupport.ctx(60, null,
+		List<SafetyWarning> warnings = fixtureValidator().validate("",
+				asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Chloroprocaine Injection 1%"), null,
 						DrugReferenceTestSupport.set("Procaine"), null));
 
@@ -173,8 +173,8 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 		// about and the chip must keep saying so. Measured by mutation: replacing the resolution with
 		// DrugReference.canonicalRow alone fails this at "Chloroprocaine", while every other case here
 		// still passes.
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading(NO_DRUG_QUESTION),
-				DrugReferenceTestSupport.ctx(60, null,
+		List<SafetyWarning> warnings = fixtureValidator().validate("",
+				asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Chloroprocaine (ophthalmic)"), null,
 						DrugReferenceTestSupport.set("Procaine"), null));
 
@@ -212,7 +212,7 @@ public class ContraindicationSubjectLabelTest extends ContraindicationSubjectLab
 				"precondition: while the row the chip is named after carries none");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is ibuprofen safe for her?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is ibuprofen safe for her?").proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("nsaid"),
 						DrugReferenceTestSupport.set("peptic ulcer")));
 

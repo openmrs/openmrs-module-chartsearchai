@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -184,7 +184,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), namelessAspirinOrder());
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(), namelessAspirinOrder());
 
 		assertEquals(1, warnings.size(), "one prescription, one folded chip, was: " + warnings);
 		assertEquals("Ibuprofen interacts with active order Aspirin — additive GI and bleeding risk."
@@ -208,7 +208,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups());
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("aspirin 81mg"),
 				DrugReferenceTestSupport.set("N02BA01"), null, null));
 
@@ -256,7 +256,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(SHARED_CODE_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is pantoprazole safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is pantoprazole safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("omeprazole 20mg"),
 				DrugReferenceTestSupport.set("A02BC05"), null, null));
 
@@ -312,7 +312,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(AMBIGUOUS_TOKEN_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is pantoprazole safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is pantoprazole safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("omeprazole 20mg"),
 				DrugReferenceTestSupport.set("A02BC05"), null, null));
 
@@ -354,7 +354,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(OUTRANKED_TOKEN_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Can she be given osilodrostat?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Can she be given osilodrostat?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("ketoconazole"),
 				DrugReferenceTestSupport.set("H02CA03"), null, null));
 
@@ -410,7 +410,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(TIED_TOKEN_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is homatropine safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is homatropine safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
 				Arrays.asList(new PatientClinicalContext.ActiveDrugOrder("order-atropine-ophthalmic",
 					"Atropine (ophthalmic) 1% drops", names, DrugReferenceTestSupport.set()))));
@@ -468,7 +468,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(TIED_TOKEN_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is homatropine safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is homatropine safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, names, codes, null, null,
 				Arrays.asList(new PatientClinicalContext.ActiveDrugOrder("order-atropine-ophthalmic",
 					"Atropine (ophthalmic) 1% drops", names, codes))));
@@ -510,7 +510,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(PADDED_ALIAS_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is acenocoumarol safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is acenocoumarol safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("warfarin"),
 				DrugReferenceTestSupport.set("B01AA03"), null, null));
 
@@ -546,7 +546,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(OWN_SUBSTANCE_SIBLING_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is homatropine safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is homatropine safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, names, null, null, null,
 				Arrays.asList(new PatientClinicalContext.ActiveDrugOrder("order-atropine-ophthalmic",
 					"Atropine (ophthalmic) 1% drops", names, DrugReferenceTestSupport.set()))));
@@ -587,7 +587,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(TOKENLESS_RULE_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is lisinopril safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is lisinopril safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, null, DrugReferenceTestSupport.set("C09AA05"),
 				null, null));
 
@@ -636,7 +636,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 			"order-esomeprazole", "Esomeprazole 20mg", DrugReferenceTestSupport.set("esomeprazole 20mg"),
 			DrugReferenceTestSupport.set("A02BC05", "M01AE02"));
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("naproxen 500mg", "esomeprazole 20mg"),
 				DrugReferenceTestSupport.set("M01AE02", "A02BC05"), null, null,
@@ -680,7 +680,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 			"order-mixed", "Aspirin 81mg", DrugReferenceTestSupport.set("aspirin"),
 			DrugReferenceTestSupport.set("B01AA03", "N02BA01"));
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("aspirin"),
 				DrugReferenceTestSupport.set("B01AA03", "N02BA01"), null, null,
 				Arrays.asList(mixed)));
@@ -745,7 +745,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(RENAMED_PARTNER_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			renamedByItsOwnNaproxenOrder());
 
 		assertEquals(1, warnings.size(), "one partner, one folded chip, was: " + warnings);
@@ -807,14 +807,14 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.curatedService());
 		Set<String> mixedCodes = DrugReferenceTestSupport.set("B01AA03", "N02BA01");
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null, null, mixedCodes, null, null,
 				Arrays.asList(PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(
 					"order-nameless-mixed", "[ATC B01AA03, N02BA01]", mixedCodes))));
 
 		Set<String> anticoagulantOnly = DrugReferenceTestSupport.set("B01AA03");
 		List<String> ruleCodeAlone = DrugReferenceTestSupport.classChipDetails(validator.validate("",
-			reading(QUESTION), DrugReferenceTestSupport.ctx(60, null, null, anticoagulantOnly, null, null,
+			asked(QUESTION).proposing(), DrugReferenceTestSupport.ctx(60, null, null, anticoagulantOnly, null, null,
 				Arrays.asList(PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(
 					"order-nameless-anticoagulant", "[ATC B01AA03]", anticoagulantOnly)))));
 		assertEquals(Arrays.asList("Ibuprofen interacts with active order Warfarin"
@@ -850,7 +850,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(TOKENLESS_UNCOVERED_FIXTURE)));
 
-		List<SafetyWarning> warnings = validator.validate("", reading("Is lisinopril safe here?"),
+		List<SafetyWarning> warnings = validator.validate("", asked("Is lisinopril safe here?").proposing(),
 			DrugReferenceTestSupport.ctx(60, null, null, DrugReferenceTestSupport.set("C09AA99"),
 				null, null,
 				Arrays.asList(PatientClinicalContext.ActiveDrugOrder.namedByCodesOnly(
@@ -890,8 +890,8 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 		DrugSafetyValidator curated = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
 
-		List<SafetyWarning> ruleOnly = curated.validate("", reading(QUESTION), DrugReferenceTestSupport.ctx(60,
-			null, DrugReferenceTestSupport.set("aspirin 81mg"), null, null, null));
+		List<SafetyWarning> ruleOnly = curated.validate("", asked(QUESTION).proposing(),
+				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("aspirin 81mg"), null, null, null));
 		assertEquals(Arrays.asList("Ibuprofen interacts with active order Aspirin"
 				+ " — additive GI and bleeding risk"), DrugReferenceTestSupport.classChipDetails(ruleOnly),
 			"a rule-only chip carries the rule's own token, as it always has where the ladder reaches no co-medication");
@@ -900,7 +900,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 		// own display — which is the rung a folded chip can now displace `partnerLabel` with. Without an
 		// order in the per-order list the label would fall to issue #118's bare-code rung and the case
 		// would assert nothing about a name.
-		List<SafetyWarning> classOnly = curated.validate("", reading(QUESTION),
+		List<SafetyWarning> classOnly = curated.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("naproxen 500mg"),
 				DrugReferenceTestSupport.set("M01AE02"), null, null,
 				Arrays.asList(DrugReferenceTestSupport.activeOrder("order-naproxen", "Naproxen 500mg",
@@ -938,7 +938,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				"order-blank-display", "   ", DrugReferenceTestSupport.set("aspirin 81mg"),
 				DrugReferenceTestSupport.set("N02BA01", "N02BA99"));
 
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION),
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("aspirin 81mg"),
 				DrugReferenceTestSupport.set("N02BA01", "N02BA99"), null, null,
 				Arrays.asList(blankDisplay)));
@@ -995,7 +995,7 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 	public void aBlankDisplayWithNamesNeverHandsItsCodeToBothSentences() {
 		DrugSafetyValidator validator = DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.curatedService());
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), blankDisplayWithNames());
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(), blankDisplayWithNames());
 
 		assertEquals(1, warnings.size(), "one prescription, one folded chip, was: " + warnings);
 		String detail = warnings.get(0).getDetail();
@@ -1045,7 +1045,8 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 				"Aspirin 81mg", noTokens, ASPIRIN_ORDER_CODES)));
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport
-				.validator(DrugReferenceTestSupport.curatedService()).validate("", reading(QUESTION), context);
+				.validator(DrugReferenceTestSupport.curatedService()).validate("", asked(QUESTION).proposing(),
+						context);
 
 		assertEquals(1, warnings.size(), "one order, one folded chip, was: " + warnings);
 		String detail = warnings.get(0).getDetail();
@@ -1135,35 +1136,35 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 	public void noFoldedChipNamesOneActiveOrderTwoWays() throws IOException {
 		List<List<SafetyWarning>> runs = new ArrayList<List<SafetyWarning>>();
 		runs.add(DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService())
-				.validate("", reading(QUESTION), namelessAspirinOrder()));
+				.validate("", asked(QUESTION).proposing(), namelessAspirinOrder()));
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.ddinterServiceWithGroups())
-				.validate("", reading(QUESTION), DrugReferenceTestSupport.ctx(60, null,
+				.validate("", asked(QUESTION).proposing(), DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("aspirin 81mg"),
 					DrugReferenceTestSupport.set("N02BA01"), null, null)));
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(SAME_CLASS_FIXTURE)))
 				.validate("Lisinopril and enalapril are both options.",
-					reading("Is lisinopril or enalapril safe here?"), DrugReferenceTestSupport.ctx(60, null, null,
+					asked("Is lisinopril or enalapril safe here?"), DrugReferenceTestSupport.ctx(60, null, null,
 						DrugReferenceTestSupport.set("C09AA05"), null, null)));
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(RENAMED_PARTNER_FIXTURE)))
-				.validate("", reading(QUESTION), renamedByItsOwnNaproxenOrder()));
+				.validate("", asked(QUESTION).proposing(), renamedByItsOwnNaproxenOrder()));
 		runs.add(DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService())
-				.validate("", reading(QUESTION), blankDisplayWithNames()));
+				.validate("", asked(QUESTION).proposing(), blankDisplayWithNames()));
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(OUTRANKED_TOKEN_FIXTURE)))
-				.validate("", reading("Can she be given osilodrostat?"), DrugReferenceTestSupport.ctx(60, null,
-					DrugReferenceTestSupport.set("ketoconazole"),
+				.validate("", asked("Can she be given osilodrostat?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("ketoconazole"),
 					DrugReferenceTestSupport.set("H02CA03"), null, null)));
 		Set<String> ophthalmicNames = DrugReferenceTestSupport.set("Atropine (ophthalmic)");
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(OWN_SUBSTANCE_SIBLING_FIXTURE)))
-				.validate("", reading("Is homatropine safe here?"), DrugReferenceTestSupport.ctx(60, null,
+				.validate("", asked("Is homatropine safe here?").proposing(), DrugReferenceTestSupport.ctx(60, null,
 					ophthalmicNames, null, null, null,
 					Arrays.asList(new PatientClinicalContext.ActiveDrugOrder("order-atropine-ophthalmic",
 						"Atropine (ophthalmic) 1% drops", ophthalmicNames,
@@ -1171,14 +1172,14 @@ public class FoldedChipOnePartnerNameTest extends FoldedChipOnePartnerNameTestSu
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.fixtureEntries(PADDED_ALIAS_FIXTURE)))
-				.validate("", reading("Is acenocoumarol safe here?"), DrugReferenceTestSupport.ctx(60, null,
+				.validate("", asked("Is acenocoumarol safe here?").proposing(), DrugReferenceTestSupport.ctx(60, null,
 					DrugReferenceTestSupport.set("warfarin"),
 					DrugReferenceTestSupport.set("B01AA03"), null, null)));
 		Set<String> mappedOphthalmicCodes = DrugReferenceTestSupport.set("S01FA01");
 		runs.add(DrugReferenceTestSupport
 				.validator(DrugReferenceTestSupport.serviceWith(
 					DrugReferenceTestSupport.ddiFixtureEntries(TIED_TOKEN_FIXTURE)))
-				.validate("", reading("Is homatropine safe here?"), DrugReferenceTestSupport.ctx(60, null,
+				.validate("", asked("Is homatropine safe here?").proposing(), DrugReferenceTestSupport.ctx(60, null,
 					ophthalmicNames, mappedOphthalmicCodes, null, null,
 					Arrays.asList(new PatientClinicalContext.ActiveDrugOrder("order-atropine-ophthalmic",
 						"Atropine (ophthalmic) 1% drops", ophthalmicNames, mappedOphthalmicCodes)))));

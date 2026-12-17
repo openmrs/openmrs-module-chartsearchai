@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.List;
@@ -60,7 +60,9 @@ public class ScreeningSubjectLabelTest extends ScreeningSubjectLabelTestSupport 
 		// arm that can raise this chip. That isolation is the point: the cross-arm ledger cannot mask
 		// the label here, because there is no other arm.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading(SCREENING_QUESTION), context);
+				.validate("",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(), context);
 
 		assertEquals(1, warnings.size(),
 				"precondition: the screen must reach the one pair among these orders, was: " + warnings);
@@ -87,7 +89,7 @@ public class ScreeningSubjectLabelTest extends ScreeningSubjectLabelTestSupport 
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(60, null, null, null, null, null);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-				.validate("", reading("Does chloroprocaine interact with lidocaine?"), context);
+				.validate("", asked("Does chloroprocaine interact with lidocaine?"), context);
 
 		assertEquals(1, warnings.size(),
 				"precondition: the question pair must chip exactly once, was: " + warnings);
@@ -111,8 +113,10 @@ public class ScreeningSubjectLabelTest extends ScreeningSubjectLabelTestSupport 
 		DrugSafetyValidator validator = DrugReferenceTestSupport.validator(service);
 		PatientClinicalContext context = bothOrders();
 
-		List<SafetyWarning> screened = validator.validate("", reading(SCREENING_QUESTION), context);
-		List<SafetyWarning> named = validator.validate("", reading("Is it safe to give her chloroprocaine?"),
+		List<SafetyWarning> screened = validator.validate("",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+				context);
+		List<SafetyWarning> named = validator.validate("", asked("Is it safe to give her chloroprocaine?").proposing(),
 				context);
 
 		assertEquals(1, screened.size(), "precondition: the screen must chip, was: " + screened);

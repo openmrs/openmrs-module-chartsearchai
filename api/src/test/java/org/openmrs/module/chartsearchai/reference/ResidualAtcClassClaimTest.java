@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -78,7 +78,8 @@ public class ResidualAtcClassClaimTest {
 	public void aLocalOralTreatmentBucketRaisesNoDuplicateTherapyChip() throws IOException {
 		// Issue #167's interaction arm, as measured live (three chips there, one here, because issue
 		// #162 has since collapsed epinephrine's three route rows onto one subject).
-		List<SafetyWarning> warnings = fixtureValidator().validate("", reading("Is it safe to give epinephrine?"),
+		List<SafetyWarning> warnings = fixtureValidator().validate("",
+				asked("Is it safe to give epinephrine?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Aspirin 81mg"),
 						DrugReferenceTestSupport.set("A01AD05", "B01AC06", "N02BA01"), null, null));
 
@@ -94,7 +95,8 @@ public class ResidualAtcClassClaimTest {
 		// "ALL OTHER THERAPEUTIC PRODUCTS", and its members are grouped by the poisoning each reverses;
 		// two of them share no chemistry for an allergy to cross-react with.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				reading("Is it safe to give acetylcysteine?"), DrugReferenceTestSupport.ctx(60, null, null, null,
+				asked("Is it safe to give acetylcysteine?").proposing(),
+						DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set("Potassium Iodide"), null));
 
 		assertEquals(0, warnings.size(),
@@ -113,7 +115,7 @@ public class ResidualAtcClassClaimTest {
 		// DrugReference.UNCLASSIFYING_ATC_GROUPS, stated there as what today's list KEEPS;
 		// DrugSafetyValidator.sharedClass defines the two bases against each other.
 		List<SafetyWarning> warnings = fixtureValidator().validate("",
-				reading("Is it safe to give desloratadine?"),
+				asked("Is it safe to give desloratadine?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Loratadine 10mg"),
 						DrugReferenceTestSupport.set("R06AX13"), null, null));
 

@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -184,7 +184,7 @@ public class StandingChartAlertsTest {
 				DrugReferenceTestSupport.set("ibuprofen"), null);
 
 		List<SafetyWarning> onTheAnswer = curatedValidator().validate(
-				"Her most recent blood pressure is 120/80 mmHg.", reading("What is her blood pressure?"), chart);
+				"Her most recent blood pressure is 120/80 mmHg.", asked("What is her blood pressure?"), chart);
 		List<SafetyWarning> standing = alertsOf(curatedValidator(), chart);
 
 		assertEquals(0, contraindications(onTheAnswer).size(),

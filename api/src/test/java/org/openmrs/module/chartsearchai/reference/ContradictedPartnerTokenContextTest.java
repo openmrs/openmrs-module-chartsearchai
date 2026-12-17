@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,8 +48,8 @@ public class ContradictedPartnerTokenContextTest extends BaseModuleContextSensit
 
 	@Test
 	public void aCoTrimoxazoleOrderIsNamedSulfamethoxazoleAndNeverSulfamethazine() throws IOException {
-		List<String> details = DrugReferenceTestSupport.details(loaded().validate("", reading("Can I give her benzocaine?"),
-			onCoTrimoxazole()));
+		List<String> details = DrugReferenceTestSupport.details(loaded().validate("",
+				asked("Can I give her benzocaine?").proposing(), onCoTrimoxazole()));
 
 		assertTrue(details.stream().anyMatch(d -> d.startsWith(
 			"Benzocaine (topical) interacts with active order Sulfamethoxazole — Moderate.")), "was: " + details);

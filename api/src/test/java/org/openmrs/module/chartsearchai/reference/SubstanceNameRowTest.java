@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -104,7 +104,7 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		    DrugReferenceTestSupport.set("Dexamethasone Injection vial 8mg"), null, null, null);
 		
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", reading(ESTRADIOL_QUESTION), context);
+		        .validate("", asked(ESTRADIOL_QUESTION).proposing(), context);
 		
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals("Estradiol", warnings.get(0).getDrug(),
@@ -173,7 +173,7 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		    DrugReferenceTestSupport.set(TRACER_RULE_PARTNER), null, null, null);
 		
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", reading(ESTRADIOL_QUESTION), context);
+		        .validate("", asked(ESTRADIOL_QUESTION).proposing(), context);
 		
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals("Estradiol", warnings.get(0).getDrug(),
@@ -691,7 +691,7 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		            + "nothing to choose between");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", reading(question), context);
+		        .validate("", asked(question).proposing(), context);
 
 		assertEquals(1, warnings.size(), "one substance, one partner, one chip, was: " + warnings);
 		assertEquals(SUBSTANCE_ROW, warnings.get(0).getDrug(),
@@ -781,7 +781,7 @@ public class SubstanceNameRowTest extends SubstanceNameRowTestSupport {
 		            + "pair that moves and cannot show that the other one does not — was: " + asked);
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service)
-		        .validate("", reading(question), context);
+		        .validate("", asked(question).whetherToGiveThemTogether(), context);
 
 		List<String> subjects = new ArrayList<String>();
 		for (SafetyWarning warning : warnings) {

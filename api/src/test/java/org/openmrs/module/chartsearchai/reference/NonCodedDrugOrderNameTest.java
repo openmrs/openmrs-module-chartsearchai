@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +96,7 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(), context);
 
 		List<String> details = DrugReferenceTestSupport.details(warnings);
 		assertEquals(1, details.size(),
@@ -127,7 +127,7 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", reading(QUESTION), context);
+		List<SafetyWarning> warnings = validator.validate("", asked(QUESTION).proposing(), context);
 
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — possible duplicate therapy"),
@@ -245,7 +245,7 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 						+ order.getDisplay());
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — possible duplicate therapy"),
-				DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context)),
+				DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(), context)),
 				"so the chip names a drug instead of a code list");
 	}
 
@@ -269,7 +269,8 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(),
+				context));
 
 		assertTrue(details.contains("Ibuprofen is contraindicated by an active condition: active peptic"
 				+ " ulcer disease"),
@@ -305,7 +306,8 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(),
+				context));
 
 		assertEquals(java.util.Arrays.asList("Ibuprofen is in the same ATC class (M01AE) as active order"
 				+ " Naproxen 500mg — hold from 1 Jan. Restart later — possible duplicate therapy"),
@@ -348,7 +350,8 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
 		List<String> leads = new ArrayList<String>();
-		for (String detail : DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context))) {
+		for (String detail : DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(),
+				context))) {
 			leads.add(detail.substring(0, detail.indexOf('.') + 1));
 		}
 
@@ -400,7 +403,8 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(),
+				context));
 
 		assertEquals(java.util.Arrays.asList(
 			"Ibuprofen interacts with active order Warfarin — increased risk of GI bleeding",
@@ -455,7 +459,8 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				.validator(DrugReferenceTestSupport.curatedService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<String> details = DrugReferenceTestSupport.details(validator.validate("", reading(QUESTION), context));
+		List<String> details = DrugReferenceTestSupport.details(validator.validate("", asked(QUESTION).proposing(),
+				context));
 
 		String folded = null;
 		for (String detail : details) {
@@ -501,7 +506,7 @@ public class NonCodedDrugOrderNameTest extends NonCodedDrugOrderNameTestSupport 
 				DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddinterService());
 
 		PatientClinicalContext context = PatientClinicalContextBuilder.build(patient);
-		List<SafetyWarning> warnings = validator.validate("", reading("Can I give methotrexate?"), context);
+		List<SafetyWarning> warnings = validator.validate("", asked("Can I give methotrexate?").proposing(), context);
 
 		List<String> leads = new ArrayList<String>();
 		for (String detail : DrugReferenceTestSupport.details(warnings)) {

@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 import java.util.Locale;
@@ -117,7 +117,7 @@ public class DoseAliasBoundaryTest {
 	private static List<SafetyWarning> validate(String answer) throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(FIXTURE));
-		return DrugReferenceTestSupport.validator(service).validate(answer, reading(QUESTION),
+		return DrugReferenceTestSupport.validator(service).validate(answer, asked(QUESTION).proposing(),
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null));
 	}
 

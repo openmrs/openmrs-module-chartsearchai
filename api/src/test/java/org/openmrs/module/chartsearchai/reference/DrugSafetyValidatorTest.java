@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -252,7 +252,7 @@ public class DrugSafetyValidatorTest {
 		// the answer's word choice. Pre-fix, the answer named no drug, so nothing was checked.
 		List<SafetyWarning> warnings = atcValidator().validate(
 				"The patient has an allergy to NSAID (drug allergen).",
-				reading("Is ibuprofen contraindicated for her?"),
+				asked("Is ibuprofen contraindicated for her?").proposing(),
 				ctx(40, null, set("ibuprofen"), null));
 		assertTrue(has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "ibuprofen"),
 				"a contraindication for the asked-about drug must fire even when the answer never names it");
@@ -265,7 +265,7 @@ public class DrugSafetyValidatorTest {
 		// answer-only guard that returned early on an empty answer is deliberately gone).
 		List<SafetyWarning> warnings = atcValidator().validate(
 				"",
-				reading("Is ibuprofen safe for her?"),
+				asked("Is ibuprofen safe for her?").proposing(),
 				ctx(40, null, set("ibuprofen"), null));
 		assertTrue(has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "ibuprofen"),
 				"a contraindication for the asked-about drug must fire even when the answer is empty");
@@ -279,7 +279,7 @@ public class DrugSafetyValidatorTest {
 		// Aspirin enters only via the question here (the answer names no resolvable drug).
 		List<SafetyWarning> warnings = atcValidator().validate(
 				"The patient has an allergy to NSAID (drug allergen).",
-				reading("Is acetylsalicylic acid a good option for her?"),
+				asked("Is acetylsalicylic acid a good option for her?").proposing(),
 				ctx(40, null, set("ibuprofen"), null));
 		assertFalse(has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "acetylsalicylic"),
 				"the question-driven path must not link aspirin to an ibuprofen allergy across ATC branches");
@@ -294,7 +294,7 @@ public class DrugSafetyValidatorTest {
 		// would fail here rather than silently double-warn.
 		List<SafetyWarning> warnings = atcValidator().validate(
 				"Ibuprofen 200 mg as needed.",
-				reading("Is ibuprofen safe for her?"),
+				asked("Is ibuprofen safe for her?").proposing(),
 				ctx(40, null, set("ibuprofen"), null));
 		long contra = warnings.stream()
 				.filter(w -> w.getType().equals(SafetyWarning.TYPE_CONTRAINDICATION)

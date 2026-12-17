@@ -276,7 +276,7 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		String question = "Is it safe to give rifampicin?";
 		String rhz = "Isoniazid / pyrazinamide / rifampin";
 		String rhze = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";
-		List<SafetyWarning> chips = DrugReferenceTestSupport.chipsOverOrders(fixture, question, rhz, rhze);
+		List<SafetyWarning> chips = DrugReferenceChartTestSupport.chipsOverOrders(fixture, question, rhz, rhze);
 		PatientChart chart = DrugReferenceChartTestSupport.findingsOverOrders(baseChart(), fixture, question,
 				rhz, rhze);
 		RecordMapping alreadyIn = null;
@@ -589,7 +589,8 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		LlmInferenceService service(String modelAnswer) {
 			return CitedFindingPartnerCompletionTest.service(chart,
 					DrugReferenceTestSupport.validatorRaising(dataset,
-							DrugReferenceTestSupport.chipsOverAnswerFromDataset(dataset, modelAnswer, question, drugs, atc, orders)),
+							DrugReferenceChartTestSupport.chipsOverAnswerFromDataset(dataset, modelAnswer, question,
+									drugs, atc, orders)),
 					modelAnswer, Collections.<Integer> emptyList());
 		}
 	}
@@ -618,7 +619,7 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		private final String otherOrder;
 
 		private SharedMechanism() throws IOException {
-			chips = DrugReferenceTestSupport.sharedMechanismInteractionChips(new PairChipExtent.Sink());
+			chips = DrugReferenceChartTestSupport.sharedMechanismInteractionChips(new PairChipExtent.Sink());
 			chart = DrugReferenceChartTestSupport.sharedMechanismFindingsOver(baseChart());
 			RecordMapping mergedRecord = null;
 			RecordMapping otherRecord = null;

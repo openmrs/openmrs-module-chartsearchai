@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -56,7 +56,7 @@ public class PresentationMoietyAllergenTest extends PresentationMoietyAllergenTe
 
 	private static List<SafetyWarning> warningsFor(String question, String allergy) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))
-				.validate("", reading(question), DrugReferenceTestSupport.ctx(60, null, null, null,
+				.validate("", asked(question).proposing(), DrugReferenceTestSupport.ctx(60, null, null, null,
 						DrugReferenceTestSupport.set(allergy), null));
 	}
 

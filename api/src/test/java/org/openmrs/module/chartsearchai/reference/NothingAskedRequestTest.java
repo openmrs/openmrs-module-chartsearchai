@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 
@@ -47,8 +47,9 @@ public class NothingAskedRequestTest {
 	public void aResponseAboutSomethingElseRaisesNothingAboutHerPrescriptionAndHerAllergy() {
 		PatientClinicalContext chart = DrugReferenceTestSupport.prescribedIbuprofenChart(
 			DrugReferenceTestSupport.set("ibuprofen"), null);
-		assertEquals(1, contraindications("", reading("What are her current medications?"), chart).size(),
-			"precondition: asked about her medications, the chart's own contraindication is raised");
+		assertEquals(1,
+				contraindications("", asked("What are her current medications?").coveringHerActiveOrders(),
+				chart).size(), "precondition: asked about her medications, the chart's own contraindication is raised");
 
 		List<SafetyWarning> raised = contraindications(ABOUT_SOMETHING_ELSE, SafetyCheckRequest.NOTHING_ASKED, chart);
 		assertEquals(0, raised.size(), "asked nothing, a response about her blood pressure carries nothing about her "
@@ -59,8 +60,9 @@ public class NothingAskedRequestTest {
 	public void aResponseAboutSomethingElseRaisesNothingAboutHerPrescriptionAndHerCondition() {
 		PatientClinicalContext chart = DrugReferenceTestSupport.prescribedIbuprofenChart(null,
 			DrugReferenceTestSupport.set("peptic ulcer"));
-		assertEquals(1, contraindications("", reading("What are her current medications?"), chart).size(),
-			"precondition: asked about her medications, the chart's own contraindication is raised");
+		assertEquals(1,
+				contraindications("", asked("What are her current medications?").coveringHerActiveOrders(),
+				chart).size(), "precondition: asked about her medications, the chart's own contraindication is raised");
 
 		List<SafetyWarning> raised = contraindications(ABOUT_SOMETHING_ELSE, SafetyCheckRequest.NOTHING_ASKED, chart);
 		assertEquals(0, raised.size(), "asked nothing, a response about her blood pressure carries nothing about her "

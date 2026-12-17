@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 import java.util.Locale;
@@ -75,14 +75,15 @@ public class PairChipCapContextTest extends BaseModuleContextSensitiveTest {
 	/** The question-pair arm on a patient taking nothing, so only that arm can chip. The empty answer
 	 *  is the pre-answer production shape ({@code DrugReferenceInjector.preAnswerFindings}). */
 	private List<SafetyWarning> questionPairChips() {
-		return validator.validate("", reading(POLYPHARMACY_QUESTION),
+		return validator.validate("", asked(POLYPHARMACY_QUESTION),
 				DrugReferenceTestSupport.ctx(60, null, null, null, null, null));
 	}
 
 	/** The screening arm over six active orders interacting 15 ways, 10 of them Major — the same
 	 *  arrangement the un-capped screening test uses, so the two cannot drift apart. */
 	private List<SafetyWarning> screeningChips() {
-		return validator.validate("", reading(SCREENING_QUESTION),
+		return validator.validate("",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.screenedSixOrderChart());
 	}
 

@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.Arrays;
 import java.util.List;
@@ -41,9 +41,9 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 	/** The empty answer is the PRE-answer production shape: it is exactly how
 	 *  {@code DrugReferenceInjector.preAnswerFindings} calls the validator, so the drugs in play are
 	 *  only those the question names (here: none) and no answer-named drug can contribute a chip. */
-	private static List<SafetyWarning> screen(DrugSafetyValidator validator, String question,
+	private static List<SafetyWarning> screen(DrugSafetyValidator validator, SafetyCheckRequest.Maker request,
 			PatientClinicalContext context) {
-		return validator.validate("", reading(question), context);
+		return validator.validate("", request, context);
 	}
 
 	@Test
@@ -52,7 +52,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// 0 chips and references: [] while "is it safe to give her clarithromycin?" — same patient,
 		// same KB, same request path — produced the Major chip. Naming a candidate drug worked;
 		// asking to be screened did not.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				interactingPairContext());
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -70,7 +71,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// unordered-pair key the screening arm emits two chips saying the same thing in opposite
 		// directions. That doubling is created by this arm, so it is this arm's to collapse (it is
 		// not the cross-arm duplication of #88 or the route-variant duplication of #115).
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				interactingPairContext());
 
 		assertEquals(1, warnings.size(),
@@ -88,7 +90,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		List<SafetyWarning> warnings = ddinterValidator().validate(
 				"Two of the current medications interact at a major level; review the statin and the "
 						+ "macrolide.",
-				reading(SCREENING_QUESTION), interactingPairContext());
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+						interactingPairContext());
 
 		assertEquals(1, warnings.size(), "the post-answer pass must screen as well, was: " + warnings);
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -98,16 +101,17 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 	@Test
 	public void aShorterScreeningPhrasingAlsoTriggers() {
-		// The trigger is a cue pair — an interact* word plus the router's MEDICATIONS intent — not a
-		// fixed sentence, so the everyday short form works too. "meds" is one of the router's own
-		// medication cues, which is the reason this predicate reuses that classification instead of
-		// carrying a second drug vocabulary.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), "Do any of her meds interact?",
+		// The everyday short form of the screening question, its request asking for her orders screened.
+		// Its words name no drug the lookup knows, as a request asking for a screen must not, so the screen
+		// is what answers it.
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked("Do any of her meds interact?").screeningHerOrders().onlyAboutHerInteractions(),
 				interactingPairContext());
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "clarithromycin", "Major"),
-				"a short screening phrasing must screen too, was: " + warnings);
+				"this request asks for her orders screened, in the short form of the screening question, so "
+				+ "it must be screened too, was: " + warnings);
 	}
 
 	@Test
@@ -117,7 +121,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// carry interaction rules — paracetamol x warfarin, amoxicillin x methotrexate — so the
 		// partner lists are non-empty and are genuinely searched. Neither names the other, and the
 		// patient is on nothing else, so the correct output is silence.
-		List<SafetyWarning> warnings = screen(curatedValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(curatedValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Paracetamol", "Amoxicillin"),
 						DrugReferenceTestSupport.set("N02BE01", "J01CA04"), null, null));
@@ -133,7 +138,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// definition of the floor, and no route around a decision the chip path already enforces.
 		// Simvastatin x Spironolactone is a real Unknown-severity row with no mechanism text (14% of
 		// the full KB is that shape), so the join matches and only the floor stops it.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Simvastatin", "Spironolactone"),
 						DrugReferenceTestSupport.set("C10AA01", "C03DA01"), null, null));
@@ -151,7 +157,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// warfarin is an active order but is absent from the curated dataset, so only one side of
 		// the pair resolves to an entry. The join is hasActiveDrug, which reads the order NAME, so
 		// the finding still stands and the chip still names the partner.
-		List<SafetyWarning> warnings = screen(curatedValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(curatedValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Paracetamol", "Warfarin"),
 						DrugReferenceTestSupport.set("N02BE01", "B01AA03"), null, null));
@@ -169,7 +176,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// 0 chips stays the right answer for her, and the capability this adds needs at least two
 		// interacting orders to show. Simvastatin carries 15 partners in the DDInter excerpt, none of
 		// which this patient is on.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Simvastatin"),
 						DrugReferenceTestSupport.set("C10AA01"), null, null));
 
@@ -187,7 +195,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// on ONE medication has a Major interaction with a drug they are not taking. A pair needs two
 		// orders, and screening must establish the second one itself.
 		DrugSafetyValidator validator = selfWitnessValidator();
-		List<SafetyWarning> warnings = screen(validator, SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(validator,
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Spironolactone 25mg", "Spironolactone"),
 						DrugReferenceTestSupport.set("C03DA01"), null, null));
@@ -200,7 +209,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 	public void theSecondOrderBeingRealMakesItAPairAgain() throws Exception {
 		// The other side of that guard, same fixture: once iron really is on the chart the pair is
 		// genuine and must chip. Without this the guard could be satisfied by suppressing everything.
-		List<SafetyWarning> warnings = screen(selfWitnessValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(selfWitnessValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Spironolactone 25mg", "Ferrous sulfate (iron) 200mg"),
 						DrugReferenceTestSupport.set("C03DA01", "B03AA07"), null, null));
@@ -222,7 +232,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// only drops the SUBJECT's own codes leaves the code its co-formulated other half contributed
 		// standing as if it were a second order, and the two halves of one tablet get reported as an
 		// interacting pair (naming "esomeprazole", which the patient is on in no form at all).
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin and omeprazole 325/40mg"),
 						DrugReferenceTestSupport.set("A02BC05"), null, null));
@@ -242,7 +253,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// attributed to it, and hasActiveDrug's SUBSTRING matching (#86) then lets the subject's own
 		// order name witness a partner sitting inside it: "iron" within "spironolactona". A patient on
 		// ONE medication would be told it has a Major interaction with a drug they are not taking.
-		List<SafetyWarning> warnings = screen(selfWitnessValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(selfWitnessValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Spironolactona 25mg"),
 						DrugReferenceTestSupport.set("C03DA01"), null, null));
@@ -261,7 +273,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// answers `hasActiveDrug("aspirin")` for the omeprazole subject. With no ATC codes on the
 		// order there is nothing else to witness the pair, so this is the guard on its own: remove it
 		// and one tablet is reported as interacting with itself.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Aspirin and omeprazole 325/40mg"), null, null, null));
 
@@ -279,7 +292,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// removed, so the `iron` ⊂ `spironolactona` self-witness stays closed. Strictly more found for
 		// strictly the same safety property; production always carries this structure
 		// (PatientClinicalContextBuilder), so the flat path is the fallback, not the normal case.
-		List<SafetyWarning> warnings = screen(selfWitnessValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(selfWitnessValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Spironolactona 25mg", "Ferrous sulfate (iron) 200mg"),
 						DrugReferenceTestSupport.set("C03DA01"), null, null,
@@ -303,7 +317,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// whole code half of the derived context is a no-op. Every other case here passes both a name
 		// set and an ATC set, which would let a change to the subject-set union — or to the code
 		// reduction — kill the live-firing leg with the suite still green.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Simvastatin 20mg", "Clarithromycin 500mg"),
 						null, null, null));
@@ -324,7 +339,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// would name the wrong drug too). One order name resolves to both insulin entries, so no
 		// second insulin order is needed to reach this. The most specific match has to win.
 		List<SafetyWarning> warnings = screen(fixtureValidator("ddi-screening-multiword-partner.json"),
-				SCREENING_QUESTION, DrugReferenceTestSupport.ctx(60, null,
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+						DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Insulin glargine 20U", "Metoprolol 50mg"),
 						null, null, null));
 
@@ -352,7 +368,9 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// against the recitable reference records the chart carries, and here there is no chart at all,
 		// so nothing can attribute the mention.
 		List<SafetyWarning> warnings = ddinterValidator().validate(
-				"Yes — simvastatin and clarithromycin interact at a major level.", reading(SCREENING_QUESTION),
+				"Yes — simvastatin and clarithromycin interact at a major level.",
+						asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+								.coveringHerActiveOrders(),
 				interactingPairContext());
 
 		for (int a = 0; a < warnings.size(); a++) {
@@ -406,7 +424,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// too, which is a different subject and a legitimately separate chip.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				"Yes — she is on chloroprocaine, and the reference data flags a methemoglobinemia risk.",
-				reading(SCREENING_QUESTION), context);
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+						context);
 
 		assertEquals(1, warnings.size(),
 				"one (substance, active order) pair is one chip however many arms reach it, was: "
@@ -442,7 +461,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				"Yes — she is on chloroprocaine, and the reference data flags a methemoglobinemia risk.",
-				reading(SCREENING_QUESTION), context);
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
+						context);
 
 		assertEquals(1, warnings.size(),
 				"one pair is one chip whichever direction the screen reaches it from, was: " + warnings);
@@ -453,11 +473,11 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 	@Test
 	public void aNonScreeningMedicationQuestionIsUnaffected() {
-		// An enumeration question about the same medications on the same chart. It carries the
-		// MEDICATIONS intent but asks nothing about interactions, so the screening arm must not fire
-		// — the chips a clinician sees must stay tied to what they asked.
+		// An enumeration question about the same medications on the same chart. It asks nothing about
+		// interactions, so its request asks for no screen and the screening arm must not fire — the chips
+		// a clinician sees must stay tied to what they asked.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"What medications is the patient taking?", interactingPairContext());
+				asked("What medications is the patient taking?"), interactingPairContext());
 
 		assertTrue(warnings.isEmpty(),
 				"a plain medication-list question must not be screened for interactions, was: "
@@ -466,12 +486,11 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 	@Test
 	public void aQuestionAboutInteractingWithPeopleIsNotAnInteractionScreen() {
-		// The eager-firing guard. "interact" alone is not enough: the trigger also requires the
-		// question to carry the router's MEDICATIONS intent, so a question about how the patient
-		// interacts with their care team screens nothing. Firing on unrelated questions would be
-		// worse than the gap this closes.
+		// The eager-firing guard. A question about how the patient interacts with their care team asks
+		// for no screen, and its words name no drug, so it screens nothing. Firing on unrelated questions
+		// would be worse than the gap the screen closes.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Does the patient interact well with the care team?", interactingPairContext());
+				asked("Does the patient interact well with the care team?"), interactingPairContext());
 
 		assertTrue(warnings.isEmpty(),
 				"a non-medication question that merely contains 'interact' must screen nothing, was: "
@@ -480,16 +499,14 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 	@Test
 	public void aMedicationQuestionSayingInteractiveScreensNothing() {
-		// The other half of the eager-firing guard: the interaction cue is word-boundary anchored, so a
-		// word that merely STARTS with "interact" is not the cue. This question carries the MEDICATIONS
-		// intent, so the boundary is the only thing standing between it and a screen it never asked
-		// for — and an unasked-for safety screen is the failure this predicate is deliberately
-		// conservative about. Mutation-checked: dropping the anchoring makes this question screen.
+		// The other half of the eager-firing guard: a request to list her medications that says
+		// "interactive" asks for no screen, and "interactive" names no drug, so nothing is screened — an
+		// unasked-for safety screen is the failure the screen is deliberately conservative about.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Show me an interactive list of her medications.", interactingPairContext());
+				asked("Show me an interactive list of her medications."), interactingPairContext());
 
 		assertTrue(warnings.isEmpty(),
-				"\"interactive\" is not the interaction cue, so nothing may be screened, was: "
+				"\"interactive\" names no drug and the request asks for no screen, so nothing may be screened, was: "
 						+ warnings);
 	}
 
@@ -507,7 +524,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// patient taking?" and "Show me an interactive list of her medications.", which ask to be
 		// ENUMERATED and must still screen nothing.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Anything I should worry about in his current medications?", interactingPairContext());
+				asked("Anything I should worry about in his current medications?").screeningHerOrders(),
+						interactingPairContext());
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "clarithromycin", "Major"),
@@ -527,7 +545,7 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// decision an interaction screen exists to inform — so, like the worry phrasing above, the
 		// chips stay tied to the question.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Should I stop any of the medications he is on?", interactingPairContext());
+				asked("Should I stop any of the medications he is on?").screeningHerOrders(), interactingPairContext());
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 				"Simvastatin", "clarithromycin", "Major"),
@@ -543,7 +561,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// to monitor in her medications is a question about their safety, as what to worry about is.
 		for (String question : new String[] { "What should I monitor given her medications?",
 				"What should I watch for with his current medications?" }) {
-			List<SafetyWarning> warnings = screen(ddinterValidator(), question, interactingPairContext());
+			List<SafetyWarning> warnings = screen(ddinterValidator(), asked(question).screeningHerOrders(),
+					interactingPairContext());
 
 			assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
 					"Simvastatin", "clarithromycin", "Major"),
@@ -553,11 +572,10 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 
 	@Test
 	public void aQuestionAboutHowAMedicationIsMonitoredIsNotScreened() {
-		// The eager-firing guard for the cue above: monitoring ADHERENCE, or whether something is monitored, is not a
-		// question about the drugs' safety, so the cue is the phrase asking what the CLINICIAN should monitor and never
-		// the bare word.
+		// The eager-firing guard for the case above: monitoring ADHERENCE, or whether something is monitored, is not a
+		// question about the drugs' safety, so it asks for no screen.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Is her medication adherence being monitored?", interactingPairContext());
+				asked("Is her medication adherence being monitored?"), interactingPairContext());
 
 		assertTrue(warnings.isEmpty(), "adherence monitoring must screen nothing, was: " + warnings);
 	}
@@ -568,7 +586,7 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// anchor and already answers the question, so the screening arm stands down. Asserting the
 		// count pins that the two arms cannot both chip the same pair.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Does simvastatin interact with any of her current medications?",
+				asked("Does simvastatin interact with any of her current medications?"),
 				interactingPairContext());
 
 		assertEquals(1, warnings.size(),
@@ -583,14 +601,16 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// The boundary with issue #114/#120's question-pair arm, pinned rather than reasoned. Both arms
 		// now group chips and both cap at the same configured limit (#131's maxPairChips, ten by
 		// default here since no GP is set), so "can one arm report a pair the other suppresses?"
-		// has to have an answer: no, because the gates are mutually exclusive and at most one of them
-		// runs per question. That arm needs the question to resolve >= 2 drugs; this one needs it to
-		// resolve none. This question does both jobs at once — it names warfarin and aspirin (a real
-		// Major row in the DDInter excerpt, neither of them on this chart) AND carries the screening
-		// cues — so it is the single input where a shared pair could be double-reported or lost.
-		// Exclusivity means the pair arm answers it and the patient's OWN pair is not raised.
+		// has to have an answer, and it is no: a request that names a drug never asks for her orders
+		// screened (SafetyCheckRequest.screensHerOrdersAgainstEachOther), so one of them runs. That arm
+		// needs the request to name >= 2 drugs; this one needs it to ask for her orders screened. These
+		// words would do both jobs at once — they name warfarin and aspirin (a real Major row in the
+		// DDInter excerpt, neither of them on this chart) AND ask about her current medications — and
+		// the request stated for them is the pair arm's, as the question reader makes it (its reading
+		// case pins that, ADR Decision 844). The pair arm answers it and the patient's OWN pair is not
+		// raised.
 		List<SafetyWarning> warnings = screen(ddinterValidator(),
-				"Does warfarin interact with aspirin, and any of her current medications?",
+				asked("Does warfarin interact with aspirin, and any of her current medications?"),
 				interactingPairContext());
 
 		assertTrue(DrugReferenceTestSupport.detailContains(warnings, SafetyWarning.TYPE_INTERACTION,
@@ -619,7 +639,8 @@ public class DrugSafetyInteractionScreeningTest extends DrugSafetyInteractionScr
 		// exactly 10 of them Major, so the cap and the severity ordering are both observable: the
 		// arm must report 10, and all 10 must be the Major ones. Dataset order would instead keep
 		// simvastatin x warfarin (Minor) and three Moderates.
-		List<SafetyWarning> warnings = screen(ddinterValidator(), SCREENING_QUESTION,
+		List<SafetyWarning> warnings = screen(ddinterValidator(),
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.screenedSixOrderChart());
 
 		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS, warnings.size(),

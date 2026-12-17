@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.List;
@@ -65,7 +65,8 @@ public class UncorroboratedFindingProvenanceTest extends UncorroboratedFindingPr
 		DrugReferenceService service = DrugReferenceTestSupport
 				.serviceWith(DrugReferenceTestSupport.fixtureEntries(MID_WORD_TOKEN));
 		List<String> chips = DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", reading("Is it safe to give her opium?"),
+				DrugReferenceTestSupport.validator(service).validate("",
+						asked("Is it safe to give her opium?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("Tiotropium"), null)));
 

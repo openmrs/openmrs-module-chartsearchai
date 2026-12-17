@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
 
@@ -49,8 +49,8 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * {@link #aConditionContraindicatingAnActiveOrderIsRaisedToo},
  * {@link #everyActiveOrderIsCheckedRatherThanOnlyTheFirst},
  * {@code ActiveOrderContraindicationChartTest#theFindingReachesThePromptAsACitableRecord} and
- * {@link #thePatientsOwnContraindicationsLeadTheScreensPairChips}, each of which asks a
- * medication-domain question, so her whole active-order list is subject matter. Those four are the
+ * {@link #thePatientsOwnContraindicationsLeadTheScreensPairChips}, each of which asks a question
+ * whose request covers her active orders, so her whole active-order list is subject matter. Those four are the
  * widening's regression net. The other cases do not depend on it, by more than one mechanism — some
  * assert an absence, one is carried by the drug-in-play arm — so do not read them as evidence for any
  * single leg.
@@ -107,8 +107,9 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		assertTrue(ORDER_RECORD.getText().toLowerCase().contains("ibuprofen"),
 				"precondition: the cited drug_order record must name the drug, or nothing is echoed");
 
-		List<SafetyWarning> warnings = validator().validate(ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
-				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chart.getMappings());
+		List<SafetyWarning> warnings = validator().validate(ECHOING_ANSWER,
+				asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
+				chart.getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
 				"an allergy to a drug the patient is PRESCRIBED must be raised, was: " + warnings);
@@ -139,7 +140,8 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		}
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				ECHOING_ANSWER, reading(NO_DRUG_QUESTION), context, chartWithTheOrderRecord().getMappings());
+				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), context,
+						chartWithTheOrderRecord().getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
 				"the identity arm alone must still raise the prescribed drug, was: " + warnings);
@@ -176,7 +178,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// This question and this chart are the shape that reversal is about: a blood-pressure answer
 		// citing the obs record, with the ibuprofen order sitting uncited in the same chart.
 		List<SafetyWarning> warnings = validator().validate(
-				"Her most recent blood pressure is 120/80 mmHg [1].", reading("What is her blood pressure?"),
+				"Her most recent blood pressure is 120/80 mmHg [1].", asked("What is her blood pressure?"),
 				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chartWithTheOrderRecord().getMappings());
 
 		assertEquals(0, contraindications(warnings).size(),
@@ -190,7 +192,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// prescribed drug, so restoring only the allergy one would leave "she is on ibuprofen and has
 		// an active peptic ulcer" as silent as before. It also pins that the new arm's precondition
 		// reads BOTH token sets: guarded on allergies alone, this case would return early.
-		List<SafetyWarning> warnings = validator().validate("", reading(NO_DRUG_QUESTION),
+		List<SafetyWarning> warnings = validator().validate("", asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
 				ctx(null, DrugReferenceTestSupport.set("peptic ulcer")), null);
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -208,7 +210,8 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// in-play loop already raises the chip — the new arm must skip an entry it has covered
 		// rather than double every one of them. One, not two.
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen is not appropriate here.",
-				reading("Is it safe to give her ibuprofen?"), ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
+				asked("Is it safe to give her ibuprofen?").proposing(),
+						ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
 				chartWithTheOrderRecord().getMappings());
 
 		assertEquals(1, contraindications(warnings).size(),
@@ -227,7 +230,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// green before this case existed). Paracetamol is the discriminator in the other direction
 		// too: an arm that chipped from "this patient has an allergy AND has orders", without
 		// comparing the two, would raise something about the one drug neither allergy relates to.
-		List<SafetyWarning> warnings = validator().validate("", reading(NO_DRUG_QUESTION),
+		List<SafetyWarning> warnings = validator().validate("", asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set("Paracetamol 500mg", IBUPROFEN_ORDER,
 								"Amoxicillin 500mg"),
@@ -272,7 +275,8 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// contraindications cannot suppress it and it must add its pair. That used to be an argument about
 		// the chips' rendered text — the two arms' chip types differ — and is now one about what the
 		// ledger records; the outcome asserted below is the same either way.
-		List<SafetyWarning> warnings = validator().validate("", reading(SCREENING_QUESTION),
+		List<SafetyWarning> warnings = validator().validate("",
+				asked(SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders(),
 				DrugReferenceTestSupport.ctx(60, null,
 						DrugReferenceTestSupport.set(IBUPROFEN_ORDER, "Warfarin 5mg"), null,
 						DrugReferenceTestSupport.set("ibuprofen"), null),
@@ -302,7 +306,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 				"precondition: the allergen must resolve, so the class comparisons really run");
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
-				ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
+				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
 				ctx(DrugReferenceTestSupport.set("gentamicin"), DrugReferenceTestSupport.set("hypertension")),
 				chartWithTheOrderRecord().getMappings());
 
@@ -318,7 +322,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// gains no chip from being on it. This is the common case — every question about every
 		// patient carrying no allergy and no condition record.
 		List<SafetyWarning> warnings = validator().validate(
-				ECHOING_ANSWER, reading(NO_DRUG_QUESTION),
+				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
 				ctx(null, null), chartWithTheOrderRecord().getMappings());
 
 		assertTrue(warnings.isEmpty(), "an active order alone must raise nothing, was: " + warnings);

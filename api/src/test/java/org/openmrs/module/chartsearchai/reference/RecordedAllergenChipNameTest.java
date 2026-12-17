@@ -11,7 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -76,7 +76,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her trastuzumab deruxtecan?"),
+						asked("Is it safe to give her trastuzumab deruxtecan?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(KADCYLA), null)));
 
@@ -102,7 +102,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> flagged = new ArrayList<String>();
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("",
-				reading("Is it safe to give her trastuzumab deruxtecan?"),
+				asked("Is it safe to give her trastuzumab deruxtecan?").proposing(),
 				DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport.set(KADCYLA), null))) {
 			flagged.add(chip.getDetail() + " -> " + chip.isARecordedAllergyToItsOwnDrug());
 		}
@@ -123,7 +123,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her trastuzumab emtansine?"),
+						asked("Is it safe to give her trastuzumab emtansine?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(KADCYLA), null)));
 
@@ -147,7 +147,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her gallium nitrate?"),
+						asked("Is it safe to give her gallium nitrate?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("gallium"), null)));
 
@@ -181,7 +181,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her benzylpenicillin?"),
+						asked("Is it safe to give her benzylpenicillin?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("penicillin g"), null)));
 
@@ -212,7 +212,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her ubidecarenone?"),
+						asked("Is it safe to give her ubidecarenone?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(combination), null)));
 
@@ -237,7 +237,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her hydrocortisone butyrate?"),
+						asked("Is it safe to give her hydrocortisone butyrate?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(combination), null)));
 
@@ -269,7 +269,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her lansoprazole?"),
+						asked("Is it safe to give her lansoprazole?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(kit), null)));
 
@@ -298,12 +298,12 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 		String question = "Is it safe to give her latanoprostene bunod?";
 		String named = "[The patient has a recorded allergy to Latanoprostene bunod (ophthalmic).]";
 		assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", reading(question),
+				DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport
 								.set("latanoprostene bunod", "latanoprostene bunod 5mg"), null))).toString(),
 				"the naming record first");
 		assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-				DrugReferenceTestSupport.validator(service).validate("", reading(question),
+				DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null, DrugReferenceTestSupport
 								.set("latanoprostene bunod 5mg", "latanoprostene bunod"), null))).toString(),
 				"and the same the other way round, which is the whole point");
@@ -325,7 +325,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 				java.util.Arrays.asList("gallium", "gallium nitrate"),
 				java.util.Arrays.asList("gallium nitrate", "gallium"))) {
 			List<String> details = DrugReferenceTestSupport.contraindicationDetails(
-					DrugReferenceTestSupport.validator(service).validate("", reading(question),
+					DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(),
 							DrugReferenceTestSupport.ctx(60, null, null, null,
 									DrugReferenceTestSupport.set(order.get(0), order.get(1)), null)));
 			assertTrue(details.contains(surviving),
@@ -354,7 +354,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her amphetamine or dextroamphetamine?"),
+						asked("Is it safe to give her amphetamine or dextroamphetamine?"),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set("dextroamphetamine sulfate"), null)));
 
@@ -381,7 +381,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 				java.util.Arrays.asList(kit, "omeprazole"),
 				java.util.Arrays.asList("omeprazole", kit))) {
 			assertEquals(named, DrugReferenceTestSupport.contraindicationDetails(
-					DrugReferenceTestSupport.validator(service).validate("", reading(question),
+					DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(),
 							DrugReferenceTestSupport.ctx(60, null, null, null,
 									DrugReferenceTestSupport.set(order.get(0), order.get(1)), null)))
 					.toString(),
@@ -414,7 +414,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her gallium nitrate?"),
+						asked("Is it safe to give her gallium nitrate?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(recordedWithReaction), null)));
 
@@ -443,7 +443,7 @@ public class RecordedAllergenChipNameTest extends RecordedAllergenChipNameTestSu
 
 		List<String> details = DrugReferenceTestSupport.contraindicationDetails(
 				DrugReferenceTestSupport.validator(service).validate("",
-						reading("Is it safe to give her trastuzumab?"),
+						asked("Is it safe to give her trastuzumab?").proposing(),
 						DrugReferenceTestSupport.ctx(60, null, null, null,
 								DrugReferenceTestSupport.set(freeText), null)));
 

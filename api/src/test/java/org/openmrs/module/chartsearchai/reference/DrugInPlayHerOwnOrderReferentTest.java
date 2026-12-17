@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.reference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ public class DrugInPlayHerOwnOrderReferentTest extends DrugInPlayHerOwnOrderRefe
 	private static SafetyWarning overdoseChip(String answer, PatientClinicalContext context, String ceiling) {
 		List<SafetyWarning> out = new ArrayList<SafetyWarning>();
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(DrugReferenceTestSupport.curatedService())
-				.validate(answer, reading("Is ibuprofen safe for her?"), context)) {
+				.validate(answer, asked("Is ibuprofen safe for her?").proposing(), context)) {
 			if (SafetyWarning.TYPE_OVERDOSE.equals(chip.getType())) {
 				out.add(chip);
 			}
@@ -92,13 +92,15 @@ public class DrugInPlayHerOwnOrderReferentTest extends DrugInPlayHerOwnOrderRefe
 		String question = "Is it safe to give her warfarin?";
 		String answer = "Warfarin can be given. She also takes simvastatin and clarithromycin.";
 		Set<String> hers = new HashSet<String>(Arrays.asList("simvastatin", "clarithromycin"));
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", asked(question).proposing(),
+				context)) {
 			assertFalse(hers.contains(chip.getDrug().toLowerCase()),
 					"precondition: the question alone raises no chip about her drugs: " + chip.getDetail());
 		}
 
 		Set<String> subjects = new HashSet<String>();
-		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate(answer, reading(question), context)) {
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate(answer,
+				asked(question).proposing(), context)) {
 			String drug = chip.getDrug().toLowerCase();
 			subjects.add(drug);
 			if (hers.contains(drug)) {

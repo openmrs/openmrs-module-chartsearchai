@@ -9,6 +9,8 @@
  */
 package org.openmrs.module.chartsearchai.reference;
 
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -24,8 +26,11 @@ public abstract class SharedMechanismChipCollapseTestSupport {
 	/** Through the shared arrangement, which is where it lives since issue #439 gave it a second
 	 *  reader — {@code FindingPartnerLogDisclosureTest} drives these same chips through the real
 	 *  inference path, and a copy of the fixture wiring here would let the two describe different
-	 *  chips while both stayed green. */
+	 *  chips while both stayed green. This one states its request and that one has it read from the
+	 *  same words by chartsearchai's question reader (ADR Decision 845), so the two are one request
+	 *  only while that reader answers the words as they are stated here. */
 	protected static List<SafetyWarning> interactionsFor(PairChipExtent.Sink sink) throws IOException {
-		return DrugReferenceTestSupport.sharedMechanismInteractionChips(sink);
+		return DrugReferenceTestSupport.sharedMechanismInteractionChips(
+				asked(DrugReferenceTestSupport.SHARED_MECHANISM_QUESTION).proposing(), sink);
 	}
 }

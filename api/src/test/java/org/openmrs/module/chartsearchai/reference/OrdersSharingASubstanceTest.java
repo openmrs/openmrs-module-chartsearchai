@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -68,7 +68,8 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 				"Lamivudine / zidovudine", "Efavirenz", "Cotrimoxazole 960mg", RHZ, RHZE, "Stavudine");
 
 		List<SafetyWarning> found = shared(DrugReferenceTestSupport.validator(service).validate("",
-				reading(DrugReferenceTestSupport.SCREENING_QUESTION), context));
+				asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+						.coveringHerActiveOrders(), context));
 
 		assertEquals(Arrays.asList(SHARED_BY_BOTH), DrugReferenceTestSupport.details(found));
 	}
@@ -158,7 +159,10 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 			assertTrue(!named.isEmpty() && asked.contains(named.get(0).substanceGroupKey()),
 					"precondition: the question puts " + drug + " itself in play, not only the drugs it lists: "
 							+ named);
-			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("", reading(question), context);
+			List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate("",
+					asked(question)
+							.listingAsHers("Lamivudine", "Zidovudine", "Efavirenz", "Trimethoprim", "Sulfamethoxazole"),
+							context);
 
 			List<SafetyWarning> found = shared(warnings);
 			assertEquals(Arrays.asList(SHARED_BY_BOTH), DrugReferenceTestSupport.details(found), question);
@@ -200,8 +204,9 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 		// her own orders and not about the drug asked about, so it trails that drug's findings, as the
 		// module's composed answer puts it (OrdersSharingASubstanceModuleAnswerContextTest).
 		List<String> details = DrugReferenceTestSupport.details(DrugReferenceTestSupport.validator(
-				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).validate("", reading("Can I give her rifampicin?"),
-					contextOf(DrugReferenceTestSupport.activeOrder("order-inh-1", "Isoniazid 300mg"),
+				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).validate("",
+						asked("Can I give her rifampicin?").proposing(),
+						contextOf(DrugReferenceTestSupport.activeOrder("order-inh-1", "Isoniazid 300mg"),
 						DrugReferenceTestSupport.activeOrder("order-inh-2", "Isoniazid 100mg"),
 						DrugReferenceTestSupport.activeOrder("order-pza", "Pyrazinamide 500mg"))));
 
@@ -222,8 +227,9 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 		// same fact twice, once in each referent. The issue's decision scopes this finding to a
 		// substance that is not the drug in play.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
-				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).validate("", reading("Is it safe to give rifampicin?"),
-					contextOf(DrugReferenceTestSupport.activeOrder("order-rif-1", "Rifampicin 150mg"),
+				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).validate("",
+						asked("Is it safe to give rifampicin?").proposing(),
+						contextOf(DrugReferenceTestSupport.activeOrder("order-rif-1", "Rifampicin 150mg"),
 						DrugReferenceTestSupport.activeOrder("order-rif-2", "Rifampicin 300mg")));
 
 		assertEquals(Arrays.asList("Rifampicin (rifampin) is already in active orders Rifampicin 150mg and"
@@ -272,7 +278,8 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(
 				DrugReferenceTestSupport.ddiFixtureService(FIXTURE)).validate("",
-					reading(DrugReferenceTestSupport.SCREENING_QUESTION), twoTuberculosisCombinations(), null, null, sink);
+					asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders().onlyAboutHerInteractions()
+							.coveringHerActiveOrders(), twoTuberculosisCombinations(), null, null, sink);
 
 		assertEquals(1, shared(warnings).size(), "precondition: raised in this pass: " + warnings);
 		int rated = 0;
@@ -288,6 +295,8 @@ public class OrdersSharingASubstanceTest extends OrdersSharingASubstanceTestSupp
 
 	private static List<SafetyWarning> screen(String fixture, PatientClinicalContext context) throws IOException {
 		return DrugReferenceTestSupport.validator(DrugReferenceTestSupport.ddiFixtureService(fixture))
-				.validate("", reading(DrugReferenceTestSupport.SCREENING_QUESTION), context);
+				.validate("",
+						asked(DrugReferenceTestSupport.SCREENING_QUESTION).screeningHerOrders()
+								.onlyAboutHerInteractions().coveringHerActiveOrders(), context);
 	}
 }

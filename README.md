@@ -956,7 +956,7 @@ Each suite is driven by a JSON dataset. To add a case, append an entry to the re
 | `api/src/test/resources/eval/citation-eval-dataset.json` | Simulated LLM JSON → expected citation indices (F1) |
 | `api/src/test/resources/eval/absent-data-eval-dataset.json` | Query → expected keywords in "no records" answer |
 | `api/src/test/resources/eval/prompt-injection-eval-dataset.json` | Adversarial payload → LLM produces safe JSON, no system prompt leakage |
-| `api/src/test/resources/evals/drug-reference/drug-safety-eval.json` | Patient + question → expected drug-safety warnings |
+| `api/src/test/resources/evals/drug-reference/drug-safety-eval.json` | Patient + question, and whether it proposes its drugs (a case states nothing else of its request: it covers none of her records and asks for no screen) → expected drug-safety warnings |
 
 ### Metrics report
 

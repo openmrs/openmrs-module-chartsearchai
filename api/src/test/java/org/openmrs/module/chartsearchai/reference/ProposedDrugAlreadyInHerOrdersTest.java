@@ -10,7 +10,7 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.QuestionSafetyCheckRequest.reading;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.util.List;
 
@@ -42,7 +42,8 @@ public class ProposedDrugAlreadyInHerOrdersTest extends ProposedDrugAlreadyInHer
 		// The post-answer pass puts a drug the ANSWER names in play too. The question proposed
 		// clarithromycin, not her prednisone, so nothing may say prednisone was proposed.
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(SHIPPED).validate(
-			"Clarithromycin can be given; she also takes prednisone.", reading("Is it safe to start her on clarithromycin?"),
+			"Clarithromycin can be given; she also takes prednisone.",
+					asked("Is it safe to start her on clarithromycin?").proposing(),
 			prednisoneChart());
 
 		assertTrue(warnings.stream().anyMatch(w -> w.getDrug().startsWith("Prednisone")),

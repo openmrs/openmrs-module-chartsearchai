@@ -807,7 +807,7 @@ GET /ws/rest/v1/chartsearchai/auditlog?patient=...&user=...&fromDate=...&toDate=
 
 All query parameters are optional. `fromDate` and `toDate` are epoch milliseconds. Returns paginated results ordered by most recent first, with a `totalCount` for pagination. Each entry includes `rating` and `feedbackComment` fields (null if no feedback was submitted).
 
-Each entry also carries `providerId`, `providerMode`, `conversationUuid` and `requestId`, the attribution a conversation turn copies onto its row; a `/search` or `/search/stream` row leaves all four null.
+Each entry also carries `providerId`, `providerMode`, `conversationUuid` and `requestId`: a conversation turn populates all four, an `ephemeral: true` `/chat/stream` turn sets `providerId`, `providerMode` and `requestId` while leaving `conversationUuid` null, and a `/search` or `/search/stream` row leaves all four null.
 
 Each entry also carries `referenceSliceRecords` and `referenceSliceChars` — how much module-supplied reference material the prompt behind that answer contained — every record whose type `ChartSearchAiUtils.referenceGroup` calls reference material, which today is a drug-reference entry, a safety finding or a drug-class note, and which is derived from that one classification rather than from a list kept here. **This is not `referenceCount`**, which is the number of references the answer PUBLISHED: most injected reference material is never cited, so these two report the prompt COST and that one reports the answer's use of it. Since [#305](https://github.com/openmrs/openmrs-module-chartsearchai/issues/305) `referenceCount` is not a count of what the MODEL cited either — a chart record the module attached to a cited finding is in it — so read it as the published total, and the per-reference `attachedByTheModule` for the breakdown it cannot give. **Null is not zero.** Zero means the prompt was measured and carried no reference material; null means the answer stated no measurement at all, so a rollup that treats null as zero under-reports. **And zero says what the prompt carried, not why** — you get it equally when the question matched nothing, when `chartsearchai.drugReference.enabled` is off — which is the shipped default, so a stock install reads 0/0 on every row — when some combination of `chartsearchai.drugReference.injectFromQuery`, `chartsearchai.drugReference.injectFromOrders` and `chartsearchai.drugSafety.validateAnswers` is off (note the last is a `drugSafety` setting, and none of the three silences the columns on its own), when the injection threw and was caught (it degrades to the unmodified chart rather than failing the answer, and logs a WARN), and when the only thing injected was the patient's own active-order records. Each is a true statement about that prompt, but the module's log is the only thing separating a swallowed failure from an honest miss — so a column of zeros is not evidence that your corpus raises no reference material. Note that on an answer served from the response cache the row states the slice of the request the answer was originally built for, so summing the columns across rows over-counts by every cache hit.
 
@@ -1144,10 +1144,11 @@ status and clinical limitations through the shared controller serializer.
 
 ## Bundled provider integration
 
-Administrators enable providers with `chartsearchai.providers.enabled`, a comma-separated
-list of ids (default `bundled`), and select the initial provider with
-`chartsearchai.providers.default` (default `bundled`). Switching providers starts a new
-conversation; it does not change the provider recorded on existing conversations.
+Administrators configure the deployment's active provider with
+`chartsearchai.providers.enabled` (default `bundled`), and select the active
+provider when more than one id is listed with `chartsearchai.providers.default`
+(default `bundled`). Changing the active provider starts a new conversation; it
+does not change the provider recorded on existing conversations.
 
 `BundledClinicalAnswerProvider` adapts the existing caching router and local/remote
 inference pipeline to the shared turn lifecycle. It emits the initial answer before
@@ -1159,13 +1160,14 @@ remain in the inference pipeline. Model-bound requests check the complete inject
 prompt against the input budget before any model pass. Answers composed directly
 from module findings remain available without model tokenization or inference.
 
-`ClinicalAnswerProviderRegistry` exposes configured providers and their actual
-availability. A fresh installation enables bundled inference only; missing or
-unready implementations remain visible with a reason, and a requested provider is
-never silently replaced. This contribution provides the bundled implementation and
-registry. The conversation endpoints expose discovery and execute the selected
-provider without cross-provider fallback. Combined frontend/model acceptance
-remains separate from local component checks.
+`ClinicalAnswerProviderRegistry` resolves one system-wide provider for the
+deployment and exposes its actual availability in `/providers` (`pickerVisible`
+is always `false`). A fresh installation activates bundled inference only; an
+unready active provider remains visible with its reason, and a requested
+provider override that differs from the active provider is rejected explicitly
+with `provider_not_enabled` rather than switching or falling back silently. This
+contribution provides the bundled implementation and registry. Combined
+frontend/model acceptance remains separate from local component checks.
 
 ## Conversation persistence
 
@@ -1185,7 +1187,8 @@ records that answer on the audit row only; the turn keeps no answer, so it is ne
 replayed.
 A turn and its audit row are written in one transaction: if the audit row cannot be
 written, the turn's terminal state is not stored either and the call fails, whereas
-`/search` logs a failed audit write and still returns its answer. A turn is finished
+`/search` and stateless `ephemeral: true` `/chat/stream` turns log a failed audit write
+and still finish delivering their answer. A turn is finished
 once; a second attempt to finish it is refused.
 
 Checked or edited answers can be reused for a follow-up while In-Depth is still
@@ -1202,7 +1205,10 @@ then removed; independently retained audit rows remain.
 
 ## Med Agent Hub adapter
 
-`HubClinicalAnswerProvider` relays one configured product-profile request through
+`HubClinicalAnswerProvider` resolves the selected clinician preset from
+`chartsearchai.hub.presets` (or the built-in `gemma-4-12b` (default),
+`gemma-4-26b`, `gemma-4-e4b` and `qwen-3.5-9b` catalog when blank) into a Hub
+backing model and execution spec, and streams that request through
 `HttpHubStreamTransport`. It maps the staged Hub events onto the shared lifecycle
 and preserves the returned validation, temporal-check, evidence, safety and In-Depth
 payloads. There is no automatic fallback to bundled inference. Interrupted review
@@ -1224,8 +1230,10 @@ path; unlike the
 bundled provider's remote engine, the Hub is not probed, so an unreachable Hub is
 reported when profiles are listed or a turn runs. The optional Bearer token belongs
 in the runtime property `chartsearchai.hub.apikey`, never in a global property.
-`HubProfileService` relays profile metadata from `/v1/models` on the same configured
-Hub, and only while `hub` is listed in `chartsearchai.providers.enabled`.
+`HubProfileService` joins the presets configured in `chartsearchai.hub.presets`
+(or the built-in catalog when blank) with the backing-model and execution-mode
+inventory from `/v1/models` on the same configured Hub, and only while `hub` is
+the active system provider.
 
 The Hub reads the chart as its own QueryStore account, so it cannot leave out the
 record types QueryStore withholds from the asking user (a role with `AI Query Patient
@@ -1233,8 +1241,10 @@ Data` but not, say, `Get Allergies`). Until the Hub can be told what to omit, a 
 from such a user ends in `provider_not_permitted` without calling the Hub, as does
 one where QueryStore cannot say what it withholds.
 
-The conversation endpoint can select this adapter explicitly. The existing search
-endpoints remain bundled; enabling Hub does not silently redirect them.
+When `hub` is the active system provider, legacy bundled `/search` and `/search/stream`
+requests fail explicitly with HTTP `409` (`provider_not_enabled`), and `/warmup` returns
+`204 No Content`. Conversely, `/chat/stream` executes the single active system provider
+and never silently falls back between providers.
 
 ## Conversation endpoints
 
@@ -1244,16 +1254,25 @@ OpenMRS user and keep the provider/mode that produced their turns.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/providers` | Configured providers, capabilities, availability and default |
-| GET | `/models` | Hub product-profile metadata from the configured Hub |
-| GET | `/chat?patient=<uuid>&session=<optional uuid>` | Recorded history; omitted session restores the user's latest active conversation |
+| GET | `/providers` | Single active system provider metadata (`pickerVisible: false`), capabilities, availability and default |
+| GET | `/models` | Clinician Hub presets joined with backing-model and execution-mode availability from the configured Hub |
+| GET | `/chat?patient=<uuid>&session=<optional uuid>` | Recorded history; omitted session restores the user's latest active conversation on the enabled system provider |
 | POST | `/chat/new` | Close the current conversation and open a fresh one |
-| POST | `/chat/stream` | Execute and persist one provider-neutral turn with canonical lifecycle events |
+| POST | `/chat/stream` | Execute and persist (or stream statelessly when `ephemeral: true`) one provider-neutral turn with canonical lifecycle events |
 
-New-chat requests carry `patient` and an optional explicit `provider`/`mode`. Chat
-requests also carry `question`, optional `session` and, for Hub, the required
-`profile`. An omitted mode uses the selected provider's configured mode. A provider
-switch starts a new conversation. Unavailable selections fail explicitly.
+New-chat requests carry `patient` and optional `mode`. Chat requests carry
+`patient`, `question`, optional `session`, optional `ephemeral` (`false` by
+default), and optional `profile` (for Hub, omitted `profile` resolves to the
+available preset marked default in `chartsearchai.hub.presets` (or the built-in
+catalog when that is blank), else to the first available preset, failing with
+`profiles_unavailable` if none is available). Client `provider` overrides that
+do not match the active system provider fail explicitly with
+`provider_not_enabled`. An omitted mode uses the active provider's configured mode.
+Optional boolean `inDepth` overrides Hub `execution.indepth` for the turn, promoting
+`quick` to `standard` and `fast` or `fast_checked` to `verified` when `true`.
+Setting `ephemeral: true` executes the turn with no conversation session or prior
+history (`session: null`), writes no conversation or turn rows, and still records a
+`ChartSearchAuditLog` entry carrying the resolved provider, mode, and `requestId`.
 
 Chat streams use the same keep-alive comments and complete Unicode-character framing
 as `/search/stream`. The bundled gateway applies streaming proxy settings to both

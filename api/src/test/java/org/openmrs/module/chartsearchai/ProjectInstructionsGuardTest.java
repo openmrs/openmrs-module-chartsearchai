@@ -236,6 +236,13 @@ public class ProjectInstructionsGuardTest {
 	 * <b>What 78,000 leaves is 324 bytes, which is NOT the tenth the principle below asks for, and that is
 	 * stated rather than left to be found:</b> the next rule added to that file trips the cap.
 	 *
+	 * <p><b>The reference budget was raised from 78,000 to 79,000 on 2026-12-18</b> (ADR Decision 847), in the same
+	 * state: the file measured 77,996 bytes at base {@code 5b137daac}, 4 under the cap, so no pointer of any size could
+	 * land. Raised in a commit of its own, while the file still fit the number being replaced, and the rule that
+	 * followed it is its directive and the four tests that pin it, 704 bytes, its evidence going to that decision.
+	 * <b>What 79,000 leaves is 300 bytes, again NOT the tenth the principle below asks for:</b> the next rule added to
+	 * that file trips the cap.
+	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once
 	 * {@link #noBulletCarriesMoreProseThanItsBudget} had been satisfied — room for a few rules, not
@@ -251,7 +258,7 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		m.put(REFERENCE_INSTRUCTIONS, 78_000);
+		m.put(REFERENCE_INSTRUCTIONS, 79_000);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review

@@ -87,8 +87,8 @@ public final class RestatedReversePairs {
 				|| b.namedPartners().size() != 1) {
 			return false;
 		}
-		Set<Object> subjectA = substances(a.subjectRows());
-		Set<Object> subjectB = substances(b.subjectRows());
+		Set<Object> subjectA = substances(SafetyWarningReadings.subjectRows(a));
+		Set<Object> subjectB = substances(SafetyWarningReadings.subjectRows(b));
 		Set<Object> partnerA = substances(a.rowsOfPartner(a.namedPartners().get(0)));
 		Set<Object> partnerB = substances(b.rowsOfPartner(b.namedPartners().get(0)));
 		if (subjectA.isEmpty() || subjectB.isEmpty() || partnerA.isEmpty() || partnerB.isEmpty()

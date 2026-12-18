@@ -26,7 +26,7 @@ import java.util.Set;
  * the names/ATC codes of active drug orders (for interaction checks and
  * order-driven injection), the active drug orders themselves — names and codes attributed to the
  * order they came from, both for reconciling the safety layer's read against the serialized chart
- * (see {@link DrugReferenceInjector#unrepresentedActiveOrders}) and so the interaction screen can
+ * (see {@code DrugReferenceInjector.unrepresentedActiveOrders}) and so the interaction screen can
  * exclude a subject's own order from witnessing it, each also carrying what the chart records about
  * where the drug is APPLIED (issue #234 — see
  * {@link ActiveDrugOrder#getAdministrationTerms()}) — lowercased text tokens
@@ -574,7 +574,7 @@ public class PatientClinicalContext {
 	 * @return true when any active-order name, any reference name of a drug those orders resolve to,
 	 *         or any active-order ATC code matches the given interaction rule. Both callers — the chip
 	 *         decision in {@link DrugSafetyValidator} and, since issue #357, the relevance predicate in
-	 *         {@link DrugReferenceInjector} that now decides TWO boundaries (which rules are promoted,
+	 *         {@code DrugReferenceInjector} that now decides TWO boundaries (which rules are promoted,
 	 *         and which of the rest the chart still names ahead of the dataset tail) rather than one —
 	 *         reach every one of those arms only through here, which is what keeps the chips and the
 	 *         rendered prose agreeing about which orders a rule matches.

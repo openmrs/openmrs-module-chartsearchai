@@ -145,13 +145,13 @@ public final class ConflictingOrderStatement {
 		for (AnswerChip chip : chips) {
 			SafetyWarning warning = chip.getWarning();
 			if (!SafetyWarning.TYPE_CONTRAINDICATION.equals(warning.getType()) || !warning.isAboutACurrentMedication()
-					|| warning.currentOrderDisplays().isEmpty()) {
+					|| SafetyWarningReadings.currentOrderDisplays(warning).isEmpty()) {
 				return unchanged;
 			}
-			List<AnswerChip> group = chipsByOrders.get(warning.currentOrderDisplays());
+			List<AnswerChip> group = chipsByOrders.get(SafetyWarningReadings.currentOrderDisplays(warning));
 			if (group == null) {
 				group = new ArrayList<AnswerChip>();
-				chipsByOrders.put(warning.currentOrderDisplays(), group);
+				chipsByOrders.put(SafetyWarningReadings.currentOrderDisplays(warning), group);
 			}
 			group.add(chip);
 		}
@@ -197,8 +197,8 @@ public final class ConflictingOrderStatement {
 		List<AnswerChip> published = new ArrayList<AnswerChip>(chips.size());
 		for (AnswerChip chip : chips) {
 			published.add(statedChips.contains(chip) ? chip.withStatedInTheAnswer(true)
-					: !chip.getWarning().isACrossReactivityFinding() ? chip
-					: chip.withWarning(chip.getWarning().asAboutAnotherOfHerMedications()));
+					: !SafetyWarningReadings.isACrossReactivityFinding(chip.getWarning()) ? chip
+					: chip.withWarning(SafetyWarning.statedAsAboutAnotherOfHerMedications(chip.getWarning())));
 		}
 		if (statedChips.isEmpty()) {
 			return new Stated(answer, Collections.unmodifiableList(published), Collections.<Integer, List<Integer>> emptyMap());
@@ -280,7 +280,7 @@ public final class ConflictingOrderStatement {
 	private static List<AnswerChip> notCrossReactive(List<AnswerChip> chips) {
 		List<AnswerChip> direct = new ArrayList<AnswerChip>();
 		for (AnswerChip chip : chips) {
-			if (!chip.getWarning().isACrossReactivityFinding()) {
+			if (!SafetyWarningReadings.isACrossReactivityFinding(chip.getWarning())) {
 				direct.add(chip);
 			}
 		}
@@ -290,7 +290,7 @@ public final class ConflictingOrderStatement {
 	/** Whether every one of {@code chips} says the recorded allergy NAMES its drug, so the short line is true. */
 	private static boolean everyOneNamesItsDrug(List<AnswerChip> chips) {
 		for (AnswerChip chip : chips) {
-			if (!chip.getWarning().isARecordedAllergyToItsOwnDrug()) {
+			if (!SafetyWarningReadings.isARecordedAllergyToItsOwnDrug(chip.getWarning())) {
 				return false;
 			}
 		}

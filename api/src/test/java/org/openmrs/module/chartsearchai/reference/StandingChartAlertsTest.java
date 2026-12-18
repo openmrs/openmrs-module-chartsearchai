@@ -567,7 +567,7 @@ public class StandingChartAlertsTest {
 	 *
 	 * <p>The second needle is the one that was missing: the case above counts
 	 * {@code SubjectMatterScope.UNBOUNDED} inside {@code DrugSafetyValidator.java} ONLY, and this walk
-	 * searched for the seam's name ONLY, so a sibling handing the seven-argument {@code validate} the
+	 * searched for the seam's name ONLY, so a sibling handing a scope-taking {@code validate} the
 	 * unbounded scope itself was seen by neither.
 	 */
 	private static final String[] UNBOUNDED_PASS_NEEDLES = { "standingChartAlerts",

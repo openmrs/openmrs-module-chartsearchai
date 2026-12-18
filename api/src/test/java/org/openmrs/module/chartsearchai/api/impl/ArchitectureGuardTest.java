@@ -2539,6 +2539,75 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * The one writer of the side's warning that chartsearchai's answer calls, {@code
+	 * SafetyWarning.statedAsAboutAnotherOfHerMedications}, is called where the answer draws a cross-reactivity apart from
+	 * what it states, {@code ConflictingOrderStatement}, and by no other class of the api (ADR Decisions 188, 847). It
+	 * sets a key the wire publishes, and it is public so a class outside the side's package can call it, so, as
+	 * {@link #whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt} does for the chip's writers, this holds its callers
+	 * exactly. The name is the static form's alone, the side writing the mark through its package-private member, so
+	 * the api's class files' constant pools are read for it as that guard reads them.
+	 */
+	@Test
+	public void whatAnAnswerSetsOnAWarningIsWrittenWhereTheAnswerSetsIt() throws IOException {
+		String writer = "statedAsAboutAnotherOfHerMedications";
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isDirectory(classes),
+				"no " + classes + "; a guard that discovers nothing forbids nothing");
+		Path holder = classes.resolve("org/openmrs/module/chartsearchai/reference/SafetyWarning.class");
+		org.junit.jupiter.api.Assertions.assertTrue(constantPoolStrings(holder).contains(writer), "positive control: "
+				+ "SafetyWarning's own class file names " + writer + ", which it declares, or this scan reads no names and "
+				+ "forbids nothing");
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = java.nio.file.Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.filter(f -> !f.equals(holder)).collect(java.util.stream.Collectors.toList())) {
+				if (constantPoolStrings(file).contains(writer)) {
+					String name = file.getFileName().toString();
+					found.add(name.substring(0, name.indexOf('$') < 0 ? name.length() - ".class".length() : name.indexOf('$')));
+				}
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(
+				new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")), found,
+				"the api classes that call SafetyWarning." + writer + " (ADR Decision 847): a new caller sets a key the "
+						+ "wire publishes from outside the side");
+	}
+
+	/**
+	 * {@code SafetyWarningReadings}, the side's readings of what a warning keeps off the wire, is read in the api by
+	 * the four classes of chartsearchai's that render the side's findings, {@code ConflictingOrderStatement},
+	 * {@code DrugReferenceInjector}, {@code ModuleAnswerStatement} and {@code RestatedReversePairs}, and by no other
+	 * class (ADR Decision 847): a reading is no accessor of the warning's, so the wire test asks no key of it, and what
+	 * keeps it off the wire is who reads it. So this holds its readers exactly, as
+	 * {@link #whatAnAnswerSetsOnAWarningIsWrittenWhereTheAnswerSetsIt} holds the writer's callers: a class of the nine
+	 * that renders no finding, the request the side is asked through among them, reads none either. It reads the
+	 * holder's class name in the api's class files' constant pools, as that guard reads the writer's name; the omod's
+	 * twin is {@code ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsNoneOfTheWarningsReadings}.
+	 */
+	@Test
+	public void theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered() throws IOException {
+		String holder = "org/openmrs/module/chartsearchai/reference/SafetyWarningReadings";
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+		Path holderFile = classes.resolve(holder + ".class");
+		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isRegularFile(holderFile),
+				"no " + holderFile + "; a guard that discovers nothing forbids nothing");
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = java.nio.file.Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+					.filter(f -> !f.equals(holderFile)).collect(java.util.stream.Collectors.toList())) {
+				if (constantPoolStrings(file).contains(holder)) {
+					String name = file.getFileName().toString();
+					found.add(name.substring(0, name.indexOf('$') < 0 ? name.length() - ".class".length() : name.indexOf('$')));
+				}
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList(
+				"ConflictingOrderStatement", "DrugReferenceInjector", "ModuleAnswerStatement", "RestatedReversePairs")),
+				found, "the api classes that read SafetyWarningReadings, what the warning keeps off the wire (ADR "
+						+ "Decision 847): a new reader is a new place that state reaches");
+	}
+
+	/**
 	 * {@code DrugReferenceInjector.inject} has exactly ONE arity, and that is what keeps the
 	 * chart-read verdict reaching the answer (issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/247">#247</a>).

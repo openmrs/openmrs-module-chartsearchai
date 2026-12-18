@@ -750,7 +750,7 @@ public class DrugSafetyValidator {
 		}
 		return StandingChartAlerts.screened(
 			validate(null, SafetyCheckRequest.NOTHING_ASKED, context, null, null, null, SubjectMatterScope.UNBOUNDED,
-				null));
+				null, null));
 	}
 
 	/**
@@ -867,16 +867,23 @@ public class DrugSafetyValidator {
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink) {
 		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
-			SubjectMatterScope.OF_THE_RESPONSE, null);
+			SubjectMatterScope.OF_THE_RESPONSE, null, null);
 	}
 
-
-	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
-			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
-			PairChipExtent.Sink pairExtentSink, SubjectMatterScope scope,
+	/**
+	 * Seven-argument seam for a caller that annotates a RESPONSE and publishes the drugs the question lists that her
+	 * chart holds no active order for: {@code DrugReferenceInjector}'s pre-answer pass. It supplies
+	 * {@link SubjectMatterScope#OF_THE_RESPONSE}, as the six-argument seam does, so that the scope stays the side's to
+	 * give (ADR Decision 847). Like every overload taking a context, it asks neither
+	 * {@link DrugSafetySettings#isDrugReferenceEnabled()} nor {@link DrugSafetySettings#validatesAnswers()}, as the
+	 * entry points taking a {@code Patient} do: its caller asks them. See the widest arity below for every parameter.
+	 */
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request,
+			PatientClinicalContext rawContext, List<? extends ChartRecord> mappings,
+			List<DrugReference> resolvedOrderEntries, PairChipExtent.Sink pairExtentSink,
 			ListedDrugsWithNoActiveOrder.Sink listedSink) {
-		return validate(answer, request, rawContext, mappings, resolvedOrderEntries,
-				pairExtentSink, scope, listedSink, null);
+		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
+				SubjectMatterScope.OF_THE_RESPONSE, listedSink, null);
 	}
 
 	/**
@@ -933,10 +940,9 @@ public class DrugSafetyValidator {
 	 *        {@link PairChipExtent} for what an absent statement does and does not mean.
 	 *
 	 * @param scope what this pass is FOR — see {@link SubjectMatterScope}. Every caller but
-	 *        {@link #standingChartAlerts(PatientClinicalContext)}, {@link #validateWithStatus} and
-	 *        {@code DrugReferenceInjector}'s pre-answer pass reaches this through the six-argument
-	 *        delegate above, which supplies {@link SubjectMatterScope#OF_THE_RESPONSE};
-	 *        {@code validateWithStatus} and the injector name that scope themselves. So no
+	 *        {@link #standingChartAlerts(PatientClinicalContext)} and {@link #validateWithStatus} reaches this
+	 *        through the six- or seven-argument delegate above, which supplies
+	 *        {@link SubjectMatterScope#OF_THE_RESPONSE}; {@code validateWithStatus} names that scope itself. So no
 	 *        existing path can reach the unbounded gate by omission and a new one has to name it.
 	 * @param listedSink a caller-supplied accumulator this pass states the drugs the question lists that
 	 *        her chart holds no active order for into ({@link #listedWithNoActiveOrder}, issue #515), or
@@ -1281,13 +1287,11 @@ public class DrugSafetyValidator {
 			questionSubstances.add(questionDrug.substanceGroupKey());
 		}
 		boolean questionDrugScreened = false;
-		int questionDrugPairs = 0;
-		// What the same screen related below the floor (ADR Decision 127), stated beside the count and
-		// over the same population: the question's substances, never the answer's.
-		List<PairChipExtent.BelowFloorPair> questionDrugBelowFloor = new ArrayList<PairChipExtent.BelowFloorPair>();
 		// The same screen per question substance, whichever arm states the field (ADR Decision 149): a question
 		// listing drugs opens the question-pair arm, which then speaks for the question, while what the drug it
-		// proposes relates to among her orders is still this arm's to say.
+		// proposes relates to among her orders is still this arm's to say. What it related below the floor (ADR
+		// Decision 127) is stated beside each count and over the same population: the question's substances, never
+		// the answer's. The arm's own extent is their sum (ADR Decision 847).
 		Map<Object, PairChipExtent> questionDrugExtents = new LinkedHashMap<Object, PairChipExtent>();
 
 		// The substances in play the drug-in-play arm states the CURRENT-medication referent for, asked
@@ -1372,10 +1376,8 @@ public class DrugSafetyValidator {
 				}
 				if (questionSubstances.contains(substance)) {
 					questionDrugScreened = true;
-					questionDrugPairs += related;
 					List<PairChipExtent.BelowFloorPair> belowFloor = belowFloorPairs(rows, subjects, context,
 						severityFloor, orderEntries, bridgedOrders);
-					questionDrugBelowFloor.addAll(belowFloor);
 					questionDrugExtents.put(substance, PairChipExtent.of(related, related, belowFloor));
 				}
 			}
@@ -1522,7 +1524,7 @@ public class DrugSafetyValidator {
 		// addActiveOrderPairInteractions, which states of(0, 0) on the same chart because the clinician
 		// asked it for a screen and "no pairs" is a direct answer to that; ADR Decision 65 carries it.
 		if (pairExtent == null && questionDrugScreened && hasActiveMedicationRecords(context)) {
-			pairExtent = PairChipExtent.of(questionDrugPairs, questionDrugPairs, questionDrugBelowFloor);
+			pairExtent = PairChipExtent.drugInPlayArmOf(questionDrugExtents.values());
 		}
 		// Decided AFTER every arm, not off inPlay before any ran: the order-driven contraindication arm
 		// runs with nothing in play by design (issue #143), so a question about her medications or her
@@ -1672,7 +1674,7 @@ public class DrugSafetyValidator {
 	 * made it must not lose to a rated row. The one definition of that ordering, shared by the chip
 	 * grouping here ({@link #bestRulePerPartner}), the two pairwise arms' chip orderings
 	 * ({@link #PAIR_SEVERITY_DESCENDING} and {@link #SCREENED_PAIR_SEVERITY_DESCENDING}) and the
-	 * note ordering in {@link DrugReferenceInjector.InteractionNote} — which since issue #355 orders
+	 * note ordering in {@code DrugReferenceInjector.InteractionNote} — which since issue #355 orders
 	 * the dataset TAIL as well as the promoted segment, where nothing patient-specific was shown; two
 	 * copies could
 	 * drift into ranking the same pair of rules oppositely, which is how the chip and the prompt text
@@ -1701,7 +1703,7 @@ public class DrugSafetyValidator {
 	/**
 	 * Whether a finding of this severity is a reason to WITHHOLD the drug, or a caution to note
 	 * beside giving it (issue #283). The one definition of that split, shared with
-	 * {@link DrugReferenceInjector#renderFinding}, which states its answer in the record the model
+	 * {@code DrugReferenceInjector.renderFinding}, which states its answer in the record the model
 	 * reads — so the strength of an answer's opening call cannot drift from the rating the chip
 	 * carries. Before it, the severity reached the model only as a WORD inside the finding's prose
 	 * and the prompt instructed a refusal for any finding at all: measured on the standalone,
@@ -1752,7 +1754,7 @@ public class DrugSafetyValidator {
 	 * The rating a finding carries where an ANSWER stating that finding ought to state the rating
 	 * too, or {@code null} where there is no such word — issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/337">#337</a>. The one
-	 * decision of that question, read at {@link DrugReferenceInjector}'s {@code safety_finding}
+	 * decision of that question, read at {@code DrugReferenceInjector}'s {@code safety_finding}
 	 * mapping so a consumer never re-derives it, and in particular never from the rendered prose: a
 	 * DDInter mechanism can itself contain its own rating word, and reading one out of the text would
 	 * attribute a rating this module never assigned.
@@ -1811,7 +1813,7 @@ public class DrugSafetyValidator {
 
 	/**
 	 * {@link #ratingLicensesWithholding}'s question asked of a whole FINDING rather than of a
-	 * rating, and the form {@link DrugReferenceInjector#renderFinding} must use. (Named rather than
+	 * rating, and the form {@code DrugReferenceInjector.renderFinding} must use. (Named rather than
 	 * located: {@code statableRating} now sits between the two, and it is a DIFFERENT question that
 	 * its own javadoc insists must not be folded into this one.)
 	 *
@@ -1889,7 +1891,7 @@ public class DrugSafetyValidator {
 
 	/**
 	 * The configured interaction-severity floor. Extracted so
-	 * {@link DrugReferenceInjector#orderedInteractionNotes} applies the same floor when it decides
+	 * {@code DrugReferenceInjector.orderedInteractionNotes} applies the same floor when it decides
 	 * which interactions are worth promoting into the rendered record — one definition, so the
 	 * prompt text and the chips cannot disagree about which rules count.
 	 */
@@ -1925,7 +1927,7 @@ public class DrugSafetyValidator {
 	 * so an uncapped arm both buries the clinician under chips and writes the whole cross-product into
 	 * the context window. Measured on the 16-drug DDInter excerpt with the patient on nothing: one question
 	 * naming all 16 raised 72 chips carrying 42,708 characters of finding text, against a path
-	 * that caps a SINGLE reference record at {@link DrugReferenceInjector#MAX_INTERACTION_RENDER_CHARS}
+	 * that caps a SINGLE reference record at {@code DrugReferenceInjector.MAX_INTERACTION_RENDER_CHARS}
 	 * = 1500 for precisely this reason. On the screening side, DDInter's longest mechanism text (~1.2k
 	 * chars) puts the default cap's contribution at ~12k characters, comparable to a handful of the
 	 * reference records the prompt already carries. Removing the cap is not an option; this is a
@@ -6912,7 +6914,7 @@ public class DrugSafetyValidator {
 	 * over an operator-editable file and sanitizes neither case nor padding — nor does the ATC arm,
 	 * which is why the fold is applied to the coalesced value rather than to the token alone.
 	 *
-	 * <p>Shared with {@link DrugReferenceInjector#orderedInteractionNotes} since issue #174, which
+	 * <p>Shared with {@code DrugReferenceInjector.orderedInteractionNotes} since issue #174, which
 	 * coalesced its own copy untrimmed (it trimmed the assembled {@code label (note)} piece, not the
 	 * label), so a padded curated token reached the citable record as {@code "warfarin   (Major. …)"}
 	 * beside a chip reading {@code "active order warfarin"}. That method now groups its notes by
@@ -8040,7 +8042,7 @@ public class DrugSafetyValidator {
 	 * candidate} alone, negative for {@code incumbent} alone, zero where both or neither are, or the source records none.
 	 * The knowledge base bundled until ADR Decision 662 filed Omeprazole under esomeprazole's rxnorm_name, so a drug's rule
 	 * about the Esomeprazole row reached an omeprazole order through the token both rows carry. One step for the chip's collapse and the record's
-	 * ({@link DrugReferenceInjector}'s {@code onePerPartner}), so the two cannot keep different rules for one partner.
+	 * ({@code DrugReferenceInjector}'s {@code onePerPartner}), so the two cannot keep different rules for one partner.
 	 */
 	static int aboutItsOwnPartnerRow(DrugReference.Interaction candidate, DrugReference.Interaction incumbent,
 			DrugReference partner) {
@@ -8079,7 +8081,7 @@ public class DrugSafetyValidator {
 	/**
 	 * The rule-side half of {@link #outranks} — most severe, then the longer note — for a collapse
 	 * whose candidates all come from ONE subject row and so cannot differ on the route step between
-	 * them. That is {@link DrugReferenceInjector#orderedInteractionNotes} (issue #174 site 2), which
+	 * them. That is {@code DrugReferenceInjector.orderedInteractionNotes} (issue #174 site 2), which
 	 * collapses one entry's several rows about a partner into the note it renders.
 	 *
 	 * <p>Shared rather than re-derived there, because the record and the chip describe the same pair
@@ -8105,7 +8107,7 @@ public class DrugSafetyValidator {
 	 *         real mechanism paragraph, and the surviving chip then says nothing about the mechanism
 	 *         while the row explaining it is discarded. Trimmed for the comparison only — the note
 	 *         still renders as authored, exactly as it does for a row with no competitor;
-	 *         {@link DrugReferenceInjector#orderedInteractionNotes} makes the same "trim before you
+	 *         {@code DrugReferenceInjector.orderedInteractionNotes} makes the same "trim before you
 	 *         compare lengths" call for the same reason.
 	 */
 	private static int noteLength(DrugReference.Interaction interaction) {
@@ -8130,7 +8132,7 @@ public class DrugSafetyValidator {
 	 * alternatives ("ibuprofen, or paracetamol if …") as a proposed combination, so pairing them
 	 * would assert a co-administration risk nobody proposed — the same over-reach echo scoping
 	 * exists to prevent (issue #105). It also keeps the chips aligned with the injected findings:
-	 * {@link DrugReferenceInjector#preAnswerFindings} runs this same validate with an EMPTY answer,
+	 * {@code DrugReferenceInjector.preAnswerFindings} runs this same validate with an EMPTY answer,
 	 * so an answer-side pair could produce a chip with no record behind it.
 	 *
 	 * <p>The floor is the shared {@code severityFloor} the chart arm is given, so this cannot become a
@@ -8145,7 +8147,7 @@ public class DrugSafetyValidator {
 	 * (the one-directional case below), and that pair is this arm's to report, because the chart arm
 	 * raises nothing for it.
 	 *
-	 * <p>{@link DrugReferenceInjector#orderedInteractionNotes} is deliberately NOT extended to match.
+	 * <p>{@code DrugReferenceInjector.orderedInteractionNotes} is deliberately NOT extended to match.
 	 * Its "a partner that raises a chip is exactly a partner promoted here" does not hold across the
 	 * whole chip set, since a pair chip's partner is promoted nowhere; that sentence now says so
 	 * itself, scoped to the drug-in-play arm, which is the rewording this paragraph used to defer to
@@ -8153,7 +8155,7 @@ public class DrugSafetyValidator {
 	 * invariant the sentence exists to protect, that a chip and the prose cannot describe the same
 	 * finding differently: since issue #110 the deterministic finding is itself injected as a
 	 * numbered, citable record by {@code preAnswerFindings}, carrying this chip's string verbatim and
-	 * the strength clause after it ({@link DrugReferenceInjector#renderFinding}, issue #283 — a
+	 * the strength clause after it ({@code DrugReferenceInjector.renderFinding}, issue #283 — a
 	 * question-pair finding is an INTERACTION, so it states one like every other), so a pair
 	 * finding's grounding comes from that record rather than from the promoted notes, and the
 	 * promoted-note budget is untouched. <b>Verbatim across passes too, not only within one</b>:
@@ -8164,7 +8166,7 @@ public class DrugSafetyValidator {
 	 * {@code namingGroups}, which every question drug is already in, so the answer cannot move it — see
 	 * {@link SubstanceSubjects}. What the two cannot do, before or after #238, is describe one finding
 	 * differently within a pass. That half is worded to match
-	 * {@link DrugReferenceInjector#orderedInteractionNotes}, which this paragraph is paired with —
+	 * {@code DrugReferenceInjector.orderedInteractionNotes}, which this paragraph is paired with —
 	 * each cites the other — because the two came apart once already, when only one of them was
 	 * reworded for the clause.
 	 *
@@ -8329,9 +8331,26 @@ public class DrugSafetyValidator {
 	/**
 	 * What closes the subject and partner of a question-pair finding — <em>"Warfarin interacts with Ibuprofen, also named in
 	 * the question"</em> — spelled once, so the bottom line that names the pair reads the partner off the one sentence that
-	 * writes it ({@code DrugReferenceInjector.screenSummary}, ADR Decision 578).
+	 * writes it, through {@link #askedPartnerOf} (ADR Decisions 578, 847).
 	 */
 	static final String ALSO_NAMED_IN_THE_QUESTION = ", also named in the question";
+
+	/**
+	 * The drug a question-pair finding relates its subject to — both named by the question, so no order of hers is its
+	 * partner and {@link SafetyWarning#namedPartners()} is empty — as the finding's own sentence names it, or {@code null}
+	 * for any other finding (ADR Decision 578): <em>"Warfarin interacts with Ibuprofen, also named in the question"</em> is
+	 * the pair Warfarin with Ibuprofen. Read here, beside the sentence's writer, so that a reader outside the package
+	 * reads the partner without the constant (ADR Decision 847).
+	 */
+	public static String askedPartnerOf(SafetyWarning finding) {
+		String detail = finding.getDetail();
+		String opening = finding.getDrug() + " interacts with ";
+		if (detail == null || !finding.namedPartners().isEmpty() || !detail.startsWith(opening)) {
+			return null;
+		}
+		int end = detail.indexOf(ALSO_NAMED_IN_THE_QUESTION, opening.length());
+		return end > opening.length() ? detail.substring(opening.length(), end) : null;
+	}
 
 	private static final class PairFinding {
 
@@ -8772,7 +8791,7 @@ public class DrugSafetyValidator {
 	 * word boundary does not help: it stops a name nested inside a WORD ({@code chlorothiazide} in
 	 * {@code hydrochlorothiazide}) but not one nested inside a PHRASE. The chip then stated an
 	 * interaction the KB does not carry, against a drug whose row it had read from a different drug,
-	 * and {@link DrugReferenceInjector#preAnswerFindings} injected that same sentence as a citable
+	 * and {@code DrugReferenceInjector.preAnswerFindings} injected that same sentence as a citable
 	 * record — a fabricated interaction handed to the model as evidence.
 	 *
 	 * <p>So this arm compares names rather than scanning: exactly one of {@code other}'s aliases,
@@ -9445,7 +9464,7 @@ public class DrugSafetyValidator {
 	 * is right and is issue #339's settlement. Where the module reached a substance from an active order
 	 * through its WHO ATC map alone, every chart record the model can read names that order something
 	 * else, so the finding is unciteable by construction and the model resolves that by disclaiming.
-	 * {@link DrugReferenceInjector#FINDING_CHART_ORDER_LEAD} carries the measurement and the wording
+	 * {@code DrugReferenceInjector.FINDING_CHART_ORDER_LEAD} carries the measurement and the wording
 	 * argument; this method is only about WHICH orders may be named.
 	 *
 	 * <p><b>The SUBJECT against every order; the PARTNER only against the orders its own arm let
@@ -9456,7 +9475,7 @@ public class DrugSafetyValidator {
 	 * omeprazole" order reporting "Acetylsalicylic acid (aspirin) interacts with active order
 	 * esomeprazole". So {@link #addActiveOrderPairInteractions} hands {@link #ordersOtherThan}, which is
 	 * that reduction under its own predicate; naming an order it refused would put the suppressed
-	 * witness back into citable text carrying {@link DrugReferenceInjector#STRENGTH_WITHHOLD}.
+	 * witness back into citable text carrying {@code DrugReferenceInjector.STRENGTH_WITHHOLD}.
 	 * {@code InteractionFindingChartOrderBridgeTest.eachSubstanceIsAttributedOnlyToTheOrderThePassResolvedItFrom}
 	 * pins that, on a combination brand carrying BOTH substances' codes.
 	 *
@@ -11532,7 +11551,7 @@ public class DrugSafetyValidator {
 	 *         step by re-running the same scan was the arrangement, and carrying the result removes the
 	 *         chance of a pair being named after one entry and grouped under another.
 	 *
-	 *         <p>Shared with {@link DrugReferenceInjector#orderedInteractionNotes} since issue #190 item
+	 *         <p>Shared with {@code DrugReferenceInjector.orderedInteractionNotes} since issue #190 item
 	 *         2, whose partner grouping is the RECORD's counterpart of {@link #bestRulePerPartner}'s:
 	 *         two names of one active order (issue #136's {@code warfarin}/{@code coumadin}) were two
 	 *         notes beside one chip because the record keyed on the label alone. It keys on this answer
@@ -11676,7 +11695,7 @@ public class DrugSafetyValidator {
 	 * comparison is made for every recorded allergen before any class comparison is made for any of
 	 * them. <b>What that reaches</b> is the order the chips are serialized in — measured on the issue's
 	 * own reproduction, ADR Decision 82 — and, following from that, the order
-	 * {@link DrugReferenceInjector} numbers the {@code safety_finding} records, which it writes in this
+	 * {@code DrugReferenceInjector} numbers the {@code safety_finding} records, which it writes in this
 	 * list's order. It licenses NO claim about the ANSWER — the prompt is handed a set whose order is
 	 * not stated to the model (ADR Decision 37) — so do not read it as putting the identity finding in
 	 * front of the answer, and do not read the refusal as a denial: what the emission order of this
@@ -13993,7 +14012,7 @@ public class DrugSafetyValidator {
 	 * pre-change code did not do at all for an order carrying no codes. It is paid once per
 	 * {@code validate} PASS since issue #256, and was once per in-play SUBSTANCE until then; the pass
 	 * itself still runs twice per query (pre-answer through
-	 * {@link DrugReferenceInjector#preAnswerFindings}, post-answer through {@code LlmInferenceService}),
+	 * {@code DrugReferenceInjector.preAnswerFindings}, post-answer through {@code LlmInferenceService}),
 	 * so a query pays it twice. What that per-order memo cannot save is a name REPEATED across orders,
 	 * which is a separate cache and is threaded as one. And because this method now runs once per pass,
 	 * "per call" and "per pass" are the same scope for the two memos declared below.

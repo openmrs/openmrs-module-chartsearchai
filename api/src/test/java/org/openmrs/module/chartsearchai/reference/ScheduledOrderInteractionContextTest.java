@@ -11,12 +11,15 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
 
 import java.io.IOException;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
@@ -433,5 +436,63 @@ public class ScheduledOrderInteractionContextTest extends ScheduledOrderInteract
 		assertTrue(chip.getDetail().startsWith("Amlodipine interacts with scheduled order Rifampicin (rifampin), "
 				+ STARTS + " — "), "the chip names the order as scheduled, with its start date: " + chip.getDetail());
 		assertNoChipCallsRifampicinActive(chips);
+	}
+
+	/**
+	 * What a reader outside the package reads of a finding's scheduled start is a copy (ADR Decision 847): setting the
+	 * date read changes neither the finding's own nor the next reading. The finding is the contraindication about her
+	 * scheduled Rifampicin that {@link #aContraindicationAboutHerScheduledOrderSaysItHasNotStartedWithItsDate} reads.
+	 */
+	@Test
+	public void aReadingOfAFindingsScheduledStartIsACopy() {
+		DrugReferenceTestSupport.recordFreeTextAllergy(patient, 88, "Rifampicin");
+		List<SafetyWarning> chips = chips(asked("Are there any drug interactions among her current medications?")
+				.screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders());
+		SafetyWarning chip = null;
+		for (SafetyWarning candidate : chips) {
+			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(candidate.getType())
+					&& namesRifampicin(candidate.getDrug())) {
+				assertTrue(chip == null, "precondition: one contraindication about Rifampicin, were: "
+						+ DrugReferenceTestSupport.details(chips));
+				chip = candidate;
+			}
+		}
+		assertTrue(chip != null && chip.orderScheduledStart() != null, "precondition: a contraindication about her "
+				+ "scheduled Rifampicin, with its start, were: " + DrugReferenceTestSupport.details(chips));
+		long start = chip.orderScheduledStart().getTime();
+
+		SafetyWarningReadings.orderScheduledStart(chip).setTime(start + 1L);
+
+		assertEquals(start, chip.orderScheduledStart().getTime(), "the finding's own start");
+		assertEquals(start, SafetyWarningReadings.orderScheduledStart(chip).getTime(), "the next reading");
+	}
+
+	/**
+	 * What a reader outside the package reads of the starts of a finding's scheduled partners is a copy too (ADR
+	 * Decision 847): the map refuses a change, and setting a date read changes neither the finding's own nor the next
+	 * reading. The finding is the pair of her started Amlodipine and her scheduled Rifampicin that
+	 * {@link #aScreenedPairOfAStartedAndAScheduledOrderIsStatedFromTheStartedSide} reads.
+	 */
+	@Test
+	public void aReadingOfTheStartsOfAFindingsScheduledPartnersIsACopy() {
+		executeDataSet("StartedAmlodipineOrderTestData.xml");
+		List<SafetyWarning> chips = chips(asked("Are there any drug interactions among her current medications?")
+				.screeningHerOrders().onlyAboutHerInteractions().coveringHerActiveOrders());
+		SafetyWarning chip = chipAbout(chips, "Amlodipine");
+		assertFalse(chip.partnerScheduledStarts().isEmpty(), "precondition: the pair's partner is her scheduled order, "
+				+ "were: " + DrugReferenceTestSupport.details(chips));
+
+		Map<String, Date> read = SafetyWarningReadings.partnerScheduledStarts(chip);
+
+		assertEquals(chip.partnerScheduledStarts().keySet(), read.keySet());
+		assertThrows(UnsupportedOperationException.class, () -> read.put("another order", new Date()));
+		for (Map.Entry<String, Date> partner : read.entrySet()) {
+			long start = partner.getValue().getTime();
+			partner.getValue().setTime(start + 1L);
+			assertEquals(start, chip.partnerScheduledStarts().get(partner.getKey()).getTime(),
+					"the finding's own start");
+			assertEquals(start, SafetyWarningReadings.partnerScheduledStarts(chip).get(partner.getKey()).getTime(),
+					"the next reading");
+		}
 	}
 }

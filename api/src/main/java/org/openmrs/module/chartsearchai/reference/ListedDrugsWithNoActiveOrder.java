@@ -17,7 +17,7 @@ import java.util.List;
  * for — issue <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/515">#515</a>, ADR
  * Decision 119. Decided by {@code DrugSafetyValidator.listedWithNoActiveOrder} on the pre-answer pass,
  * which holds her orders resolved and the pass's one naming of each substance, and stamped by
- * {@link DrugReferenceInjector} on the chart it builds ({@code PatientChart.getListedDrugsWithNoActiveOrder}).
+ * {@code DrugReferenceInjector} on the chart it builds ({@code PatientChart.getListedDrugsWithNoActiveOrder}).
  */
 final class ListedDrugsWithNoActiveOrder {
 

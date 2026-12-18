@@ -640,7 +640,9 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	/**
 	 * The wire writes nothing on a chip: what an answer set on it is written where the answer sets it, which
 	 * {@code ArchitectureGuardTest.whatAnAnswerSetsOnAChipIsWrittenWhereTheAnswerSetsIt} holds for the api (ADR Decision
-	 * 839), and none of the controller's class files, nested ones included, names a writer of {@code AnswerChip}. At
+	 * 839), and none of the controller's class files, nested ones included, names a writer of {@code AnswerChip}, nor the
+	 * one writer of the warning an answer calls, {@code SafetyWarning.statedAsAboutAnotherOfHerMedications}, which
+	 * {@code ArchitectureGuardTest.whatAnAnswerSetsOnAWarningIsWrittenWhereTheAnswerSetsIt} holds (ADR Decision 847). At
 	 * Decision 839 they are all the omod's production code.
 	 */
 	@Test
@@ -656,6 +658,30 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 						each.getKey() + " names AnswerChip." + writer + ": the wire publishes what the answer set on a "
 								+ "chip and sets none of it (ADR Decision 839)");
 			}
+			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(),
+					"statedAsAboutAnotherOfHerMedications"), each.getKey() + " names "
+							+ "SafetyWarning.statedAsAboutAnotherOfHerMedications: the wire publishes what the answer set on a "
+							+ "warning and sets none of it (ADR Decision 847)");
+		}
+	}
+
+	/**
+	 * The wire reads none of {@code SafetyWarningReadings}, the side's readings of what a warning keeps off the wire: a
+	 * reading is no accessor of the warning's, so {@link #everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire}
+	 * asks no key of it, and none of the controller's class files, nested ones included, names it (ADR Decision 847).
+	 * {@code ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} holds the api.
+	 */
+	@Test
+	public void theWireReadsNoneOfTheWarningsReadings() throws Exception {
+		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
+		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
+		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "isAboutAnotherOfHerMedications"),
+				"positive control: the controller's class file names an accessor of the warning it reads, or this scan "
+						+ "reads nothing and forbids nothing");
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), "SafetyWarningReadings"),
+					each.getKey() + " names SafetyWarningReadings: the wire reads no reading of what a warning keeps off "
+							+ "it (ADR Decision 847)");
 		}
 	}
 

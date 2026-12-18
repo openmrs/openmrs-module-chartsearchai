@@ -10,10 +10,12 @@
 package org.openmrs.module.chartsearchai.reference;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * How many drug pairs one question's interaction check found, and how many of them it reported —
@@ -216,7 +218,34 @@ public final class PairChipExtent {
 		return new PairChipExtent(found, reported, null);
 	}
 
-	/** An extent that also states {@link #getBelowFloor()} — the drug-in-play arm's alone. */
+	/**
+	 * The drug-in-play arm's extent over several of its own per-substance statements — every one's pairs found and
+	 * reported counted, and its below-floor pairs stated — or {@code null} where any is null or states no below-floor
+	 * list, since the whole is known only where every part is (ADR Decisions 304, 847), and where there are none: no
+	 * statement is no measurement, and zero would be one. One arm's statements are one population, so their counts add;
+	 * two arms' are not, which is why this is no public sum: the arm's own extent and {@link Sink#statedForAll} read
+	 * it, and nothing else.
+	 */
+	static PairChipExtent drugInPlayArmOf(Collection<PairChipExtent> extents) {
+		if (extents.isEmpty()) {
+			return null;
+		}
+		int found = 0;
+		int reported = 0;
+		List<BelowFloorPair> below = new ArrayList<BelowFloorPair>();
+		for (PairChipExtent each : extents) {
+			if (each == null || each.getBelowFloor() == null) {
+				return null;
+			}
+			found += each.getFound();
+			reported += each.getReported();
+			below.addAll(each.getBelowFloor());
+		}
+		return of(found, reported, below);
+	}
+
+	/** An extent that also states {@link #getBelowFloor()}: the drug-in-play arm's, and the screen of her orders
+	 *  against each other's, the two arms that relate pairs below the floor. */
 	static PairChipExtent of(int found, int reported, List<BelowFloorPair> belowFloor) {
 		return new PairChipExtent(found, reported, belowFloor);
 	}
@@ -435,6 +464,21 @@ public final class PairChipExtent {
 		 */
 		PairChipExtent statedFor(Object substance) {
 			return perQuestionSubstance.get(substance);
+		}
+
+		/**
+		 * What the drug-in-play arm stated about {@code substances} together, a set so that none counts twice, each
+		 * one's {@link #statedFor} summed by {@link PairChipExtent#drugInPlayArmOf}, or {@code null} where it stated
+		 * nothing about one of them or there are none: one combination product's extent, its substances the arm's own
+		 * population (ADR Decisions 304, 847). Never a sum across arms, which {@link #statedFor} keeps off the wire for
+		 * the reason this class's javadoc gives.
+		 */
+		public PairChipExtent statedForAll(Set<?> substances) {
+			List<PairChipExtent> each = new ArrayList<PairChipExtent>();
+			for (Object substance : substances) {
+				each.add(statedFor(substance));
+			}
+			return drugInPlayArmOf(each);
 		}
 
 		/** Written once per pass by {@code DrugSafetyValidator.validate}, its only caller — see {@link #statedFor}. */

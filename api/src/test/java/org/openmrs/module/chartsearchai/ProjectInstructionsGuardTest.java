@@ -243,6 +243,12 @@ public class ProjectInstructionsGuardTest {
 	 * <b>What 79,000 leaves is 300 bytes, again NOT the tenth the principle below asks for:</b> the next rule added to
 	 * that file trips the cap.
 	 *
+	 * <p><b>The reference budget was raised from 79,000 to 80,500 on 2026-12-18</b> (ADR Decision 849), in the same
+	 * state: the file measured 78,852 bytes at base {@code 09c5393f0}, 148 under the cap, and the move adds 1,448 bytes,
+	 * the header's naming of the classes it takes to {@code api/impl} and the rule naming the guards that keep what the
+	 * package kept from them. Raised in a commit of its own, while the file still fit the number being replaced.
+	 * <b>What 80,500 leaves is 200 bytes, still NOT the tenth the principle below asks for.</b>
+	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once
 	 * {@link #noBulletCarriesMoreProseThanItsBudget} had been satisfied — room for a few rules, not
@@ -258,15 +264,19 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		m.put(REFERENCE_INSTRUCTIONS, 79_000);
+		m.put(REFERENCE_INSTRUCTIONS, 80_500);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review
 		// round caught (#461) — so the number is what the stated derivation gives rather than what
 		// it was thought to give: read the file's size and add a tenth, rounded up to the next
 		// hundred. Raised while the file still fits the number being replaced, which is what keeps
-		// the correction from being the move the paragraph above forbids.
-		m.put(LOCAL_LLM_INSTRUCTIONS, 4_300);
+		// the correction from being the move the paragraph above forbids. Raised again to 5,300 on
+		// 2026-12-18 (ADR Decision 849) by the same derivation, in a commit of its own while the file
+		// still fit 4,300 (4,287 bytes at base 09c5393f0): the move brought nine classes of
+		// chartsearchai's beside this file, which now names them and points at the drug-safety rules
+		// that bind them, and the file measured 4,805 bytes with that pointer.
+		m.put(LOCAL_LLM_INSTRUCTIONS, 5_300);
 		return m;
 	}
 

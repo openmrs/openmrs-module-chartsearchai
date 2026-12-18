@@ -441,16 +441,18 @@ public class DrugClassQuestionNoteChartTest {
 	 * column and not its keys. {@code DrugClassQuestionNoteTest#everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase} iterates {@code DrugClassNames.terms()}'s
 	 * key set, and {@code theNoteNamesNoSubstanceTheReferenceDataCarries} renders one class —
 	 * so a term whose VALUE is a drug name shipped a drug into citable reference prose with the whole
-	 * build green. Measured 2026-09-02 on {@code terms.put("coxib", "Celecoxib")} with this case
-	 * deleted: both of those stay green and so does the whole build, while the rendered note names
-	 * Celecoxib — and since issue #363 put every reference-group record into the recitable echo
-	 * corpus, that drug's own safety chips go with it.
+	 * build green. Measured 2026-09-02, before the side's own guard of ADR Decision 848, on
+	 * {@code terms.put("coxib", "Celecoxib")} with this case deleted: both of those stayed green and so did the whole
+	 * build, while the rendered note named Celecoxib — and since issue #363 put every reference-group record into the
+	 * recitable echo corpus, that drug's own safety chips went with it.
 	 *
 	 * <p>Asked through the real injector rather than of the value column directly, so what is put
 	 * back through {@link DrugReferenceService#findImpliedByQuery} is the rendered RECORD: the class
 	 * name and the sentences around it, which is the string an answer may reproduce. Every value is
 	 * reachable from some key, so driving one question per key reaches every class name this table
-	 * can report.
+	 * can report. The value column directly is the side's own guard,
+	 * {@code DrugClassQuestionNoteTest#everyClassNameTheTableReportsResolvesToNoSubstanceInTheShippedKnowledgeBase}
+	 * (ADR Decision 848).
 	 */
 	@Test
 	public void everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase() {

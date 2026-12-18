@@ -39361,3 +39361,75 @@ after the test changes of Decisions 841 and 843 to 846.
 - `SafetyWarning.rowsOfPartner(String)`, which the move publishes, answers one partner's rows of what the `partnerRows`
   reading answers whole; it takes an argument, so the wire test asks no key of it, and no guard yet keeps it out of the
   controller. The move holds it there as the readings are held.
+
+## Decision 848: The drug-safety side guards the class names the drug-class note can print
+
+**Status: Accepted** (December 2026).
+The note the module renders for a question naming a drug class prints the class's name, and the note is citable
+reference prose, so a class name that named a substance of the shipped knowledge base would put a drug into it. The
+side's own data names classes in two places: the code table of `DrugClassNames`, a class name for each term, and the
+cross-reactivity groups file the module ships, read by every install that has no file of its own. Of the table, the
+side's test asked this of the terms, and only `DrugClassQuestionNoteChartTest` of the names, through chartsearchai's
+injector, a test the move of Decision 829 takes to chartsearchai; of the shipped groups' names, no test asked it. Two
+side tests now ask it of each name, as Decision 829's Not yet said the side would for the table.
+
+### Context
+
+- Decision 829's Not yet: the table's two data guards were tests of `DrugClassQuestionNoteTest`, "the one over its terms
+  reads the side's classes alone, and the one over its class names drives chartsearchai's injector, so that what it
+  checks is the note as rendered. The move gives the side a guard of its own over the class names." Decision 843's split
+  of the test classes put the second in `DrugClassQuestionNoteChartTest` (commit `8f22ca3fd`).
+- The chart test's javadoc records why the names need a guard: measured on 2026-09-02, a term whose class name was a
+  drug (`terms.put("coxib", "Celecoxib")`) left the terms' test green and put Celecoxib into the rendered note.
+- The module ships `cross-reactivity-groups.json`, naming `NSAID` and `Penicillins`, and `CrossReactivityGroupsLoader`
+  falls back to it where an install has no file of its own. With it, `DrugClassTerms.namedDrugClass` answers "Can I give
+  her a penicillin?" with the class "Penicillins", and with no groups loaded with none, so that class name, which the
+  note prints, is the shipped file's. The table's javadoc said a group's name came from operator data no test could
+  speak for, which is true of an operator's own file only.
+
+### Decision
+
+- `DrugClassQuestionNoteTest.everyClassNameTheTableReportsResolvesToNoSubstanceInTheShippedKnowledgeBase` puts each
+  class name of `DrugClassNames.terms()` to the shipped knowledge base through `findImpliedByQuery`, as the side's test
+  of the terms puts each term.
+- `DrugClassQuestionNoteTest.everyShippedGroupNameResolvesToNoSubstanceInTheShippedKnowledgeBase` does the same for each
+  name of the groups the module ships, loaded as production loads them.
+- Those two and the side's test of the terms ask each name as written and less a final s: a drug's name in the plural
+  names the drug all the same, and `findImpliedByQuery` can miss it, "Warfarins" and "Celecoxibs" finding none where
+  "Warfarin" and "Celecoxib" find one each. That is the table's admission criterion now, as its class javadoc states,
+  and it refuses a class whose name or term less its final s is a drug of the shipped knowledge base, "tetracyclines",
+  "heparins" and "salicylates" among them (their singulars find 2, 2 and 3 rows of the knowledge base): the note would
+  print a drug's name in the plural, a member of the class it names.
+- The chart test stays: it asks the same of the note as rendered, the class name with chartsearchai's sentences around
+  it, which is what an answer may reproduce. Its javadoc names the side's guard over the table, the table's javadoc
+  points at both guards, and the drug-safety instruction file's rule on class questions names both.
+
+### Rejected
+
+- **Rendering the note on the side**: the note is chartsearchai's record, written by its injector in its words.
+- **Leaving it to the move**: a guard that lands first is reviewed alone, as Decisions 841 to 847 landed the move's
+  other preparations.
+
+### Measured (2026-12-18)
+
+- On the shipped data every class name and every shipped group name resolves to no substance.
+- With one class name of the table made a drug (`terms.put("antifungals", "Celecoxib")`), the table's new guard goes
+  red, and the chart test with it, while the side's test of the terms stays green.
+- With a third shipped group named after a drug, `Warfarin`, the shipped groups' guard goes red, and the chart test and
+  the table's guards stay green.
+- With a drug's name in the plural, `Warfarins`, as a class name of the table, as a third shipped group, and `warfarins`
+  as a term, each in turn, the table's guard, the shipped groups' guard and the test of the terms go red, and the chart
+  test stays green each time.
+
+### Not yet
+
+- An operator's own groups file, which no test in this module can speak for, as before.
+- `DrugClassTerms`, chartsearchai's, names three groups of her medications, "antiretroviral", "TB drug" and
+  "antibiotic", which its answers print elsewhere than in the note; they are chartsearchai's to guard, and no test asks
+  them of the knowledge base.
+- A plural formed otherwise than by adding s passes: "Efavirenzes" finds no drug where "Efavirenz" finds one, and the
+  guards drop a final s only.
+
+Pinned by `DrugClassQuestionNoteTest.everyClassNameTheTableReportsResolvesToNoSubstanceInTheShippedKnowledgeBase`,
+`DrugClassQuestionNoteTest.everyShippedGroupNameResolvesToNoSubstanceInTheShippedKnowledgeBase` and
+`DrugClassQuestionNoteTest.everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase`.

@@ -24,15 +24,18 @@ import java.util.Map;
  * <ol>
  * <li>it designates a drug CLASS — a pharmacological, chemical or therapeutic grouping — rather than
  * the name of any single substance;</li>
- * <li>it resolves to no entry of the shipped knowledge base, which is a DATA GUARD
+ * <li>it resolves to no entry of the shipped knowledge base, as written or less a final s, which is a DATA GUARD
  * ({@code DrugClassQuestionNoteTest.everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase},
  * through {@link DrugReferenceService#findImpliedByQuery}) and not a claim made here. It binds BOTH
  * columns: the term is what a question is matched against, and the class name beside it is what the
- * record PRINTS, so the second is guarded by
+ * record PRINTS, so the second is guarded too: by
+ * {@code DrugClassQuestionNoteTest.everyClassNameTheTableReportsResolvesToNoSubstanceInTheShippedKnowledgeBase} (ADR
+ * Decision 848), which puts each name to the same accessor, and by
  * {@code DrugClassQuestionNoteChartTest.everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase},
- * which drives a question per term through the injector and puts the rendered note back through the
- * same accessor. Guarding the keys alone left the value column unguarded: measured 2026-09-02 with
- * that case deleted, a term whose value is a drug name ships with the whole build green;</li>
+ * which drives a question per term through the injector and puts the rendered note back through it.
+ * Guarding the keys alone had left the value column unguarded: measured 2026-09-02 with
+ * {@code everyClassNameTheTableCanReportNamesNoSubstanceOfTheShippedKnowledgeBase} deleted, a term whose value was a
+ * drug name shipped with the whole build green;</li>
  * <li>where a curated cross-reactivity group already publishes the same class, the duplication is
  * DELIBERATE rather than forbidden: {@code NSAID} is named here outright, so that an install's own groups
  * file cannot lose it.</li>
@@ -123,11 +126,11 @@ final class DrugClassNames {
 	private DrugClassNames() {
 	}
 
-	/** The code table, each term and the class it names, in the order written: what a reader of a
-	 *  question reads it by, and what the two data guards that enforce admission criterion (2) read — one putting the term itself
-	 *  to the dataset, the other the note the term makes the injector render, which is how the class NAME each term
-	 *  reports is reached (every value has a key). It is the code table alone: a group's name comes from operator data,
-	 *  which no test in this module can speak for. */
+	/** The code table, each term and the class it names, in the order written: what a reader of a question reads it by,
+	 *  and what the three data guards that enforce admission criterion (2) read — one putting the term itself to the
+	 *  dataset, one the class NAME each term reports (ADR Decision 848), and one the note the term makes the injector
+	 *  render, the name as an answer may reproduce it. It is the code table alone: the groups file names classes too,
+	 *  the one this module ships guarded by a test of its own (ADR Decision 848), an operator's own by no test here. */
 	static Map<String, String> terms() {
 		return TERMS;
 	}

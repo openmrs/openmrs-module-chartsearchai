@@ -27,7 +27,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.LogCapture;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 
 /**
  * Pure unit tests for {@link LlmProvider} response parsing and configuration logic.

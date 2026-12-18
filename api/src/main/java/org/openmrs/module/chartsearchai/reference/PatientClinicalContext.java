@@ -248,7 +248,7 @@ public class PatientClinicalContext {
 	/** @return whether the allergy and condition lists were read at all — see
 	 *          {@link #contraindicationRecordsRead}. A reader that makes a NEGATIVE claim out of their
 	 *          emptiness has to ask; a reader that only acts on what IS in them does not. */
-	boolean contraindicationRecordsRead() {
+	public boolean contraindicationRecordsRead() {
 		return contraindicationRecordsRead;
 	}
 
@@ -276,7 +276,7 @@ public class PatientClinicalContext {
 	 *         cannot survive that confusion, an unscreenable chart being its WHOLE payload. Since
 	 *         issue #247 the answer path asks it too, through {@link #chartReadForSafety()}.
 	 */
-	boolean activeDrugOrdersRead() {
+	public boolean activeDrugOrdersRead() {
 		return activeDrugOrderReadCompleted && !activeDrugOrderUnaccountedFor;
 	}
 
@@ -360,7 +360,7 @@ public class PatientClinicalContext {
 	 *         <p>It is not {@code StandingChartAlerts.isScreened()}; that comparison has one home,
 	 *         {@code ChartSearchService.ChartAnswer.getChartReadForSafety()}.
 	 */
-	boolean chartReadForSafety() {
+	public boolean chartReadForSafety() {
 		return contraindicationRecordsRead && activeDrugOrdersRead();
 	}
 
@@ -555,7 +555,7 @@ public class PatientClinicalContext {
 	}
 
 	/** @return {@code allergen} — one of {@link #getAllergyTokens} — as the chart spells it, else {@code allergen} itself. */
-	String allergySpelling(String allergen) {
+	public String allergySpelling(String allergen) {
 		String spelling = allergySpellings.get(allergen);
 		return spelling == null ? allergen : spelling;
 	}
@@ -617,7 +617,7 @@ public class PatientClinicalContext {
 	 *         answers comes back is immaterial — both return true — and the order is not part of the
 	 *         contract. It is one hash lookup, against a scan of every order the patient is on.
 	 */
-	boolean hasActiveDrug(String nameToken, String atcCode) {
+	public boolean hasActiveDrug(String nameToken, String atcCode) {
 		String n = normalizedToken(nameToken);
 		if (!n.isEmpty()) {
 			// The identity arm first: it is one hash lookup and the name arm below is a scan of every
@@ -1476,7 +1476,7 @@ public class PatientClinicalContext {
 		 *         drug-order text per active order; the operation is idempotent, so a caller that has
 		 *         already normalized loses nothing.
 		 */
-		boolean namedIn(String lowercasedText) {
+		public boolean namedIn(String lowercasedText) {
 			if (lowercasedText == null || lowercasedText.isEmpty()) {
 				return false;
 			}

@@ -25,7 +25,6 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -66,7 +65,7 @@ public class LlmInferenceServiceCitationWiringTest {
 			public org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart inject(
 					org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart,
 					org.openmrs.Patient patient, String question,
-					org.openmrs.module.chartsearchai.reference.ChartReadStatus readStatus) {
+					org.openmrs.module.chartsearchai.api.impl.ChartReadStatus readStatus) {
 				return chart;
 			}
 		});
@@ -222,7 +221,7 @@ public class LlmInferenceServiceCitationWiringTest {
 
 			@Override
 			public PatientChart inject(PatientChart chart, org.openmrs.Patient patient, String question,
-					org.openmrs.module.chartsearchai.reference.ChartReadStatus readStatus) {
+					org.openmrs.module.chartsearchai.api.impl.ChartReadStatus readStatus) {
 				chart.markModuleAnswer("Persistent fetal circulation [8].");
 				return chart;
 			}
@@ -252,7 +251,7 @@ public class LlmInferenceServiceCitationWiringTest {
 
 			@Override
 			public PatientChart inject(PatientChart chart, Patient patient, String question,
-					org.openmrs.module.chartsearchai.reference.ChartReadStatus readStatus) {
+					org.openmrs.module.chartsearchai.api.impl.ChartReadStatus readStatus) {
 				chart.markModuleAnswer("Persistent fetal circulation [8].");
 				return chart;
 			}

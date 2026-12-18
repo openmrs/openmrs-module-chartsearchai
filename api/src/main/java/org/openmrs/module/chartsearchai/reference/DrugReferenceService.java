@@ -1554,7 +1554,7 @@ public class DrugReferenceService {
 	 *         construction, so no later change to {@link #findForActiveOrders} can make the context
 	 *         describe a different set of orders than the arms are reading.
 	 */
-	PatientClinicalContext withReferenceNames(PatientClinicalContext context,
+	public PatientClinicalContext withReferenceNames(PatientClinicalContext context,
 			List<DrugReference> orderEntries) {
 		if (context == null) {
 			return null;

@@ -39,7 +39,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * <p><b>Why a context.</b> {@code unknown} is the one rating the SHIPPED configuration filters out
  * entirely — the default {@code chartsearchai.drugSafety.minInteractionSeverity} is {@code minor} —
  * so this case's arrangement is reachable only where the property's own documentation points an operator,
- * which is the same configuration {@link UnknownSeverityFindingStrengthContextTest} needs and for the
+ * which is the same configuration {@code UnknownSeverityFindingStrengthContextTest} needs and for the
  * same reason. Both directions are asserted, so the case cannot pass vacuously: under the default
  * floor the Unknown-rated rule raises no rule chip at all, which is what proves the floor write took
  * effect rather than the arrangement having been there all along.

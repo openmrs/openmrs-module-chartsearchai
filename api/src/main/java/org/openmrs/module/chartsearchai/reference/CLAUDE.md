@@ -3,7 +3,8 @@
 These rules bind the drug-reference and drug-safety subsystem. Most of that code is the
 directory this file sits in, and not all of it: how a finding, a chip, an interaction-pair
 extent or the reference slice reaches the answer and the wire is decided in
-`LlmInferenceService` and `ChartSearchAiRestController`, and rules here bind those too.
+`LlmInferenceService` and `ChartSearchAiRestController`, and rules here bind those too, as they bind the nine
+classes of chartsearchai's that the move of ADR Decision 849 took to `api/impl`, named in its instruction file.
 
 **Nothing guarantees this file reached you before you edit that code.** Whether a tool picks up a
 nested instruction file on its own varies, and a session that greps and edits through shell
@@ -22,6 +23,7 @@ These methods are the ONLY correct entry points for their respective operations.
 - **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds. → ADR Decisions 827, 837.
 - **A premise a chartsearchai case rests on** is asserted through a form the injector reads that the move publishes, or, with none, by a side test over the case's own arrangement: either calls the member directly, an exception to the root rule on calling internal methods with hand-crafted inputs. → ADR Decision 846.
 - **What chartsearchai reads of a warning that the wire leaves off, and sets on one**: in the api, `SafetyWarningReadings` only in `ConflictingOrderStatement`, `DrugReferenceInjector`, `ModuleAnswerStatement` and `RestatedReversePairs`, and `SafetyWarning.statedAsAboutAnotherOfHerMedications` only in `ConflictingOrderStatement`; in the controller, neither. → ADR Decision 847; `ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered`, `ArchitectureGuardTest.whatAnAnswerSetsOnAWarningIsWrittenWhereTheAnswerSetsIt`, `ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsNoneOfTheWarningsReadings`, `ChartSearchAiSafetyWarningSeverityWireTest.theWireWritesNothingOnAChip`.
+- **What the package kept from chartsearchai, guards keep since the move**: `PatientClinicalContextBuilder` named by the injector alone, in the api and the controller; `SafetyWarning`'s `rowsOfPartner`, `orderDisplayPrintedAs` and `reconciledPartnerNoteName` read in the api where they were before; nothing an interaction-pair extent keeps off the wire read by the controller; and the clauses and section leads the injector keeps from the model's prompt carried by no other class. → ADR Decision 849; `ArchitectureGuardTest.chartSearchAiBuildsAPatientsContextInTheInjectorAlone`, `.theWarningsReadersTheMovePublishedAreReadWhereTheyWereRead`, `.noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt`, `ChartSearchAiSafetyWarningSeverityWireTest.theControllerBuildsNoPatientContext`, `.theWireReadsNoneOfWhatAPairExtentKeepsOffIt`.
 
 ## Text, names and folding
 

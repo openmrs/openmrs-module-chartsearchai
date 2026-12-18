@@ -87,13 +87,13 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  *
  * <p><b>What it does NOT cover, stated so the guard is not credited with more than it has.</b> It reads
  * ONE file, and what that costs differs between the two needles rather than being one residue.
- * {@code interactionSubject} is package-private and static, so a new chip arm written in another class
- * of {@code …chartsearchai.reference} could call it and the caller scan would not see it — unlike the
- * write-path precedent, whose two fields are private members of a private nested class, so the compiler
- * covers every other file. That residue is deliberate: the five arms all live in
- * {@code DrugSafetyValidator}, a sixth outside it would be a larger design change than a slip, and the
- * blessed cross-class caller ({@code DrugReferenceInjector.chartAnchoredSubject}, which raises no chip)
- * shows the package boundary is not the rule's edge. The CONSTRUCTION needle has no such residue while
+ * {@code interactionSubject} is static, and public since the move of ADR Decision 849, so a new chip arm written in
+ * another class could call it and the caller scan would not see it — unlike the write-path precedent, whose two fields
+ * are private members of a private nested class, so the compiler covers every other file. That residue is deliberate:
+ * the five arms all live in {@code DrugSafetyValidator}, a sixth outside it would be a larger design change than a
+ * slip, and its one caller outside the validator, chartsearchai's {@code DrugReferenceInjector.chartAnchoredSubject},
+ * which raises no chip, shows a class boundary is not the rule's edge. The CONSTRUCTION needle has no such residue
+ * while
  * the class stays as declared: {@code SubstanceSubjects} is a {@code private static final} nested class,
  * so no other file can name it and the compiler makes the one-file scan complete for that needle — which
  * is why {@link #LOOKUP_DECLARATION} asserts the modifiers and not just the name, so that widening them

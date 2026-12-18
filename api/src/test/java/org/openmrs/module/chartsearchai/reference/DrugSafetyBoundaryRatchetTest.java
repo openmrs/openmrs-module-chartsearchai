@@ -91,11 +91,11 @@ import org.opentest4j.AssertionFailedError;
  * is always exactly what is left to cut.
  *
  * <p><b>The drug-safety side is the classes declared in the files this guard reads</b>: every source file in
- * the {@code reference} package's folder and its subfolders, linked ones included, but those
- * {@link #CHARTSEARCHAI_SIDE} names. Every class the module's other source files declare is chartsearchai's,
+ * the {@code reference} package's folder and its subfolders, linked ones included, which since the move of ADR
+ * Decision 849 holds the side alone. Every class the module's other source files declare is chartsearchai's,
  * whatever its package, and a package is chartsearchai's when it holds a class of chartsearchai's and none of
- * the side's. A file added to the folder is read until it is named, so a new class that reaches into
- * chartsearchai fails here rather than passing unseen. Every class those files declare must be one the build
+ * the side's. A file added to the folder is read as the side's, so a new class that reaches into chartsearchai
+ * fails here rather than passing unseen. Every class those files declare must be one the build
  * compiled, by the name its classes folder lists, and none one a file of chartsearchai's declares or nests in
  * one it declares, so a file the build skips, as one its default excludes name, fails here rather than
  * declaring a class this guard alone sees, or one in place of chartsearchai's.
@@ -156,11 +156,10 @@ import org.opentest4j.AssertionFailedError;
  * chartsearchai adds to a class where it imported none of that name, whatever either reached elsewhere before;
  * removing an import can hand a name to a class of chartsearchai's that the file reaches through nothing else,
  * as a package-private one in the side's own package; code that was chartsearchai's brings all it reaches to
- * the side, as a class whose name leaves {@link #CHARTSEARCHAI_SIDE}, or code moved out of a file it names
- * into one of the side's, and while that code is chartsearchai's, it belongs in a file
- * {@link #CHARTSEARCHAI_SIDE} names; and removing the side's last class from a package makes an on-demand
- * import of the package one of chartsearchai's. Where a change of chartsearchai's makes such an entry, whoever
- * makes it restores what the side bound, by qualifying the name or renaming a member, cuts the side's
+ * the side, as a class moved into the side's folder, or code moved into one of the side's files, and while that
+ * code is chartsearchai's, it belongs outside that folder; and removing the side's last class from a package makes
+ * an on-demand import of the package one of chartsearchai's. Where a change of chartsearchai's makes such an entry,
+ * whoever makes it restores what the side bound, by qualifying the name or renaming a member, cuts the side's
  * reference to what it changes, or gives the change up.
  *
  * <p><b>What it does not list</b> is a value that is chartsearchai's by meaning and not by name, such as one
@@ -181,16 +180,6 @@ public class DrugSafetyBoundaryRatchetTest {
 	private static final String MODULE = "org.openmrs.module.chartsearchai.";
 
 	private static final String PACKAGE = MODULE + "reference";
-
-	/**
-	 * The classes of the {@code reference} package that are chartsearchai's: the question's readings, the
-	 * injector that puts the check's findings into the prompt and what the answer path uses beside it, and
-	 * the statements the module writes into an answer.
-	 */
-	public static final Set<String> CHARTSEARCHAI_SIDE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList(
-		"ChartReadStatus", "ConflictingOrderStatement", "DrugClassTerms", "DrugReferenceInjector",
-		"ModuleAnswerStatement", "QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs",
-		"UnrecognisedDrugName")));
 
 	/**
 	 * Every reference the drug-safety side makes into the rest of chartsearchai, as {@code source -> target}: the
@@ -220,35 +209,13 @@ public class DrugSafetyBoundaryRatchetTest {
 		assertEquals(new ArrayList<String>(), unexpected, "the drug-safety side reaches into chartsearchai where it"
 				+ " did not before. It is to change and release on its own, knowing nothing of chartsearchai (ADR"
 				+ " Decisions 826, 827): take what it needs as a value its caller passes, or through a type of its"
-				+ " own. A class that is chartsearchai's belongs in CHARTSEARCHAI_SIDE. Only a reference that moved, as"
-				+ " to an overload chartsearchai added, is listed instead.");
+				+ " own. A class that is chartsearchai's belongs outside the reference package. Only a reference that"
+				+ " moved, as to an overload chartsearchai added, is listed instead.");
 
 		List<String> gone = new ArrayList<String>(WHAT_IT_REACHES);
 		gone.removeAll(reached);
 		assertEquals(new ArrayList<String>(), gone, "the drug-safety side no longer makes these references."
 				+ " Strike them from WHAT_IT_REACHES, so it stays exactly what is left to cut.");
-	}
-
-	/**
-	 * Each name {@link #CHARTSEARCHAI_SIDE} holds is a file of the package's folder, spelt as the file is.
-	 * {@link #drugSafetySources()} leaves a file out by its exact name, and a file system that ignores case,
-	 * as a Mac's does by default, would find {@code ChartReadStatus.java} under any spelling, so the names are
-	 * read from the folder's listing: a name in the wrong case fails here as it does on CI.
-	 */
-	@Test
-	public void everyClassNamedAsChartSearchAisIsInThePackage() throws IOException {
-		Set<String> files;
-		try (Stream<Path> listed = Files.list(sourceDirectory())) {
-			files = listed.map(f -> f.getFileName().toString()).collect(Collectors.toSet());
-		}
-		List<String> missing = new ArrayList<String>();
-		for (String name : CHARTSEARCHAI_SIDE) {
-			if (!files.contains(name + ".java")) {
-				missing.add(name);
-			}
-		}
-		assertEquals(new ArrayList<String>(), missing, "CHARTSEARCHAI_SIDE names classes the reference package"
-				+ " no longer has, spelt as its files are; a renamed one is now read as the drug-safety side's");
 	}
 
 	/**
@@ -881,15 +848,11 @@ public class DrugSafetyBoundaryRatchetTest {
 		return javac;
 	}
 
-	/**
-	 * Every source file of the package and its subpackages, linked folders included, but those
-	 * {@link #CHARTSEARCHAI_SIDE} names.
-	 */
+	/** Every source file of the package and its subpackages, linked folders included. */
 	private static List<Path> drugSafetySources() throws IOException {
 		Path directory = sourceDirectory();
 		try (Stream<Path> files = Files.walk(directory, FileVisitOption.FOLLOW_LINKS)) {
 			return files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
-					.filter(f -> !(f.getParent().equals(directory) && CHARTSEARCHAI_SIDE.contains(classNameOf(f))))
 					.sorted().collect(Collectors.toList());
 		}
 	}
@@ -902,11 +865,6 @@ public class DrugSafetyBoundaryRatchetTest {
 	private static String sourceName(Path root, CompilationUnitTree unit) {
 		Path relative = root.relativize(Path.of(unit.getSourceFile().toUri()));
 		String name = relative.toString().replace(relative.getFileSystem().getSeparator(), "/");
-		return name.substring(0, name.length() - ".java".length());
-	}
-
-	private static String classNameOf(Path file) {
-		String name = file.getFileName().toString();
 		return name.substring(0, name.length() - ".java".length());
 	}
 

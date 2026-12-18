@@ -44,7 +44,7 @@ import java.util.Map;
  * term leaves the module exactly as silent as it is today, while a wrongly admitted one would have
  * the module call a drug a class — which is what (2) exists to prevent.
  */
-final class DrugClassNames {
+public final class DrugClassNames {
 
 	/**
 	 * Term → the class name a note reports it as, which is the class the QUESTION named and never a
@@ -131,7 +131,7 @@ final class DrugClassNames {
 	 *  dataset, one the class NAME each term reports (ADR Decision 848), and one the note the term makes the injector
 	 *  render, the name as an answer may reproduce it. It is the code table alone: the groups file names classes too,
 	 *  the one this module ships guarded by a test of its own (ADR Decision 848), an operator's own by no test here. */
-	static Map<String, String> terms() {
+	public static Map<String, String> terms() {
 		return TERMS;
 	}
 
@@ -146,7 +146,7 @@ final class DrugClassNames {
 	 * @param allergen a recorded allergen, as the patient's context holds it; {@code null} names nothing
 	 * @param groups the curated cross-reactivity groups; {@code null} names nothing
 	 */
-	static CrossReactivityGroup groupNamedBy(String allergen, List<CrossReactivityGroup> groups) {
+	public static CrossReactivityGroup groupNamedBy(String allergen, List<CrossReactivityGroup> groups) {
 		// DrugReference.normalizeName: the one identity normalisation, which the context's tokens are already in.
 		String name = DrugReference.normalizeName(allergen);
 		if (name == null || groups == null) {

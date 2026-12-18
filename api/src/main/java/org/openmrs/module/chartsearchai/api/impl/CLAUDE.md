@@ -4,6 +4,13 @@ The root `CLAUDE.md` names this file and its rules bind this directory. Read it 
 replaces it. **This file is directives and pointers** — the evidence is `docs/adr.md` and javadoc,
 which is the root file's "Documenting a decision" rule.
 
+**The drug-safety rules are not here**:
+`api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md` holds them, and they bind the nine
+classes the move of ADR Decision 849 brought to this directory, `ChartReadStatus`,
+`ConflictingOrderStatement`, `DrugClassTerms`, `DrugReferenceInjector`, `ModuleAnswerStatement`,
+`QuestionSafetyCheckRequest`, `QuestionSubstanceTerms`, `RestatedReversePairs` and `UnrecognisedDrugName`, as
+they bind `LlmInferenceService`. Read that file in full before changing those.
+
 ## The spawned llama-server
 
 - **Every request the engine sends to the spawned llama-server is built by `LlamaServerEndpoint.request`**,

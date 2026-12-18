@@ -59,7 +59,7 @@ public abstract class PairChipExtentContextTestSupport extends BaseModuleContext
 
 		public final PairChipExtent extent;
 
-		Pass(List<SafetyWarning> chips, PairChipExtent extent) {
+		public Pass(List<SafetyWarning> chips, PairChipExtent extent) {
 			this.chips = chips;
 			this.extent = extent;
 		}

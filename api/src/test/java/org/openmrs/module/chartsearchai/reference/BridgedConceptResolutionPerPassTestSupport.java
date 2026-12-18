@@ -31,7 +31,7 @@ public abstract class BridgedConceptResolutionPerPassTestSupport {
 		public final List<String> resolutions = new ArrayList<String>();
 
 		@Override
-		List<DrugReference> findByBridgedConcept(String conceptUuid,
+		public List<DrugReference> findByBridgedConcept(String conceptUuid,
 				Map<Object, Set<Object>> impliedByName) {
 			resolutions.add(String.valueOf(conceptUuid));
 			return super.findByBridgedConcept(conceptUuid, impliedByName);

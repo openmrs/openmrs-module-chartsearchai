@@ -49,7 +49,7 @@ import org.slf4j.LoggerFactory;
  * query. The drug-reference feature is an additive safety net — its inputs being
  * incomplete must never break the answer path.
  */
-final class PatientClinicalContextBuilder {
+public final class PatientClinicalContextBuilder {
 
 	private static final Logger log = LoggerFactory.getLogger(PatientClinicalContextBuilder.class);
 
@@ -58,7 +58,7 @@ final class PatientClinicalContextBuilder {
 	private PatientClinicalContextBuilder() {
 	}
 
-	static PatientClinicalContext build(Patient patient) {
+	public static PatientClinicalContext build(Patient patient) {
 		Integer age = null;
 		Double weightKg = null;
 		Set<String> drugNames = new LinkedHashSet<String>();
@@ -457,7 +457,7 @@ final class PatientClinicalContextBuilder {
 	 * answer it over the history unchanged, and no second resolution of an order exists. Not a context to screen:
 	 * its allergy and condition reads did not happen, and it says so.
 	 */
-	static PatientClinicalContext buildOrderHistory(Patient patient) {
+	public static PatientClinicalContext buildOrderHistory(Patient patient) {
 		Set<String> drugNames = new LinkedHashSet<String>();
 		Set<String> atcCodes = new LinkedHashSet<String>();
 		List<PatientClinicalContext.ActiveDrugOrder> orders = new ArrayList<PatientClinicalContext.ActiveDrugOrder>();

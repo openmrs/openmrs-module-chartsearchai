@@ -539,12 +539,12 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 *
 	 * <p><b>This is a NEW contract, introduced by issue #340 — it does not enforce a rule the class
 	 * already stated.</b> Until this change {@code SafetyWarning} documented the opposite for this
-	 * very field ({@code getSeverity()}: "Not serialized onto the REST response; the wire shape is
-	 * unchanged"), and what it states elsewhere is a different rule — setter/accessor symmetry, "a
-	 * caller may set only what it may read back", which is why {@code carriesUnratedRelationship()} and
-	 * {@code reconciledPartnerNoteName(..)} are package-private beside package-private factories.
-	 * {@code restsOnAnUncorroboratedChartMatch()} stood in that list until issue #374 published it —
-	 * see that accessor for why a public read over a package-private write does not breach the rule.
+	 * very field ({@code getSeverity()}: "Not serialized onto the REST response; the wire shape is unchanged"), and
+	 * what it states elsewhere is a different rule — setter/accessor symmetry, "a caller may set only what it may read
+	 * back", which is why {@code carriesUnratedRelationship()} is package-private beside package-private factories.
+	 * {@code restsOnAnUncorroboratedChartMatch()} stood in that list until issue #374 published it, and
+	 * {@code reconciledPartnerNoteName(..)} until the move of ADR Decision 849 did — see the first for why a public
+	 * read over a package-private write does not breach the rule.
 	 * This change removes the counterexample, and
 	 * this case is what keeps the next one from being added silently: a value the module computes,
 	 * orders chips by, and then drops at serialization is exactly the shape of the defect #340
@@ -669,7 +669,10 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 * The wire reads none of {@code SafetyWarningReadings}, the side's readings of what a warning keeps off the wire: a
 	 * reading is no accessor of the warning's, so {@link #everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire}
 	 * asks no key of it, and none of the controller's class files, nested ones included, names it (ADR Decision 847).
-	 * {@code ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} holds the api.
+	 * Nor any of the warning's readers that the move of ADR Decision 849 made public and that take an argument, which
+	 * read the same state: {@code rowsOfPartner}, {@code orderDisplayPrintedAs} and {@code reconciledPartnerNoteName}.
+	 * {@code ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} and
+	 * {@code ArchitectureGuardTest.theWarningsReadersTheMovePublishedAreReadWhereTheyWereRead} hold the api.
 	 */
 	@Test
 	public void theWireReadsNoneOfTheWarningsReadings() throws Exception {
@@ -682,6 +685,58 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), "SafetyWarningReadings"),
 					each.getKey() + " names SafetyWarningReadings: the wire reads no reading of what a warning keeps off "
 							+ "it (ADR Decision 847)");
+			for (String reader : new String[] { "rowsOfPartner", "orderDisplayPrintedAs",
+					"reconciledPartnerNoteName" }) {
+				assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), reader),
+						each.getKey() + " names SafetyWarning." + reader + ", which reads what a warning keeps off the "
+								+ "wire (ADR Decisions 847, 849)");
+			}
+		}
+	}
+
+	/**
+	 * The wire reads none of what an interaction-pair extent keeps off it, which the move of ADR Decision 849 made
+	 * public for chartsearchai's injector: a below-floor pair's orders, among them her own, whose displays name her
+	 * medications (ADR Decision 102), whether they have all started and whether a mechanism is on file, and the
+	 * drug-in-play arm's statements per substance, whose sum across arms the extent exists to keep off the wire. The
+	 * wire publishes a pair's drug, partner and severity and the extent's counts, and none of the controller's class
+	 * files names the rest.
+	 */
+	@Test
+	public void theWireReadsNoneOfWhatAPairExtentKeepsOffIt() throws Exception {
+		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
+		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
+		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "getBelowFloor"),
+				"positive control: the controller's class file names the extent's below-floor pairs, which it"
+						+ " publishes, or this scan reads nothing and forbids nothing");
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			for (String reader : new String[] { "herOrders", "drugOrders", "partnerOrders", "onStartedOrdersOnly",
+					"mechanismOnFile", "statedFor" }) {
+				assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), reader),
+						each.getKey() + " names " + reader + ", which an interaction-pair extent keeps off the wire"
+								+ " (ADR Decisions 102, 849)");
+			}
+		}
+	}
+
+	/**
+	 * The controller builds no patient's clinical context: chartsearchai builds one in the injector's pass alone, a
+	 * second one built to ask what the first read being issue #151's shape ({@code ChartReadStatus}). The builder is
+	 * public since the move of ADR Decision 849;
+	 * {@code ArchitectureGuardTest.chartSearchAiBuildsAPatientsContextInTheInjectorAlone} holds the api, and this the
+	 * controller's class files, nested ones included.
+	 */
+	@Test
+	public void theControllerBuildsNoPatientContext() throws Exception {
+		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
+		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
+		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "isAboutAnotherOfHerMedications"),
+				"positive control: the controller's class file names an accessor of the warning it reads, or this scan "
+						+ "reads nothing and forbids nothing");
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(),
+				"PatientClinicalContextBuilder"), each.getKey() + " names PatientClinicalContextBuilder: chartsearchai"
+						+ " builds a patient's context in the injector's pass alone (ADR Decision 849)");
 		}
 	}
 

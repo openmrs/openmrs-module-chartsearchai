@@ -258,7 +258,7 @@ public class DrugReference {
 	 * {@code ado-trastuzumab emtansine} — the hyphen is a boundary — and {@code ketoconazole} does not
 	 * name {@code Levoketoconazole}, where the token sits inside a longer word (issue #86).
 	 */
-	boolean labelNameOccursIn(String recordedName) {
+	public boolean labelNameOccursIn(String recordedName) {
 		if (matchesOrderName(recordedName, name)) {
 			return true;
 		}
@@ -386,7 +386,7 @@ public class DrugReference {
 	 *
 	 * @return an opaque key, equal exactly for two entries this module treats as one substance
 	 */
-	Object substanceKey() {
+	public Object substanceKey() {
 		return substanceKey(name, substanceName, substanceId);
 	}
 
@@ -425,7 +425,7 @@ public class DrugReference {
 	 *         {@code DrugReferenceInjector.matchingEntries} deliberately falls back to
 	 *         {@link #getId()} instead, not to this — see there.
 	 */
-	Object substanceGroupKey() {
+	public Object substanceGroupKey() {
 		Object substance = substanceKey();
 		return substance != null ? substance : this;
 	}
@@ -718,7 +718,7 @@ public class DrugReference {
 	 *         javadoc carries it with the reading it is counted on. Older copies elsewhere are stale on
 	 *         their base as well as their count, so re-measure rather than reconciling them.
 	 */
-	static DrugReference canonicalRow(DrugReference incumbent, DrugReference candidate) {
+	public static DrugReference canonicalRow(DrugReference incumbent, DrugReference candidate) {
 		if (incumbent == null) {
 			return candidate;
 		}
@@ -758,7 +758,7 @@ public class DrugReference {
 	 *         qualifier is load-bearing, and {@code DrugSafetyValidator.SubstanceSubjects} states the
 	 *         bound; a caller with no recorded name to rank by asks this directly.
 	 */
-	static DrugReference canonicalRow(Iterable<DrugReference> rows) {
+	public static DrugReference canonicalRow(Iterable<DrugReference> rows) {
 		DrugReference canonical = null;
 		for (DrugReference row : rows) {
 			canonical = canonicalRow(canonical, row);
@@ -1140,7 +1140,7 @@ public class DrugReference {
 
 	/** Single-token counterpart of {@link #normalizeAtcTokens}: the trimmed, upper-cased
 	 *  ({@link Locale#ROOT}) form of {@code token}, or {@code null} when blank. */
-	static String normalizeAtcToken(String token) {
+	public static String normalizeAtcToken(String token) {
 		return token == null || token.trim().isEmpty() ? null : token.trim().toUpperCase(Locale.ROOT);
 	}
 
@@ -2601,7 +2601,7 @@ public class DrugReference {
 	 *         instead, its operands both being folded already; that is the same rule and the same
 	 *         allowance constant, not a second one.
 	 */
-	static boolean containsWord(String text, String word) {
+	public static boolean containsWord(String text, String word) {
 		return containsBoundedToken(text, word, PROSE_TRAILING_LETTERS);
 	}
 
@@ -2733,7 +2733,7 @@ public class DrugReference {
 	 * that differs from the token by an edit, which reopens the substring hazard from the other side.
 	 * They are a data-quality problem, not a matcher problem.
 	 */
-	static boolean matchesOrderName(String orderName, String token) {
+	public static boolean matchesOrderName(String orderName, String token) {
 		return containsBoundedToken(orderName, token, MAX_ORDER_NAME_INFLECTION_LETTERS);
 	}
 
@@ -2763,8 +2763,8 @@ public class DrugReference {
 	 * {@code ChartSearchAiUtils} answers boundary questions of its own, over the closed rating
 	 * vocabulary and — since issue #276 — over a numeric measurement, rather than over drug names.
 	 * At {@code PROSE_TRAILING_LETTERS} this family's condition and {@code statesWord}'s are the
-	 * same one, measured; what separates them is that this family folds diacritics and that one
-	 * deliberately does not, and that {@link #containsWord} is package-private here. <b>That
+	 * same one, measured; what separates them is that this family folds diacritics and that one deliberately does not,
+	 * and that {@link #containsWord} is the side's and that one chartsearchai's. <b>That
 	 * equality does NOT extend to {@code statesMeasurement}</b>, which refuses a leading {@code '.'}
 	 * or {@code ','} that marks the tail of a longer NUMBER, because its needle begins with one —
 	 * {@link #containsWord} reads {@code "2.5 mg/day"} as stating {@code "5 mg/day"} and that method
@@ -2875,7 +2875,7 @@ public class DrugReference {
 	 *         re-folding being free; {@code DrugSafetyValidator.substanceOwnsDose} records what it cost
 	 *         at the one place a string USED to be folded twice, which issue #330 closed.
 	 */
-	static String foldedLower(String value) {
+	public static String foldedLower(String value) {
 		return foldDiacritics(value.toLowerCase(Locale.ROOT)).replace('\u2019', '\'');
 	}
 
@@ -3053,7 +3053,7 @@ public class DrugReference {
 	 *         and because keeping it beside them is what lets it share the boundary rule instead of
 	 *         restating it — the whole of the defect it closes.
 	 */
-	List<NamedOccurrence> namedOccurrences(String foldedLowerText, int pos) {
+	public List<NamedOccurrence> namedOccurrences(String foldedLowerText, int pos) {
 		if (foldedLowerText == null) {
 			return Collections.emptyList();
 		}
@@ -3085,11 +3085,11 @@ public class DrugReference {
 
 	/**
 	 * One occurrence of one of an entry's own names in a clause: how far it sits from a position, and the
-	 * span it covers there. Immutable, and package-private because its readers are this package's: the
-	 * dose arm's distance question (issue #270), and since issue #469 the span a proposal question's
-	 * drug name occupies.
+	 * span it covers there. Immutable. Its readers are the dose arm's distance question (issue #270) and, since
+	 * issue #469, chartsearchai's reading of the span a proposal question's drug name occupies, which is why the
+	 * move of ADR Decision 849 made it public; its constructor stays the side's alone (ADR Decision 847).
 	 */
-	static final class NamedOccurrence {
+	public static final class NamedOccurrence {
 
 		private final int distance;
 
@@ -3109,12 +3109,12 @@ public class DrugReference {
 
 		/** Where the occurrence starts in the text it was found in — issue #469's
 		 *  {@code DrugReferenceInjector.wordsBesideItsNames}, which marks the name in a question. */
-		int getStart() {
+		public int getStart() {
 			return start;
 		}
 
 		/** Where it ends, exclusive. */
-		int getEnd() {
+		public int getEnd() {
 			return end;
 		}
 
@@ -3139,7 +3139,7 @@ public class DrugReference {
 	/** @return {@link #containsWord}'s rule as a POSITION — {@link #boundedTokenIndex} with the prose
 	 *          allowance bound once, so the boolean and the index cannot come to disagree about which of
 	 *          the two boundary rules prose gets. Operands in {@link #foldedLower} form. */
-	static int wordIndex(String foldedLowerText, String foldedLowerWord, int from) {
+	public static int wordIndex(String foldedLowerText, String foldedLowerWord, int from) {
 		return boundedTokenIndex(foldedLowerText, foldedLowerWord, PROSE_TRAILING_LETTERS, from);
 	}
 
@@ -3192,7 +3192,7 @@ public class DrugReference {
 	 * ({@code DrugReferenceInjector}) and the safety validator ({@link DrugSafetyValidator}) so both
 	 * print doses identically.
 	 */
-	static String formatNumber(double value) {
+	public static String formatNumber(double value) {
 		if (value == Math.floor(value) && !Double.isInfinite(value)) {
 			return Long.toString((long) value);
 		}
@@ -3338,7 +3338,7 @@ public class DrugReference {
 		 * {@code DdiDrugReferenceSource} alone, off the note it writes; never read off {@link #getNote()} by a
 		 * consumer. Not a bean property, so no serializer reads or writes it. ADR Decision 144.
 		 */
-		Boolean mechanismOnFile() {
+		public Boolean mechanismOnFile() {
 			return mechanismOnFile;
 		}
 

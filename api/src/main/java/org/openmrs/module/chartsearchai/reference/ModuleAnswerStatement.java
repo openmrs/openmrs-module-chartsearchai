@@ -47,7 +47,7 @@ public final class ModuleAnswerStatement {
 			// The finding that a drug she takes is already in her orders (issue #548) is what an answer about her own
 			// medication opens by saying — "Ibuprofen is one of this patient's active medications (Advil 400mg)" — in
 			// words of its own, its chip's "adding it would duplicate that order" being a proposal's (ADR Decision 194).
-			boolean leadStatesIt = warning.alreadyOrdered() != null && warning.getDrug() != null
+			boolean leadStatesIt = SafetyWarningReadings.alreadyOrdered(warning) != null && warning.getDrug() != null
 					&& composed.startsWith(warning.getDrug() + DrugReferenceInjector.OWN_MEDICATION_LEAD);
 			marked.add(!detail.isEmpty() && composed.contains(detail) || leadStatesIt ? chip.withStatedInTheAnswer(true) : chip);
 		}

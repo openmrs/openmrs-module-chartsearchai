@@ -186,7 +186,8 @@ public class SafetyWarning {
 	 * Which finding of the allergen arm a contraindication chip is: an allergy recorded to the very drug it is about,
 	 * in one of the two identity sentences ({@code RecordedAllergen.identitySentence}), or one of the two
 	 * cross-reactivity sentences. Fixed at construction by {@link #recordedAllergenContraindication}, the only writer;
-	 * {@link ConflictingOrderStatement} is the reader (ADR Decisions 167, 188).
+	 * read through {@link #isARecordedAllergyToItsOwnDrug()}, {@link #isACrossReactivityFinding()} and
+	 * {@link #isARecordedAllergyToItsSubstance()} (ADR Decisions 167, 188, 295).
 	 */
 	enum AllergyToItsDrug {
 		/** Not the allergen arm's: a rule finding, or any other chip. */
@@ -660,18 +661,16 @@ public class SafetyWarning {
 	 * <p>Package-private, matching the accessors: a caller may set only what it may read back. The
 	 * public constructors above are public because the wire-facing shape is, and
 	 * neither of these two facts is part of it — public here would offer an outside caller a way to
-	 * govern the injected record's strength, and the name of a partner in it, with no way to observe
-	 * either assertion from where it was made. The one caller is
-	 * {@code DrugSafetyValidator.interactionWarning} — which is <b>not</b> the only place an interaction
-	 * chip is built, and saying so would be false: the class-only chip inside
-	 * {@code addInteractionWarnings} itself is built by {@link #classOnlyInteraction}, and
-	 * {@code addQuestionPairInteractions} builds one from a public constructor. Neither can fold, so
-	 * neither has either of these facts to carry, and both
-	 * answer false/null by construction rather than by remembering to — the same argument
-	 * {@link #contraindication} makes for the allergen arm's three sentences. This factory replaced a
-	 * five-argument package-private CONSTRUCTOR that carried {@code unratedRelationship} alone; that
-	 * constructor is gone rather than left unreachable beside this, because a second way in is a second
-	 * way for the two facts to be set apart.
+	 * govern the injected record's strength, and the name of a partner in it, with no way to observe the name from
+	 * where it was made, and the strength only through {@link SafetyWarningReadings} (ADR Decision 847). The one caller
+	 * is {@code DrugSafetyValidator.interactionWarning} — which is <b>not</b> the only place an interaction chip is
+	 * built, and saying so would be false: the class-only chip inside {@code addInteractionWarnings} itself is built by
+	 * {@link #classOnlyInteraction}, and {@code addQuestionPairInteractions} builds one from a public constructor.
+	 * Neither can fold, so neither has either of these facts to carry, and both answer false/null by construction
+	 * rather than by remembering to — the same argument {@link #contraindication} makes for the allergen arm's three
+	 * sentences. This factory replaced a five-argument package-private CONSTRUCTOR that carried
+	 * {@code unratedRelationship} alone; that constructor is gone rather than left unreachable beside this, because a
+	 * second way in is a second way for the two facts to be set apart.
 	 *
 	 * @param unratedRelationship whether this warning also asserts a relationship the source rates
 	 *        nothing for — see {@link #carriesUnratedRelationship()}
@@ -1509,7 +1508,7 @@ public class SafetyWarning {
 	 * {@code resolvesFromAny}, and only an order whose display {@code displayNamesADrug} — the orders of
 	 * {@link #currentMedicationOrders()} a sentence may print. Empty everywhere else, and empty there too
 	 * where no such order has a printable display — so empty is never a claim that no order is behind the
-	 * finding. Not published: {@link ConflictingOrderStatement} is its reader.
+	 * finding. Not published: {@code ConflictingOrderStatement} is its reader.
 	 */
 	List<String> currentOrderDisplays() {
 		return Collections.unmodifiableList(new ArrayList<String>(currentOrderDisplays.keySet()));
@@ -1549,7 +1548,8 @@ public class SafetyWarning {
 	 * For each partner this chip names ({@link #namedPartners()}) that has not started, keyed by that
 	 * name, when it is scheduled to start; a partner that has started is not a key, and a chip naming no such partner
 	 * maps nothing (issue #553). Never null. {@code DrugSafetyValidator.collapseSharedMechanisms} reads it
-	 * to keep such a chip out of a merge. Package-private and not a getter, so it reaches no wire;
+	 * to keep such a chip out of a merge. Package-private and not a getter, so the wire publishes no key of it, and the
+	 * controller does not read its reading in {@link SafetyWarningReadings} (ADR Decision 847);
 	 * {@code DrugReferenceInjector} carries it onto the finding's record for {@code FindingPartnerCoverageCheck}.
 	 */
 	Map<String, Date> partnerScheduledStarts() {
@@ -1578,8 +1578,8 @@ public class SafetyWarning {
 	 * For each partner this chip names ({@link #namedPartners()}) that more than one of her started orders stands
 	 * behind — the orders its arm let witness the partner that carry it — keyed by that name, how many — the count a composed line states after it, <em>"Isoniazid (2
 	 * orders)"</em> (ADR Decision 555). A partner one order stands behind is not a key. Never null, and empty on every
-	 * chip no arm stamped. Package-private and not a getter, so it
-	 * reaches no wire.
+	 * chip no arm stamped. Package-private and not a getter, so the wire publishes no key of it, and the controller
+	 * does not read its reading in {@link SafetyWarningReadings} (ADR Decision 847).
 	 */
 	Map<String, Integer> partnerOrderCounts() {
 		return partnerOrderCounts;
@@ -1609,8 +1609,9 @@ public class SafetyWarning {
 	 * included: <em>"Rifampicin isoniazid pyrazinamide and ethambutol" → 2</em> beside a partner printed <em>"Isoniazid /
 	 * pyrazinamide / rifampin"</em>. They carry the partner's substance and the composed line cites their records, so it
 	 * names them too (ADR Decision 556). Never null, empty on every chip no arm stamped and on a chip naming the partner by
-	 * the substance's own name, which counts every order of it already. Package-private and not a getter, so it reaches
-	 * no wire.
+	 * the substance's own name, which counts every order of it already. Package-private and not a getter, so the wire
+	 * publishes no key of it, and the controller does not read its reading in {@link SafetyWarningReadings} (ADR
+	 * Decision 847).
 	 */
 	Map<String, Integer> partnerOrdersUnderOtherNames() {
 		return partnerOrdersUnderOtherNames;
@@ -1644,10 +1645,10 @@ public class SafetyWarning {
 	 * When the order this CONTRAINDICATION is about is scheduled to start — set by
 	 * {@link #statingItsOrderHasNotStarted} alone, in the
 	 * step that writes the detail's "has not started" sentence, and {@code null} on every chip that step
-	 * did not build (issue #553, review round 2 of PR #559). Package-private and not a getter, so it
-	 * reaches no wire: {@code DrugReferenceInjector.composeFromFindings} reads it to leave out the
-	 * referent that says she is already taking the drug, a sentence the detail's own "has not started"
-	 * contradicts.
+	 * did not build (issue #553, review round 2 of PR #559). Package-private and not a getter, so the wire publishes no
+	 * key of it, and the controller does not read its reading in {@link SafetyWarningReadings} (ADR Decision 847):
+	 * {@code DrugReferenceInjector.composeFromFindings} reads it to leave out the referent that says she is already
+	 * taking the drug, a sentence the detail's own "has not started" contradicts.
 	 */
 	Date orderScheduledStart() {
 		return orderScheduledStart;
@@ -1674,13 +1675,14 @@ public class SafetyWarning {
 	}
 
 	/**
-	 * Whether this chip says the chart records an allergy to the very drug it is about — the allergen arm's
-	 * identity sentence where the recorded name NAMES the row ({@code RecordedAllergen.identitySentence}'s
-	 * first form). False for its second form, which the module wrote because it could not say that, for the
-	 * two cross-reactivity sentences, whose allergy is to another drug, and for every other arm. Fixed at
-	 * construction by {@link #recordedAllergenContraindication}, the only writer. Package-private and
-	 * unpublished: {@link ConflictingOrderStatement} is its reader, and states such an order as one short
-	 * line (ADR Decision 167).
+	 * Whether this chip says the chart records an allergy to the very drug it is about — the allergen arm's identity
+	 * sentence where the recorded name NAMES the row ({@code RecordedAllergen.identitySentence}'s first form). False
+	 * for its second form, which the module wrote because it could not say that, for the two cross-reactivity
+	 * sentences, whose allergy is to another drug, and for every other arm. Fixed at construction by
+	 * {@link #recordedAllergenContraindication}, the only writer. Package-private and unpublished, and read through
+	 * {@link SafetyWarningReadings}: {@code ConflictingOrderStatement} states such an order as one short line (ADR
+	 * Decision 167), and {@code DrugReferenceInjector} composes its line with no severity, and first under a proposal's
+	 * "No" where it is about the drug proposed (ADR Decision 192).
 	 */
 	boolean isARecordedAllergyToItsOwnDrug() {
 		return allergyToItsDrug == AllergyToItsDrug.NAMED;
@@ -1708,11 +1710,11 @@ public class SafetyWarning {
 
 	/**
 	 * This warning, stated as about another of her medications — see {@link #isAboutAnotherOfHerMedications()}.
-	 * Package-private: written by {@code DrugSafetyValidator.ContraindicationChips}, where it stamps the
-	 * orders the check of her own prescriptions recorded for the chip's substance, and by
-	 * {@link ConflictingOrderStatement} for a cross-reactivity chip beside a question asking only for her allergies
-	 * (ADR Decision 188), and by {@code DrugSafetyValidator.validate} for a contraindication beside a screen asked only
-	 * about her interactions (ADR Decision 190). Changes nothing this warning prints.
+	 * Package-private: written by {@code DrugSafetyValidator.ContraindicationChips}, where it stamps the orders the
+	 * check of her own prescriptions recorded for the chip's substance, by {@code ConflictingOrderStatement}, through
+	 * {@link #statedAsAboutAnotherOfHerMedications}, for a cross-reactivity chip beside a question asking only for her
+	 * allergies (ADR Decision 188), and by {@code DrugSafetyValidator.validate} for a contraindication beside a screen
+	 * asked only about her interactions (ADR Decision 190). Changes nothing this warning prints.
 	 */
 	SafetyWarning asAboutAnotherOfHerMedications() {
 		return new SafetyWarning(type, drug, detail, severity, unratedRelationship, uncorroboratedChartMatch,
@@ -1721,6 +1723,14 @@ public class SafetyWarning {
 				endedOrderRows, ordersSharingASubstance, matchedOrderNames, subjectRows, currentMedicationOrders,
 				currentOrderDisplays, partnerRows, partnerScheduledStarts, orderScheduledStart,
 				alreadyOrdered, true, aboutADrugOtherThanTheOneProposed, allergyToItsDrug, partnerOrderCounts, partnerOrdersUnderOtherNames, classPartnerRows, aboutItsOwnOrders, restrictor, matchedOrderDisplays, namedOrderCount);
+	}
+
+	/** {@code finding} as {@link #asAboutAnotherOfHerMedications()} marks it, for a writer outside the package — an
+	 *  answer that draws the finding apart from what it states, which {@code ArchitectureGuardTest} holds to the one
+	 *  class that does (ADR Decisions 188, 847). Static and named apart from that member, so it is neither an
+	 *  accessor a wire publishes nor a method reference two members answer. */
+	public static SafetyWarning statedAsAboutAnotherOfHerMedications(SafetyWarning finding) {
+		return finding.asAboutAnotherOfHerMedications();
 	}
 
 	/**
@@ -1808,10 +1818,11 @@ public class SafetyWarning {
 	 * question proposes only where it proposes one of the two, and the dataset's order otherwise (ADR
 	 * Decision 133), so the finding is about both. For
 	 * {@link #ordersSharingASubstance(String, String, List)}' finding, of every substance it names.
-	 * Empty on a chip {@link #aboutSubstance} was never asked of, never null. Package-private and not a getter, so it
-	 * reaches no wire: {@code DrugReferenceInjector} carries it onto the finding's record, as each row's id,
-	 * so a check of the answer asks which findings are about a drug of the rows that were decided rather
-	 * than of the {@link #getDrug()} label, which is not a substance name to group on.
+	 * Empty on a chip {@link #aboutSubstance} was never asked of, never null. Package-private and not a getter, so the
+	 * wire publishes no key of it, and the controller does not read its reading in {@link SafetyWarningReadings} (ADR
+	 * Decision 847): {@code DrugReferenceInjector} carries it onto the finding's record, as each row's id, so a check
+	 * of the answer asks which findings are about a drug of the rows that were decided rather than of the
+	 * {@link #getDrug()} label, which is not a substance name to group on.
 	 */
 	List<DrugReference> subjectRows() {
 		return subjectRows;
@@ -1915,8 +1926,9 @@ public class SafetyWarning {
 	 * drug and her orders establish it, on one order as on several (issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/548">#548</a>). Set by the arm
 	 * and never read off the detail. {@code DrugReferenceInjector} reads it to stamp the chart the
-	 * user-message clause is written from, so the clause is stated exactly where this finding is.
-	 * Package-private and not a getter, so it reaches no wire.
+	 * user-message clause is written from, so the clause is stated exactly where this finding is. Package-private and
+	 * not a getter, so the wire publishes no key of it, and the controller does not read its reading in
+	 * {@link SafetyWarningReadings} (ADR Decision 847).
 	 */
 	boolean statesAProposedDrugIsAlreadyOrdered() {
 		return alreadyOrdered != null;
@@ -1927,7 +1939,8 @@ public class SafetyWarning {
 	 * the count of orders carrying it where that is more than one, and the number of orders in all — where
 	 * {@link #statesAProposedDrugIsAlreadyOrdered()}, otherwise null (issue #548). Written where the
 	 * sentence is, so what {@code DrugReferenceInjector} stamps on the chart cannot count the orders
-	 * another way than the finding does. Package-private, so it reaches no wire.
+	 * another way than the finding does. Package-private, so the wire publishes no key of it, and the controller does
+	 * not read its reading in {@link SafetyWarningReadings} (ADR Decision 847).
 	 */
 	AlreadyOrderedDrug alreadyOrdered() {
 		return alreadyOrdered;
@@ -1998,10 +2011,10 @@ public class SafetyWarning {
 	 *         that fold, as {@code alsoNames} carries the naming — and either row is a record of the
 	 *         fact the surviving sentence states.
 	 *
-	 *         <p>Package-private, matching the two factories that set it: a caller may set only what it
-	 *         may read back. Not part of the wire-facing chip shape, unlike
-	 *         {@link #chartOrderBridges()} — that one is prose the model reads and so needs a
-	 *         deterministic wire home of its own, while this is a pointer the citation list publishes.
+	 *         <p>Package-private, matching the two factories that set it: a caller may set only what it may read back,
+	 *         and one outside the package reads it through {@link SafetyWarningReadings} (ADR Decision 847). Not part
+	 *         of the wire-facing chip shape, unlike {@link #chartOrderBridges()} — that one is prose the model reads
+	 *         and so needs a deterministic wire home of its own, while this is a pointer the citation list publishes.
 	 *         ADR Decision 80 carries that argument.
 	 */
 	Set<String> chartRecords() {

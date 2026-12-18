@@ -37908,7 +37908,8 @@ side makes carries every field, so a warning rebuilt after one was set kept it.
   (this decision's rebuild), `currentOrderDisplays`, `orderDisplayPrintedAs`, `isARecordedAllergyToItsOwnDrug` and
   `isACrossReactivityFinding`; `ModuleAnswerStatement` `alreadyOrdered`; `RestatedReversePairs` `subjectRows` and
   `rowsOfPartner`; `DrugReferenceInjector` twenty. The move of Decision 826 has to settle them with the rest of what
-  chartsearchai reaches of the side.
+  chartsearchai reaches of the side. **Closed by Decision 847**, but for `orderDisplayPrintedAs`,
+  `reconciledPartnerNoteName`, `restrictedTo` and `rowsOfPartner`, which the move publishes.
 
 Pinned by `ChartSearchAiSafetyWarningSeverityWireTest.everyPublicZeroArgumentAccessorOfAChipNamesAKeyOnTheWire`,
 `theWireReadsTheAnswersChipsAndNeverItsBareWarnings` and `theWireWritesNothingOnAChip`,
@@ -39224,3 +39225,139 @@ package-private. It is the fifth of the test changes the move needs, after Decis
 - After the move the premise exception binds chartsearchai's tests in `api.impl` too, outside the directory of the
   drug-safety instruction file that states it: the move gives the bullet a home that reaches them, as the root file's
   placement rule asks of a rule binding several packages.
+
+## Decision 847: The side gives chartsearchai's classes another way to what the move keeps package-private
+
+**Status: Accepted** (December 2026).
+chartsearchai's nine classes in the side's package now read the side only through members the move of Decision 829
+will publish. They reach 100 of the side's members and types that no other package could; the move publishes 75, and
+for the other 25, each kept package-private for a reason of the side's, the side now gives them another way: the
+warning's non-wire readers through `SafetyWarningReadings`, the one warning writer an answer calls through a static
+form a guard holds to its caller, the pre-answer pass's seam through a public seven-argument `validate` that fixes the
+response's scope, a combination product's extent through the sink, a question pair's partner through
+`DrugSafetyValidator.askedPartnerOf`, and the question's spans in chartsearchai's own form. The side's javadoc links to
+the nine become code. Nothing a client receives changes. It is the first change to production code the move needs,
+after the test changes of Decisions 841 and 843 to 846.
+
+### Context
+
+- The scratch move of Decision 846, publishing exactly what the move will (the nine's 100 targets less the 25 below,
+  and the four context-taking `validate` overloads), left 118 errors in main's sources, each a read of one of 25
+  members:
+  - `SafetyWarning`'s 18 zero-argument readers the nine read and its writer `asAboutAnotherOfHerMedications`, 113
+    reads and one write among the nine;
+  - the eight-argument `validate`, with `DrugSafetyValidator.SubjectMatterScope` and its `OF_THE_RESPONSE`;
+  - `PairChipExtent.of(int, int, List)`;
+  - `DrugSafetyValidator.ALSO_NAMED_IN_THE_QUESTION`;
+  - `DrugReference.NamedOccurrence`'s constructor.
+- Every public zero-argument accessor of the warning is a key the wire publishes
+  (`ChartSearchAiSafetyWarningSeverityWireTest.everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire`); Decision
+  830 rejected a `pairCount()` accessor because it would fail that test "and the count is no key", and made `pairsOf`
+  static.
+- `standingChartAlerts` is the only caller that may hand `validate` `SubjectMatterScope.UNBOUNDED`
+  (`reference/CLAUDE.md`); the injector's one call passed `OF_THE_RESPONSE` through the eight-argument overload.
+- `PairChipExtent`'s rule is "Precedence, never a sum": a pairwise arm's extent and the drug-in-play arm's are two
+  populations, which no sum may join. The injector summed the drug-in-play arm's per-substance extents for a combination
+  product (Decision 304) with `of`; the arm summed its own extent inline, the same rule a second time.
+- The injector read a question pair's partner off the finding's sentence through `ALSO_NAMED_IN_THE_QUESTION`, which
+  Decision 832's reason for keeping a `String` constant unpublished covers: javac compiles it into every reader.
+- The injector built the side's `NamedOccurrence`s from `QuestionSubstanceTerms`' spans, chartsearchai's own (Decision
+  829).
+- Decision 839's Not yet named the warning's members chartsearchai's statements call, its rebuild
+  `asAboutAnotherOfHerMedications` among them, for the move to settle.
+
+### Decision
+
+- **The warning's readers: `SafetyWarningReadings`**, a class of the side's whose static methods read the 18, each under
+  the reader's own name and returning what it returns (`SafetyWarningReadings.subjectRows(finding)`). The readers stay
+  package-private and the side's own code unchanged. A reading is no accessor of the warning's, so the wire test asks no
+  key of it, and what keeps it off the wire is who reads it:
+  `ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered` holds its readers in the api to the
+  four of the nine that render the side's findings, `ConflictingOrderStatement`, `DrugReferenceInjector`,
+  `ModuleAnswerStatement` and `RestatedReversePairs`, exactly, as the writer's guard below holds its callers, and
+  `ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsNoneOfTheWarningsReadings` keeps it out of the controller. Its
+  two dates are copies, so a reader cannot change the warning's own. On the warning itself, a static form under the
+  reader's name would make a method reference to the reader ambiguous inside the package.
+- **The writer: `SafetyWarning.statedAsAboutAnotherOfHerMedications(SafetyWarning)`**, static and named apart from the
+  package-private member. It sets a key the wire publishes, so, as Decision 839 did for `AnswerChip`'s public writers,
+  `ArchitectureGuardTest.whatAnAnswerSetsOnAWarningIsWrittenWhereTheAnswerSetsIt` holds its callers in the api to the
+  one class that draws a cross-reactivity apart from what an answer states, `ConflictingOrderStatement` (Decision 188),
+  and `ChartSearchAiSafetyWarningSeverityWireTest.theWireWritesNothingOnAChip` keeps it out of the controller.
+  `SafetyWarning.restrictedTo(Predicate)`, which the move publishes and which also rebuilds a chip that reaches the
+  wire, needs no such guard: it restates the side's own collapse over fewer members (Decision 633) and sets nothing of
+  a caller's.
+- **The pre-answer pass's seam: a public seven-argument `validate`**, which fixes `OF_THE_RESPONSE` and takes the
+  sink for the drugs the question lists with no active order. It replaces the eight-argument overload rather than
+  joining it: `standingChartAlerts` and the six-argument seam call the widest arity, which was private already, and
+  no non-private `validate` takes a scope.
+- **A combination product's extent: `PairChipExtent.Sink.statedForAll(Set)`**, the drug-in-play arm's statements for
+  those substances, a set so that none counts twice, summed by the package-private `PairChipExtent.drugInPlayArmOf`,
+  which the arm's own extent reads too, so the rule is stated once; `null` for no substances, as no statement is no
+  measurement. No public sum: one arm's statements are one population, two arms' are not.
+- **A question pair's partner: `DrugSafetyValidator.askedPartnerOf(SafetyWarning)`**, the injector's reading moved
+  beside the sentence's writer; the constant stays package-private.
+- **The question's spans: `int[]` `{start, end}`**, the form `QuestionSubstanceTerms.spansNaming` gives:
+  `occurrencesInTheQuestion` takes the side's occurrences through their getters, and `NamedOccurrence`'s constructor
+  stays package-private.
+- **The side's javadoc names none of the nine as a link**: its 32 `{@link}`s to them become `{@code}`, as Decision
+  829 did for `QueryScopeRouter`. The three-argument `of`'s javadoc, which said only the drug-in-play arm states
+  below-floor pairs, now names the screen of her orders too.
+- **The rule in the drug-safety instruction file**, beside Decision 846's: the readings read in the api by the four
+  alone, the writer called by `ConflictingOrderStatement` alone, neither in the controller, with the four tests that pin
+  them. It costs the file 704 bytes, and the file's budget was raised in the commit before this one.
+
+### Rejected
+
+- **The 18 readers public**: each would be a key a client receives (Decisions 826, 838).
+- **An exemption list in the wire test**: it weakens a test whose javadoc says "derived, not listed".
+- **The writer's state on `AnswerChip`**, Decision 839's mechanism: the controller publishes the mark from the warning
+  (`ChartSearchAiRestController`) and `LlmInferenceService` filters on it; on the chip, both would read the chip and
+  the key would no longer carry the warning accessor's value, which the wire test holds.
+- **The side setting the mark from the request**, as it does for Decisions 190 and 196: `ConflictingOrderStatement`
+  marks only on its allergy question and only where its statement stands, so a request's flag would mark chips that
+  statement leaves alone, and change what a client receives.
+- **The writer public with no guard**: Decision 839 rejected "a contract the side would release for one consumer";
+  this writer is one, so a guard holds that one consumer to its one class.
+- **A seven-argument overload beside the eight-argument one**: an overload a test double can override instead of the
+  one production reaches stubs nothing, which the validator's javadoc records twice.
+- **A public sum of extents**: it would publish the sum of two populations the type exists to stop, and a null for an
+  extent with no below-floor list does not stop it, the screen's extents carrying one.
+- **`SubjectMatterScope`, the constant or `NamedOccurrence`'s constructor public**: the first hands `UNBOUNDED` to any
+  package, the second is Decision 832's case, and the spans are chartsearchai's.
+- **Test-API forwarders**, which Decision 846 rejected, are not this: those would have published, under another name,
+  members only chartsearchai's tests used; these readings are production reads four of the nine render, which the move
+  publishes in some form, and the holder is the form that keeps them off the wire.
+
+### Measured (2026-12-18)
+
+- **The move's compile.** The scratch move over the result, publishing exactly what the move will: main's sources
+  compile with no error, where main left 118, and chartsearchai's moved tests compile but for the move's own three
+  items of Decision 846.
+- **Requests and results.** The whole api suite run on main and on the result, each test's requests logged with every
+  answer the check read and its value, as Decision 845 measured: the same 8,414 requests, each made by the same test
+  with the same words, stated or read alike, every answer read at the same value; every test ends as it did, and the
+  four new tests pass, the guards on the writer and on the readings and the two copy cases, which make two requests of
+  their own.
+- **Each new way is load-bearing**: a second caller of the writer reddens its guard, and a reading read from
+  `LlmInferenceService`, or from `QuestionSafetyCheckRequest` among the nine, the readings' guard, or named in the
+  controller its omod twin; `askedPartnerOf` answering null reddens `AnswerDetailsContextTest`; `statedForAll` or
+  `drugInPlayArmOf` answering null reddens `CombinationProposalNoFindingTest`, and the latter
+  `PairChipExtentContextTest`; the question's own spans dropped redden `HerMedicationGroupByClassTest`; the
+  shared-substance reading answering false reddens the `OrdersSharingASubstance` tests; the seven-argument seam asking
+  `UNBOUNDED` reddens `StandingChartAlertsTest` and `UncorroboratedFindingProvenanceChartTest`; a reading handing out
+  the finding's own start, or its partners' own dates, or their map open to a change, reddens
+  `ScheduledOrderInteractionContextTest`'s two copy cases.
+- The api and omod suites pass.
+
+### Not yet
+
+- `askedPartnerOf` still reads the partner off the finding's sentence, now beside its writer; the side's rule for
+  other states is "set by the arm and never read off the detail", and a field the question-pair arm sets would follow
+  it.
+- The guards holding the writer to `ConflictingOrderStatement` and the readings to four of the nine are chartsearchai's:
+  once the side has its own repository they guard nothing there, and the side's public API hands its readings and the
+  writer to any consumer; the module step decides whether the side keeps them.
+- The move publishes the 75 and the context-taking `validate` overloads (Decision 846).
+- `SafetyWarning.rowsOfPartner(String)`, which the move publishes, answers one partner's rows of what the `partnerRows`
+  reading answers whole; it takes an argument, so the wire test asks no key of it, and no guard yet keeps it out of the
+  controller. The move holds it there as the readings are held.

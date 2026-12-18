@@ -504,8 +504,8 @@ public class DrugReferenceInjector {
 	/**
 	 * As above, additionally handing the pass a sink it states the drugs the question lists that her chart
 	 * holds no active order for into (issue #515) — {@link #injectRecords}' call, which stamps them on the
-	 * chart it builds. Through the validator's widest arity, naming the scope its six-argument delegate
-	 * would have supplied.
+	 * chart it builds. Through the validator's seven-argument seam, which supplies the scope its six-argument one
+	 * does (ADR Decision 847).
 	 */
 	List<SafetyWarning> preAnswerFindings(PatientClinicalContext context, String question,
 			List<DrugReference> orderEntries, List<RecordMapping> chartMappings,
@@ -522,7 +522,7 @@ public class DrugReferenceInjector {
 			List<DrugReference> orderEntries, List<RecordMapping> chartMappings,
 			ListedDrugsWithNoActiveOrder.Sink listedSink, PairChipExtent.Sink pairExtentSink) {
 		// Gated on the SAME toggle that gates the chips, because the two must never disagree. The
-		// validator's public entry point checks this GP; the package-private overload used here does
+		// validator's entry points that take a Patient check this GP; the context-taking one used here does
 		// not, so without this an operator setting validateAnswers=false would switch the chips off
 		// while findings kept flowing into the prompt — the answer asserting "not safe due to a Major
 		// interaction [232]" with no chip beside it. That is precisely the chip-versus-prose divergence
@@ -531,7 +531,7 @@ public class DrugReferenceInjector {
 			return Collections.emptyList();
 		}
 		return drugSafetyValidator.validate("", QuestionSafetyCheckRequest.reading(question), context, chartMappings,
-				orderEntries, pairExtentSink, DrugSafetyValidator.SubjectMatterScope.OF_THE_RESPONSE, listedSink);
+				orderEntries, pairExtentSink, listedSink);
 	}
 
 	/**
@@ -1073,9 +1073,9 @@ public class DrugReferenceInjector {
 					ChartSearchAiUtils.resourceKey(finding.getType(), finding.getDrug()), null, rendered,
 					null, 0, null, null, ratingThisRecordStates(finding, rendered),
 					withholds(strengthClause(finding)), Boolean.valueOf(carriesNoRating(finding)),
-					rowIds(finding.subjectRows()),
+					rowIds(SafetyWarningReadings.subjectRows(finding)),
 					finding.namedPartners(), SafetyWarning.orderNamesOf(finding), partnerRowIds(finding),
-					finding.partnerScheduledStarts(),
+					SafetyWarningReadings.partnerScheduledStarts(finding),
 					chartRecordNumbers(finding, findingRecords, provenanceOrderRecords)));
 			text.append("[").append(index).append("] ").append(rendered).append("\n");
 			index++;
@@ -2844,7 +2844,7 @@ public class DrugReferenceInjector {
 		Set<Integer> numbers = SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 				? orderRecordsOf(finding, herOrderRecords)
 				: new TreeSet<Integer>();
-		for (String recordUuid : finding.chartRecords()) {
+		for (String recordUuid : SafetyWarningReadings.chartRecords(finding)) {
 			Integer number = records.numberOfRecord(recordUuid);
 			if (number != null) {
 				numbers.add(number);
@@ -2999,7 +2999,7 @@ public class DrugReferenceInjector {
 	 * there is returned unchanged.
 	 */
 	static String withOrderCounts(String text, SafetyWarning finding) {
-		if (text == null || finding.partnerOrderCounts().isEmpty()) {
+		if (text == null || SafetyWarningReadings.partnerOrderCounts(finding).isEmpty()) {
 			return text;
 		}
 		int at = text.indexOf(DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE);
@@ -3011,7 +3011,7 @@ public class DrugReferenceInjector {
 			return text;
 		}
 		return text.substring(0, start)
-				+ DrugSafetyValidator.joinPartners(countedPartners(finding.namedPartners(), finding.partnerOrderCounts()))
+				+ DrugSafetyValidator.joinPartners(countedPartners(finding.namedPartners(), SafetyWarningReadings.partnerOrderCounts(finding)))
 				+ text.substring(end);
 	}
 
@@ -4220,7 +4220,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean namesOnlyItsOwnOrders(SafetyWarning finding, Set<String> itsOwnOrders) {
 		if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.namedPartners().isEmpty()
-				|| itsOwnOrders.isEmpty() || finding.getSeverity() != null || !finding.partnerRows().isEmpty()) {
+				|| itsOwnOrders.isEmpty() || finding.getSeverity() != null || !SafetyWarningReadings.partnerRows(finding).isEmpty()) {
 			return false;
 		}
 		for (String partner : finding.namedPartners()) {
@@ -4304,7 +4304,7 @@ public class DrugReferenceInjector {
 	 */
 	private static Set<Integer> orderRecordsOf(SafetyWarning finding, Map<String, Integer> herOrderRecords) {
 		Set<Integer> numbers = new TreeSet<Integer>();
-		for (String name : finding.matchedOrderDisplays()) {
+		for (String name : SafetyWarningReadings.matchedOrderDisplays(finding)) {
 			numbers.addAll(everyRecordOf(herOrderRecords, name == null ? null : name.trim()));
 		}
 		return numbers;
@@ -4413,19 +4413,7 @@ public class DrugReferenceInjector {
 		for (DrugReference entry : questionDrugs) {
 			substances.add(entry.substanceGroupKey());
 		}
-		int found = 0;
-		int reported = 0;
-		List<PairChipExtent.BelowFloorPair> below = new ArrayList<PairChipExtent.BelowFloorPair>();
-		for (Object substance : substances) {
-			PairChipExtent own = pairs.statedFor(substance);
-			if (own == null || own.getBelowFloor() == null) {
-				return null;
-			}
-			found += own.getFound();
-			reported += own.getReported();
-			below.addAll(own.getBelowFloor());
-		}
-		return PairChipExtent.of(found, reported, below);
+		return pairs.statedForAll(substances);
 	}
 
 	/** " [a] [b]" — each of {@code records}' numbers, as a line cites them. */
@@ -4487,11 +4475,11 @@ public class DrugReferenceInjector {
 			String clause = strengthClause(finding);
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 					|| !(STRENGTH_WITHHOLD.equals(clause) || STRENGTH_CAUTION.equals(clause))
-					|| finding.subjectRows().isEmpty() || (together && finding.namedPartners().isEmpty())) {
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty() || (together && finding.namedPartners().isEmpty())) {
 				continue;
 			}
 			boolean aboutTheProposal = true;
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				aboutTheProposal &= proposed.contains(row.substanceGroupKey());
 			}
 			if (aboutTheProposal) {
@@ -4883,7 +4871,7 @@ public class DrugReferenceInjector {
 		List<SafetyWarning> herOwnSharing = new ArrayList<SafetyWarning>();
 		List<Integer> herOwnSharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
-			if (findings.get(i).statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				herOwnSharing.add(findings.get(i));
 				herOwnSharingNumbers.add(findingNumbers.get(i));
 			} else if (!findings.get(i).isAboutADrugOtherThanTheOneProposed()) {
@@ -4990,7 +4978,7 @@ public class DrugReferenceInjector {
 		for (Integer i : aboutTheProposal) {
 			SafetyWarning finding = findings.get(i);
 			String clause = moduleClause(finding);
-			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && !finding.subjectRows().isEmpty()
+			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && !SafetyWarningReadings.subjectRows(finding).isEmpty()
 					&& strengthRank(clause) >= 0) {
 				noVerdict = true;
 				againstListed.put(i, new ArrayList<Object>());
@@ -4998,13 +4986,13 @@ public class DrugReferenceInjector {
 			}
 			// A chain is a caution, stated as the drug asked alone states it (ADR Decision 559).
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !isAChain(finding)
-					|| finding.subjectRows().isEmpty()
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty()
 					|| !(STRENGTH_CAUTION.equals(clause)
 							|| STRENGTH_WITHHOLD.equals(clause) && licensesTheModulesNo(finding))) {
 				return null;
 			}
 			List<Object> partners = new ArrayList<Object>();
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				Object key = row.substanceGroupKey();
 				if (listedRows.containsKey(key) && !herSubstances.contains(key) && !partners.contains(key)) {
 					partners.add(key);
@@ -5165,7 +5153,7 @@ public class DrugReferenceInjector {
 			if (about.contains(Integer.valueOf(i)) || cited.contains(numbers.get(i))) {
 				continue;
 			}
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 				continue;
@@ -5177,7 +5165,7 @@ public class DrugReferenceInjector {
 			// named in the question"), or the listed drug against her order of the drug asked ("Nevirapine interacts with
 			// active order Rifampin"), whose partner's rows say which substance of that order it is.
 			Set<Object> sides = new HashSet<Object>();
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				sides.add(row.substanceGroupKey());
 			}
 			// The question-pair arm puts both drugs on the finding's subject rows and names no partner: both sides are
@@ -5284,14 +5272,14 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean isTheListsOwn(SafetyWarning finding, Set<Object> asked, Set<Object> theListsOwn) {
 		// A finding with no subject rows cannot be placed: the composer's own gate decides it.
-		if (theListsOwn == null || finding.statesOrdersSharingASubstance() || finding.subjectRows().isEmpty()) {
+		if (theListsOwn == null || SafetyWarningReadings.statesOrdersSharingASubstance(finding) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 			return false;
 		}
 		Set<Object> sides = new HashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			sides.add(row.substanceGroupKey());
 		}
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				sides.add(row.substanceGroupKey());
 			}
@@ -5569,7 +5557,7 @@ public class DrugReferenceInjector {
 			for (SafetyWarning finding : findings) {
 				// A PAIR the screen related — see this method's javadoc (issue #477).
 				if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-						&& !finding.statesOrdersSharingASubstance()) {
+						&& !SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 					return true;
 				}
 			}
@@ -5654,10 +5642,10 @@ public class DrugReferenceInjector {
 			boolean interaction = SafetyWarning.TYPE_INTERACTION.equals(finding.getType());
 			boolean contra = SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType());
 			if (!interaction && !contra || licensesTheModulesNo(finding) || finding.isAboutACurrentMedication()
-					|| finding.subjectRows().isEmpty()) {
+					|| SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5678,10 +5666,10 @@ public class DrugReferenceInjector {
 		for (SafetyWarning finding : findings) {
 			String clause = moduleClause(finding);
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || licensesTheModulesNo(finding)
-					|| !STRENGTH_WITHHOLD.equals(clause) && !STRENGTH_CAUTION.equals(clause) || finding.subjectRows().isEmpty()) {
+					|| !STRENGTH_WITHHOLD.equals(clause) && !STRENGTH_CAUTION.equals(clause) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5712,10 +5700,10 @@ public class DrugReferenceInjector {
 		}
 		for (SafetyWarning finding : findings) {
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !isAChain(finding)
-					|| !STRENGTH_CAUTION.equals(moduleClause(finding)) || finding.subjectRows().isEmpty()) {
+					|| !STRENGTH_CAUTION.equals(moduleClause(finding)) || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				return false;
 			}
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				if (!asked.contains(row.substanceGroupKey())) {
 					return false;
 				}
@@ -5733,8 +5721,8 @@ public class DrugReferenceInjector {
 	private static List<AlreadyOrderedDrug> drugsAlreadyOrdered(List<SafetyWarning> findings) {
 		List<AlreadyOrderedDrug> drugs = new ArrayList<AlreadyOrderedDrug>();
 		for (SafetyWarning finding : findings) {
-			if (finding.statesAProposedDrugIsAlreadyOrdered()) {
-				drugs.add(finding.alreadyOrdered());
+			if (SafetyWarningReadings.statesAProposedDrugIsAlreadyOrdered(finding)) {
+				drugs.add(SafetyWarningReadings.alreadyOrdered(finding));
 			}
 		}
 		return drugs;
@@ -5833,17 +5821,15 @@ public class DrugReferenceInjector {
 
 	/** Where {@code folded}, a question, names {@code entry}: by its own names ({@link DrugReference#namedOccurrences}),
 	 *  and by a word only a question names it by ({@link QuestionSubstanceTerms}, ADR Decision 268) — so "alcohol" is
-	 *  marked where the question resolved Ethanol from it. */
-	static List<DrugReference.NamedOccurrence> occurrencesInTheQuestion(DrugReference entry, String folded) {
-		List<DrugReference.NamedOccurrence> own = entry.namedOccurrences(folded, 0);
-		List<int[]> spans = QuestionSubstanceTerms.spansNaming(folded, entry.getName());
-		if (spans.isEmpty()) {
-			return own;
+	 *  marked where the question resolved Ethanol from it. Each as a {@code {start, end}} span, the form
+	 *  {@code QuestionSubstanceTerms.spansNaming} gives, so that a question's words build none of the side's
+	 *  occurrences (ADR Decision 847). */
+	static List<int[]> occurrencesInTheQuestion(DrugReference entry, String folded) {
+		List<int[]> all = new ArrayList<int[]>();
+		for (DrugReference.NamedOccurrence own : entry.namedOccurrences(folded, 0)) {
+			all.add(new int[] { own.getStart(), own.getEnd() });
 		}
-		List<DrugReference.NamedOccurrence> all = new ArrayList<DrugReference.NamedOccurrence>(own);
-		for (int[] span : spans) {
-			all.add(new DrugReference.NamedOccurrence(span[0], span[0], span[1]));
-		}
+		all.addAll(QuestionSubstanceTerms.spansNaming(folded, entry.getName()));
 		return all;
 	}
 
@@ -5944,10 +5930,10 @@ public class DrugReferenceInjector {
 		for (DrugReference entry : questionDrugs) {
 			Object substance = entry.substanceGroupKey();
 			rows.computeIfAbsent(substance, k -> new ArrayList<DrugReference>()).add(entry);
-			for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
+			for (int[] occurrence : occurrencesInTheQuestion(entry, folded)) {
 				Integer seen = first.get(substance);
-				if (seen == null || occurrence.getStart() < seen) {
-					first.put(substance, occurrence.getStart());
+				if (seen == null || occurrence[0] < seen) {
+					first.put(substance, occurrence[0]);
 				}
 			}
 		}
@@ -6062,15 +6048,15 @@ public class DrugReferenceInjector {
 	private static boolean[] namedCharacters(String folded, List<DrugReference> entries) {
 		boolean[] named = new boolean[folded.length()];
 		for (DrugReference entry : entries) {
-			for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
-				int start = occurrence.getStart();
+			for (int[] occurrence : occurrencesInTheQuestion(entry, folded)) {
+				int start = occurrence[0];
 				// A one-letter chemical prefix joined by a hyphen is part of the name — "N-acetylcysteine" (ADR Decision
 				// 317): left a word of its own, it fitted no question shape.
 				if (start >= 2 && folded.charAt(start - 1) == '-' && Character.isLetter(folded.charAt(start - 2))
 						&& (start == 2 || !Character.isLetterOrDigit(folded.charAt(start - 3)))) {
 					start -= 2;
 				}
-				for (int k = start; k < occurrence.getEnd(); k++) {
+				for (int k = start; k < occurrence[1]; k++) {
 					named[k] = true;
 				}
 			}
@@ -6203,12 +6189,12 @@ public class DrugReferenceInjector {
 			Set<Object> proposed = new HashSet<Object>();
 			final Map<DrugReference, Integer> firstNamed = new LinkedHashMap<DrugReference, Integer>();
 			for (DrugReference entry : questionDrugs) {
-				for (DrugReference.NamedOccurrence occurrence : occurrencesInTheQuestion(entry, folded)) {
-					if (occurrence.getStart() >= from) {
+				for (int[] occurrence : occurrencesInTheQuestion(entry, folded)) {
+					if (occurrence[0] >= from) {
 						proposed.add(entry.substanceGroupKey());
 					} else if (!firstNamed.containsKey(entry)
-							|| occurrence.getStart() < firstNamed.get(entry).intValue()) {
-						firstNamed.put(entry, Integer.valueOf(occurrence.getStart()));
+							|| occurrence[0] < firstNamed.get(entry).intValue()) {
+						firstNamed.put(entry, Integer.valueOf(occurrence[0]));
 					}
 				}
 			}
@@ -6237,7 +6223,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean nothingButOrdersSharingASubstance(List<SafetyWarning> findings) {
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				return false;
 			}
 		}
@@ -6265,7 +6251,7 @@ public class DrugReferenceInjector {
 	 */
 	private static boolean nothingButOrdersSharingASubstanceOrHerOwnConflicts(List<SafetyWarning> findings) {
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance() && !(SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !(SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
 					&& finding.isAboutACurrentMedication())) {
 				return false;
 			}
@@ -6374,7 +6360,7 @@ public class DrugReferenceInjector {
 		}
 		Collections.sort(order, Comparator.<Integer> comparingInt(i -> findings.get(i).isAboutACurrentMedication()
 				&& (!SafetyWarning.TYPE_INTERACTION.equals(findings.get(i).getType())
-						|| proposal && findings.get(i).statesOrdersSharingASubstance()) ? 1 : 0)
+						|| proposal && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) ? 1 : 0)
 				.thenComparingInt(i -> strengthRank(clauses[i]))
 				.thenComparingInt(i -> STRENGTH_WITHHOLD.equals(clauses[i]) && licensesTheModulesNo(findings.get(i))
 						? 0 : 1));
@@ -6418,7 +6404,7 @@ public class DrugReferenceInjector {
 			lines.add(grid != null ? gridLine(findings, numbers, grid, herOrderRecords)
 					: findingLine(findings.get(i), numbers.get(i), orderRecordNumbers, herOrderRecords, true,
 							substances.get(findings.get(i))));
-			if (grid == null && findings.get(i).statesOrdersSharingASubstance()) {
+			if (grid == null && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				herOwnSharing.add(lines.get(lines.size() - 1));
 			}
 		}
@@ -6504,22 +6490,6 @@ public class DrugReferenceInjector {
 	 * @param opener what to say where nothing is rated a reason to withhold, without its full stop, {@code null} for
 	 *            "No Major interactions", or the empty string for the counts alone
 	 */
-	/**
-	 * The drug a question-pair finding relates its subject to — both named by the question, so no order of hers is its
-	 * partner and {@link SafetyWarning#namedPartners()} is empty — as the finding's own sentence names it, or {@code null}
-	 * for any other finding (ADR Decision 578): <em>"Warfarin interacts with Ibuprofen, also named in the question"</em> is
-	 * the pair Warfarin with Ibuprofen.
-	 */
-	static String askedPartnerOf(SafetyWarning finding) {
-		String detail = finding.getDetail();
-		String opening = finding.getDrug() + " interacts with ";
-		if (detail == null || !finding.namedPartners().isEmpty() || !detail.startsWith(opening)) {
-			return null;
-		}
-		int end = detail.indexOf(DrugSafetyValidator.ALSO_NAMED_IN_THE_QUESTION, opening.length());
-		return end > opening.length() ? detail.substring(opening.length(), end) : null;
-	}
-
 	static String screenSummary(List<SafetyWarning> findings, int drugGroups, String opener) {
 		Map<String, List<String>> rated = new LinkedHashMap<String, List<String>>();
 		Map<String, Integer> ratedPairs = new LinkedHashMap<String, Integer>();
@@ -6535,7 +6505,7 @@ public class DrugReferenceInjector {
 				// A chain rates no pair, so it is counted by chain and by its own name, as a proposal's lead counts it (ADR
 				// Decision 559): counted per order it names, it read as that many interaction cautions.
 				chains++;
-			} else if (finding.statesOrdersSharingASubstance() || finding.isAboutItsOwnOrders()) {
+			} else if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutItsOwnOrders()) {
 				// Her drug in her own orders is a possible duplicate therapy however it was raised, never an unrated
 				// interaction (ADR Decision 592).
 				duplicates++;
@@ -6554,7 +6524,7 @@ public class DrugReferenceInjector {
 					rated.put(rating, labels);
 					ratedPairs.put(rating, 0);
 				}
-				String asked = askedPartnerOf(finding);
+				String asked = DrugSafetyValidator.askedPartnerOf(finding);
 				String label = finding.getDrug() + (!finding.namedPartners().isEmpty()
 						? " with " + joinedAsAList(new ArrayList<String>(finding.namedPartners()))
 						: asked != null ? " with " + asked : "");
@@ -7025,7 +6995,7 @@ public class DrugReferenceInjector {
 	/** Whether any of {@code cited} is an interaction, so a count of them says what is rated a reason to withhold. */
 	private static boolean countsInteractions(List<SafetyWarning> cited) {
 		for (SafetyWarning finding : cited) {
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				return true;
 			}
 		}
@@ -7045,7 +7015,7 @@ public class DrugReferenceInjector {
 		for (SafetyWarning finding : cited) {
 			drugs.add(finding.getDrug());
 			interactions |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					&& !finding.statesOrdersSharingASubstance();
+					&& !SafetyWarningReadings.statesOrdersSharingASubstance(finding);
 		}
 		String body = screenSummary(cited, 0, interactions ? null : "");
 		if (drugs.size() != 1) {
@@ -7084,7 +7054,7 @@ public class DrugReferenceInjector {
 		for (int n = 0; n < lines.size(); n++) {
 			List<Integer> stated = lineFindings.get(n);
 			boolean caution = true;
-			boolean sharesASubstance = stated.size() == 1 && findings.get(stated.get(0)).statesOrdersSharingASubstance();
+			boolean sharesASubstance = stated.size() == 1 && SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(stated.get(0)));
 			for (Integer i : stated) {
 				caution &= STRENGTH_CAUTION.equals(clauses[i]) || STRENGTH_CAUTION_CURRENT_MEDICATION.equals(clauses[i]);
 			}
@@ -7534,7 +7504,7 @@ public class DrugReferenceInjector {
 		// A recorded allergy to the drug itself has no severity to rate, and beside rated lines the sentence read as the
 		// least of them (ADR Decision 192). The record the model reads keeps it.
 		String line = findingBody(finding, withOrderCounts(proposal ? briefDetail(finding) : finding.getDetail(), finding),
-				orderRecordNumbers, true, onceForThis || severitySaidOnce || finding.isARecordedAllergyToItsOwnDrug())
+				orderRecordNumbers, true, onceForThis || severitySaidOnce || SafetyWarningReadings.isARecordedAllergyToItsOwnDrug(finding))
 				+ (currentMedicationContraindication && !onceForThis ? COMPOSED_CURRENT_MEDICATION_REFERENT : "")
 				+ (interactingSubstance == null ? "" : INTERACTING_SUBSTANCE_OPENING + interactingSubstance + ".")
 				+ alsoInOtherOrders(finding)
@@ -7550,11 +7520,11 @@ public class DrugReferenceInjector {
 	 * finding naming several partners states nothing: which of them the orders stand behind would be a guess.
 	 */
 	private static String alsoInOtherOrders(SafetyWarning finding) {
-		if (finding.partnerOrdersUnderOtherNames().isEmpty() || finding.namedPartners().size() != 1) {
+		if (SafetyWarningReadings.partnerOrdersUnderOtherNames(finding).isEmpty() || finding.namedPartners().size() != 1) {
 			return "";
 		}
 		List<String> named = new ArrayList<String>();
-		for (Map.Entry<String, Integer> other : finding.partnerOrdersUnderOtherNames().entrySet()) {
+		for (Map.Entry<String, Integer> other : SafetyWarningReadings.partnerOrdersUnderOtherNames(finding).entrySet()) {
 			named.add(other.getKey() + (other.getValue().intValue() > 1 ? " (" + other.getValue() + " orders)" : ""));
 		}
 		return SAME_INTERACTION_OPENING + DrugSafetyValidator.ACTIVE_ORDER_NOUN + (named.size() > 1 ? "s " : " ")
@@ -7679,7 +7649,7 @@ public class DrugReferenceInjector {
 	private static Set<String> formsOfFindings(List<SafetyWarning> findings) {
 		Set<String> forms = new LinkedHashSet<String>();
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance() && finding.getDrug() != null) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && finding.getDrug() != null) {
 				forms.add(finding.getDrug());
 			}
 		}
@@ -7756,11 +7726,11 @@ public class DrugReferenceInjector {
 		boolean contraindication = false;
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.isAboutAnotherOfHerMedications() || finding.subjectRows().isEmpty()) {
+			if (finding.isAboutAnotherOfHerMedications() || SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 				continue;
 			}
 			boolean ofIt = true;
-			for (DrugReference row : finding.subjectRows()) {
+			for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 				ofIt &= ofItsOrder.contains(row.substanceGroupKey());
 			}
 			if (!ofIt) {
@@ -7772,8 +7742,8 @@ public class DrugReferenceInjector {
 			// A pair: not the finding that her orders already carry it (issue #548), which is typed an interaction too, nor
 			// the one that it is in two or more of her orders (issue #477), which relates it to no OTHER order (ADR
 			// Decision 206).
-			interaction |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
-					&& finding.alreadyOrdered() == null && !namesOnlyItsOwnOrders(finding, itsOwnOrders);
+			interaction |= SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
+					&& SafetyWarningReadings.alreadyOrdered(finding) == null && !namesOnlyItsOwnOrders(finding, itsOwnOrders);
 			// Or a contraindication about it — a recorded allergy to the drug she takes, or to its class — which the
 			// module states as it states one beside interactions (ADR Decision 208).
 			contraindication |= SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType());
@@ -7806,7 +7776,7 @@ public class DrugReferenceInjector {
 		for (Integer i : about) {
 			SafetyWarning finding = findings.get(i);
 			drug = drug == null ? finding.getDrug() : drug;
-			if (finding.alreadyOrdered() != null) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null) {
 				// The orders it names, each cited by the record orderRecordNumbers resolved for its display.
 				List<String> named = new ArrayList<String>();
 				for (String display : finding.namedPartners()) {
@@ -7816,7 +7786,7 @@ public class DrugReferenceInjector {
 				orders = named.isEmpty() ? "" : " (" + DrugSafetyValidator.joinPartners(named) + ")";
 				continue;
 			}
-			if (finding.statesOrdersSharingASubstance() || namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				sharing++;
 			} else if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType())) {
 				interactions += SafetyWarning.pairsOf(finding);
@@ -7839,7 +7809,7 @@ public class DrugReferenceInjector {
 		int unrated = 0;
 		for (Integer i : stated) {
 			SafetyWarning finding = findings.get(i);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& !namesOnlyItsOwnOrders(finding, itsOwnOrders) && statesNoSeverity(finding)) {
 				unrated += SafetyWarning.pairsOf(finding);
 			}
@@ -7886,7 +7856,7 @@ public class DrugReferenceInjector {
 		// grouped with them, left the substances of her combination unnamed (ADR Decision 556).
 		List<SafetyWarning> pairFindings = new ArrayList<SafetyWarning>();
 		for (SafetyWarning finding : statedFindings) {
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				pairFindings.add(finding);
 			}
 		}
@@ -7951,10 +7921,10 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.alreadyOrdered() != null || isTheListsOwn(finding, asked, theListsOwn)) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null || isTheListsOwn(finding, asked, theListsOwn)) {
 				continue;
 			}
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				return null;
 			}
 			sharing.add(finding);
@@ -8048,10 +8018,10 @@ public class DrugReferenceInjector {
 		List<Integer> lines = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.alreadyOrdered() != null || isTheListsOwn(finding, asked, theListsOwn)) {
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null || isTheListsOwn(finding, asked, theListsOwn)) {
 				continue;
 			}
-			if (!finding.statesOrdersSharingASubstance() && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding) && !namesOnlyItsOwnOrders(finding, itsOwnOrders)) {
 				return null;
 			}
 			lines.add(i);
@@ -8166,7 +8136,7 @@ public class DrugReferenceInjector {
 		for (int s = 0; s < 2; s++) {
 			for (int i = 0; i < findings.size(); i++) {
 				SafetyWarning finding = findings.get(i);
-				if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()
+				if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 						|| !isAbout(finding, sides.get(s))) {
 					continue;
 				}
@@ -8251,7 +8221,7 @@ public class DrugReferenceInjector {
 	/** The substances {@code finding}'s partners were resolved to — {@link SafetyWarning#partnerRows()}. */
 	private static Set<Object> partnerSubstances(SafetyWarning finding) {
 		Set<Object> partners = new LinkedHashSet<Object>();
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				partners.add(row.substanceGroupKey());
 			}
@@ -8283,7 +8253,7 @@ public class DrugReferenceInjector {
 	}
 
 	private static boolean hasPartnerOf(SafetyWarning finding, Set<Object> substances) {
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				if (substances.contains(row.substanceGroupKey())) {
 					return true;
@@ -8485,7 +8455,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 			} else if (isAbout(finding, to.substances)) {
@@ -8664,7 +8634,7 @@ public class DrugReferenceInjector {
 				continue;
 			}
 			boolean ofOneNotHers = false;
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& about.size() == 1) {
 				for (AskedDrug drug : asked) {
 					ofOneNotHers |= !drug.isHers(herSubstances) && drug.substances.containsAll(about);
@@ -8759,7 +8729,7 @@ public class DrugReferenceInjector {
 		if (!finding.restsOnSharedClassificationAlone() || !isAbout(finding, subject)) {
 			return false;
 		}
-		for (DrugReference row : finding.classPartnerRows()) {
+		for (DrugReference row : SafetyWarningReadings.classPartnerRows(finding)) {
 			if (partner.contains(row.substanceGroupKey())) {
 				return true;
 			}
@@ -8800,7 +8770,7 @@ public class DrugReferenceInjector {
 		List<Integer> hers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -8953,7 +8923,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 				continue;
@@ -8964,7 +8934,7 @@ public class DrugReferenceInjector {
 			}
 			boolean ofTheFirst = !Collections.disjoint(about, rowOf.get(0).substances);
 			boolean ofTheSecond = !Collections.disjoint(about, rowOf.get(1).substances);
-			if (finding.alreadyOrdered() != null && about.size() == 1 && (ofTheFirst || ofTheSecond)
+			if (SafetyWarningReadings.alreadyOrdered(finding) != null && about.size() == 1 && (ofTheFirst || ofTheSecond)
 					&& hersOfThem.contains(rowOf.get(ofTheFirst ? 0 : 1))) {
 				// That her orders carry the drug is what her line says.
 				continue;
@@ -9155,7 +9125,7 @@ public class DrugReferenceInjector {
 		}
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance() || finding.isAboutAnotherOfHerMedications()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutAnotherOfHerMedications()) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -9309,10 +9279,10 @@ public class DrugReferenceInjector {
 	/** Whether every subject row of {@code finding} is of one of {@code substances} — the finding is about that drug, which
 	 *  a combination asked about by one name is several substances of (ADR Decision 272). */
 	private static boolean isAbout(SafetyWarning finding, Set<Object> substances) {
-		if (finding.subjectRows().isEmpty()) {
+		if (SafetyWarningReadings.subjectRows(finding).isEmpty()) {
 			return false;
 		}
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			if (!substances.contains(row.substanceGroupKey())) {
 				return false;
 			}
@@ -9341,7 +9311,7 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		Set<Object> about = subjectSubstances(finding);
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				about.add(row.substanceGroupKey());
 			}
@@ -9351,7 +9321,7 @@ public class DrugReferenceInjector {
 
 	private static Set<Object> subjectSubstances(SafetyWarning finding) {
 		Set<Object> about = new HashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			about.add(row.substanceGroupKey());
 		}
 		return about;
@@ -9630,7 +9600,7 @@ public class DrugReferenceInjector {
 	 *  its label is (ADR Decision 265). */
 	private static Set<Object> subjectSubstances(SafetyWarning finding, List<DrugReference> orderEntries) {
 		Set<Object> subject = new LinkedHashSet<Object>();
-		for (DrugReference row : finding.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
 			subject.add(row.substanceGroupKey());
 		}
 		if (subject.isEmpty() && finding.getDrug() != null) {
@@ -10056,7 +10026,7 @@ public class DrugReferenceInjector {
 			if (!Collections.disjoint(subjectSubstances(finding, orderEntries), substances)) {
 				return true;
 			}
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					if (substances.contains(row.substanceGroupKey())) {
 						return true;
@@ -10073,7 +10043,7 @@ public class DrugReferenceInjector {
 			List<Set<Object>> substances, boolean between, boolean among) {
 		Set<Object> subject = subjectSubstances(finding, orderEntries);
 		Set<Object> partners = new LinkedHashSet<Object>();
-		for (List<DrugReference> rows : finding.partnerRows().values()) {
+		for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 			for (DrugReference row : rows) {
 				partners.add(row.substanceGroupKey());
 			}
@@ -10081,10 +10051,10 @@ public class DrugReferenceInjector {
 		// and the order a class-only finding names — "… in the same ATC class (J05AF) as active order Stavudine" — whose rows
 		// it carries for this question (ADR Decisions 584, 648): without them "Does lamivudine interact with his ARVs?" was
 		// told the check relates lamivudine to none of them
-		for (DrugReference row : finding.classPartnerRows()) {
+		for (DrugReference row : SafetyWarningReadings.classPartnerRows(finding)) {
 			partners.add(row.substanceGroupKey());
 		}
-		boolean sharing = finding.statesOrdersSharingASubstance();
+		boolean sharing = SafetyWarningReadings.statesOrdersSharingASubstance(finding);
 		Set<Object> first = substances.get(0);
 		if (between) {
 			Set<Object> second = substances.get(1);
@@ -10351,7 +10321,7 @@ public class DrugReferenceInjector {
 		// beside a group it is not one of (ADR Decision 698)
 		Set<Object> itsOwnDuplicates = othersOfTheGroups != null || besideGroupsItIsNotOf ? scope.get(0) : null;
 		Predicate<SafetyWarning> relates = finding -> relatesToTheGroups(finding, orderEntries, scope, between, among)
-				|| itsOwnDuplicates != null && (finding.statesOrdersSharingASubstance() || finding.isAboutItsOwnOrders())
+				|| itsOwnDuplicates != null && (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.isAboutItsOwnOrders())
 						&& !Collections.disjoint(subjectSubstances(finding, orderEntries), itsOwnDuplicates);
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
@@ -10659,12 +10629,12 @@ public class DrugReferenceInjector {
 			// The screen states no subject rows: its subject is the order entry its label is (ADR Decision 265).
 			Set<Object> subject = subjectSubstances(finding, orderEntries);
 			Set<Object> partners = new LinkedHashSet<Object>();
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					partners.add(row.substanceGroupKey());
 				}
 			}
-			boolean relates = finding.statesOrdersSharingASubstance() ? !Collections.disjoint(subject, ofIt)
+			boolean relates = SafetyWarningReadings.statesOrdersSharingASubstance(finding) ? !Collections.disjoint(subject, ofIt)
 					: !Collections.disjoint(subject, ofIt) || !Collections.disjoint(partners, ofIt);
 			if (relates) {
 				relating.add(i);
@@ -10777,13 +10747,13 @@ public class DrugReferenceInjector {
 			// order entry its label is, and its partners are its partner rows.
 			Set<Object> subject = subjectSubstances(finding, orderEntries);
 			Set<Object> partners = new LinkedHashSet<Object>();
-			for (List<DrugReference> rows : finding.partnerRows().values()) {
+			for (List<DrugReference> rows : SafetyWarningReadings.partnerRows(finding).values()) {
 				for (DrugReference row : rows) {
 					partners.add(row.substanceGroupKey());
 				}
 			}
 			boolean relates = false;
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				for (Object substance : subject) {
 					relates |= substances.get(0).contains(substance) && substances.get(1).contains(substance);
 				}
@@ -10838,7 +10808,7 @@ public class DrugReferenceInjector {
 			SafetyWarning finding = findings.get(i);
 			// Or the question-pair arm's finding, whose subject rows are of both drugs, where neither is hers (ADR Decision 331).
 			Set<Object> about = subjectSubstances(finding);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& (isAbout(finding, sides.get(0)) && hasPartnerOf(finding, sides.get(1))
 							|| isAbout(finding, sides.get(1)) && hasPartnerOf(finding, sides.get(0))
 							|| !Collections.disjoint(about, sides.get(0)) && !Collections.disjoint(about, sides.get(1)))) {
@@ -10858,7 +10828,7 @@ public class DrugReferenceInjector {
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
 			if (relating.contains(i) || !SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					|| finding.statesOrdersSharingASubstance()) {
+					|| SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			Set<Object> about = subjectSubstances(finding);
@@ -10915,7 +10885,7 @@ public class DrugReferenceInjector {
 			PatientClinicalContext context, int screened, int unidentified) {
 		List<String> lines = new ArrayList<String>(groupLines);
 		for (int i = 0; i < findings.size(); i++) {
-			if (findings.get(i).statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(findings.get(i))) {
 				lines.add(findingLine(findings.get(i), numbers.get(i), orderRecordNumbers, herOrderRecords, false));
 			}
 		}
@@ -10959,7 +10929,7 @@ public class DrugReferenceInjector {
 		boolean anyShared = false;
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				continue;
 			}
 			anyShared = true;
@@ -11025,7 +10995,7 @@ public class DrugReferenceInjector {
 			names.add(group.find() ? group.group(1) + " (" + group.group(2) + ")" : null);
 		}
 		for (SafetyWarning finding : findings) {
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				names.add(finding.getDrug());
 			}
 		}
@@ -11075,10 +11045,10 @@ public class DrugReferenceInjector {
 				continue;
 			}
 			String line = findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, false, null, true);
-			if (finding.isARecordedAllergyToItsSubstance()) {
+			if (SafetyWarningReadings.isARecordedAllergyToItsSubstance(finding)) {
 				named.add(line);
 				namedDrugs.add(finding.getDrug());
-			} else if (finding.isACrossReactivityFinding()) {
+			} else if (SafetyWarningReadings.isACrossReactivityFinding(finding)) {
 				crossReactive.add(line);
 			} else {
 				return null;
@@ -11305,7 +11275,7 @@ public class DrugReferenceInjector {
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
 			if (SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && isAbout(finding, drug.substances)
-					&& (finding.isARecordedAllergyToItsSubstance() || finding.isACrossReactivityFinding())) {
+					&& (SafetyWarningReadings.isARecordedAllergyToItsSubstance(finding) || SafetyWarningReadings.isACrossReactivityFinding(finding))) {
 				lines.add(findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, true));
 			}
 		}
@@ -11348,16 +11318,16 @@ public class DrugReferenceInjector {
 		List<String> others = new ArrayList<String>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance() || !isAbout(finding, substances)) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding) || !isAbout(finding, substances)) {
 				continue;
 			}
 			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
 					&& !SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())) {
 				return null;
 			}
-			String line = finding.alreadyOrdered() != null ? finding.getDetail() + ". [" + numbers.get(i) + "]"
+			String line = SafetyWarningReadings.alreadyOrdered(finding) != null ? finding.getDetail() + ". [" + numbers.get(i) + "]"
 					: findingLine(finding, numbers.get(i), orderRecordNumbers, herOrderRecords, true);
-			(finding.alreadyOrdered() != null ? already : others).add(line);
+			(SafetyWarningReadings.alreadyOrdered(finding) != null ? already : others).add(line);
 		}
 		if (already.isEmpty()) {
 			return null;
@@ -11410,7 +11380,7 @@ public class DrugReferenceInjector {
 			SafetyWarning finding = findings.get(i);
 			// The question-pair arm's subject rows are of both drugs; the drug-in-play arm's of one, its partner the other.
 			Set<Object> about = subjectSubstances(finding);
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& (!Collections.disjoint(about, asked.get(0).substances)
 							&& !Collections.disjoint(about, asked.get(1).substances)
 							|| isAbout(finding, asked.get(0).substances) && namesAPartnerOf(finding, asked.get(1).substances)
@@ -11470,7 +11440,7 @@ public class DrugReferenceInjector {
 		List<Integer> sharingNumbers = new ArrayList<Integer>();
 		for (int i = 0; i < findings.size(); i++) {
 			SafetyWarning finding = findings.get(i);
-			if (finding.statesOrdersSharingASubstance()) {
+			if (SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				sharing.add(finding);
 				sharingNumbers.add(numbers.get(i));
 			} else if (isAbout(finding, drug.substances) || hasPartnerOf(finding, drug.substances)) {
@@ -11729,7 +11699,7 @@ public class DrugReferenceInjector {
 	/** A recorded allergy whose name names the drug the question proposes — not one of her own orders (ADR Decision
 	 *  192). */
 	private static boolean isAnAllergyToTheDrugProposed(SafetyWarning finding) {
-		return SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && finding.isARecordedAllergyToItsOwnDrug()
+		return SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType()) && SafetyWarningReadings.isARecordedAllergyToItsOwnDrug(finding)
 				&& !finding.isAboutACurrentMedication();
 	}
 
@@ -11737,7 +11707,7 @@ public class DrugReferenceInjector {
 	 *  {@link #COMPOSED_CURRENT_MEDICATION_REFERENT}. */
 	private static boolean isCurrentMedicationContraindication(SafetyWarning finding) {
 		return finding.isAboutACurrentMedication() && SafetyWarning.TYPE_CONTRAINDICATION.equals(finding.getType())
-				&& finding.orderScheduledStart() == null;
+				&& SafetyWarningReadings.orderScheduledStart(finding) == null;
 	}
 
 	/**
@@ -11774,10 +11744,10 @@ public class DrugReferenceInjector {
 		for (Integer i : order) {
 			SafetyWarning finding = findings.get(i);
 			String note = RestatedReversePairs.note(finding);
-			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || finding.statesOrdersSharingASubstance()
+			if (!SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) || SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					|| finding.getSeverity() == null || note.isEmpty() || finding.namedPartners().isEmpty()
-					|| substances.containsKey(finding) || finding.orderScheduledStart() != null
-					|| !finding.partnerScheduledStarts().isEmpty()) {
+					|| substances.containsKey(finding) || SafetyWarningReadings.orderScheduledStart(finding) != null
+					|| !SafetyWarningReadings.partnerScheduledStarts(finding).isEmpty()) {
 				continue;
 			}
 			String key = finding.getSeverity() + "\u0000" + note;
@@ -11867,7 +11837,7 @@ public class DrugReferenceInjector {
 			Integer agreed = null;
 			for (Integer i : grid) {
 				Integer count = findings.get(i).namedPartners().contains(name)
-						? findings.get(i).partnerOrderCounts().get(name) : null;
+						? SafetyWarningReadings.partnerOrderCounts(findings.get(i)).get(name) : null;
 				if (count == null || agreed != null && !agreed.equals(count)) {
 					agreed = null;
 					break;
@@ -11915,7 +11885,7 @@ public class DrugReferenceInjector {
 	private static Map<SafetyWarning, String> interactingSubstancesOfSharedOrders(List<SafetyWarning> findings) {
 		Map<List<String>, List<SafetyWarning>> byDrugAndOrder = new LinkedHashMap<List<String>, List<SafetyWarning>>();
 		for (SafetyWarning finding : findings) {
-			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !finding.statesOrdersSharingASubstance()
+			if (SafetyWarning.TYPE_INTERACTION.equals(finding.getType()) && !SafetyWarningReadings.statesOrdersSharingASubstance(finding)
 					&& finding.namedPartners().size() == 1) {
 				List<String> key = Arrays.asList(finding.getDrug(), finding.namedPartners().get(0));
 				List<SafetyWarning> group = byDrugAndOrder.get(key);
@@ -11954,7 +11924,7 @@ public class DrugReferenceInjector {
 		// 288): beside the lopinavir's own line, a ritonavir's read as a second rating of the same pair.
 		for (SafetyWarning finding : findings) {
 			if (substances.containsKey(finding) || !SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-					|| finding.statesOrdersSharingASubstance() || finding.namedPartners().size() != 1) {
+					|| SafetyWarningReadings.statesOrdersSharingASubstance(finding) || finding.namedPartners().size() != 1) {
 				continue;
 			}
 			String partner = finding.namedPartners().get(0);
@@ -11990,7 +11960,7 @@ public class DrugReferenceInjector {
 			// And only where the display names another substance the module resolved the chip's orders to — one of its
 			// matched names (SafetyWarning.matchedOrderNames) — so an order of one substance, named by its salt and its
 			// strength, is not: "Levothyroxine sodium 75 mcg" is levothyroxine's alone.
-			for (String matched : finding.matchedOrderNames()) {
+			for (String matched : SafetyWarningReadings.matchedOrderNames(finding)) {
 				String another = matched == null ? "" : matched.split(" \\(", 2)[0].trim();
 				if (!another.isEmpty() && !itsNames.contains(DrugReference.foldedLower(another))
 						&& !DrugReference.foldedLower(matched.trim()).equals(DrugReference.foldedLower(partner.trim()))
@@ -12011,7 +11981,7 @@ public class DrugReferenceInjector {
 	private static List<SafetyWarning> notHerOwnOrdersSharingASubstance(List<SafetyWarning> findings) {
 		List<SafetyWarning> bearing = new ArrayList<SafetyWarning>(findings.size());
 		for (SafetyWarning finding : findings) {
-			if (!finding.statesOrdersSharingASubstance()) {
+			if (!SafetyWarningReadings.statesOrdersSharingASubstance(finding)) {
 				bearing.add(finding);
 			}
 		}
@@ -12072,10 +12042,10 @@ public class DrugReferenceInjector {
 	 */
 	public static boolean isAboutGivingTheDrugAHistoryQuestionNames(SafetyWarning chip, List<String> historyQuestionDrugRows) {
 		if (historyQuestionDrugRows.isEmpty() || !SafetyWarning.TYPE_INTERACTION.equals(chip.getType())
-				|| chip.isAboutACurrentMedication() || chip.subjectRows().isEmpty()) {
+				|| chip.isAboutACurrentMedication() || SafetyWarningReadings.subjectRows(chip).isEmpty()) {
 			return false;
 		}
-		for (DrugReference row : chip.subjectRows()) {
+		for (DrugReference row : SafetyWarningReadings.subjectRows(chip)) {
 			if (!historyQuestionDrugRows.contains(row.getId())) {
 				return false;
 			}
@@ -12198,8 +12168,8 @@ public class DrugReferenceInjector {
 		StringBuilder brief = new StringBuilder(sentences.get(0));
 		int last = sentences.size() - 1;
 		boolean folded = SafetyWarning.TYPE_INTERACTION.equals(finding.getType())
-				&& finding.carriesUnratedRelationship();
-		boolean scheduled = finding.orderScheduledStart() != null;
+				&& SafetyWarningReadings.carriesUnratedRelationship(finding);
+		boolean scheduled = SafetyWarningReadings.orderScheduledStart(finding) != null;
 		// A chain's last sentence says it is no rating of the pair: without it the drug-disease rating its first sentence
 		// states reads as one (ADR Decisions 111, 559).
 		boolean chain = isAChain(finding);

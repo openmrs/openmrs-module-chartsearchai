@@ -422,7 +422,7 @@ public class DrugReference {
 	 *         merge different sets of rows. Identity is the right fallback for all of them because
 	 *         every set they group is resolved against {@link DrugReferenceService}'s shared
 	 *         {@code getAll()} cache, so one row is one object.
-	 *         {@link DrugReferenceInjector#matchingEntries} deliberately falls back to
+	 *         {@code DrugReferenceInjector.matchingEntries} deliberately falls back to
 	 *         {@link #getId()} instead, not to this — see there.
 	 */
 	Object substanceGroupKey() {
@@ -560,7 +560,7 @@ public class DrugReference {
 	 * Which of two rows of ONE substance should represent it — the row a collapsed chip is named after
 	 * ({@code DrugSafetyValidator.interactionSubject}, issue #162, and since issues #206/#236 every chip
 	 * arm through {@code DrugSafetyValidator.SubstanceSubjects}), the row a collapsed reference
-	 * record is rendered from ({@link DrugReferenceInjector#matchingEntries}, issue #163), and the row a
+	 * record is rendered from ({@code DrugReferenceInjector.matchingEntries}, issue #163), and the row a
 	 * class chip names its PARTNER by ({@code DrugSafetyValidator.entryForAtcCode}, issue #174 site 1 —
 	 * where the ambiguity is not two rows a question resolved but the several rows that all publish the
 	 * one ATC code being looked up). Shared rather than decided three times, because those surfaces
@@ -642,7 +642,7 @@ public class DrugReference {
 	 * disagree on it, so the second is only ever reached between rows that agree, and it therefore cannot
 	 * replace an unqualified row with a qualified one. It can still move LATERALLY between two rows that
 	 * agree — which is what all three of its shipped moves are — so "monotone" here means the weaker
-	 * thing; {@link DrugReferenceInjector#matchingEntries}' bullet says so at its own site. Read that in
+	 * thing; {@code DrugReferenceInjector.matchingEntries}' bullet says so at its own site. Read that in
 	 * the predicate's terms and not the raw string's: since issue #250 an elected row may CARRY a
 	 * trailing parenthetical where that parenthetical is its own substance name, which is what the
 	 * A/Vietnam family now does.
@@ -3189,7 +3189,7 @@ public class DrugReference {
 	/**
 	 * Formats a dose number for display, dropping a redundant trailing {@code .0} so an integral
 	 * dose renders as "400" not "400.0". Shared by the reference renderer
-	 * ({@link DrugReferenceInjector}) and the safety validator ({@link DrugSafetyValidator}) so both
+	 * ({@code DrugReferenceInjector}) and the safety validator ({@link DrugSafetyValidator}) so both
 	 * print doses identically.
 	 */
 	static String formatNumber(double value) {

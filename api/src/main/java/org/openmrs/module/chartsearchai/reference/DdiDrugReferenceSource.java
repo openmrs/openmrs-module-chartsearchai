@@ -123,7 +123,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * occurs, and both markers appear only in that leading position. They are machine artifacts, not
  * prose, and the note reaches three surfaces verbatim — the clinician's chip detail, the rendered
  * reference record, and the pre-answer safety finding that reuses that chip detail
- * ({@link DrugReferenceInjector#renderFinding}) — so {@link #mechanismText} strips a leading
+ * ({@code DrugReferenceInjector.renderFinding}) — so {@link #mechanismText} strips a leading
  * marker instead of passing it through (issue #116). Marker <em>shape</em>, not a fixed list of
  * the two seen today: a KB refresh emitting a sibling tag would otherwise leak it verbatim
  * exactly as these two did.

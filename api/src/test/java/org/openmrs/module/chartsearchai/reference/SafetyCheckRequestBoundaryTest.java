@@ -37,7 +37,7 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * {@code DrugClassTerms}, {@code QuestionSubstanceTerms} and the question readers of
  * {@code DrugReferenceInjector} (ADR Decision 829). The check is to be usable by a caller that
  * has no question — the O3 order basket first — so it may not read one, nor name chartsearchai's reading of
- * one, {@link QuestionSafetyCheckRequest}: a caller hands the check that reading through a
+ * one, {@code QuestionSafetyCheckRequest}: a caller hands the check that reading through a
  * {@link SafetyCheckRequest.Maker}, which the check asks once it has resolved her orders (ADR Decision 837).
  *
  * <p><b>Read from the compiled class files, never the source</b>, so a comment or a string that names
@@ -53,19 +53,42 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  */
 public class SafetyCheckRequestBoundaryTest {
 
-	private static final String PACKAGE = "org.openmrs.module.chartsearchai.reference.";
+	/** The side's package, where the validator's family is read. */
+	private static final String SIDE = "org.openmrs.module.chartsearchai.reference.";
 
-	private static final String ROUTER = "org.openmrs.module.chartsearchai.api.impl.QueryScopeRouter";
+	/** chartsearchai's package of the question's grammar since the move of ADR Decision 849. */
+	private static final String CHARTSEARCHAI = "org.openmrs.module.chartsearchai.api.impl.";
 
-	private static final String UNRECOGNISED_NAME = PACKAGE + "UnrecognisedDrugName";
+	private static final String ROUTER = CHARTSEARCHAI + "QueryScopeRouter";
 
-	private static final String CLASS_TERMS = PACKAGE + "DrugClassTerms";
+	private static final String UNRECOGNISED_NAME = CHARTSEARCHAI + "UnrecognisedDrugName";
 
-	private static final String SUBSTANCE_TERMS = PACKAGE + "QuestionSubstanceTerms";
+	private static final String CLASS_TERMS = CHARTSEARCHAI + "DrugClassTerms";
 
-	private static final String INJECTOR = PACKAGE + "DrugReferenceInjector";
+	private static final String SUBSTANCE_TERMS = CHARTSEARCHAI + "QuestionSubstanceTerms";
 
-	private static final String QUESTION_REQUEST = PACKAGE + "QuestionSafetyCheckRequest";
+	private static final String INJECTOR = CHARTSEARCHAI + "DrugReferenceInjector";
+
+	private static final String QUESTION_REQUEST = CHARTSEARCHAI + "QuestionSafetyCheckRequest";
+
+	/**
+	 * Every class of the grammar {@link #theCheckReadsNoQuestionGrammar} forbids the check is one the build compiled,
+	 * under the name it forbids: a class that moved away leaves the check forbidding a name nothing holds, which reads
+	 * nothing and passes. On the bare move of ADR Decision 849, before these names followed the classes to
+	 * {@code api.impl}, that is what the check did.
+	 */
+	@Test
+	public void everyClassItForbidsTheCheckIsCompiledUnderThatName() {
+		List<String> missing = new ArrayList<String>();
+		for (String name : Arrays.asList(ROUTER, UNRECOGNISED_NAME, CLASS_TERMS, SUBSTANCE_TERMS, INJECTOR,
+			QUESTION_REQUEST)) {
+			if (!Files.isRegularFile(classesDirectory().resolve(name.replace('.', '/') + ".class"))) {
+				missing.add(name);
+			}
+		}
+		assertEquals(new ArrayList<String>(), missing, "the check is forbidden classes the build compiles under no"
+				+ " such name, so it forbids nothing there: name them where they are");
+	}
 
 	@Test
 	public void theCheckReadsNoQuestionGrammar() throws IOException {
@@ -103,7 +126,7 @@ public class SafetyCheckRequestBoundaryTest {
 	}
 
 	/**
-	 * The positive control: the question's readings moved into {@link QuestionSafetyCheckRequest}
+	 * The positive control: the question's readings moved into {@code QuestionSafetyCheckRequest}
 	 * rather than vanishing, and that class file is read by the same walk.
 	 */
 	@Test
@@ -150,7 +173,7 @@ public class SafetyCheckRequestBoundaryTest {
 
 	/** {@code DrugSafetyValidator.class} and every {@code DrugSafetyValidator$*.class} beside it. */
 	private static List<Path> validatorFamily() throws IOException {
-		Path directory = classesDirectory().resolve(PACKAGE.replace('.', '/'));
+		Path directory = classesDirectory().resolve(SIDE.replace('.', '/'));
 		try (Stream<Path> files = Files.list(directory)) {
 			return files.filter(f -> {
 				String name = f.getFileName().toString();

@@ -381,7 +381,7 @@ public class LlmInferenceServiceTest {
 		//
 		// Real mappings from the real injector over the real DDInter excerpt, so the values
 		// asserted are the ones production computes, not hand-set stand-ins.
-		List<RecordMapping> mappings = org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport
+		List<RecordMapping> mappings = DrugReferenceChartTestSupport
 				.injectedDdinterMappings("is warfarin safe to add?");
 		RecordMapping reference = null;
 		RecordMapping chartRecord = null;
@@ -525,13 +525,13 @@ public class LlmInferenceServiceTest {
 		PatientChart chart = new PatientChart("records", mappings);
 
 		LlmInferenceService service = new LlmInferenceService();
-		service.setDrugReferenceInjector(new org.openmrs.module.chartsearchai.reference.DrugReferenceInjector() {
+		service.setDrugReferenceInjector(new DrugReferenceInjector() {
 
 			@Override
 			public org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart inject(
 					org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart,
 					org.openmrs.Patient patient, String question,
-					org.openmrs.module.chartsearchai.reference.ChartReadStatus readStatus) {
+					ChartReadStatus readStatus) {
 				return chart;
 			}
 		});

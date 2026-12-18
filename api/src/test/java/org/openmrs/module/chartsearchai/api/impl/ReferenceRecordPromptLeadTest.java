@@ -12,7 +12,6 @@ package org.openmrs.module.chartsearchai.api.impl;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 
 /**
  * The prompt's record-type rules and the leads the injector actually writes name the same tokens.

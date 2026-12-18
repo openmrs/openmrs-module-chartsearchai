@@ -49,7 +49,7 @@ The feature is **off by default**. Two global properties gate everything:
 
 | Global property | Default | Set it to |
 |---|---|---|
-| `chartsearchai.drugReference.enabled` | `false` | `true` — the master switch. With this off, both the injector and the validator short-circuit to empty regardless of every other setting |
+| `chartsearchai.drugReference.enabled` | `false` | `true` — the master switch. With this off, the injector and the validator's entry points taking a patient short-circuit to empty regardless of every other setting |
 | `chartsearchai.drugReference.sourceFormat` | `ddinter` | leave it — `ddinter` is already the default and the whole knowledge base is bundled in the `.omod`, so no download and no `dataFilePath` are needed |
 
 Then confirm what actually loaded, **before** asking anything. The load is lazy, so reading the

@@ -64,10 +64,9 @@ import org.openmrs.util.PrivilegeConstants;
  *
  * <p><b>The capture is scoped to the BUILDER's own logger, not to the package.</b> These are
  * POSITIVE assertions, and for a positive the package's reach is a liability rather than a
- * protection: {@code DrugReferenceValidity}, {@code DrugReferenceService}'s inert-load line,
- * {@code JsonDrugReferenceSource} and {@code DrugReferenceInjector}'s reconciliation line all log
- * under {@code …chartsearchai.reference}, and any of them firing inside the window would make these
- * pass while the line under test stayed at DEBUG.
+ * protection: {@code DrugReferenceValidity}, {@code DrugReferenceService}'s inert-load line and
+ * {@code JsonDrugReferenceSource} all log under {@code …chartsearchai.reference}, and any of them
+ * firing inside the window would make these pass while the line under test stayed at DEBUG.
  *
  * <p><b>What that scoping does NOT exclude is the builder's own nameless-order WARN</b>
  * ({@code PatientClinicalContextBuilder}, the active-order loop), which logs under the very logger

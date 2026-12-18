@@ -87,7 +87,7 @@ public class ArchitectureGuardTest {
 	/** The one class that may write the two {@code RecordMapping} stamps the injector cases guard, and
 	 *  a class the issue #432 case requires to pass a {@code null} stop date. */
 	private static final String INJECTOR_CLASS_FILE =
-			"org/openmrs/module/chartsearchai/reference/DrugReferenceInjector.class";
+			"org/openmrs/module/chartsearchai/api/impl/DrugReferenceInjector.class";
 
 	/** The class file the issue #315 case walks, and the one class that may write its stamp. */
 	private static final String SERIALIZED_RECORD_CLASS_FILE =
@@ -645,17 +645,14 @@ public class ArchitectureGuardTest {
 	 * it would tie a question of its own to that contract. chartsearchai decodes a marker itself where its question is
 	 * about an answer's text, with {@code ChartSearchAiUtils.citedIndexes}, and asks the answer's resolution where it
 	 * publishes a citation (root {@code CLAUDE.md}). Every class of the API module but the side's, which is the
-	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, is read for a reference
-	 * to it through any type that is a {@code ChartRecord}, a method handle's included; and the walk must find the
-	 * validator asking it, or it read no calls.
+	 * {@code reference} package, is read for a reference to it through any type that is a {@code ChartRecord}, a method
+	 * handle's included; and the walk must find the validator asking it, or it read no calls.
 	 */
 	@Test
 	public void noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt() throws IOException {
 		Path classes = apiClassesDirectory();
 		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
-				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
-					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
 		java.util.Set<String> owners = typesThatAreAChartRecord(classes);
 		java.util.Set<String> asking = new java.util.TreeSet<>();
 		java.util.Set<String> theSideAsking = new java.util.TreeSet<>();
@@ -839,8 +836,7 @@ public class ArchitectureGuardTest {
 	 * Whether and when an order starts is the drug-safety side's {@code OrderStart} to decide (ADR Decision 830), so that
 	 * the chart line and the chips cannot decide it two ways: no class of chartsearchai's asks core's {@code isStarted()}
 	 * or {@code getEffectiveStartDate()} of an order — every class of the API module but the side's, which is the
-	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, chartsearchai's classes in
-	 * that package among them. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
+	 * {@code reference} package. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
 	 * alone. Read from the compiled classes, so a call in any spelling is one and a comment is none; and the walk must
 	 * find {@code QueryStoreChartBuilder} asking core for an order's effective stop date, or it read no order's calls.
 	 */
@@ -848,9 +844,7 @@ public class ArchitectureGuardTest {
 	public void noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted() throws IOException {
 		Path classes = apiClassesDirectory();
 		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
-				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
-					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
 		java.util.Set<String> asking = new java.util.TreeSet<>();
 		java.util.Set<String> askingTheStopDate = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
@@ -2608,6 +2602,477 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * What the move of ADR Decision 849 made public on a warning or on an interaction-pair extent, both of which reach
+	 * the wire, is read in the api by the classes that read it before the move, and by no other. Of the warning's,
+	 * three readers taking an argument, so that the wire test asks no key of them, read what a warning keeps off the
+	 * wire, as the readings {@link #theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} holds do (ADR Decision
+	 * 847), and {@code restrictedTo} states a chip over fewer of the members it merged. Of the extent's: a below-floor
+	 * pair's orders, her own among them, whose displays name her medications (ADR Decision 102), whether they have all
+	 * started and whether a mechanism is on file, and the drug-in-play arm's statements per substance, with the
+	 * {@code statedForAll} ADR Decision 847 published beside them, and an interaction rule's {@code mechanismOnFile},
+	 * which the move published too. Each is read as a call naming its owner, so a local variable or another class's
+	 * member of the same name is none of these. The side's own classes, the {@code reference} package, are not asked.
+	 */
+	@Test
+	public void theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead() throws IOException {
+		String warning = org.openmrs.module.chartsearchai.reference.SafetyWarning.class.getName();
+		String pair = org.openmrs.module.chartsearchai.reference.PairChipExtent.BelowFloorPair.class.getName();
+		String sink = org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink.class.getName();
+		String rule = org.openmrs.module.chartsearchai.reference.DrugReference.Interaction.class.getName();
+		java.util.Map<String, java.util.Set<String>> expected = new java.util.TreeMap<>();
+		expected.put(warning + ".orderDisplayPrintedAs",
+			new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")));
+		expected.put(warning + ".rowsOfPartner",
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector", "RestatedReversePairs")));
+		for (String member : new String[] { warning + ".reconciledPartnerNoteName", warning + ".restrictedTo",
+				pair + ".herOrders", pair + ".drugOrders", pair + ".partnerOrders", pair + ".onStartedOrdersOnly",
+				pair + ".mechanismOnFile", sink + ".statedFor", sink + ".statedForAll", rule + ".mechanismOnFile" }) {
+			expected.put(member, new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
+		}
+		java.util.Map<String, java.util.Set<String>> found = new java.util.TreeMap<>();
+		for (String member : expected.keySet()) {
+			int dot = member.lastIndexOf('.');
+			found.put(member, classesOutsideTheSideCalling(member.substring(0, dot), member.substring(dot + 1)));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(expected, found, "the api classes outside the side that read each"
+				+ " member the move published on a warning, an interaction-pair extent or an interaction rule, and"
+				+ " statedForAll, all but restrictedTo reading what the wire is kept from (ADR Decisions 102, 847, 849): a"
+				+ " new reader is a new place that state reaches");
+	}
+
+	/**
+	 * chartsearchai builds a patient's clinical context in one place, the injector's pass. {@code ChartReadStatus}
+	 * exists because a second context, built only to ask what the first one read, is the two-resolutions-that-agree
+	 * shape issue #151 records as failing silently and in one direction; the builder being package-private kept
+	 * chartsearchai from building one until the move of ADR Decision 849 made it public for the injector, so this holds
+	 * the classes outside the side that name it to the injector alone.
+	 */
+	@Test
+	public void chartSearchAiBuildsAPatientsContextInTheInjectorAlone() throws IOException {
+		org.junit.jupiter.api.Assertions.assertEquals(
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")),
+			classesOutsideTheSideNaming("org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder"),
+			"the api classes outside the side that name PatientClinicalContextBuilder: a second context built to ask"
+					+ " what the first read is issue #151's shape, and doubles the chart reads (ChartReadStatus)");
+	}
+
+	/**
+	 * chartsearchai records a pass's chart-read verdict in one place, the injector's: {@code ChartReadStatus.record} has
+	 * one writer, {@code DrugReferenceInjector.inject}, and a second producer anywhere is issue #151's shape. The method
+	 * being package-private kept every class outside the {@code reference} package from it until the move of ADR
+	 * Decision 849 put {@code ChartReadStatus} in {@code api.impl}, beside {@code LlmInferenceService}, which builds the
+	 * status it hands the pass, so this holds its callers to the injector.
+	 */
+	@Test
+	public void theChartReadVerdictIsRecordedByTheInjectorAlone() throws IOException {
+		org.junit.jupiter.api.Assertions.assertEquals(
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")),
+			classesOutsideTheSideCalling(ChartReadStatus.class.getName(), "record"),
+			"the api classes that call ChartReadStatus.record: the verdict has one writer, the injector's pass, and a"
+					+ " second producer is issue #151's shape (ADR Decision 849)");
+	}
+
+	/**
+	 * chartsearchai asks which drug class a question names in one place, the injector's pass, which raises its note only
+	 * where nothing the question names resolved: {@code DrugClassTerms.namedDrugClass} is not self-gating, so a second
+	 * caller would publish a class for a question the module resolved a substance for, a second resolution of one
+	 * question that can disagree with the prompt (issue #151's shape), and a consumer reads the answer off the injected
+	 * chart instead. Package-private kept every class outside the {@code reference} package from it until the move of
+	 * ADR Decision 849 put {@code DrugClassTerms} in {@code api.impl}, so this holds its callers to the injector.
+	 */
+	@Test
+	public void theQuestionsDrugClassIsAskedByTheInjectorAlone() throws IOException {
+		org.junit.jupiter.api.Assertions.assertEquals(
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")),
+			classesOutsideTheSideCalling(DrugClassTerms.class.getName(), "namedDrugClass"),
+			"the api classes that call DrugClassTerms.namedDrugClass: a second caller is a second resolution of one"
+					+ " question, issue #151's shape (ADR Decision 849)");
+	}
+
+	/** The nine classes of chartsearchai's that the move of ADR Decision 849 took out of the side's package. */
+	private static final java.util.Set<String> THE_NINE = java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(
+		java.util.Arrays.asList("ChartReadStatus", "ConflictingOrderStatement", "DrugClassTerms", "DrugReferenceInjector",
+			"ModuleAnswerStatement", "QuestionSafetyCheckRequest", "QuestionSubstanceTerms", "RestatedReversePairs",
+			"UnrecognisedDrugName")));
+
+	/**
+	 * What the nine classes of ADR Decision 849 kept to their package is reached by the nine alone: no other class of
+	 * the api reaches a member or a type of theirs that a class of another package cannot, a member that is not public
+	 * or whose class is not, as the compiler held while they sat in the {@code reference} package. Since the move they
+	 * share {@code api.impl} with {@code LlmInferenceService}, {@code LlmProvider} and the rest, which reach the
+	 * injector's {@code injectRecords}, {@code preAnswerFindings} and test seams unless something refuses them. Read as
+	 * the constant pool's references to a method, a field or a class, and as the descriptors and signatures that name a
+	 * type, of a parameter, a field, a local variable or a type argument. What is out of its reach is a constant javac
+	 * writes into its reader, which {@link #noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt} holds by its
+	 * text for the clauses among them, and a name written in a string. Nor does a class of theirs extend one of the
+	 * nine, under whose name it would reach an inherited member and could override a package-private one, neither of
+	 * which a reference names. The nine's references to one another's are its positive control.
+	 */
+	@Test
+	public void whatTheNineKeptToTheirPackageIsReachedByTheNineAlone() throws IOException {
+		java.util.Set<String> nine = THE_NINE;
+		Path classes = apiClassesDirectory();
+		Path impl = classes.resolve("org/openmrs/module/chartsearchai/api/impl");
+		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.Map<String, javassist.bytecode.ClassFile> theirs = new java.util.TreeMap<>();
+		java.util.List<Path> others = new ArrayList<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).collect(
+					java.util.stream.Collectors.toList())) {
+				String simple = file.getFileName().toString();
+				String top = simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+						: simple.indexOf('$'));
+				if (file.getParent().equals(impl) && nine.contains(top)) {
+					javassist.bytecode.ClassFile classFile = readClassFile(file);
+					theirs.put(classFile.getName(), classFile);
+				} else if (!file.getParent().equals(side)) {
+					others.add(file);
+				}
+			}
+		}
+		java.util.Set<String> keptTypes = new java.util.TreeSet<>();
+		java.util.Set<String> keptMembers = new java.util.TreeSet<>();
+		for (javassist.bytecode.ClassFile classFile : theirs.values()) {
+			boolean open = isOpen(classFile.getName(), theirs);
+			if (!open) {
+				keptTypes.add(classFile.getName());
+			}
+			for (javassist.bytecode.MethodInfo method : classFile.getMethods()) {
+				if (!open || !javassist.bytecode.AccessFlag.isPublic(method.getAccessFlags())) {
+					keptMembers.add(classFile.getName() + "." + method.getName() + method.getDescriptor());
+				}
+			}
+			for (javassist.bytecode.FieldInfo field : classFile.getFields()) {
+				if (!open || !javassist.bytecode.AccessFlag.isPublic(field.getAccessFlags())) {
+					keptMembers.add(classFile.getName() + "." + field.getName() + field.getDescriptor());
+				}
+			}
+		}
+		java.util.Set<String> compiled = new java.util.TreeSet<>();
+		for (String name : theirs.keySet()) {
+			String simple = name.substring(name.lastIndexOf('.') + 1);
+			if (simple.indexOf('$') < 0) {
+				compiled.add(simple);
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(nine, compiled,
+			"precondition: each of the nine is compiled in api.impl");
+		java.util.Set<String> amongTheNine = new java.util.TreeSet<>();
+		for (javassist.bytecode.ClassFile classFile : theirs.values()) {
+			amongTheNine.addAll(keptReaches(classFile.getConstPool(), keptTypes, keptMembers));
+		}
+		org.junit.jupiter.api.Assertions.assertTrue(amongTheNine.contains(ChartReadStatus.class.getName()
+				+ ".record(Z)V"), "positive control: the injector's record of the chart-read verdict is a reach of"
+						+ " this kind, or the scan reads nothing and refuses nothing; it found " + amongTheNine);
+		java.util.Set<String> violations = new java.util.TreeSet<>();
+		for (Path file : others) {
+			javassist.bytecode.ClassFile classFile = readClassFile(file);
+			for (String reach : keptReaches(classFile.getConstPool(), keptTypes, keptMembers)) {
+				violations.add(file.getFileName() + " reaches " + reach);
+			}
+			if (theirs.containsKey(classFile.getSuperclass())) {
+				violations.add(file.getFileName() + " extends " + classFile.getSuperclass());
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.emptySet(), violations,
+			"no class of the api but the nine reaches what their package kept to itself before the move (ADR Decision"
+					+ " 849): the compiler refused it while they sat in the reference package");
+	}
+
+	/**
+	 * What the move published on the side for the nine is read by the nine alone, the mirror of
+	 * {@link #whatTheNineKeptToTheirPackageIsReachedByTheNineAlone}: every type and member the move of ADR Decision 849
+	 * made public on the side for them, and the four context-taking {@code validate} overloads it made public for
+	 * chartsearchai's tests, which the compiler kept to the {@code reference} package before it, is listed in
+	 * {@code chartsearchai-test/move-849-published.txt}, and no other class of the api reaches one, by a call, a class
+	 * reference, or a descriptor or signature naming a published type, nor extends a class of the side, under whose
+	 * name it would reach a published member. Each carries the side's rules with it, the module's "No" being
+	 * {@code ratedAReasonToWithhold} and never {@code licensesWithholding}, and each new reader adds to what the side
+	 * must keep once it is a module of its own. The list is checked first, each entry a public type or member the side
+	 * declares, so a member renamed or dropped fails here rather than leaving its entry guarding nothing; the nine's
+	 * reads of it are the positive control.
+	 */
+	@Test
+	public void whatTheSidePublishedForTheNineIsReadByTheNineAlone() throws IOException {
+		java.util.Set<String> published = publishedByTheMove();
+		Path classes = apiClassesDirectory();
+		Path impl = classes.resolve("org/openmrs/module/chartsearchai/api/impl");
+		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.Map<String, javassist.bytecode.ClassFile> sides = new java.util.TreeMap<>();
+		java.util.Map<Path, Boolean> others = new java.util.TreeMap<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).collect(
+					java.util.stream.Collectors.toList())) {
+				String simple = file.getFileName().toString();
+				String top = simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+						: simple.indexOf('$'));
+				if (file.getParent().equals(side)) {
+					javassist.bytecode.ClassFile classFile = readClassFile(file);
+					sides.put(classFile.getName(), classFile);
+				} else {
+					others.put(file, file.getParent().equals(impl) && THE_NINE.contains(top));
+				}
+			}
+		}
+		java.util.List<String> stale = new ArrayList<>();
+		for (String entry : published) {
+			int paren = entry.indexOf('(');
+			if (paren < 0) {
+				if (!sides.containsKey(entry) || !isOpen(entry, sides)) {
+					stale.add(entry);
+				}
+				continue;
+			}
+			String head = entry.substring(0, paren);
+			String owner = head.substring(0, head.lastIndexOf('.'));
+			String name = head.substring(head.lastIndexOf('.') + 1);
+			String parameters = entry.substring(paren);
+			javassist.bytecode.ClassFile classFile = sides.get(owner);
+			if (classFile == null || !isOpen(owner, sides) || classFile.getMethods().stream().noneMatch(m -> m.getName()
+					.equals(name) && m.getDescriptor().startsWith(parameters)
+					&& javassist.bytecode.AccessFlag.isPublic(m.getAccessFlags()))) {
+				stale.add(entry);
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.emptyList(), stale,
+			"precondition: each entry of the move's list is a public type or member of the side");
+		java.util.Set<String> byTheNine = new java.util.TreeSet<>();
+		java.util.Set<String> violations = new java.util.TreeSet<>();
+		for (java.util.Map.Entry<Path, Boolean> each : others.entrySet()) {
+			javassist.bytecode.ClassFile classFile = readClassFile(each.getKey());
+			java.util.Set<String> reaches = publishedReaches(classFile.getConstPool(), published);
+			if (each.getValue()) {
+				byTheNine.addAll(reaches);
+			} else {
+				for (String reach : reaches) {
+					violations.add(each.getKey().getFileName() + " reaches " + reach);
+				}
+				if (sides.containsKey(classFile.getSuperclass())) {
+					violations.add(each.getKey().getFileName() + " extends " + classFile.getSuperclass());
+				}
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertTrue(byTheNine.contains(
+			"org.openmrs.module.chartsearchai.reference.PatientClinicalContextBuilder.build(Lorg/openmrs/Patient;)"),
+			"positive control: the injector builds the patient's context through a member the move published, or the"
+					+ " scan reads nothing and refuses nothing; it found " + byTheNine);
+		org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.emptySet(), violations,
+			"no class of the api but the nine reads what the move published on the side for them (ADR Decision 849):"
+					+ " each brings the side's rules with it, and adds to what the side must keep once it is a module"
+					+ " of its own");
+	}
+
+	/** {@code chartsearchai-test/move-849-published.txt}'s entries, its comments and blank lines left out. */
+	private static java.util.Set<String> publishedByTheMove() throws IOException {
+		java.util.Set<String> entries = new java.util.TreeSet<>();
+		for (String line : Files.readAllLines(ModuleSourceRoot.apiRoot()
+				.resolve("src/test/resources/chartsearchai-test/move-849-published.txt"))) {
+			String entry = line.trim();
+			if (!entry.isEmpty() && !entry.startsWith("#")) {
+				entries.add(entry);
+			}
+		}
+		return entries;
+	}
+
+	/**
+	 * The entries of {@code published} that {@code pool} names: a type by a class reference, or by a descriptor or a
+	 * signature naming it, a member by a method or a field reference, each as its owner, its name and its parameters'
+	 * descriptors.
+	 */
+	private static java.util.Set<String> publishedReaches(javassist.bytecode.ConstPool pool,
+			java.util.Set<String> published) {
+		java.util.Set<String> types = new java.util.TreeSet<>();
+		for (String entry : published) {
+			if (entry.indexOf('(') < 0) {
+				types.add(entry);
+			}
+		}
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		for (int i = 1; i < pool.getSize(); i++) {
+			int tag = pool.getTag(i);
+			String reach = null;
+			if (tag == javassist.bytecode.ConstPool.CONST_Class) {
+				reach = pool.getClassInfo(i);
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Utf8) {
+				found.addAll(typesNamedIn(pool.getUtf8Info(i), types));
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Methodref) {
+				String type = pool.getMethodrefType(i);
+				reach = pool.getMethodrefClassName(i) + "." + pool.getMethodrefName(i)
+						+ type.substring(0, type.indexOf(')') + 1);
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Fieldref) {
+				reach = pool.getFieldrefClassName(i) + "." + pool.getFieldrefName(i);
+			}
+			if (reach != null && published.contains(reach)) {
+				found.add(reach);
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The types of {@code types}, each a binary name, that {@code text} names the way a descriptor or a signature does:
+	 * {@code L}, the internal name, then {@code ;}, or {@code <} where type arguments follow.
+	 */
+	private static java.util.Set<String> typesNamedIn(String text, java.util.Set<String> types) {
+		java.util.Set<String> named = new java.util.TreeSet<>();
+		if (text.indexOf('L') < 0) {
+			return named;
+		}
+		for (String type : types) {
+			String internal = "L" + type.replace('.', '/');
+			for (int at = text.indexOf(internal); at >= 0; at = text.indexOf(internal, at + 1)) {
+				int end = at + internal.length();
+				if (end < text.length() && (text.charAt(end) == ';' || text.charAt(end) == '<')) {
+					named.add(type);
+					break;
+				}
+			}
+		}
+		return named;
+	}
+
+	private static javassist.bytecode.ClassFile readClassFile(Path file) throws IOException {
+		try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+			return new javassist.bytecode.ClassFile(in);
+		}
+	}
+
+	/**
+	 * Whether a class of another package can name {@code name}: it is public and, if nested, so is every class it sits
+	 * in, by the {@code InnerClasses} flags, which carry a nested class's own access.
+	 */
+	private static boolean isOpen(String name, java.util.Map<String, javassist.bytecode.ClassFile> classes) {
+		javassist.bytecode.ClassFile classFile = classes.get(name);
+		javassist.bytecode.InnerClassesAttribute inner = (javassist.bytecode.InnerClassesAttribute) classFile
+				.getAttribute(javassist.bytecode.InnerClassesAttribute.tag);
+		if (inner != null) {
+			for (int i = 0; i < inner.tableLength(); i++) {
+				if (name.equals(inner.innerClass(i))) {
+					String outer = inner.outerClass(i);
+					return javassist.bytecode.AccessFlag.isPublic(inner.accessFlags(i)) && outer != null
+							&& classes.containsKey(outer) && isOpen(outer, classes);
+				}
+			}
+		}
+		return javassist.bytecode.AccessFlag.isPublic(classFile.getAccessFlags());
+	}
+
+	/**
+	 * The kept types and members {@code pool} names, each as its owner, name and descriptor: a type by a class
+	 * reference, or by a descriptor or a signature naming it, of a parameter, a field, a local variable or a type
+	 * argument.
+	 */
+	private static java.util.Set<String> keptReaches(javassist.bytecode.ConstPool pool, java.util.Set<String> keptTypes,
+			java.util.Set<String> keptMembers) {
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		for (int i = 1; i < pool.getSize(); i++) {
+			int tag = pool.getTag(i);
+			String reach = null;
+			if (tag == javassist.bytecode.ConstPool.CONST_Class) {
+				reach = keptTypes.contains(pool.getClassInfo(i)) ? pool.getClassInfo(i) : null;
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Utf8) {
+				found.addAll(typesNamedIn(pool.getUtf8Info(i), keptTypes));
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Methodref) {
+				reach = pool.getMethodrefClassName(i) + "." + pool.getMethodrefName(i) + pool.getMethodrefType(i);
+			} else if (tag == javassist.bytecode.ConstPool.CONST_Fieldref) {
+				reach = pool.getFieldrefClassName(i) + "." + pool.getFieldrefName(i) + pool.getFieldrefType(i);
+			}
+			if (reach != null && (keptTypes.contains(reach) || keptMembers.contains(reach))) {
+				found.add(reach);
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * No class of the api but the injector carries a clause the injector keeps from the model's prompt,
+	 * {@code FINDING_UNCORROBORATED_MATCH} and {@code FINDING_CHART_ORDER_LEAD}, or a lead of the reading's three
+	 * sections, package-private with them: each is evidence inside a finding, and a prompt or a question to the model
+	 * carrying one would teach it a third strength class, which ADR Decision 44 refused. Package-private kept
+	 * {@code LlmProvider} and {@code LlmInferenceService} from them while they sat in another package; since the move
+	 * of ADR Decision 849 they share the injector's, so this reads every class file of the api, where a constant a
+	 * class used is written in as the clause's text.
+	 */
+	@Test
+	public void noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt() throws IOException {
+		java.util.Map<String, java.util.Set<String>> carriers = new java.util.TreeMap<>();
+		for (String clause : new String[] { DrugReferenceInjector.FINDING_UNCORROBORATED_MATCH,
+				DrugReferenceInjector.FINDING_CHART_ORDER_LEAD, DrugReferenceInjector.RECORDED_READING_LEAD,
+				DrugReferenceInjector.NOT_RECORDED_READING_LEAD, DrugReferenceInjector.UNCORROBORATED_READING_LEAD }) {
+			java.util.Set<String> found = new java.util.TreeSet<>();
+			try (java.util.stream.Stream<Path> tree = Files.walk(apiClassesDirectory())) {
+				for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+						.collect(java.util.stream.Collectors.toList())) {
+					if (constantPoolStrings(file).stream().anyMatch(s -> s.contains(clause.trim()))) {
+						String simple = file.getFileName().toString();
+						found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+								: simple.indexOf('$')));
+					}
+				}
+			}
+			carriers.put(clause.trim(), found);
+		}
+		java.util.Map<String, java.util.Set<String>> expected = new java.util.TreeMap<>();
+		for (String clause : carriers.keySet()) {
+			expected.put(clause, new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(expected, carriers, "the api classes carrying each clause the"
+				+ " injector keeps from the model's prompt (ADR Decisions 44, 849): the injector writes it inside a"
+				+ " finding, and no prompt or question to the model may carry it");
+	}
+
+	/**
+	 * The top-level simple names of the api's classes outside the side's folder that call {@code method} of
+	 * {@code owner}, by a {@code CONSTANT_Methodref} naming both, a method reference's included: a call rather than the
+	 * name, which a field, a local variable or another class's method of that name would carry as well.
+	 */
+	private static java.util.Set<String> classesOutsideTheSideCalling(String owner, String method) throws IOException {
+		Path classes = apiClassesDirectory();
+		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.getParent().equals(side))
+					.collect(java.util.stream.Collectors.toList())) {
+				javassist.bytecode.ConstPool pool;
+				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+					pool = new javassist.bytecode.ClassFile(in).getConstPool();
+				}
+				for (int i = 1; i < pool.getSize(); i++) {
+					if (pool.getTag(i) == javassist.bytecode.ConstPool.CONST_Methodref
+							&& owner.equals(pool.getMethodrefClassName(i)) && method.equals(pool.getMethodrefName(i))) {
+						String simple = file.getFileName().toString();
+						found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+								: simple.indexOf('$')));
+					}
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds
+	 * {@code name}.
+	 */
+	private static java.util.Set<String> classesOutsideTheSideNaming(String name) throws IOException {
+		Path classes = apiClassesDirectory();
+		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.getParent().equals(side))
+					.collect(java.util.stream.Collectors.toList())) {
+				if (constantPoolStrings(file).contains(name)) {
+					String simple = file.getFileName().toString();
+					found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+							: simple.indexOf('$')));
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
 	 * {@code DrugReferenceInjector.inject} has exactly ONE arity, and that is what keeps the
 	 * chart-read verdict reaching the answer (issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/247">#247</a>).
@@ -2633,8 +3098,7 @@ public class ArchitectureGuardTest {
 	@Test
 	public void theInjectorExposesExactlyOneInjectArity() {
 		List<String> arities = new ArrayList<>();
-		for (java.lang.reflect.Method method : org.openmrs.module.chartsearchai.reference
-				.DrugReferenceInjector.class.getDeclaredMethods()) {
+		for (java.lang.reflect.Method method : DrugReferenceInjector.class.getDeclaredMethods()) {
 			if ("inject".equals(method.getName())) {
 				arities.add(java.util.Arrays.toString(method.getParameterTypes()));
 			}

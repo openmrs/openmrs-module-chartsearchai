@@ -57,8 +57,8 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  *
  * <p>Every case drives the real validator over a real parsed dataset through
  * {@link DrugReferenceTestSupport}, with no mock and no reimplementation. The seam is
- * {@code standingChartAlerts(PatientClinicalContext)}, which is where {@code validate}'s own
- * package-private seam sits and what every contextless case in
+ * {@code standingChartAlerts(PatientClinicalContext)}, which sits below the gate as {@code validate}'s
+ * overloads taking a context do, and is what every contextless case in
  * {@code ActiveOrderContraindicationTest} already drives; the two GPs above it are covered by
  * {@link #theStandingEntryGatesOnTheSharedTogglePredicate} and by
  * {@code StandingChartAlertsToggleContextTest}, which needs a real {@code Context} and so cannot live
@@ -445,7 +445,7 @@ public class StandingChartAlertsTest {
 	 * case in this suite can reach it.
 	 *
 	 * <p>The cases above enter at {@code standingChartAlerts(PatientClinicalContext)}, which sits BELOW
-	 * the gate exactly as {@code validate}'s own package-private seam does; the omod wire test cannot
+	 * the gate exactly as {@code validate}'s overloads taking a context do; the omod wire test cannot
 	 * see it either, since it stubs the public method outright. So a public entry that forgot the gate,
 	 * or that read its own combination of switches, would leave every one of them green while serving
 	 * standing alerts on an install where the screen stands down. This case is the only thing in the
@@ -532,8 +532,8 @@ public class StandingChartAlertsTest {
 
 		// And the SEAM itself, which is the cheaper way in. Counting the constant catches a second site
 		// that asks for UNBOUNDED; it does not catch one that calls standingChartAlerts(context), which
-		// is package-private and reachable from DrugReferenceInjector, DrugReferenceService and every
-		// other class in this package. Measured by a review agent: folding a standing pass into the
+		// is package-private and reachable from DrugReferenceService and every other class in this
+		// package. Measured by a review agent: folding a standing pass into the
 		// public ANSWER entry — issue #143's over-reach reinstated on every response — spelled no
 		// UNBOUNDED and left the whole api suite green.
 		List<Integer> seamNamings = scan.literalOffsets("standingChartAlerts(");
@@ -562,8 +562,7 @@ public class StandingChartAlertsTest {
 	 * The TWO ways a class in this package could reach the unbounded pass, neither of which the
 	 * source scan above can see. Both members are package-private — the seam
 	 * {@code standingChartAlerts(PatientClinicalContext)} and {@code SubjectMatterScope} alike — so
-	 * {@code DrugReferenceInjector}, which already calls {@code validate}, could call either without
-	 * appearing in a scan of one file.
+	 * any other class of this package could call either without appearing in a scan of one file.
 	 *
 	 * <p>The second needle is the one that was missing: the case above counts
 	 * {@code SubjectMatterScope.UNBOUNDED} inside {@code DrugSafetyValidator.java} ONLY, and this walk

@@ -1283,9 +1283,11 @@ public class ChartSearchAiUtils {
 	 *         {@code containsWord} too. Two reasons hold. That family FOLDS DIACRITICS and this
 	 *         deliberately does not — a rating is the module's own closed vocabulary, so an accented
 	 *         spelling of it is not a thing to accommodate, while folding one silently would widen
-	 *         what an answer may say. And {@code containsWord} is package-private in the drug-safety
-	 *         package, so reaching it from {@code api.impl} means widening the drug-name matcher out
-	 *         of the package whose instructions bind it (#260). It is a boundary rule beside that
+	 *         what an answer may say. And {@code containsWord} is the drug-safety side's matcher of drug names, which
+	 *         the side's instructions bind (#260), public since the move of ADR Decision 849 for the classes of
+	 *         chartsearchai's that left the side's package and match drug and class names with it, the question's
+	 *         readers among them: a rating question of chartsearchai's own would tie itself to it.
+	 *         It is a boundary rule beside that
 	 *         family rather than inside it — {@code DrugReference.boundedTokenIndex}'s javadoc
 	 *         enumerates the routes that share ITS scan, and this is not one of them.
 	 *

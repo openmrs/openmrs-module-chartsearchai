@@ -31,11 +31,8 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingPartnerCoverage;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
 import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartReadStatus;
 import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
@@ -90,8 +87,9 @@ public class FindingPartnerLogDisclosureTest {
 	 *  <p><b>What this scope reaches, measured rather than reasoned.</b> Every event these cases
 	 *  captured on 2026-09-16 came from three loggers, all inside {@code ...api.impl}:
 	 *  {@code LlmInferenceService}, {@code ReferenceProseFidelityCheck} and the check itself. The
-	 *  answer path's other half — the validator and the injector, which log from
-	 *  {@code ...chartsearchai.reference} — is stubbed out below (the injected chart is built in
+	 *  answer path's other half — the validator, which logs from {@code ...chartsearchai.reference}, and the
+	 *  injector, from {@code ...api.impl.DrugReferenceInjector} since the move of ADR Decision 849 — is stubbed
+	 *  out below (the injected chart is built in
 	 *  {@link #setUp}, before any capture opens), so naming the root reaches nothing there, and those
 	 *  two sites are pinned where they are written:
 	 *  {@code ActiveOrderReconciliationTest.theReconciliationWarnIdentifiesTheOrderByUuidAndNeverByItsDrugName}

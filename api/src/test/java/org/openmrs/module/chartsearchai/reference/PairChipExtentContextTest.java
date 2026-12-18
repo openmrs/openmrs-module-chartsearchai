@@ -239,9 +239,9 @@ public class PairChipExtentContextTest extends PairChipExtentContextTestSupport 
 		DrugSafetyValidator spy = new DrugSafetyValidator() {
 
 			@Override
-			List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
-					List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
-					PairChipExtent.Sink pairExtentSink) {
+			public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request,
+					PatientClinicalContext rawContext, List<? extends ChartRecord> mappings,
+					List<DrugReference> resolvedOrderEntries, PairChipExtent.Sink pairExtentSink) {
 				handedDown.add(pairExtentSink);
 				return super.validate(answer, request, rawContext, mappings, resolvedOrderEntries,
 						pairExtentSink);

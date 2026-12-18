@@ -588,7 +588,7 @@ public class ChartSearchAiConstants {
 	 */
 	public static final String RESOURCE_TYPE_DRUG_ORDER = "drug_order";
 
-	/** Reference data, not patient data — injected by {@link org.openmrs.module.chartsearchai.reference.DrugReferenceInjector}. */
+	/** Reference data, not patient data — injected by {@link org.openmrs.module.chartsearchai.api.impl.DrugReferenceInjector}. */
 	public static final String RESOURCE_TYPE_DRUG_REFERENCE = "drug_reference";
 
 	/**
@@ -606,7 +606,7 @@ public class ChartSearchAiConstants {
 	/**
 	 * One of the patient's ACTIVE drug orders, read from {@code OrderService}, that the serialized
 	 * chart carries no drug-order record for — injected by
-	 * {@link org.openmrs.module.chartsearchai.reference.DrugReferenceInjector} so the answer cannot
+	 * {@link org.openmrs.module.chartsearchai.api.impl.DrugReferenceInjector} so the answer cannot
 	 * deny a medication the drug-safety chips simultaneously name (issue #118).
 	 *
 	 * <p>Unlike {@link #RESOURCE_TYPE_DRUG_REFERENCE} and {@link #RESOURCE_TYPE_SAFETY_FINDING},

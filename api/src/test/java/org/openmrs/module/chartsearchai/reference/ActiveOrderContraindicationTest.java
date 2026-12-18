@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
 
 import java.util.List;
 

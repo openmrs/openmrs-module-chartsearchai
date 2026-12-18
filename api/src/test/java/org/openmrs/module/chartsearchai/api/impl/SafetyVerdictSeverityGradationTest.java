@@ -19,7 +19,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceInjector;
 
 /**
  * The strength of a safety answer's opening call follows the finding's own stated strength (#283).

@@ -339,7 +339,7 @@ public final class PairChipExtent {
 		/** The row's {@code DrugReference.Interaction.mechanismOnFile()}: {@code null} where its source says
 		 *  nothing. A module-composed answer says no mechanism is on file only where every pair's is
 		 *  {@code FALSE} (ADR Decision 144). */
-		Boolean mechanismOnFile() {
+		public Boolean mechanismOnFile() {
 			return mechanismOnFile;
 		}
 
@@ -349,13 +349,13 @@ public final class PairChipExtent {
 		 * cites her order by (ADR Decision 142). Empty where the partner side resolved to no entry. Never on
 		 * the wire: a partner is one of her medications (ADR Decision 102), and the wire states it by label.
 		 */
-		List<String> herOrders() {
+		public List<String> herOrders() {
 			return herOrders;
 		}
 
 		/** Whether {@link #herOrders()} is non-empty and every one of those orders has started — a
 		 *  module-composed answer states only those (ADR Decision 142). */
-		boolean onStartedOrdersOnly() {
+		public boolean onStartedOrdersOnly() {
 			return onStartedOrdersOnly;
 		}
 
@@ -364,7 +364,7 @@ public final class PairChipExtent {
 		 * module-composed answer cites the pair's orders (ADR Decision 589). Empty where no arm stated them. Never on the
 		 * wire, for {@link #herOrders()}'s reason.
 		 */
-		List<String> drugOrders() {
+		public List<String> drugOrders() {
 			return drugOrders;
 		}
 		/**
@@ -372,7 +372,7 @@ public final class PairChipExtent {
 		 * the drug's (ADR Decision 589). Apart from {@link #herOrders()}, which the proposal walk fills and a screen leaves
 		 * empty, and which Decision 142's answer reads. Never on the wire.
 		 */
-		List<String> partnerOrders() {
+		public List<String> partnerOrders() {
 			return partnerOrders;
 		}
 		/** This pair, carrying {@code orders} as {@link #drugOrders()}. */
@@ -462,7 +462,7 @@ public final class PairChipExtent {
 		 * wire: the published statement is {@link #stated()} alone, and a second number there would be the sum of
 		 * two populations this class's javadoc forbids. {@code null} where that arm stated nothing about it.
 		 */
-		PairChipExtent statedFor(Object substance) {
+		public PairChipExtent statedFor(Object substance) {
 			return perQuestionSubstance.get(substance);
 		}
 

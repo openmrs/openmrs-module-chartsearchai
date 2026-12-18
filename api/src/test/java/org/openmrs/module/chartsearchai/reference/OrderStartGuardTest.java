@@ -30,8 +30,7 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 /**
  * Whether and when an order starts is decided in one place, {@link OrderStart} (ADR Decision 830): no other class of the
  * drug-safety side asks core's {@code isStarted()} or {@code getEffectiveStartDate()} of an order. The side is the
- * {@code reference} package less {@link DrugSafetyBoundaryRatchetTest#CHARTSEARCHAI_SIDE}; chartsearchai's classes,
- * those in that package among them, are held to asking it nowhere by
+ * {@code reference} package; chartsearchai's classes are held to asking it nowhere by
  * {@code ArchitectureGuardTest.noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted}. Read from the compiled
  * classes, so a call in any spelling is one and a comment is none; and {@code OrderStart} must be found asking, or the
  * walk read nothing.
@@ -44,10 +43,7 @@ public class OrderStartGuardTest {
 		assertTrue(Files.isDirectory(classes), "no " + classes + ", so this guard would forbid nothing");
 		Set<String> asking = new TreeSet<String>();
 		try (Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
-					.filter(f -> !DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
-						f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", "")))
-					.collect(Collectors.toList())) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).collect(Collectors.toList())) {
 				ClassFile classFile;
 				try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
 					classFile = new ClassFile(in);

@@ -87,7 +87,7 @@ public class ArchitectureGuardTest {
 	/** The one class that may write the two {@code RecordMapping} stamps the injector cases guard, and
 	 *  a class the issue #432 case requires to pass a {@code null} stop date. */
 	private static final String INJECTOR_CLASS_FILE =
-			"org/openmrs/module/chartsearchai/reference/DrugReferenceInjector.class";
+			"org/openmrs/module/chartsearchai/api/impl/DrugReferenceInjector.class";
 
 	/** The class file the issue #315 case walks, and the one class that may write its stamp. */
 	private static final String SERIALIZED_RECORD_CLASS_FILE =
@@ -645,17 +645,14 @@ public class ArchitectureGuardTest {
 	 * it would tie a question of its own to that contract. chartsearchai decodes a marker itself where its question is
 	 * about an answer's text, with {@code ChartSearchAiUtils.citedIndexes}, and asks the answer's resolution where it
 	 * publishes a citation (root {@code CLAUDE.md}). Every class of the API module but the side's, which is the
-	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, is read for a reference
-	 * to it through any type that is a {@code ChartRecord}, a method handle's included; and the walk must find the
-	 * validator asking it, or it read no calls.
+	 * {@code reference} package, is read for a reference to it through any type that is a {@code ChartRecord}, a method
+	 * handle's included; and the walk must find the validator asking it, or it read no calls.
 	 */
 	@Test
 	public void noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt() throws IOException {
 		Path classes = apiClassesDirectory();
 		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
-				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
-					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
 		java.util.Set<String> owners = typesThatAreAChartRecord(classes);
 		java.util.Set<String> asking = new java.util.TreeSet<>();
 		java.util.Set<String> theSideAsking = new java.util.TreeSet<>();
@@ -839,8 +836,7 @@ public class ArchitectureGuardTest {
 	 * Whether and when an order starts is the drug-safety side's {@code OrderStart} to decide (ADR Decision 830), so that
 	 * the chart line and the chips cannot decide it two ways: no class of chartsearchai's asks core's {@code isStarted()}
 	 * or {@code getEffectiveStartDate()} of an order — every class of the API module but the side's, which is the
-	 * {@code reference} package less {@code DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE}, chartsearchai's classes in
-	 * that package among them. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
+	 * {@code reference} package. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
 	 * alone. Read from the compiled classes, so a call in any spelling is one and a comment is none; and the walk must
 	 * find {@code QueryStoreChartBuilder} asking core for an order's effective stop date, or it read no order's calls.
 	 */
@@ -848,9 +844,7 @@ public class ArchitectureGuardTest {
 	public void noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted() throws IOException {
 		Path classes = apiClassesDirectory();
 		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference)
-				&& !org.openmrs.module.chartsearchai.reference.DrugSafetyBoundaryRatchetTest.CHARTSEARCHAI_SIDE.contains(
-					f.getFileName().toString().replaceAll("(\\$.*)?\\.class$", ""));
+		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
 		java.util.Set<String> asking = new java.util.TreeSet<>();
 		java.util.Set<String> askingTheStopDate = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
@@ -2608,6 +2602,105 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * The warning's readers the move of ADR Decision 849 made public, each taking an argument so that the wire test
+	 * asks no key of it, are read in the api by the classes that read them before the move, and by no other: each reads
+	 * what a warning keeps off the wire, as the readings
+	 * {@link #theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} holds do (ADR Decision 847). The side's own
+	 * classes, the {@code reference} package, are not asked.
+	 */
+	@Test
+	public void theWarningsReadersTheMovePublishedAreReadWhereTheyWereRead() throws IOException {
+		java.util.Map<String, java.util.Set<String>> expected = new java.util.TreeMap<>();
+		expected.put("orderDisplayPrintedAs",
+			new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")));
+		expected.put("reconciledPartnerNoteName",
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
+		expected.put("rowsOfPartner",
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector", "RestatedReversePairs")));
+		java.util.Map<String, java.util.Set<String>> found = new java.util.TreeMap<>();
+		for (String reader : expected.keySet()) {
+			found.put(reader, classesOutsideTheSideNaming(reader));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(expected, found, "the api classes outside the side that read each"
+				+ " of the warning's readers the move published, each reading what a warning keeps off the wire (ADR"
+				+ " Decisions 847, 849): a new reader is a new place that state reaches");
+	}
+
+	/**
+	 * chartsearchai builds a patient's clinical context in one place, the injector's pass. {@code ChartReadStatus}
+	 * exists because a second context, built only to ask what the first one read, is the two-resolutions-that-agree
+	 * shape issue #151 records as failing silently and in one direction; the builder being package-private kept
+	 * chartsearchai from building one until the move of ADR Decision 849 made it public for the injector, so this holds
+	 * the classes outside the side that name it to the injector alone.
+	 */
+	@Test
+	public void chartSearchAiBuildsAPatientsContextInTheInjectorAlone() throws IOException {
+		org.junit.jupiter.api.Assertions.assertEquals(
+			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")),
+			classesOutsideTheSideNaming("org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder"),
+			"the api classes outside the side that name PatientClinicalContextBuilder: a second context built to ask"
+					+ " what the first read is issue #151's shape, and doubles the chart reads (ChartReadStatus)");
+	}
+
+	/**
+	 * No class of the api but the injector carries a clause the injector keeps from the model's prompt,
+	 * {@code FINDING_UNCORROBORATED_MATCH} and {@code FINDING_CHART_ORDER_LEAD}, or a lead of the reading's three
+	 * sections, package-private with them: each is evidence inside a finding, and a prompt or a question to the model
+	 * carrying one would teach it a third strength class, which ADR Decision 44 refused. Package-private kept
+	 * {@code LlmProvider} and {@code LlmInferenceService} from them while they sat in another package; since the move
+	 * of ADR Decision 849 they share the injector's, so this reads every class file of the api, where a constant a
+	 * class used is written in as the clause's text.
+	 */
+	@Test
+	public void noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt() throws IOException {
+		java.util.Map<String, java.util.Set<String>> carriers = new java.util.TreeMap<>();
+		for (String clause : new String[] { DrugReferenceInjector.FINDING_UNCORROBORATED_MATCH,
+				DrugReferenceInjector.FINDING_CHART_ORDER_LEAD, DrugReferenceInjector.RECORDED_READING_LEAD,
+				DrugReferenceInjector.NOT_RECORDED_READING_LEAD, DrugReferenceInjector.UNCORROBORATED_READING_LEAD }) {
+			java.util.Set<String> found = new java.util.TreeSet<>();
+			try (java.util.stream.Stream<Path> tree = Files.walk(apiClassesDirectory())) {
+				for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+						.collect(java.util.stream.Collectors.toList())) {
+					if (constantPoolStrings(file).stream().anyMatch(s -> s.contains(clause.trim()))) {
+						String simple = file.getFileName().toString();
+						found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+								: simple.indexOf('$')));
+					}
+				}
+			}
+			carriers.put(clause.trim(), found);
+		}
+		java.util.Map<String, java.util.Set<String>> expected = new java.util.TreeMap<>();
+		for (String clause : carriers.keySet()) {
+			expected.put(clause, new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(expected, carriers, "the api classes carrying each clause the"
+				+ " injector keeps from the model's prompt (ADR Decisions 44, 849): the injector writes it inside a"
+				+ " finding, and no prompt or question to the model may carry it");
+	}
+
+	/**
+	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds
+	 * {@code name}.
+	 */
+	private static java.util.Set<String> classesOutsideTheSideNaming(String name) throws IOException {
+		Path classes = apiClassesDirectory();
+		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		java.util.Set<String> found = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.startsWith(side))
+					.collect(java.util.stream.Collectors.toList())) {
+				if (constantPoolStrings(file).contains(name)) {
+					String simple = file.getFileName().toString();
+					found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
+							: simple.indexOf('$')));
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
 	 * {@code DrugReferenceInjector.inject} has exactly ONE arity, and that is what keeps the
 	 * chart-read verdict reaching the answer (issue
 	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/247">#247</a>).
@@ -2633,8 +2726,7 @@ public class ArchitectureGuardTest {
 	@Test
 	public void theInjectorExposesExactlyOneInjectArity() {
 		List<String> arities = new ArrayList<>();
-		for (java.lang.reflect.Method method : org.openmrs.module.chartsearchai.reference
-				.DrugReferenceInjector.class.getDeclaredMethods()) {
+		for (java.lang.reflect.Method method : DrugReferenceInjector.class.getDeclaredMethods()) {
 			if ("inject".equals(method.getName())) {
 				arities.add(java.util.Arrays.toString(method.getParameterTypes()));
 			}

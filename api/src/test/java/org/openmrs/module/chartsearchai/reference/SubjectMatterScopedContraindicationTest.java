@@ -13,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ORDER_RECORD;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.TUMOUR_RECORD;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.ULCER_RECORD;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceChartTestSupport.chart;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.TUMOUR_RECORD;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ULCER_RECORD;
+import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chart;
 
 import java.util.List;
 

@@ -44,7 +44,7 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * and is not truncated for the same reason as the declaration lookups: a guard that reads nothing
  * satisfies every "is not called here" assertion by containing nothing.
  */
-final class SourceScan {
+public final class SourceScan {
 
 	private final String relativePath;
 
@@ -52,7 +52,7 @@ final class SourceScan {
 
 	/** @param relativePath the file under {@code api/}, e.g.
 	 *                     {@code src/main/java/.../DrugSafetyValidator.java} */
-	SourceScan(String relativePath) throws IOException {
+	public SourceScan(String relativePath) throws IOException {
 		this.relativePath = relativePath;
 		Path file = ModuleSourceRoot.apiRoot().resolve(relativePath);
 		assertTrue(Files.exists(file), "no " + relativePath + " under " + ModuleSourceRoot.apiRoot()
@@ -81,12 +81,12 @@ final class SourceScan {
 	 *         opens — the region a guard wants when it forbids a NAME, since a method's declaration
 	 *         mentions its own name and sits outside the braces.
 	 */
-	Region declarationAndBody(String declaration) {
+	public Region declarationAndBody(String declaration) {
 		return new Region(uniqueOffset(declaration), body(declaration).end());
 	}
 
 	/** @return the brace-delimited body FOLLOWING the one occurrence of {@code declaration}. */
-	Region body(String declaration) {
+	public Region body(String declaration) {
 		int from = uniqueOffset(declaration);
 		int open = source.indexOf('{', from);
 		assertTrue(open >= 0, "no opening brace after \"" + declaration + "\" in " + relativePath);
@@ -110,12 +110,12 @@ final class SourceScan {
 
 	/** @return the blanked text of {@code region}, braces included, for a guard that pins a whole
 	 *          body rather than forbidding one name inside it. */
-	String text(Region region) {
+	public String text(Region region) {
 		return source.substring(region.start(), region.end() + 1);
 	}
 
 	/** @return every offset of the literal {@code needle}. */
-	List<Integer> literalOffsets(String needle) {
+	public List<Integer> literalOffsets(String needle) {
 		List<Integer> found = new ArrayList<Integer>();
 		int at = source.indexOf(needle);
 		while (at >= 0) {
@@ -126,7 +126,7 @@ final class SourceScan {
 	}
 
 	/** @return every match of {@code pattern}. */
-	List<Integer> matches(Pattern pattern) {
+	public List<Integer> matches(Pattern pattern) {
 		List<Integer> found = new ArrayList<Integer>();
 		Matcher matcher = pattern.matcher(source);
 		while (matcher.find()) {
@@ -136,13 +136,13 @@ final class SourceScan {
 	}
 
 	/** @return the trimmed line {@code at} sits on. */
-	String statementAt(int at) {
+	public String statementAt(int at) {
 		int from = source.lastIndexOf('\n', at) + 1;
 		int to = source.indexOf('\n', at);
 		return source.substring(from, to < 0 ? source.length() : to).trim();
 	}
 
-	int lineOf(int at) {
+	public int lineOf(int at) {
 		int line = 1;
 		for (int i = 0; i < at; i++) {
 			if (source.charAt(i) == '\n') {
@@ -152,7 +152,7 @@ final class SourceScan {
 		return line;
 	}
 
-	List<Integer> linesOf(List<Integer> offsets) {
+	public List<Integer> linesOf(List<Integer> offsets) {
 		List<Integer> lines = new ArrayList<Integer>();
 		for (int at : offsets) {
 			lines.add(lineOf(at));
@@ -224,7 +224,7 @@ final class SourceScan {
 	 *         {@code ChipSubjectOneResolutionTest} still inline their own and are outside that change,
 	 *         so the drift they can make is theirs.
 	 */
-	boolean names(Region region, String needle) {
+	public boolean names(Region region, String needle) {
 		for (Integer at : literalOffsets(needle)) {
 			if (region.contains(at)) {
 				return true;
@@ -234,26 +234,26 @@ final class SourceScan {
 	}
 
 	/** A brace-delimited span of the source. */
-	static final class Region {
+	public static final class Region {
 
 		private final int start;
 
 		private final int end;
 
-		Region(int start, int end) {
+		public Region(int start, int end) {
 			this.start = start;
 			this.end = end;
 		}
 
-		int start() {
+		public int start() {
 			return start;
 		}
 
-		int end() {
+		public int end() {
 			return end;
 		}
 
-		boolean contains(int at) {
+		public boolean contains(int at) {
 			return at >= start && at <= end;
 		}
 	}

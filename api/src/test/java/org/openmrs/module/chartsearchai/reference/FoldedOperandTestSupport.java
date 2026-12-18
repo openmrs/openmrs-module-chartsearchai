@@ -37,7 +37,7 @@ public abstract class FoldedOperandTestSupport {
 		public final List<DrugReference.FoldedName> witnessed =
 				new ArrayList<DrugReference.FoldedName>();
 
-		Probe(String id) {
+		public Probe(String id) {
 			setId(id);
 			setName(id);
 			// Two aliases: one of its own, and one BOTH probes share. The shared one is what puts the two
@@ -48,25 +48,25 @@ public abstract class FoldedOperandTestSupport {
 		}
 
 		@Override
-		boolean matchesDrugName(DrugReference.FoldedName drugName) {
+		public boolean matchesDrugName(DrugReference.FoldedName drugName) {
 			named.add(drugName);
 			return super.matchesDrugName(drugName);
 		}
 
 		@Override
-		int nameMatchStrength(DrugReference.FoldedName drugName) {
+		public int nameMatchStrength(DrugReference.FoldedName drugName) {
 			ranked.add(drugName);
 			return super.nameMatchStrength(drugName);
 		}
 
 		@Override
-		List<String> aliasesNaming(DrugReference.FoldedName drugName) {
+		public List<String> aliasesNaming(DrugReference.FoldedName drugName) {
 			witnessed.add(drugName);
 			return super.aliasesNaming(drugName);
 		}
 
 		@Override
-		boolean matchesFoldedText(String foldedLowerText) {
+		public boolean matchesFoldedText(String foldedLowerText) {
 			prose.add(foldedLowerText);
 			return super.matchesFoldedText(foldedLowerText);
 		}

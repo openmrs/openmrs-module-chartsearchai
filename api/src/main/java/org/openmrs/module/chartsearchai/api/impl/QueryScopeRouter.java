@@ -294,8 +294,8 @@ public final class QueryScopeRouter {
 	 * interaction ({@link #INTERACTION_CUES}) or asking after their safety or a change to them
 	 * ({@link #MEDICATION_SAFETY_CUES}). The disjunction is what {@link #isInteractionScreening}
 	 * conjoins with the MEDICATIONS intent, and it is a separate method so each family can be
-	 * mutated on its own: neuter either alternative and read which cases redden. Public for
-	 * {@code ConflictingOrderStatement}, which asks it on its own: an allergy question asking whether
+	 * mutated on its own: neuter either alternative and read which cases redden.
+	 * {@code ConflictingOrderStatement} asks it on its own: an allergy question asking whether
 	 * something is safe is a drug-safety question, whatever intent it matched.
 	 */
 	public static boolean asksForADrugSafetyReading(String question) {
@@ -5152,9 +5152,8 @@ public final class QueryScopeRouter {
 	/**
 	 * Whether {@code question} is in the MEDICATION domain, by the router's own classification.
 	 *
-	 * <p>Public so the reference layer shares the module's medication-safety vocabulary.
-	 * The drug-safety layer asks it as a WIDENING signal
-	 * on the drug side of a contraindication — a question about what the patient is taking makes her
+	 * <p>{@code QuestionSafetyCheckRequest} asks it for the drug-safety check, which reads the answer as a WIDENING
+	 * signal on the drug side of a contraindication — a question about what the patient is taking makes her
 	 * whole active-order list the response's subject matter even when the prose writes no individual
 	 * drug name, which a gate reading only the words would miss. It never narrows anything: a
 	 * question naming a drug the dataset recognises carries no cue word here ("Can I give her

@@ -19,7 +19,7 @@ import java.util.List;
  * which holds her orders resolved and the pass's one naming of each substance, and stamped by
  * {@code DrugReferenceInjector} on the chart it builds ({@code PatientChart.getListedDrugsWithNoActiveOrder}).
  */
-final class ListedDrugsWithNoActiveOrder {
+public final class ListedDrugsWithNoActiveOrder {
 
 	private ListedDrugsWithNoActiveOrder() {
 	}
@@ -29,7 +29,7 @@ final class ListedDrugsWithNoActiveOrder {
 	 * {@link PairChipExtent.Sink} is. A per-call object and never a field: the validator is a Spring
 	 * singleton (issue #172).
 	 */
-	static final class Sink {
+	public static final class Sink {
 
 		private List<String> stated = Collections.emptyList();
 
@@ -38,7 +38,7 @@ final class ListedDrugsWithNoActiveOrder {
 		}
 
 		/** @return the names stated, in the order the question lists them; empty where none was */
-		List<String> stated() {
+		public List<String> stated() {
 			return stated;
 		}
 	}

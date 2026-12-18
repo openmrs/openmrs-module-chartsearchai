@@ -39433,3 +39433,192 @@ side tests now ask it of each name, as Decision 829's Not yet said the side woul
 Pinned by `DrugClassQuestionNoteTest.everyClassNameTheTableReportsResolvesToNoSubstanceInTheShippedKnowledgeBase`,
 `DrugClassQuestionNoteTest.everyShippedGroupNameResolvesToNoSubstanceInTheShippedKnowledgeBase` and
 `DrugClassQuestionNoteTest.everyCuratedClassTermResolvesToNoSubstanceInTheShippedKnowledgeBase`.
+
+## Decision 849: chartsearchai's classes leave the drug-safety side's package
+
+**Status: Accepted** (December 2026).
+The nine classes of chartsearchai's that sat in the `reference` package (`ChartReadStatus`, `ConflictingOrderStatement`,
+`DrugClassTerms`, `DrugReferenceInjector`, `ModuleAnswerStatement`, `QuestionSafetyCheckRequest`,
+`QuestionSubstanceTerms`, `RestatedReversePairs`, `UnrecognisedDrugName`) move to `api.impl`, with chartsearchai's 219
+test classes of that package, so the package holds the drug-safety side alone and the compiler refuses every reach into
+it that is not public. The side publishes what they need, and its test API whole. Nothing a client receives changes:
+every class of both modules compiles to the bytecode main compiles, but for the nine's package and the access of what is
+published. It is the move Decision 829 planned, prepared by Decisions 841 to 848.
+
+### Context
+
+- Decision 847 left the nine reading the side only through members the move publishes: 75, and the four `validate`
+  overloads that take a context, which chartsearchai's tests call (Decision 846). With exactly those public, a scratch
+  move of main compiles main with no error, and chartsearchai's moved tests with three items left, each fixed here.
+- Decision 841 publishes the side's test API with the move, whole, and with it a list of what the side's tests reach of
+  chartsearchai. The moved tests need about 100 of its members that are not public, all but four of them
+  `DrugReferenceTestSupport`'s: its fixture builders, overloads javac cannot choose among while some are hidden, and the
+  pieces Decision 841 asked whether chartsearchai's tests would go on composing, `fixtureEntries`, `serviceWith` and
+  `contextNaming`. They do.
+
+### Decision
+
+- **The move**: the nine and the 219 test classes to `api.impl`, by `git mv`, their package declarations and every
+  dotted name and class-file path of them rewritten, an import that names a class of one's own package dropped, and an
+  explicit import added wherever a file names a class of the other package, javadoc links included, as the codebase
+  writes them.
+- **What the side publishes**: the 75 types and members the nine call, and the four context-taking `validate` overloads
+  chartsearchai's tests call, each public because chartsearchai calls it from another package. The overloads are the
+  side's entry point for a consumer holding its own context (Decision 846), and each reads neither
+  `drugReference.enabled` nor `validateAnswers`, as the seven-argument one Decision 847 published does not: that
+  consumer asks them, as the injector does, and each overload's javadoc says so; and its test API, every package-private
+  declaration of the side's 79 support classes, 113 in six files, the rest of those classes public or protected already.
+  `DrugReferenceChartTestSupport` reads `IBUPROFEN_ORDER` from `DrugReferenceTestSupport`, whose constant it is, rather
+  than through a protected alias a class of another package cannot import. `PairChipExtentContextTest`'s spy overrides
+  the six-argument `validate` publicly, as an override of a public method must.
+- **Javadoc and comments the move or a publication made false**: `NamedOccurrence`, `restrictedTo`, `rowsOfPartner` and
+  the interaction factory's said a member was package-private, or that a caller outside the package could not read what
+  it now reads; `ChartReadStatus`'s said no caller outside the package could build a second context, and the injector's
+  said the system prompt sat in another package; `containsWord`, `interactionSubject` and `reconciledPartnerNoteName`
+  were called package-private where they are named. Of the tests, `DrugReferenceChartTestSupport` gave a reach across
+  packages as the reason for its helpers, where their callers share its package now; `DrugReferenceTestSupport` gave
+  reasons the published test API removed; `StandingChartAlertsTest` had the injector reaching the side's package-private
+  seam, and two tests had it logging under the `reference` package; and three moved tests, and three comments of the
+  standing pass's, called a seam or an overload package-private that is public now. The moved files' pointers to the
+  drug-safety rules, a bare `CLAUDE.md` or "this package's", named the instruction file beside them, `api/impl`'s since
+  the move. The boundary ratchet's javadoc still placed chartsearchai's classes beside the side, two of
+  `QueryScopeRouter`'s methods gave a caller now in their package as their reason for being public, and the restrictor
+  field's note called it package-private. Each says what is so, the pointers naming `reference/CLAUDE.md`. A javadoc
+  link from a file of the side to a moved class becomes `{@code}`, as Decision 847 did for the side's main code, and so
+  does a link from one of the nine, or from a test of chartsearchai's, to a member of the side that stays
+  package-private, which javadoc cannot reach from another package; the drug-safety demo guide, the interaction-question
+  guide and two of the side's javadocs said the master switch gates the validator whole, which its overloads taking a
+  context, public now, do not read.
+- **The wire**: the controller reads none of the warning's readers the move makes public, `rowsOfPartner`,
+  `orderDisplayPrintedAs` and `reconciledPartnerNoteName`, nor `restrictedTo`, which states a chip over fewer of its
+  members where the wire publishes the chips the answer stated (Decision 839), nor what an interaction-pair extent keeps
+  off the wire, a below-floor pair's orders, her own among them, whose displays name her medications (Decision 102),
+  whether they have all started, whether a mechanism is on file, and the drug-in-play arm's statements per substance;
+  `ChartSearchAiSafetyWarningSeverityWireTest.theWireReadsNoneOfTheWarningsReadings` and
+  `theWireReadsNoneOfWhatAPairExtentKeepsOffIt` hold them out.
+- **What the package kept from chartsearchai, held now by guards**: `PatientClinicalContextBuilder`, public for the
+  injector, is named outside the side by the injector alone, in the api
+  (`ArchitectureGuardTest.chartSearchAiBuildsAPatientsContextInTheInjectorAlone`) and in the controller
+  (`ChartSearchAiSafetyWarningSeverityWireTest.theControllerBuildsNoPatientContext`), a second context built to ask what
+  the first read being issue #151's shape; the chart-read verdict's one writer, `ChartReadStatus.record`, and the
+  question's drug class, `DrugClassTerms.namedDrugClass`, are each called by the injector alone
+  (`theChartReadVerdictIsRecordedByTheInjectorAlone`, `theQuestionsDrugClassIsAskedByTheInjectorAlone`), a second
+  producer of either being that shape too, `LlmInferenceService` sharing their package now; and so is everything else
+  the nine kept to their package, no class of the api but the nine reaching a member or a type of theirs that a class of
+  another package cannot, nor extending one of them, under whose name it would reach an inherited member and override a
+  package-private one, as the compiler held before the move (`whatTheNineKeptToTheirPackageIsReachedByTheNineAlone`), a
+  constant javac writes into its reader excepted, and, the mirror of that, nothing the move published on the side for
+  the nine is read by another class of the api or by the controller, nor reached by extending a class of the side, the
+  move's list of what it published being a test resource each entry of which must be a public type or member of the
+  side, and what Decision 847 published before it, `askedPartnerOf` among it, not on that list
+  (`whatTheSidePublishedForTheNineIsReadByTheNineAlone`,
+  `ChartSearchAiSafetyWarningSeverityWireTest.theControllerReadsNothingTheSidePublishedForTheNine`); what the move
+  publishes on a warning or an interaction-pair extent, each member the wire test holds the controller off, is read in
+  the api by the classes that read it before the move, as is `statedForAll`, which Decision 847 published beside the
+  extent's (`theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead`); and no class of the api but the
+  injector carries a clause it keeps from the model's prompt, or a lead of the reading's three sections
+  (`noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt`), `LlmProvider` and `LlmInferenceService` sharing its
+  package now. The drug-safety instruction file states that rule beside Decision 847's.
+- **Guards**: `SafetyCheckRequestBoundaryTest` names the question's grammar in `api.impl`, apart from the validator's
+  folder, which stays the side's, and checks that each class it forbids is compiled under the name it forbids;
+  `DrugSafetyBoundaryRatchetTest`'s `CHARTSEARCHAI_SIDE` and its test are removed, the package holding the side alone,
+  and the guards that partitioned the package by it, two of `ArchitectureGuardTest`'s and `OrderStartGuardTest`, read
+  the folder as the side's. The two tests capturing the injector's debug line capture its logger, the package's no
+  longer holding it.
+- **Instructions**: `api/impl`'s instruction file names the nine and points at the drug-safety rules that bind them; the
+  root file's pointer to those rules and the drug-safety file's header name that list among the code the rules bind
+  outside their folder, the root pointer fitting its budget by naming the code rather than restating why the rules bind
+  it. The budgets of `api/impl`'s file and of the drug-safety file were raised in the first commit of this change.
+- **The injector's logger**: it logs under `org.openmrs.module.chartsearchai.api.impl.DrugReferenceInjector` now. An
+  operator who raised the `reference` package's level to read its lines raises that class's, or the module's, instead;
+  README names no logger.
+
+### Rejected
+
+- **`CHARTSEARCHAI_SIDE` kept, empty**: a list that can only be empty holds a test that passes on nothing. The ratchet
+  reads every file of the folder as the side's: a class put there fails it where it reaches chartsearchai, and one that
+  reaches nothing of it passes, as a copy of `QuestionSubstanceTerms` does; it did before the list too, which named the
+  classes that were chartsearchai's and caught no new one.
+- **A list of the side's own classes, every new file failing until it is named**: it would catch a class of
+  chartsearchai's that reaches nothing of it, as the copy of `QuestionSubstanceTerms` does, but it would stop every new
+  class of the side until a guard of chartsearchai's is edited, which a side to change and release on its own (Decisions
+  826, 827) cannot have; and a class that reaches nothing of chartsearchai builds without it, which is the boundary the
+  ratchet holds.
+- **Publishing only what chartsearchai's tests use**: Decision 841 publishes the test API whole, so that what
+  chartsearchai composes of it is not decided member by member at each change of its tests.
+- **Decision 841's ratchet of the side's tests in this change**: it is a guard of its own, logic beside a change that is
+  otherwise mechanical, and it lands as the next step, reviewed alone.
+- **The request harness of Decisions 845 to 847**: it instruments two classes this change moves or publishes from; for a
+  change of packages and access, the bytecode is the sharper measure.
+
+### Measured (2026-12-18 to 2026-12-22)
+
+- **Bytecode**: every class main compiles, the 293 of api and the 9 of omod (whose classes folder holds api's too once
+  the build packages it), compiles here to the same instructions and constant values, by `javap -c -p -constants` with
+  the nine's package rewritten, constant-pool indexes and access modifiers dropped. The comparison finds none of main's
+  293 classes differing from itself, and finds a class with one string literal changed and a class with one constant's
+  value changed, the second of which `javap -c -p` alone compares equal.
+- **On the bare move**, the build's api suite failed four tests, each named above: the two captures, the ratchet's list
+  and the boundary test's positive control. The boundary test's check of the validator passed: it read chartsearchai's
+  grammar in a package that held none of it.
+- **Each guard goes red where it should**: a reference from `DrugSafetyValidator` to `QuestionSafetyCheckRequest`
+  reddens `SafetyCheckRequestBoundaryTest.theCheckReadsNoQuestionGrammar` and the ratchet; a read of `rowsOfPartner` in
+  the controller reddens `theWireReadsNoneOfTheWarningsReadings`, and one in `LlmInferenceService`
+  `theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead`, as reads there of a pair's `herOrders`, of
+  `restrictedTo`, of `statedForAll` and of a rule's `mechanismOnFile` do, each naming `LlmInferenceService` under its
+  own owner and member, while a local variable there named `drugOrders`, which puts that name in the class's constant
+  pool, leaves it green, as one in the controller leaves `theWireReadsNoneOfWhatAPairExtentKeepsOffIt` green, the wire
+  test reading calls rather than bytes, where a pair's `herOrders` called there reddens it; a read of a pair's
+  `herOrders` in the controller reddens `theWireReadsNoneOfWhatAPairExtentKeepsOffIt`, and a call of `restrictedTo`
+  there `theWireReadsNoneOfTheWarningsReadings`; a record of the chart-read verdict written in `LlmInferenceService`
+  reddens `theChartReadVerdictIsRecordedByTheInjectorAlone`, and an ask of the question's drug class there
+  `theQuestionsDrugClassIsAskedByTheInjectorAlone`; a context built in `LlmInferenceService` reddens
+  `chartSearchAiBuildsAPatientsContextInTheInjectorAlone`, and one built in the controller
+  `theControllerBuildsNoPatientContext`; a kept clause written into `LlmProvider` or `LlmInferenceService` reddens the
+  clause guard.
+- **What the move opened inside `api.impl`**: every class there reaches what the nine kept to their package unless a
+  guard refuses it. The other way, the nine reach what `api.impl`'s other classes keep to their package, which the
+  compiler refused too, and no guard holds that: every reason those classes' javadoc gives for a member being
+  package-private names a test or another class of `api.impl`'s own, and none keeps a member from the nine. Calls of the
+  injector's `injectRecords`, `preAnswerFindings` and test-seam setters, and a name of one of its package-private types,
+  written in `LlmInferenceService` compile at this change and redden
+  `whatTheNineKeptToTheirPackageIsReachedByTheNineAlone`, each named; on main the setter's call does not compile, "not
+  public in DrugReferenceInjector; cannot be accessed from outside package". The guard finds the nine reaching such
+  members of one another, the injector's record of the chart-read verdict among them, which is its positive control.
+  Reads in `LlmInferenceService` of `licensesWithholding`, `chartReadForSafety`, `hasActiveDrug` and `containsWord`,
+  each published for the nine, compile too, and redden `whatTheSidePublishedForTheNineIsReadByTheNineAlone`, each named;
+  one of `licensesWithholding` in the controller reddens `theControllerReadsNothingTheSidePublishedForTheNine`; a
+  declaration in `LlmInferenceService` naming a type of the nine's that is not public, a parameter of
+  `QuestionSubstanceTerms` or a field of the injector's `Lead`, reddens the first guard, and one naming a published
+  type, `DrugClassNames`, the mirror, as it does the controller's; a class nested in `LlmInferenceService` extending the
+  injector, and calling its `preAnswerFindings` under its own name, reddens the first guard, and one extending the
+  validator, calling `licensesWithholding` so, the mirror, as one in the controller does the controller's; and the
+  list's check refuses an entry naming a member the side does not declare, and one naming
+  `DrugReferenceService.findByActiveOrders`, which it keeps package-private.
+- The api and omod suites pass.
+
+### Not yet
+
+- Decision 841's list of what the side's tests reach of chartsearchai, held as a ratchet: three side classes build chart
+  records through `DrugReferenceChartTestSupport`, and the side's tests use chartsearchai's `RecordMapping`,
+  `PatientChart`, constants and test infrastructure.
+- Nothing holds what the side's tests reach of chartsearchai until that list lands; and nothing but review keeps out of
+  the side's folder a class of chartsearchai's that reaches nothing of it, as before the move.
+- The instruction files' split, chartsearchai's rules beside chartsearchai's code.
+- The order basket's request (Decision 837's Not yet) waits for that consumer: the basket holds each draft as a drug
+  with an action, not a name, and a revision or a discontinuation changes her orders, not only what is asked.
+- omod's `SafetyWarningFixtures` stays in the side's package (Decision 92) until the side has an artifact of its own.
+- The wire test's guards read the controller's class files, which are all of omod's production code at this change: a
+  second class of omod's would reach what they hold the controller off, which the compiler refused every class of omod
+  before the move.
+- chartsearchai's tests in `api.impl` share the nine's package now, and no guard reads test code: a test double
+  extending the injector would override a package-private method of the same signature, where before the move it
+  declared a new one. The injector's 31 test subclasses each override its public `inject` alone.
+- `SafetyCheckRequestBoundaryTest` sits in the side's package and names chartsearchai's question grammar in `api.impl`
+  by strings, which Decision 841's ratchet, reading references, will not see: it is chartsearchai's guard over the side,
+  and stays with chartsearchai when the side leaves.
+
+Pinned by `SafetyCheckRequestBoundaryTest`, `DrugSafetyBoundaryRatchetTest`, `ArchitectureGuardTest`,
+`OrderStartGuardTest` and `ChartSearchAiSafetyWarningSeverityWireTest`'s `theWireReadsNoneOfTheWarningsReadings`,
+`theWireReadsNoneOfWhatAPairExtentKeepsOffIt`, `theControllerBuildsNoPatientContext` and
+`theControllerReadsNothingTheSidePublishedForTheNine`.

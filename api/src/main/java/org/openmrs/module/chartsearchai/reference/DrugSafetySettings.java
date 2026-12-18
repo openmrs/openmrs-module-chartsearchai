@@ -19,7 +19,8 @@ import org.openmrs.api.context.Context;
  */
 public final class DrugSafetySettings {
 
-	/** Master switch for both the DrugReference resource type and the DrugSafetyValidator. Default off. */
+	/** Master switch for both the DrugReference resource type and the DrugSafetyValidator's entry points taking a
+	 *  patient; its overloads taking a context read no switch, their caller does. Default off. */
 	public static final String GP_DRUG_REFERENCE_ENABLED = "chartsearchai.drugReference.enabled";
 
 	public static final boolean DEFAULT_DRUG_REFERENCE_ENABLED = false;
@@ -197,7 +198,7 @@ public final class DrugSafetySettings {
 
 	/**
 	 * @return true when the DrugReference resource type and the post-answer
-	 *         drug-safety validator are enabled (the master switch). Default
+	 *         drug-safety validator's entry points taking a patient are enabled (the master switch). Default
 	 *         {@code false} — additive and opt-in.
 	 */
 	public static boolean isDrugReferenceEnabled() {

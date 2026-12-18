@@ -31,8 +31,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
+import org.openmrs.module.chartsearchai.reference.DrugReference;
+import org.openmrs.module.chartsearchai.reference.PairChipExtent;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.reference.SafetyWarningFixtures;
+import org.openmrs.module.chartsearchai.reference.SafetyWarningReadings;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -539,12 +542,12 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 *
 	 * <p><b>This is a NEW contract, introduced by issue #340 — it does not enforce a rule the class
 	 * already stated.</b> Until this change {@code SafetyWarning} documented the opposite for this
-	 * very field ({@code getSeverity()}: "Not serialized onto the REST response; the wire shape is
-	 * unchanged"), and what it states elsewhere is a different rule — setter/accessor symmetry, "a
-	 * caller may set only what it may read back", which is why {@code carriesUnratedRelationship()} and
-	 * {@code reconciledPartnerNoteName(..)} are package-private beside package-private factories.
-	 * {@code restsOnAnUncorroboratedChartMatch()} stood in that list until issue #374 published it —
-	 * see that accessor for why a public read over a package-private write does not breach the rule.
+	 * very field ({@code getSeverity()}: "Not serialized onto the REST response; the wire shape is unchanged"), and
+	 * what it states elsewhere is a different rule — setter/accessor symmetry, "a caller may set only what it may read
+	 * back", which is why {@code carriesUnratedRelationship()} is package-private beside package-private factories.
+	 * {@code restsOnAnUncorroboratedChartMatch()} stood in that list until issue #374 published it, and
+	 * {@code reconciledPartnerNoteName(..)} until the move of ADR Decision 849 did — see the first for why a public
+	 * read over a package-private write does not breach the rule.
 	 * This change removes the counterexample, and
 	 * this case is what keeps the next one from being added silently: a value the module computes,
 	 * orders chips by, and then drops at serialization is exactly the shape of the defect #340
@@ -668,21 +671,200 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	/**
 	 * The wire reads none of {@code SafetyWarningReadings}, the side's readings of what a warning keeps off the wire: a
 	 * reading is no accessor of the warning's, so {@link #everyPublicZeroArgumentAccessorOfAWarningNamesAKeyOnTheWire}
-	 * asks no key of it, and none of the controller's class files, nested ones included, names it (ADR Decision 847).
-	 * {@code ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} holds the api.
+	 * asks no key of it, and none of the controller's class files, nested ones included, names it (ADR Decision 847);
+	 * at Decision 849 they are all the omod's production code. Nor any of the warning's readers that the move of ADR
+	 * Decision 849 made public and that take an argument, which read the same state: {@code rowsOfPartner},
+	 * {@code orderDisplayPrintedAs} and {@code reconciledPartnerNoteName}. Nor {@code restrictedTo}, which the move
+	 * published too and which states a chip over fewer of the members it merged: the wire publishes the chips the
+	 * answer stated (ADR Decision 839). Each is read as a call by its owner and name, and the readings by their type,
+	 * so a local variable of one of their names is none of them.
+	 * {@code ArchitectureGuardTest.theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered} and
+	 * {@code ArchitectureGuardTest.theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead} hold the api.
 	 */
 	@Test
 	public void theWireReadsNoneOfTheWarningsReadings() throws Exception {
+		Map<String, java.util.Set<String>> reads = sideReads(
+			ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses());
+		String warning = SafetyWarning.class.getName();
+		assertTrue(reads.get(ChartSearchAiRestController.class.getSimpleName() + ".class")
+				.contains(warning + ".isAboutAnotherOfHerMedications"),
+			"positive control: the controller calls an accessor of the warning it reads, or this scan reads nothing and"
+					+ " forbids nothing");
+		for (Map.Entry<String, java.util.Set<String>> each : reads.entrySet()) {
+			assertFalse(each.getValue().contains(SafetyWarningReadings.class.getName()),
+					each.getKey() + " names SafetyWarningReadings: the wire reads no reading of what a warning keeps off "
+							+ "it (ADR Decision 847)");
+			for (String reader : new String[] { "rowsOfPartner", "orderDisplayPrintedAs",
+					"reconciledPartnerNoteName" }) {
+				assertFalse(each.getValue().contains(warning + "." + reader),
+						each.getKey() + " calls SafetyWarning." + reader + ", which reads what a warning keeps off the "
+								+ "wire (ADR Decisions 847, 849)");
+			}
+			assertFalse(each.getValue().contains(warning + ".restrictedTo"),
+					each.getKey() + " calls SafetyWarning.restrictedTo: the wire publishes the chips the answer"
+							+ " stated and states none of them over fewer members (ADR Decisions 839, 849)");
+		}
+	}
+
+	/**
+	 * The wire reads none of what an interaction-pair extent keeps off it, which the move of ADR Decision 849 made
+	 * public for chartsearchai's injector: a below-floor pair's orders, among them her own, whose displays name her
+	 * medications (ADR Decision 102), whether they have all started and whether a mechanism is on file, and the
+	 * drug-in-play arm's statements per substance, whose sum across arms the extent exists to keep off the wire. The
+	 * wire publishes a pair's drug, partner and severity and the extent's counts, and none of the controller's class
+	 * files calls the rest, each read as a call by its owner and name; at Decision 849 they are all the omod's
+	 * production code.
+	 * {@code ArchitectureGuardTest.theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead} holds the api.
+	 */
+	@Test
+	public void theWireReadsNoneOfWhatAPairExtentKeepsOffIt() throws Exception {
+		Map<String, java.util.Set<String>> reads = sideReads(
+			ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses());
+		assertTrue(reads.get(ChartSearchAiRestController.class.getSimpleName() + ".class")
+				.contains(PairChipExtent.class.getName() + ".getBelowFloor"),
+			"positive control: the controller calls the extent's below-floor pairs, which it publishes, or this scan"
+					+ " reads nothing and forbids nothing");
+		String pair = PairChipExtent.BelowFloorPair.class.getName();
+		String sink = PairChipExtent.Sink.class.getName();
+		java.util.List<String> keptOff = Arrays.asList(pair + ".herOrders", pair + ".drugOrders",
+			pair + ".partnerOrders", pair + ".onStartedOrdersOnly", pair + ".mechanismOnFile",
+			DrugReference.Interaction.class.getName() + ".mechanismOnFile", sink + ".statedFor",
+			sink + ".statedForAll");
+		for (Map.Entry<String, java.util.Set<String>> each : reads.entrySet()) {
+			for (String member : keptOff) {
+				assertFalse(each.getValue().contains(member), each.getKey() + " calls " + member
+						+ ", which an interaction-pair extent keeps off the wire (ADR Decisions 102, 849)");
+			}
+		}
+	}
+
+	/**
+	 * What each of {@code compiled}'s class files reads of the side: a member as its owner's binary name and its own
+	 * name, from a method or a field reference, and a type as its binary name, from a class reference or from a
+	 * descriptor or a signature naming it. Calls and names rather than bytes, which a local variable of a member's name
+	 * would carry too.
+	 */
+	private static Map<String, java.util.Set<String>> sideReads(Map<String, byte[]> compiled) throws Exception {
+		String side = "org.openmrs.module.chartsearchai.reference.";
+		java.util.regex.Pattern named = java.util.regex.Pattern.compile(
+			"L(" + side.replace('.', '/') + "[\\w$/]+)[;<]");
+		Map<String, java.util.Set<String>> reads = new java.util.TreeMap<String, java.util.Set<String>>();
+		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
+			javassist.bytecode.ConstPool pool = new javassist.bytecode.ClassFile(new java.io.DataInputStream(
+					new java.io.ByteArrayInputStream(each.getValue()))).getConstPool();
+			java.util.Set<String> read = new java.util.TreeSet<String>();
+			for (int i = 1; i < pool.getSize(); i++) {
+				int tag = pool.getTag(i);
+				if (tag == javassist.bytecode.ConstPool.CONST_Class && pool.getClassInfo(i).startsWith(side)) {
+					read.add(pool.getClassInfo(i));
+				} else if (tag == javassist.bytecode.ConstPool.CONST_Methodref
+						&& pool.getMethodrefClassName(i).startsWith(side)) {
+					read.add(pool.getMethodrefClassName(i) + "." + pool.getMethodrefName(i));
+				} else if (tag == javassist.bytecode.ConstPool.CONST_Fieldref
+						&& pool.getFieldrefClassName(i).startsWith(side)) {
+					read.add(pool.getFieldrefClassName(i) + "." + pool.getFieldrefName(i));
+				} else if (tag == javassist.bytecode.ConstPool.CONST_Utf8) {
+					java.util.regex.Matcher type = named.matcher(pool.getUtf8Info(i));
+					while (type.find()) {
+						read.add(type.group(1).replace('/', '.'));
+					}
+				}
+			}
+			reads.put(each.getKey(), read);
+		}
+		return reads;
+	}
+
+	/**
+	 * The controller builds no patient's clinical context: chartsearchai builds one in the injector's pass alone, a
+	 * second one built to ask what the first read being issue #151's shape ({@code ChartReadStatus}). The builder is
+	 * public since the move of ADR Decision 849;
+	 * {@code ArchitectureGuardTest.chartSearchAiBuildsAPatientsContextInTheInjectorAlone} holds the api, and this the
+	 * controller's class files, nested ones included; at Decision 849 they are all the omod's production code.
+	 */
+	@Test
+	public void theControllerBuildsNoPatientContext() throws Exception {
 		Map<String, byte[]> compiled = ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses();
 		byte[] outer = compiled.get(ChartSearchAiRestController.class.getSimpleName() + ".class");
 		assertTrue(ChartSearchAiReferenceGroundingWithholdingTest.contains(outer, "isAboutAnotherOfHerMedications"),
 				"positive control: the controller's class file names an accessor of the warning it reads, or this scan "
 						+ "reads nothing and forbids nothing");
 		for (Map.Entry<String, byte[]> each : compiled.entrySet()) {
-			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(), "SafetyWarningReadings"),
-					each.getKey() + " names SafetyWarningReadings: the wire reads no reading of what a warning keeps off "
-							+ "it (ADR Decision 847)");
+			assertFalse(ChartSearchAiReferenceGroundingWithholdingTest.contains(each.getValue(),
+				"PatientClinicalContextBuilder"), each.getKey() + " names PatientClinicalContextBuilder: chartsearchai"
+						+ " builds a patient's context in the injector's pass alone (ADR Decision 849)");
 		}
+	}
+
+	/**
+	 * The controller reads nothing the move published on the side for chartsearchai's nine classes: no type or member
+	 * the move of ADR Decision 849 made public on the side, which the compiler refused the controller before it. The
+	 * list is the api module's {@code chartsearchai-test/move-849-published.txt}, where
+	 * {@code ArchitectureGuardTest.whatTheSidePublishedForTheNineIsReadByTheNineAlone} checks each entry and holds the
+	 * api. Read as calls, class references, and the descriptors and signatures that name a published type; nor does a
+	 * class of the controller's extend a class of the side, under whose name it would reach a published member. It
+	 * reads the controller's class files, nested ones included; at Decision 849 they are all the omod's production
+	 * code. The controller's reads of the side's other members are the positive control.
+	 */
+	@Test
+	public void theControllerReadsNothingTheSidePublishedForTheNine() throws Exception {
+		java.nio.file.Path list = null;
+		for (java.nio.file.Path dir = java.nio.file.Paths.get("").toAbsolutePath(); dir != null && list == null;
+				dir = dir.getParent()) {
+			java.nio.file.Path candidate = dir.resolve("api/src/test/resources/chartsearchai-test/move-849-published.txt");
+			if (java.nio.file.Files.isRegularFile(candidate)) {
+				list = candidate;
+			}
+		}
+		assertTrue(list != null,
+			"the move's list of what it published on the side, in the api module's test resources");
+		java.util.Set<String> published = new java.util.TreeSet<String>();
+		for (String line : java.nio.file.Files.readAllLines(list)) {
+			if (!line.trim().isEmpty() && !line.trim().startsWith("#")) {
+				published.add(line.trim());
+			}
+		}
+		assertTrue(published.size() > 70, "precondition: the list names the move's publications, was " + published);
+		java.util.Set<String> sideReads = new java.util.TreeSet<String>();
+		java.util.Set<String> violations = new java.util.TreeSet<String>();
+		for (Map.Entry<String, byte[]> each : ChartSearchAiReferenceGroundingWithholdingTest.compiledControllerClasses()
+				.entrySet()) {
+			javassist.bytecode.ClassFile classFile = new javassist.bytecode.ClassFile(new java.io.DataInputStream(
+					new java.io.ByteArrayInputStream(each.getValue())));
+			if (classFile.getSuperclass().startsWith("org.openmrs.module.chartsearchai.reference.")) {
+				violations.add(each.getKey() + " extends " + classFile.getSuperclass());
+			}
+			javassist.bytecode.ConstPool pool = classFile.getConstPool();
+			for (int i = 1; i < pool.getSize(); i++) {
+				String reach = null;
+				if (pool.getTag(i) == javassist.bytecode.ConstPool.CONST_Class) {
+					reach = pool.getClassInfo(i);
+				} else if (pool.getTag(i) == javassist.bytecode.ConstPool.CONST_Methodref) {
+					String type = pool.getMethodrefType(i);
+					reach = pool.getMethodrefClassName(i) + "." + pool.getMethodrefName(i)
+							+ type.substring(0, type.indexOf(')') + 1);
+				} else if (pool.getTag(i) == javassist.bytecode.ConstPool.CONST_Utf8) {
+					for (String type : published) {
+						String internal = "L" + type.replace('.', '/');
+						String text = pool.getUtf8Info(i);
+						if (type.indexOf('(') < 0 && (text.contains(internal + ";") || text.contains(internal + "<"))) {
+							violations.add(each.getKey() + " names " + type);
+						}
+					}
+				}
+				if (reach != null && reach.startsWith("org.openmrs.module.chartsearchai.reference.")) {
+					sideReads.add(reach);
+					if (published.contains(reach)) {
+						violations.add(each.getKey() + " reads " + reach);
+					}
+				}
+			}
+		}
+		assertFalse(sideReads.isEmpty(), "positive control: the controller reads the side's warnings, or this scan reads"
+				+ " nothing and refuses nothing");
+		assertEquals(java.util.Collections.emptySet(), violations,
+			"the controller reads nothing the move published on the side for"
+				+ " chartsearchai's nine classes (ADR Decision 849)");
 	}
 
 	/**

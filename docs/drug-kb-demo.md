@@ -77,8 +77,10 @@ KB — except path 4, which since [#146](https://github.com/openmrs/openmrs-modu
 
 ## Step 1 — enable the feature
 
-The master switch gates everything: `DrugSafetyValidator` and `DrugReferenceInjector` both
-short-circuit to empty when it is `false`, regardless of `validateAnswers`.
+The master switch gates everything the module runs: `DrugSafetyValidator`'s entry points taking a
+patient and `DrugReferenceInjector` both short-circuit to empty when it is `false`, regardless of
+`validateAnswers`. The validator's overloads taking a patient's context read neither switch: their
+caller does, as the injector does.
 
 ```bash
 gp chartsearchai.drugReference.enabled true

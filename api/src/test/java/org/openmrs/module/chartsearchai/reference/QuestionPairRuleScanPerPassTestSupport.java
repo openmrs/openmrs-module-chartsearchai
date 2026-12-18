@@ -40,7 +40,7 @@ public abstract class QuestionPairRuleScanPerPassTestSupport {
 
 		public final List<DrugReference.Interaction> delegate;
 
-		CountingRules(List<DrugReference.Interaction> delegate) {
+		public CountingRules(List<DrugReference.Interaction> delegate) {
 			this.delegate = delegate;
 		}
 

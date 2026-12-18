@@ -672,9 +672,10 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * The seam beneath {@link #standingChartAlerts(Patient)}, where {@code validate}'s own
-	 * package-private seam sits and for the same reason: a caller holding a built context, and every
-	 * contextless test in this package.
+	 * The seam beneath {@link #standingChartAlerts(Patient)}, as {@code validate}'s overloads taking a context sit
+	 * beneath its entry taking a patient, and for the same reason: a caller holding a built context, and every
+	 * contextless test in this package. Those overloads are public since the move of ADR Decision 849; this seam stays
+	 * package-private, since no class but this one may reach the unbounded pass (issue #280).
 	 *
 	 * <p>It is BELOW the two global properties the public entry reads, so a case entering here cannot
 	 * see them — which is what
@@ -803,8 +804,12 @@ public class DrugSafetyValidator {
 	 * what {@link SubjectMatter} lets it raise), and, when the request asks to be
 	 * SCREENED for interactions and names no drug — screened against each other
 	 * ({@link #addActiveOrderPairInteractions}, issue #113).
+	 *
+	 * <p>Like every overload taking a context, it asks neither {@link DrugSafetySettings#isDrugReferenceEnabled()} nor
+	 * {@link DrugSafetySettings#validatesAnswers()}, unlike the entry points taking a {@code Patient}, which do: its
+	 * caller asks them.
 	 */
-	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext context) {
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext context) {
 		return validate(answer, request, context, null);
 	}
 
@@ -817,17 +822,23 @@ public class DrugSafetyValidator {
 	 * with it. So overriding THIS overload does not intercept production either — the same trap the
 	 * four-argument entry point above documents, one level down, and the reason that one documents it
 	 * is that a sweep of the tree found two stubs already caught by it.
+	 *
+	 * <p>Like every overload taking a context, it asks neither {@link DrugSafetySettings#isDrugReferenceEnabled()} nor
+	 * {@link DrugSafetySettings#validatesAnswers()}, unlike the entry points taking a {@code Patient}, which do: its
+	 * caller asks them.
 	 */
-	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings) {
 		return validate(answer, request, rawContext, mappings, null);
 	}
 
 	/**
-	 * Five-argument seam for a caller that does not publish the interaction extent — the internal
-	 * mappings-aware overload above. See the widest arity for both parameters.
+	 * Five-argument seam for a caller that does not publish the interaction extent — the internal mappings-aware
+	 * overload above. See the widest arity for both parameters. Like every overload taking a context, it asks neither
+	 * {@link DrugSafetySettings#isDrugReferenceEnabled()} nor {@link DrugSafetySettings#validatesAnswers()}, unlike
+	 * the entry points taking a {@code Patient}, which do: its caller asks them.
 	 */
-	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries) {
 		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, null);
 	}
@@ -858,12 +869,13 @@ public class DrugSafetyValidator {
 
 	/**
 	 * Six-argument seam for every caller that annotates a RESPONSE, which is all of them but
-	 * {@link #standingChartAlerts(PatientClinicalContext)} — it supplies
-	 * {@link SubjectMatterScope#OF_THE_RESPONSE} so that the scope is a default no existing path can
-	 * get wrong, rather than an argument every call site restates. See the widest arity below for
-	 * every parameter.
+	 * {@link #standingChartAlerts(PatientClinicalContext)} — it supplies {@link SubjectMatterScope#OF_THE_RESPONSE} so
+	 * that the scope is a default no existing path can get wrong, rather than an argument every call site restates.
+	 * See the widest arity below for every parameter. Like every overload taking a context, it asks neither
+	 * {@link DrugSafetySettings#isDrugReferenceEnabled()} nor {@link DrugSafetySettings#validatesAnswers()}, unlike
+	 * the entry points taking a {@code Patient}, which do: its caller asks them.
 	 */
-	List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
+	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request, PatientClinicalContext rawContext,
 			List<? extends ChartRecord> mappings, List<DrugReference> resolvedOrderEntries,
 			PairChipExtent.Sink pairExtentSink) {
 		return validate(answer, request, rawContext, mappings, resolvedOrderEntries, pairExtentSink,
@@ -875,8 +887,9 @@ public class DrugSafetyValidator {
 	 * chart holds no active order for: {@code DrugReferenceInjector}'s pre-answer pass. It supplies
 	 * {@link SubjectMatterScope#OF_THE_RESPONSE}, as the six-argument seam does, so that the scope stays the side's to
 	 * give (ADR Decision 847). Like every overload taking a context, it asks neither
-	 * {@link DrugSafetySettings#isDrugReferenceEnabled()} nor {@link DrugSafetySettings#validatesAnswers()}, as the
-	 * entry points taking a {@code Patient} do: its caller asks them. See the widest arity below for every parameter.
+	 * {@link DrugSafetySettings#isDrugReferenceEnabled()} nor {@link DrugSafetySettings#validatesAnswers()}, unlike
+	 * the entry points taking a {@code Patient}, which do: its caller asks them. See the widest arity below for every
+	 * parameter.
 	 */
 	public List<SafetyWarning> validate(String answer, SafetyCheckRequest.Maker request,
 			PatientClinicalContext rawContext, List<? extends ChartRecord> mappings,
@@ -1695,7 +1708,7 @@ public class DrugSafetyValidator {
 	 *
 	 * @return the rank, with null/unrecognized mapped to {@link Integer#MAX_VALUE}
 	 */
-	static int severityPriority(String severity) {
+	public static int severityPriority(String severity) {
 		int rank = severityRank(severity);
 		return rank < 0 ? Integer.MAX_VALUE : rank;
 	}
@@ -1746,7 +1759,7 @@ public class DrugSafetyValidator {
 	 * would let the module compose an answer, with no model, for a proposal whose finding the record
 	 * states as a caution — the caution-only answer ADR Decision 108 keeps the model call for.
 	 */
-	static boolean ratedAReasonToWithhold(String severity) {
+	public static boolean ratedAReasonToWithhold(String severity) {
 		return severityRank(severity) >= 0 && ratingLicensesWithholding(severity);
 	}
 
@@ -1800,7 +1813,7 @@ public class DrugSafetyValidator {
 	 * @param severity the source-assigned severity, or null where the source rates nothing
 	 * @return that same severity where an answer stating the finding should state it, else null
 	 */
-	static String statableRating(String severity) {
+	public static String statableRating(String severity) {
 		// TRIMMED, and that is a correctness requirement rather than tidiness. severityRank trims
 		// before it recognises a rating, and nothing else does: DrugReference.Interaction.severity is
 		// bound straight out of an operator's JSON. So the module can treat "  Major  " as Major
@@ -1849,7 +1862,7 @@ public class DrugSafetyValidator {
 	 * the plain row. 54 was 108/2 rather than a second measurement, which is why it reconciled with
 	 * nothing.
 	 */
-	static boolean licensesWithholding(SafetyWarning finding) {
+	public static boolean licensesWithholding(SafetyWarning finding) {
 		// A derived chain is a caution, and asked by TYPE because nothing else about it could say so:
 		// it carries no severity, so the rating leg below would read it as "unrated" and withhold. ADR
 		// Decision 86's criterion is the reason: a relationship nobody authored, inferred from the data
@@ -1895,7 +1908,7 @@ public class DrugSafetyValidator {
 	 * which interactions are worth promoting into the rendered record — one definition, so the
 	 * prompt text and the chips cannot disagree about which rules count.
 	 */
-	static int configuredSeverityFloor() {
+	public static int configuredSeverityFloor() {
 		return floorRank(DrugSafetySettings.getStringGlobalProperty(
 				DrugSafetySettings.GP_DRUG_SAFETY_MIN_INTERACTION_SEVERITY,
 				DrugSafetySettings.DEFAULT_DRUG_SAFETY_MIN_INTERACTION_SEVERITY));
@@ -2062,7 +2075,7 @@ public class DrugSafetyValidator {
 	 * Whether a rule's source-assigned severity clears {@code floor}. A rule with no severity at
 	 * all is exempt — every curated hand-authored rule is unrated, and unrated is not low-rated.
 	 */
-	static boolean clearsSeverityFloor(DrugReference.Interaction interaction, int floor) {
+	public static boolean clearsSeverityFloor(DrugReference.Interaction interaction, int floor) {
 		int rank = severityRank(interaction.getSeverity());
 		return rank < 0 || rank >= floor;
 	}
@@ -3245,7 +3258,7 @@ public class DrugSafetyValidator {
 	 * differently. The drug-in-play arm's REFERENT is a narrower question and narrows this answer:
 	 * {@link #currentMedicationsInPlay}.
 	 */
-	static Set<Object> substancesOf(List<DrugReference> orderEntries) {
+	public static Set<Object> substancesOf(List<DrugReference> orderEntries) {
 		Set<Object> active = new HashSet<Object>();
 		if (orderEntries != null) {
 			for (DrugReference entry : orderEntries) {
@@ -3386,7 +3399,7 @@ public class DrugSafetyValidator {
 	 * {@code DrugReferenceInjector.proposesAProductPartlyHers} that reads her orders rather than the question,
 	 * so the check and the injector answer it alike.
 	 */
-	static boolean isPartlyHers(Set<Object> product, Set<?> herSubstances) {
+	public static boolean isPartlyHers(Set<Object> product, Set<?> herSubstances) {
 		return product != null && !Collections.disjoint(product, herSubstances)
 				&& !herSubstances.containsAll(product);
 	}
@@ -4798,7 +4811,7 @@ public class DrugSafetyValidator {
 	 *         see {@link #evaluatesAgainstTheChart}, which a consumer making a NEGATIVE claim has to ask
 	 *         as well.
 	 */
-	static String recordedContraindicationKind(DrugReference.Contraindication c,
+	public static String recordedContraindicationKind(DrugReference.Contraindication c,
 			PatientClinicalContext context) {
 		if (context == null) {
 			return null;
@@ -4873,7 +4886,7 @@ public class DrugSafetyValidator {
 	 *         {@code warnOnContraindications} gates both contraindication arms within it, so a chip needs
 	 *         the two. The injector reads {@code drugReference.enabled} for itself before any of this.
 	 */
-	static boolean reportsContraindications() {
+	public static boolean reportsContraindications() {
 		return DrugSafetySettings.validatesAnswers()
 				&& toggle(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS,
 						DrugSafetySettings.DEFAULT_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS);
@@ -4997,7 +5010,7 @@ public class DrugSafetyValidator {
 	 *         unrecorded half below. The chip arm consumes {@link #recordedContraindicationKind}
 	 *         rather than this predicate. Find the callers rather than counting them here.
 	 */
-	static boolean evaluatesAgainstTheChart(DrugReference.Contraindication c) {
+	public static boolean evaluatesAgainstTheChart(DrugReference.Contraindication c) {
 		return (isAllergyRule(c) || isConditionRule(c))
 				&& PatientClinicalContext.matchableToken(c.getToken());
 	}
@@ -5076,7 +5089,7 @@ public class DrugSafetyValidator {
 	 *         came apart when issue #146 moved it: two allergy rules under two aliases of one drug were
 	 *         one chip and two clauses, silently.
 	 */
-	static Object contraindicationFinding(DrugReference ref, DrugReference.Contraindication c) {
+	public static Object contraindicationFinding(DrugReference ref, DrugReference.Contraindication c) {
 		return selfNamedAllergyRule(ref, c) ? ref.substanceGroupKey()
 				: Arrays.<Object> asList("rule", DrugReference.normalizeName(c.getType()),
 						DrugReference.normalizeName(c.getToken()));
@@ -5104,7 +5117,7 @@ public class DrugSafetyValidator {
 	 *         the same string as the clause the rule's collapsed KEY renders wherever that key folds two
 	 *         rules saying different things; both are asked there, and the walk says why.
 	 */
-	static String contraindicationClause(DrugReference.Contraindication c) {
+	public static String contraindicationClause(DrugReference.Contraindication c) {
 		String clause = DrugSafetyText.firstNonBlank(c.getNote(), c.getToken());
 		return DrugSafetyText.isBlank(clause) ? null : clause.trim();
 	}
@@ -5134,7 +5147,7 @@ public class DrugSafetyValidator {
 	 *         resolves which SECTION owns a string by asking each key in turn, and a key dropped here
 	 *         would take its vote with it.
 	 */
-	static Map<Object, String> contraindicationClauses(DrugReference ref) {
+	public static Map<Object, String> contraindicationClauses(DrugReference ref) {
 		Map<Object, String> byKey = new LinkedHashMap<Object, String>();
 		for (DrugReference.Contraindication c : ref.getContraindications()) {
 			String note = contraindicationClause(c);
@@ -5867,7 +5880,7 @@ public class DrugSafetyValidator {
 	 * {@link PatientClinicalContext.ActiveDrugOrder#getPrescription()} count once, and an order whose prescription was not
 	 * read counts on its own. The one reading of that stamp, so the two duplicate-therapy findings cannot count it two ways.
 	 */
-	static int prescriptionCount(List<PatientClinicalContext.ActiveDrugOrder> orders) {
+	public static int prescriptionCount(List<PatientClinicalContext.ActiveDrugOrder> orders) {
 		// An order whose prescription was not read stands for itself: ActiveDrugOrder keeps Object's identity equality.
 		Set<Object> prescriptions = new HashSet<Object>();
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
@@ -6445,7 +6458,7 @@ public class DrugSafetyValidator {
 	 *         falling back to the row's own id where this keys on {@link DrugReference#substanceGroupKey},
 	 *         so do not read the coincidence as agreement in general.)
 	 */
-	static DrugReference interactionSubject(List<DrugReference> rows, PatientClinicalContext context) {
+	public static DrugReference interactionSubject(List<DrugReference> rows, PatientClinicalContext context) {
 		return interactionSubject(rows, recordedDrugNames(context));
 	}
 
@@ -6516,7 +6529,7 @@ public class DrugSafetyValidator {
 	 *         {@link #interactionSubject}. What this decides is whether a record may say the chart
 	 *         preferred one of its siblings.
 	 */
-	static boolean recordNamesMoreStrongly(DrugReference row, DrugReference than,
+	public static boolean recordNamesMoreStrongly(DrugReference row, DrugReference than,
 			PatientClinicalContext context) {
 		// A fast path, NOT the guard against a sentence contrasting a row with itself: the comparison
 		// below already answers false for row == than, since a claim cannot exceed itself. What actually
@@ -6943,7 +6956,7 @@ public class DrugSafetyValidator {
 	 *         order cannot ({@code hasActiveDrug} needs a non-blank token or a non-blank ATC), so
 	 *         callers inside the matched loop never see it
 	 */
-	static String partnerLabel(DrugReference.Interaction interaction) {
+	public static String partnerLabel(DrugReference.Interaction interaction) {
 		// The printed name first: a token the load's check reports as another substance's name for the very row the rule
 		// names is never shown (ADR Decision 234). Every rule naming that row prints it alike, so the key stays one key.
 		String label = DrugSafetyText.firstNonBlank(interaction.printedName(), interaction.getToken(),
@@ -8044,7 +8057,7 @@ public class DrugSafetyValidator {
 	 * about the Esomeprazole row reached an omeprazole order through the token both rows carry. One step for the chip's collapse and the record's
 	 * ({@code DrugReferenceInjector}'s {@code onePerPartner}), so the two cannot keep different rules for one partner.
 	 */
-	static int aboutItsOwnPartnerRow(DrugReference.Interaction candidate, DrugReference.Interaction incumbent,
+	public static int aboutItsOwnPartnerRow(DrugReference.Interaction candidate, DrugReference.Interaction incumbent,
 			DrugReference partner) {
 		if (partner == null || partner.getName() == null) {
 			return 0;
@@ -8090,7 +8103,7 @@ public class DrugSafetyValidator {
 	 * the prompt through the more quotable half. Both rationales for the two steps live on
 	 * {@link #bestRulePerPartner} and {@link #outranks}; nothing about them is restated here.
 	 */
-	static boolean outranksOnRule(DrugReference.Interaction candidate,
+	public static boolean outranksOnRule(DrugReference.Interaction candidate,
 			DrugReference.Interaction incumbent) {
 		int candidateSeverity = severityPriority(candidate.getSeverity());
 		int incumbentSeverity = severityPriority(incumbent.getSeverity());
@@ -8833,7 +8846,7 @@ public class DrugSafetyValidator {
 	 */
 	/** The rules of {@code rows} that identify one of {@code others}, and of {@code others} that identify one of
 	 *  {@code rows} — every row the data lists between the two, either direction (ADR Decision 329). */
-	static List<DrugReference.Interaction> rulesBetween(List<DrugReference> rows, List<DrugReference> others) {
+	public static List<DrugReference.Interaction> rulesBetween(List<DrugReference> rows, List<DrugReference> others) {
 		List<DrugReference.Interaction> between = new ArrayList<DrugReference.Interaction>();
 		addRulesIdentifying(rows, others, between);
 		addRulesIdentifying(others, rows, between);
@@ -8853,7 +8866,7 @@ public class DrugSafetyValidator {
 		}
 	}
 
-	static boolean anyRuleIdentifiesAny(List<DrugReference> rows, List<DrugReference> others) {
+	public static boolean anyRuleIdentifiesAny(List<DrugReference> rows, List<DrugReference> others) {
 		for (DrugReference row : rows) {
 			for (DrugReference.Interaction rule : row.getInteractions()) {
 				for (DrugReference other : others) {
@@ -11238,7 +11251,7 @@ public class DrugSafetyValidator {
 	}
 
 	/** @return whether any of {@code orders} has not started — see {@link #scheduledStartOf} */
-	static boolean anyHasNotStarted(Collection<PatientClinicalContext.ActiveDrugOrder> orders) {
+	public static boolean anyHasNotStarted(Collection<PatientClinicalContext.ActiveDrugOrder> orders) {
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			if (!order.hasStarted()) {
 				return true;
@@ -11270,7 +11283,7 @@ public class DrugSafetyValidator {
 	 * no validation pass: the injector's screen, which cites the orders a drug-group line names (ADR Decision 198). Empty
 	 * where there is no context.
 	 */
-	static List<PatientClinicalContext.ActiveDrugOrder> ordersOfSubstance(DrugReferenceService service, DrugReference ref,
+	public static List<PatientClinicalContext.ActiveDrugOrder> ordersOfSubstance(DrugReferenceService service, DrugReference ref,
 			List<DrugReference> orderEntries, PatientClinicalContext context) {
 		if (context == null || orderEntries == null) {
 			return Collections.emptyList();
@@ -11494,7 +11507,7 @@ public class DrugSafetyValidator {
 	 * satisfies it with the others unseen — a residue ADR Decision 108 names, which only the data can
 	 * close.
 	 */
-	static boolean everyActiveOrderResolves(DrugReferenceService service, PatientClinicalContext context,
+	public static boolean everyActiveOrderResolves(DrugReferenceService service, PatientClinicalContext context,
 			List<DrugReference> orderEntries) {
 		return everyActiveOrderResolves(context, orderEntries, BridgedOrders.of(service, context));
 	}
@@ -11512,7 +11525,7 @@ public class DrugSafetyValidator {
 	 * what the drug data does not identify rather than give the question up (ADR Decision 161). One walk for both, so
 	 * the predicate and the list cannot disagree about which order resolved.
 	 */
-	static List<PatientClinicalContext.ActiveDrugOrder> unresolvedActiveOrders(DrugReferenceService service,
+	public static List<PatientClinicalContext.ActiveDrugOrder> unresolvedActiveOrders(DrugReferenceService service,
 			PatientClinicalContext context, List<DrugReference> orderEntries) {
 		return unresolvedActiveOrders(context, orderEntries, BridgedOrders.of(service, context));
 	}
@@ -11612,7 +11625,7 @@ public class DrugSafetyValidator {
 	 *         and one interaction was chipped twice in opposite directions with the withheld-pair log
 	 *         naming the wrong drug. Measured on a fixture through the real parser.
 	 */
-	static DrugReference activeOrderEntryFor(List<DrugReference> orderDrugs,
+	public static DrugReference activeOrderEntryFor(List<DrugReference> orderDrugs,
 			DrugReference subject, DrugReference.Interaction i) {
 		// Folded once for the scan, not once per candidate (issue #330's rule for a ranked scan).
 		DrugReference.FoldedName token = DrugReference.fold(i.getToken());
@@ -12031,7 +12044,7 @@ public class DrugSafetyValidator {
 	 *         wires one service into both, which is what makes the condition hold rather than anything
 	 *         either class checks.
 	 */
-	static Set<Object> allergicSubstanceKeys(DrugReferenceService drugReferenceService,
+	public static Set<Object> allergicSubstanceKeys(DrugReferenceService drugReferenceService,
 			PatientClinicalContext context) {
 		return allergicSubstanceKeys(recordedAllergens(drugReferenceService, context));
 	}
@@ -12126,7 +12139,7 @@ public class DrugSafetyValidator {
 	 *         rule type — the entry side of the allergy legs is meaningless for a condition token, which
 	 *         is the widening #309 forbids in as many words.
 	 */
-	static boolean corroboratedByTheChart(DrugReference ref, DrugReference.Contraindication c,
+	public static boolean corroboratedByTheChart(DrugReference ref, DrugReference.Contraindication c,
 			PatientClinicalContext context, Supplier<Set<Object>> allergicSubstances) {
 		if (isConditionRule(c)) {
 			return aMatchedConditionCarriesTheToken(c, context);
@@ -12175,7 +12188,7 @@ public class DrugSafetyValidator {
 	 * group's members (ADR Decision 231), and so are food and environmental allergies
 	 * ({@link PatientClinicalContext#getNonDrugAllergyTokens}).
 	 */
-	static List<String> unresolvedDrugAllergens(DrugReferenceService drugReferenceService, PatientClinicalContext context) {
+	public static List<String> unresolvedDrugAllergens(DrugReferenceService drugReferenceService, PatientClinicalContext context) {
 		if (context == null) {
 			return Collections.emptyList();
 		}
@@ -14126,11 +14139,11 @@ public class DrugSafetyValidator {
 	 *
 	 *         <p><b>A FOURTH caller, since issue #294, asking for a fourth reason</b> (the third is
 	 *         the paragraph below this one, which came first):
-	 *         {@code DrugReferenceInjector}'s {@code active_drug_order} mapping, deciding whether the
-	 *         record it is about to inject NAMES the drug — the stamp
-	 *         {@code PatientChartSerializer.RecordMapping.orderDrugNamed} carries to the grounding
-	 *         pass, which publishes no verdict for a citation of a record that names none. Package-
-	 *         private for it; the reconciliation is in this package too. {@code CLAUDE.md}'s rule is
+	 *         {@code DrugReferenceInjector}'s {@code active_drug_order} mapping, deciding whether the record it is
+	 *         about to inject NAMES the drug — the stamp {@code PatientChartSerializer.RecordMapping.orderDrugNamed}
+	 *         carries to the grounding pass, which publishes no verdict for a citation of a record that names none.
+	 *         Public for it since the move of ADR Decision 849, the injector being chartsearchai's, in
+	 *         {@code api.impl}. {@code CLAUDE.md}'s rule is
 	 *         met the same way the third caller meets it: the refusal is the point, because a record
 	 *         reading {@code Active drug order: [ATC N02BA01].} asserts no drug for either grounding
 	 *         tier to weigh, and this is not a display being let DISPLACE a name another source
@@ -14158,7 +14171,7 @@ public class DrugSafetyValidator {
 	 *         {@code nameKnown} to true, and hand-built contexts are how much of this behaviour is
 	 *         pinned.
 	 */
-	static boolean displayNamesADrug(PatientClinicalContext.ActiveDrugOrder order) {
+	public static boolean displayNamesADrug(PatientClinicalContext.ActiveDrugOrder order) {
 		return order != null && order.hasKnownName() && !DrugSafetyText.isBlank(order.getDisplay());
 	}
 
@@ -15372,7 +15385,7 @@ public class DrugSafetyValidator {
 	 *         degradation every rendered section takes: the dataset is operator-editable, so a missing
 	 *         label skips its element rather than emitting a literal {@code null}.
 	 */
-	static boolean worthNamingApart(String published, String named) {
+	public static boolean worthNamingApart(String published, String named) {
 		return !DrugSafetyText.isBlank(published) && !DrugSafetyText.isBlank(named)
 				&& !DrugReference.normalizeName(published).equals(DrugReference.normalizeName(named));
 	}

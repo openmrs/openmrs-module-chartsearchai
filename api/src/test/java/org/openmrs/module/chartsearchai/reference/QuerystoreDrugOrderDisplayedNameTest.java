@@ -49,7 +49,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * mirror.
  *
  * <p>The order is mutated in memory and never saved, exactly as
- * {@link QuerystoreOrderTextMarkerTest} does for the end-marker states.
+ * {@code QuerystoreOrderTextMarkerTest} does for the end-marker states.
  */
 public class QuerystoreDrugOrderDisplayedNameTest extends BaseModuleContextSensitiveTest {
 

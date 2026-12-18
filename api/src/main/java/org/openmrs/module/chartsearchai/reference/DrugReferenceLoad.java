@@ -39,8 +39,9 @@ import java.util.Map;
  *
  * <ul>
  * <li><b>Not loaded</b> ({@link #notLoaded()}) — nothing has been loaded, because nothing asked:
- * {@code chartsearchai.drugReference.enabled} is off, so neither {@code DrugSafetyValidator} nor
- * {@code DrugReferenceInjector} reaches the service. A legitimate state (it is the default), so it
+ * {@code chartsearchai.drugReference.enabled} is off, so neither {@code DrugReferenceInjector} nor the entry points of
+ * {@code DrugSafetyValidator} taking a patient reach the service, and no caller of its overloads taking a context,
+ * which read no switch, has. A legitimate state (it is the default), so it
  * is silent — warning here would spam every install that does not use the feature.</li>
  * <li><b>Inert</b> — a source WAS selected and loading it produced zero entries. The drug-safety
  * feature is then off while looking healthy: no interaction, allergy or contraindication warning can

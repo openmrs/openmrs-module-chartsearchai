@@ -216,7 +216,7 @@ public class SafetyWarning {
 	/**
 	 * For a chip stating one mechanism over several of her orders (Decision 99), the same chip over only those of its members
 	 * a predicate admits, through the one render site, or {@code null} where it admits none; {@code null} on every other
-	 * chip. Package-private and not a getter, so it reaches no wire (ADR Decision 633).
+	 * chip. Read through {@link #restrictedTo} alone, which is not a getter, so it reaches no wire (ADR Decision 633).
 	 */
 	private final Function<Predicate<SafetyWarning>, SafetyWarning> restrictor;
 
@@ -658,17 +658,16 @@ public class SafetyWarning {
 	 * question puts none in play by its own gate — so the screening arm's is set for the shape rather
 	 * than for a consumer, which is what stops a later reader having to remember to set it.
 	 *
-	 * <p>Package-private, matching the accessors: a caller may set only what it may read back. The
-	 * public constructors above are public because the wire-facing shape is, and
-	 * neither of these two facts is part of it — public here would offer an outside caller a way to
-	 * govern the injected record's strength, and the name of a partner in it, with no way to observe the name from
-	 * where it was made, and the strength only through {@link SafetyWarningReadings} (ADR Decision 847). The one caller
-	 * is {@code DrugSafetyValidator.interactionWarning} — which is <b>not</b> the only place an interaction chip is
-	 * built, and saying so would be false: the class-only chip inside {@code addInteractionWarnings} itself is built by
-	 * {@link #classOnlyInteraction}, and {@code addQuestionPairInteractions} builds one from a public constructor.
-	 * Neither can fold, so neither has either of these facts to carry, and both answer false/null by construction
-	 * rather than by remembering to — the same argument {@link #contraindication} makes for the allergen arm's three
-	 * sentences. This factory replaced a five-argument package-private CONSTRUCTOR that carried
+	 * <p>Package-private, because the side alone decides the injected record's strength and the name of a partner in
+	 * it: a caller outside the package reads both back, the name through {@link #reconciledPartnerNoteName} and the
+	 * strength through {@link SafetyWarningReadings}, and sets neither (ADR Decisions 847, 849). The public
+	 * constructors above are public because the wire-facing shape is, and neither of these two facts is part of it. The
+	 * one caller is {@code DrugSafetyValidator.interactionWarning} — which is <b>not</b> the only place an interaction
+	 * chip is built, and saying so would be false: the class-only chip inside {@code addInteractionWarnings} itself is
+	 * built by {@link #classOnlyInteraction}, and {@code addQuestionPairInteractions} builds one from a public
+	 * constructor. Neither can fold, so neither has either of these facts to carry, and both answer false/null by
+	 * construction rather than by remembering to — the same argument {@link #contraindication} makes for the allergen
+	 * arm's three sentences. This factory replaced a five-argument package-private CONSTRUCTOR that carried
 	 * {@code unratedRelationship} alone; that constructor is gone rather than left unreachable beside this, because a
 	 * second way in is a second way for the two facts to be set apart.
 	 *
@@ -1158,7 +1157,7 @@ public class SafetyWarning {
 	 * detail is unchanged by this. Unlike {@link #chartOrderBridges()}, which since issue #347 IS
 	 * published, for the reason that accessor gives.
 	 */
-	String reconciledPartnerNoteName(DrugReference.Interaction rule) {
+	public String reconciledPartnerNoteName(DrugReference.Interaction rule) {
 		return rule != null && rule == reconciledRule ? reconciledNoteName : null;
 	}
 
@@ -1520,7 +1519,7 @@ public class SafetyWarning {
 	 *         #553) — so a reader can look the order up by the display her chart records (ADR Decision 168);
 	 *         {@code null} for a string this chip does not print. Not published.
 	 */
-	String orderDisplayPrintedAs(String printed) {
+	public String orderDisplayPrintedAs(String printed) {
 		return currentOrderDisplays.get(printed);
 	}
 
@@ -1851,9 +1850,11 @@ public class SafetyWarning {
 	 * This chip over only the members {@code keep} admits — the members of a chip stating one mechanism over several of her
 	 * orders (Decision 99), each a chip of one — or {@code null} where it admits none; a chip merging nothing is itself or
 	 * {@code null}. A rating never moves and no member {@code keep} admits is lost: it is Decision 99's own collapse over
-	 * fewer members. Package-private and not a getter (ADR Decision 633).
+	 * fewer members. Not a getter, so the wire publishes no key of it (ADR Decision 633); public since the move of ADR
+	 * Decision 849, for chartsearchai's statement of a finding over fewer of her orders, and it sets nothing of a
+	 * caller's (ADR Decision 847).
 	 */
-	SafetyWarning restrictedTo(Predicate<SafetyWarning> keep) {
+	public SafetyWarning restrictedTo(Predicate<SafetyWarning> keep) {
 		if (restrictor == null) {
 			return keep.test(this) ? this : null;
 		}
@@ -1894,9 +1895,10 @@ public class SafetyWarning {
 	 * and a rule whose partner the dataset identifies by no entry. Except the ONE order a proposal of her own
 	 * drug would duplicate (issue #548's one-order finding), which carries that drug's rows: naming the drug
 	 * says which order an answer meant where there is only one. Such a partner is stated only where the
-	 * answer contains its printed name. Package-private and not a getter, so it reaches no wire.
+	 * answer contains its printed name. Public since the move of ADR Decision 849 and not a getter, so the wire
+	 * publishes no key of it (ADR Decision 847), and the controller does not read it (ADR Decision 849).
 	 */
-	List<DrugReference> rowsOfPartner(String partner) {
+	public List<DrugReference> rowsOfPartner(String partner) {
 		List<DrugReference> rows = partnerRows.get(partner);
 		return rows == null ? Collections.<DrugReference> emptyList() : rows;
 	}

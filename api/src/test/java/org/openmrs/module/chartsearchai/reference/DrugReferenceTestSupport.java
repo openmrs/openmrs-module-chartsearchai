@@ -11,6 +11,7 @@ package org.openmrs.module.chartsearchai.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -48,14 +49,15 @@ import org.openmrs.util.OpenmrsUtil;
 
 /**
  * The drug-safety side's test helpers: the reference services its tests build over the shipped and fixture datasets, a
- * validator over one, patient contexts and their orders, and runs of the check over them. They are shared by the
- * reference test classes and by the api module's tests outside the package, every helper here that is not private
- * being public since the move of ADR Decision 849 published the side's test API whole (Decision 841), so the
- * arrangement and matcher bodies cannot drift between files (the same rule CLAUDE.md states for
- * {@code TestDatasetHelper}). Everything here constructs REAL production objects and calls real production paths — no
- * mocks, no pipeline reimplementation; the individual test files keep thin, file-shaped delegates so their call sites
- * read naturally. The helpers that build or read chartsearchai's chart are {@code DrugReferenceChartTestSupport}'s (ADR
- * Decision 841).
+ * validator over one, patient contexts and their orders, chart records to hand the check, and runs of the check over
+ * them. They are shared by the reference test classes and by the api module's tests outside the package, every helper
+ * here that is not private being public since the move of ADR Decision 849 published the side's test API whole
+ * (Decision 841), so the arrangement and matcher bodies cannot drift between files (the same rule CLAUDE.md states for
+ * {@code TestDatasetHelper}). Everything here but the chart records constructs REAL production objects and calls real
+ * production paths — no mocks, no pipeline reimplementation; the chart records are {@link StatedChartRecord}s, whose
+ * answers the test states, as the side has no chart record of its own (ADR Decision 852); the individual test files
+ * keep thin, file-shaped delegates so their call sites read naturally. The helpers that build or read chartsearchai's
+ * chart are {@code DrugReferenceChartTestSupport}'s (ADR Decision 841).
  */
 public final class DrugReferenceTestSupport {
 
@@ -1094,6 +1096,43 @@ public final class DrugReferenceTestSupport {
 	/** The order name as a chart carries it, and what {@code getActiveDrugNames} holds. */
 	public static final String IBUPROFEN_ORDER = "Ibuprofen 400mg";
 
+	/*
+	 * The chart records the side's tests hand the check. DrugReferenceChartTestSupport's records of the same names
+	 * carry their texts, so each is one record in two forms, the side's and chartsearchai's (ADR Decision 852), as
+	 * Decision 844 made the two tests' order records one.
+	 */
+
+	/** An observation, naming no drug. */
+	public static final StatedChartRecord BLOOD_PRESSURE_RECORD = StatedChartRecord.chartRecord("BP 120/80");
+
+	/**
+	 * Her ibuprofen order, the record an answer about her medications cites and so the record echo scoping attributes
+	 * the mention to. Whether it is in force is not stated.
+	 */
+	public static final StatedChartRecord ORDER_RECORD =
+			StatedChartRecord.drugOrderRecord("Drug order: " + IBUPROFEN_ORDER, null, null);
+
+	/** A condition about something else entirely, the shape of the cancer question that prompted the scoping. */
+	public static final StatedChartRecord TUMOUR_RECORD =
+			StatedChartRecord.chartRecord("Condition: Malignant tumor of base of tongue");
+
+	/**
+	 * The condition one of ibuprofen's curated rules fires on. Deliberately in TITLE CASE, as a clinician's chart
+	 * writes it: {@code containsFolded} folds the haystack but does not lower-case it, so the normalisation
+	 * {@code DrugSafetyValidator.SubjectMatter} applies on the way in is load-bearing here. With all-lower-case
+	 * prose, removing it changed no test — measured.
+	 */
+	public static final StatedChartRecord ULCER_RECORD =
+			StatedChartRecord.chartRecord("Condition: Peptic Ulcer Disease");
+
+	/**
+	 * An allergy naming a DIFFERENT substance from the order — aspirin against an ibuprofen order — so a case citing
+	 * it exercises the finding side alone. The two are linked by the shipped curated NSAID group ({@code M01AE} +
+	 * {@code N02BA}), which is cross-branch and so unreachable through ATC subgroups.
+	 */
+	public static final StatedChartRecord ASPIRIN_ALLERGY_RECORD =
+			StatedChartRecord.chartRecord("Allergy: Aspirin. Reaction: rash");
+
 	/**
 	 * @return the {@code detail} sentences of the INTERACTION chips alone — which over a rule-less
 	 *         dataset is the class arm's output, so a count of them is a count of co-medications that
@@ -1256,6 +1295,24 @@ public final class DrugReferenceTestSupport {
 		QueryDocument doc = new DrugOrderRecordSerializer().serialize(order);
 		return doc.getText() == null ? "" : doc.getText();
 	}
+
+	/**
+	 * The text querystore's real serializer renders for an order of {@code drugName}: {@link #standardDatasetDrugOrder}
+	 * with its drug renamed in memory and never saved, through {@link #querystoreRenderedText}. One text for a side
+	 * test's record of the order and chartsearchai's (ADR Decision 852).
+	 */
+	public static String renderedOrderTextOf(String drugName) {
+		DrugOrder order = standardDatasetDrugOrder();
+		order.getDrug().setName(drugName);
+		String text = querystoreRenderedText(order);
+		assertTrue(text.toLowerCase(Locale.ROOT).contains(drugName.toLowerCase(Locale.ROOT)),
+				"precondition: querystore's rendered text for the order names its drug, or no case "
+						+ "using this record is about a record that names it: " + text);
+		return text;
+	}
+
+	/** When an ended order of these fixtures stopped being in force: 2026-01-01 UTC. */
+	public static final Date STOPPED = new Date(1767225600000L);
 
 	/**
 	 * Saves a recorded allergy to {@code allergen} as FREE TEXT, and returns the saved

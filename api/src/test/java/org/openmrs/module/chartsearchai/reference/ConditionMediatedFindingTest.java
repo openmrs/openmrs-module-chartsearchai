@@ -164,7 +164,7 @@ public class ConditionMediatedFindingTest extends ConditionMediatedFindingTestSu
 		PairChipExtent.Sink sink = new PairChipExtent.Sink();
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(shippedService()).validate("",
 				asked("Can I give metformin?").proposing(), onOrders("Stavudine", "Lamivudine"),
-				java.util.Collections.<org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping> emptyList(),
+				java.util.Collections.<ChartRecord> emptyList(),
 				null, sink);
 
 		int derived = 0;

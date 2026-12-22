@@ -26,11 +26,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.reference.SubjectMatterScopedContraindicationTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code SubjectMatterScopedContraindicationTest}: each runs one of its tests as that
- * test runs, and asserts what the reader answered its passes (ADR Decision 844).
+ * test runs, and asserts what the reader answered its passes (ADR Decision 844). Two cases more,
+ * {@link #anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith} and
+ * {@link #anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug}, assert the chips of a citation chartsearchai's
+ * records answer (ADR Decision 852).
  */
 @ExtendWith(KeptRequests.class)
 public class SubjectMatterScopedContraindicationChartTest extends SubjectMatterScopedContraindicationTestSupport {
@@ -130,6 +134,44 @@ public class SubjectMatterScopedContraindicationChartTest extends SubjectMatterS
 
 		KeptRequests.assertMade(1);
 		assertFalse(KeptRequests.made(0).asksWhetherAllergicToOneThing());
+	}
+
+	/**
+	 * The side's {@code SubjectMatterScopedContraindicationTest.anAllergyTheResponseCitesReachesADrugItCrossReactsWith}
+	 * in chartsearchai's records, which answer whether the answer cites them from its markers, where the side's test
+	 * states it: the answer's {@code [4]} must make the allergy record answer that it is cited, for nothing else puts the
+	 * allergy in what the response is about (ADR Decision 852).
+	 */
+	@Test
+	public void anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith() {
+		List<SafetyWarning> warnings = nsaidValidator().validate(
+				"The reaction documented at that visit is recorded here [4].", reading("What happened at her last visit?"),
+				ctx(DrugReferenceTestSupport.set("aspirin"), null),
+				chart(TUMOUR_RECORD, ORDER_RECORD, ASPIRIN_ALLERGY_RECORD).getMappings());
+
+		assertEquals(1, contraindications(warnings).size(), "the answer cites the allergy record by its number, so"
+				+ " the allergy reaches the drug it cross-reacts with, was: " + warnings);
+		assertTrue(DrugReferenceTestSupport.detailContains(warnings,
+				SafetyWarning.TYPE_CONTRAINDICATION, "Ibuprofen", "cross-reactivity group"),
+				"through the curated group, was: " + warnings);
+	}
+
+	/**
+	 * The side's {@code SubjectMatterScopedContraindicationTest.theSameAllergyStaysSilentWhereTheResponseDoesNotCiteIt}
+	 * in chartsearchai's records: the answer's {@code [1]} cites the tumour record, so the allergy record beside it must
+	 * answer that it is not cited, or an answer about her cancer carries a chip about her prescription. With
+	 * {@link #anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith}, it pins that a marker cites the
+	 * record whose number it carries and no other (ADR Decision 852).
+	 */
+	@Test
+	public void anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug() {
+		List<SafetyWarning> warnings = nsaidValidator().validate(
+				"Yes — the patient has a Malignant tumor of base of tongue [1].", reading("Does she have cancer?"),
+				ctx(DrugReferenceTestSupport.set("aspirin"), null),
+				chart(TUMOUR_RECORD, ORDER_RECORD, ASPIRIN_ALLERGY_RECORD).getMappings());
+
+		assertEquals(0, contraindications(warnings).size(), "the answer cites the tumour record alone, so the allergy"
+				+ " record is not what the response is about and reaches no drug, was: " + warnings);
 	}
 
 	/**

@@ -19,7 +19,8 @@ These methods are the ONLY correct entry points for their respective operations.
 ## What a check is asked
 
 - **What the drug-safety check is asked**: `SafetyCheckRequest`, made by its caller's `SafetyCheckRequest.Maker`, `NOTHING_ASKED` asking nothing. **`DrugSafetyValidator` never reads the question**: a new reading of it is a new answer on that interface. → ADR Decisions 826, 837; `SafetyCheckRequestBoundaryTest`.
-- **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds, and of its tests only what that test lists, `LogCapture`, `ModuleSourceRoot` and `ModelManifest.sha256` aside. → ADR Decisions 827, 837, 850.
+- **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds, nor may its tests but for `LogCapture`, `ModuleSourceRoot` and `ModelManifest.sha256`. → ADR Decisions 827, 837, 850, 852.
+- **A side test handing the check chart records** hands it `StatedChartRecord`s, each of whose answers the test states, which answer cites it included: an exception to the root rule against mocks, as the side has no chart record of its own and the check runs whole. Whether a caller's records answer so is the caller's tests' to pin. → ADR Decision 852.
 - **A side test asserting a chartsearchai case's premise**, where no form the injector reads states it, runs over the case's own arrangement and calls the member directly: an exception to the root rule on calling internal methods with hand-crafted inputs. → ADR Decision 846.
 
 ## Text, names and folding

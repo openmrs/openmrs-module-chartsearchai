@@ -212,51 +212,7 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * {@link #TEST_INFRASTRUCTURE_DIGEST} name, which is not listed. Each is one still to cut, so this list may only
 	 * shrink, but for an entry that moves with its binding.
 	 */
-	private static final List<String> WHAT_ITS_TESTS_REACH = Arrays.asList(
-		"ActiveOrderContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
-		"ActiveOrderContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord",
-		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
-		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord()",
-		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
-		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getIndex()",
-		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getText()",
-		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
-		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart",
-		"ConditionMediatedFindingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"ConditionMediatedFindingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
-		"DrugSafetyValidatorEchoScopingTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.<init>(int,java.lang.String,java.lang.String,java.util.Date,java.lang.String)",
-		"DrugSafetyValidatorEchoScopingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"DrugSafetyValidatorEchoScopingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
-		"EndedOrderFindingReferentTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.STOPPED",
-		"EndedOrderFindingReferentTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.orderRecord",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.STOPPED",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartOf(org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping[])",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.drugOrderRecord(int,java.lang.String,java.lang.Boolean,java.util.Date)",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.oneRecordChart()",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.orderRecord(int,java.lang.String,java.lang.Boolean)",
-		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
-		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
-		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart",
-		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD",
-		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
-		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.TUMOUR_RECORD",
-		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ULCER_RECORD",
-		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chart",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_SAFETY_FINDING",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.TUMOUR_RECORD",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ULCER_RECORD",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chart(org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping[])",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
-		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.<init>(int,java.lang.String,java.lang.String,java.util.Date,java.lang.String)",
-		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
-		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
-		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
-		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping");
+	private static final List<String> WHAT_ITS_TESTS_REACH = Collections.<String> emptyList();
 
 	/**
 	 * The test classes of chartsearchai's that the side's tests use as any module's tests would their own (ADR Decision

@@ -26,7 +26,6 @@ import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSuppor
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterService;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterServiceWithGroups;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.fixtureEntries;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.querystoreRenderedText;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.rawContextNaming;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.serviceWith;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.serviceWithGroups;
@@ -35,14 +34,12 @@ import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSuppor
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.shippedServiceWithGroups;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.standardDatasetDrugOrder;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.validator;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.IBUPROFEN_ORDER;
 import static org.openmrs.module.chartsearchai.api.impl.QuestionSafetyCheckRequest.reading;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +49,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.openmrs.Patient;
-import org.openmrs.DrugOrder;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
@@ -953,36 +949,27 @@ public final class DrugReferenceChartTestSupport {
 	/**
 	 * A {@code drug_order} chart record for an order of {@code drugName}: the standard dataset's drug
 	 * order ({@link DrugReferenceTestSupport#standardDatasetDrugOrder}) renamed in memory and never saved, carrying the
-	 * text querystore's real serializer renders for it ({@link DrugReferenceTestSupport#querystoreRenderedText}) and
+	 * text querystore's real serializer renders for it ({@link DrugReferenceTestSupport#renderedOrderTextOf}) and
 	 * the in-force stamp and stop date the chart builder would write — {@code FALSE} for an order no longer in
 	 * force, {@code TRUE} for one in force, {@code null} where the module could not say (issue #472).
-	 * Public: a test of the side's, {@code EndedOrderFindingReferentTest}, builds its chart records through it (ADR
-	 * Decision 849).
 	 */
 	public static RecordMapping drugOrderRecord(int index, String drugName, Boolean orderActive,
 			java.util.Date stopDate) {
-		DrugOrder order = standardDatasetDrugOrder();
-		order.getDrug().setName(drugName);
-		String text = querystoreRenderedText(order);
-		assertTrue(text.toLowerCase(Locale.ROOT).contains(drugName.toLowerCase(Locale.ROOT)),
-				"precondition: querystore's rendered text for the order names its drug, or no case "
-						+ "using this record is about a record that names it: " + text);
+		String text = DrugReferenceTestSupport.renderedOrderTextOf(drugName);
 		return new RecordMapping(index, ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER,
-				order.getUuid() + "-" + index, null, text, null, 0, orderActive, stopDate, null, null, null,
-				null, null, null, null, null, null, null, null);
+				standardDatasetDrugOrder().getUuid() + "-" + index, null, text, null, 0, orderActive, stopDate, null,
+				null, null, null, null, null, null, null, null, null, null);
 	}
-
-	public static final Date STOPPED = new Date(1767225600000L);
 
 	/**
 	 * A chart record for an order of {@code drugName}, carrying the text querystore's real serializer
 	 * renders for such an order and the in-force stamp {@code orderActive} — {@code FALSE} for an order
-	 * no longer in force, {@code TRUE} for one in force, {@code null} where the module could not say.
-	 * The standard dataset's drug order, renamed in memory and never saved.
+	 * no longer in force, stopped on {@link DrugReferenceTestSupport#STOPPED}, {@code TRUE} for one in force,
+	 * {@code null} where the module could not say. The standard dataset's drug order, renamed in memory and never saved.
 	 */
 	public static RecordMapping orderRecord(int index, String drugName, Boolean orderActive) {
 		return DrugReferenceChartTestSupport.drugOrderRecord(index, drugName, orderActive,
-			Boolean.FALSE.equals(orderActive) ? STOPPED : null);
+			Boolean.FALSE.equals(orderActive) ? DrugReferenceTestSupport.STOPPED : null);
 	}
 
 	/** The injected ACTIVE-ORDER records of {@code chart}, for the files that use it. Shaped like
@@ -1041,7 +1028,7 @@ public final class DrugReferenceChartTestSupport {
 	/** A one-record chart to inject into; the injected reference must append as record [2]. */
 	public static PatientChart oneRecordChart() {
 		return chartOf(new RecordMapping(1, ChartSearchAiConstants.RESOURCE_TYPE_OBS,
-				"obs-uuid-1", null, "BP 120/80"));
+				"obs-uuid-1", null, DrugReferenceTestSupport.BLOOD_PRESSURE_RECORD.getText()));
 	}
 
 	/**
@@ -1148,41 +1135,32 @@ public final class DrugReferenceChartTestSupport {
 		return chart;
 	}
 
-	/** The patient's real querystore {@code drug_order} chart record for her ibuprofen order — the record an
-	 *  answer about her medications cites, and so the record echo scoping attributes the mention to. */
-	public static final RecordMapping ORDER_RECORD =
-			DrugReferenceChartTestSupport.drugOrderRecord(2, "order-uuid-1", IBUPROFEN_ORDER);
+	/** {@link DrugReferenceTestSupport#ORDER_RECORD} as querystore's {@code drug_order} chart record. */
+	public static final RecordMapping ORDER_RECORD = new RecordMapping(2,
+			ChartSearchAiConstants.RESOURCE_TYPE_DRUG_ORDER, "order-uuid-1", null,
+			DrugReferenceTestSupport.ORDER_RECORD.getText());
 
 	/** A chart holding an obs and that drug-order record, as the serializer numbers them. */
 	public static PatientChart chartWithTheOrderRecord() {
 		return DrugReferenceChartTestSupport.chartOf(
-				DrugReferenceChartTestSupport.obsRecord(1, "BP 120/80"), ORDER_RECORD);
+				DrugReferenceChartTestSupport.obsRecord(1, DrugReferenceTestSupport.BLOOD_PRESSURE_RECORD.getText()),
+				ORDER_RECORD);
 	}
 
-	/** A chart record about something else entirely — the shape of the cancer question that prompted this. */
+	/** {@link DrugReferenceTestSupport#TUMOUR_RECORD} as a condition chart record. */
 	public static final RecordMapping TUMOUR_RECORD = new RecordMapping(1,
 			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-1", null,
-			"Condition: Malignant tumor of base of tongue");
+			DrugReferenceTestSupport.TUMOUR_RECORD.getText());
 
-	/**
-	 * The condition one of ibuprofen's curated rules fires on, as a chart record an answer can cite.
-	 * Deliberately in TITLE CASE, as a clinician's chart writes it: {@code containsFolded} folds the
-	 * haystack but does not lower-case it, so the normalisation {@link SubjectMatter} applies on the way
-	 * in is load-bearing here. With all-lower-case prose, removing it changed no test — measured.
-	 */
+	/** {@link DrugReferenceTestSupport#ULCER_RECORD} as a condition chart record. */
 	public static final RecordMapping ULCER_RECORD = new RecordMapping(3,
 			ChartSearchAiConstants.RESOURCE_TYPE_CONDITION, "condition-uuid-3", null,
-			"Condition: Peptic Ulcer Disease");
+			DrugReferenceTestSupport.ULCER_RECORD.getText());
 
-	/**
-	 * A charted allergy record naming a DIFFERENT substance from the order — aspirin against an
-	 * ibuprofen order — so a case citing it exercises the finding side alone. The two are linked by
-	 * the shipped curated NSAID group ({@code M01AE} + {@code N02BA}), which is cross-branch and so
-	 * unreachable through ATC subgroups.
-	 */
+	/** {@link DrugReferenceTestSupport#ASPIRIN_ALLERGY_RECORD} as an allergy chart record. */
 	public static final RecordMapping ASPIRIN_ALLERGY_RECORD = new RecordMapping(4,
 			ChartSearchAiConstants.RESOURCE_TYPE_ALLERGY, "allergy-uuid-4", null,
-			"Allergy: Aspirin. Reaction: rash");
+			DrugReferenceTestSupport.ASPIRIN_ALLERGY_RECORD.getText());
 
 	public static PatientChart chart(RecordMapping... records) {
 		return DrugReferenceChartTestSupport.chartOf(records);

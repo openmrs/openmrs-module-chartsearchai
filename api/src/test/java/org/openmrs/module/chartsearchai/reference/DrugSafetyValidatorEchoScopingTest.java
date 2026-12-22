@@ -18,7 +18,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
  * Echo scoping for the answer side of {@link DrugSafetyValidator} (issues #105 and #360): a drug the
@@ -36,7 +35,8 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * partners raised Major chips about drugs neither charted nor asked about.
  *
  * <p>All scenarios run the real pipeline: entries parsed from the real DDInter excerpt
- * and the real {@code validate} overload that production calls with the chart's mappings.
+ * and the real {@code validate} overload that production calls with the chart's records, each record stating
+ * whether the case's answer cites it.
  */
 public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoScopingTestSupport {
 
@@ -47,10 +47,10 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		// made aspirin "in play", raising a circular contraindication chip ("the patient has a
 		// recorded allergy to the drug she is allergic to") plus an interaction chip against her
 		// own simvastatin order — warnings about a drug nobody proposed.
-		List<RecordMapping> mappings = Arrays.asList(
-				new RecordMapping(230, "allergy", "allergy-uuid-1", null, "Allergy: Aspirin (severity unknown)"));
 		String answer = "The patient has a recorded allergy to Aspirin [230]. "
 				+ "No information regarding an allergy or contraindication to Panadol is recorded.";
+		List<StatedChartRecord> mappings = Arrays.asList(
+				StatedChartRecord.chartRecord("Allergy: Aspirin (severity unknown)").citedBy(answer));
 		List<SafetyWarning> warnings = validator().validate(answer, asked("Is it safe to give her panadol?"),
 				simvastatinWithAspirinAllergyCtx(), mappings);
 
@@ -59,12 +59,28 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 	}
 
 	@Test
+	public void anUncitedChartRecordNamingTheDrugDoesNotExemptIt() {
+		// The boundary issue #360 stops at: a chart record must be cited for an answer's mention of a drug to be
+		// attributable to it. The record above, which this answer does not cite: it still names Aspirin and the answer
+		// still says it, but nothing attributes the mention to the record, so aspirin stays in play and chips.
+		// chartsearchai's DrugSafetyValidatorEchoScopingChartTest case of this name is the same arrangement in its
+		// records, whose answer carries no marker (ADR Decision 852).
+		List<StatedChartRecord> mappings =
+				Arrays.asList(StatedChartRecord.chartRecord("Allergy: Aspirin (severity unknown)"));
+		List<SafetyWarning> warnings = validator().validate("The patient has a recorded allergy to Aspirin.",
+				asked("Is it safe to give her panadol?"), simvastatinWithAspirinAllergyCtx(), mappings);
+
+		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_CONTRAINDICATION, "aspirin"),
+				"a chart record the answer does not cite must not attribute the answer's mention to itself, so the "
+						+ "aspirin allergy she has is still chipped, was: " + warnings);
+	}
+
+	@Test
 	public void uncitedAnswerProposalIsStillValidated() {
 		// The net this scoping must not weaken: a question that names no drug, answered by a
 		// bare recommendation with no citation. The proposal keeps the full check and still
 		// chips against the active aspirin order.
-		List<RecordMapping> mappings = Arrays.asList(
-				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
+		List<StatedChartRecord> mappings = Arrays.asList(StatedChartRecord.chartRecord("Pain score 7/10"));
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen would be a reasonable choice.",
 				asked("What can we give for pain?").screeningHerOrders(), aspirinOrderCtx(), mappings);
 
@@ -76,10 +92,10 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 	public void citedRecordThatDoesNotContainTheDrugDoesNotExemptIt() {
 		// A citation next to the mention only exempts the drug when the cited record itself
 		// names it — citing a pain score while recommending ibuprofen is a proposal.
-		List<RecordMapping> mappings = Arrays.asList(
-				new RecordMapping(3, "obs", "obs-uuid-3", null, "Pain score 7/10"));
-		List<SafetyWarning> warnings = validator().validate(
-				"Ibuprofen is appropriate given her pain score [3].",
+		String answer = "Ibuprofen is appropriate given her pain score [3].";
+		List<StatedChartRecord> mappings =
+				Arrays.asList(StatedChartRecord.chartRecord("Pain score 7/10").citedBy(answer));
+		List<SafetyWarning> warnings = validator().validate(answer,
 				asked("What can we give for pain?").screeningHerOrders(), aspirinOrderCtx(), mappings);
 
 		assertTrue(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_INTERACTION, "ibuprofen"),
@@ -93,7 +109,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		// throw — the same never-break-the-answer-path contract as the 3-arg entry.
 		List<SafetyWarning> warnings = validator().validate(
 				"Ibuprofen would be a reasonable choice.", asked("What can we give for pain?").screeningHerOrders(),
-				(org.openmrs.Patient) null, Collections.<RecordMapping> emptyList());
+				(org.openmrs.Patient) null, Collections.<ChartRecord> emptyList());
 
 		assertTrue(warnings.isEmpty(), "no OpenMRS context -> feature reads disabled -> empty, no throw");
 	}
@@ -107,7 +123,7 @@ public class DrugSafetyValidatorEchoScopingTest extends DrugSafetyValidatorEchoS
 		// uncited-but-attributable half.
 		List<SafetyWarning> warnings = validator().validate(
 				"The patient has a recorded allergy to Aspirin [230].", asked("Is it safe to give her panadol?"),
-				simvastatinWithAspirinAllergyCtx(), Collections.<RecordMapping> emptyList());
+				simvastatinWithAspirinAllergyCtx(), Collections.<ChartRecord> emptyList());
 
 		assertFalse(warnings.isEmpty(),
 				"no mappings -> no echo attribution possible -> answer mentions stay validated");

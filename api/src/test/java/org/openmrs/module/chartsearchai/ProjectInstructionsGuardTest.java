@@ -277,8 +277,12 @@ public class ProjectInstructionsGuardTest {
 		// 2026-12-18 (ADR Decision 849) by the same derivation, in a commit of its own while the file
 		// still fit 4,300 (4,287 bytes at base 09c5393f0): the move brought nine classes of
 		// chartsearchai's beside this file, which now names them and points at the drug-safety rules
-		// that bind them, and the file measured 4,805 bytes with that pointer.
-		m.put(LOCAL_LLM_INSTRUCTIONS, 5_300);
+		// that bind them, and the file measured 4,805 bytes with that pointer. Raised again to 39,700 on
+		// 2026-12-22 (ADR Decision 851) by the same derivation, in a commit of its own while the file still
+		// fit 5,300 (4,805 bytes at base 865bb5bcd): the split of the drug-safety instruction file brings
+		// chartsearchai's rules for asking the drug-safety side and stating what it found beside the code
+		// they bind, here, and the file measured 36,031 bytes with them.
+		m.put(LOCAL_LLM_INSTRUCTIONS, 39_700);
 		return m;
 	}
 

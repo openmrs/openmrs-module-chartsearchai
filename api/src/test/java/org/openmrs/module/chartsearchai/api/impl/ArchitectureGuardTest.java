@@ -3423,7 +3423,8 @@ public class ArchitectureGuardTest {
 				sb.append("  - ").append(v).append("\n");
 			}
 			sb.append("\nSee the 'API surface rules' of CLAUDE.md, and of "
-					+ "api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md for the "
+					+ "api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md and "
+					+ "api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md for the "
 					+ "drug-safety ones, for the correct methods to use.");
 			fail(sb.toString());
 		}

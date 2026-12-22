@@ -34,7 +34,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * querystore's real serializer — a {@code drug_order} record renders exactly one name. This one pins
  * that the module's recorded-name set is strictly wider than that, against the real builder, so
  * "{@code recordsANameOfAny} was satisfied by a name no reader could see" is measured at both ends
- * rather than asserted in a javadoc at either. CLAUDE.md: pin the PREMISE, not the conclusion.
+ * rather than asserted in a javadoc at either: it pins the PREMISE, not the conclusion.
  *
  * <p><b>What it does not claim.</b> That the wider set is wrong. It is right for what it is for —
  * {@code resolvesFrom}'s name leg asks which orders a substance was resolved FROM, and an order is

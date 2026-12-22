@@ -192,7 +192,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	}
 
 	/** The part of a finding record a composed answer carries: its text after the record's own head,
-	 *  with the prompt-facing strength clause taken off (reference/CLAUDE.md: that clause is
+	 *  with the prompt-facing strength clause taken off (api/impl/CLAUDE.md: that clause is
 	 *  prompt-facing only). */
 	private static String answerFacingBody(Finding finding) {
 		for (String clause : STRENGTH_CLAUSES) {

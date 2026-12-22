@@ -33,7 +33,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
  *
  * <p>And the #397 one-line-per-finding clause — its exact bytes, the position after the question
  * and the SPACE that separates it from one, each measured and none of them derivable from the
- * other property. {@code api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md}'s
+ * other property. {@code api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md}'s
  * arrow lands here for <em>"its words are pinned as a literal"</em>, so this class is where that
  * pin has to be findable.
  *
@@ -156,7 +156,7 @@ public class LlmProviderUserMessageTest {
 		assertTrue(msg.contains("? Where more than one finding names it"),
 				"the clause must run on from the question with a SPACE, not start a line of its own: "
 				+ "a line of its own cost a verdict lead on the measured corpus. Got: " + msg);
-		// THE PROHIBITION, pinned because `reference/CLAUDE.md` says "completeness is never bought by
+		// THE PROHIBITION, pinned because `api/impl/CLAUDE.md` says "completeness is never bought by
 		// rewording it" and ADR Decision 84 claimed this class was where `nothing else` failed — it
 		// was not: appending ", and nothing else" left the whole build green. What that wording was
 		// measured to cost is the next member's javadoc; same shape as LlmProviderTest's `otherwise`

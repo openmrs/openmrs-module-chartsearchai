@@ -174,6 +174,17 @@ import org.opentest4j.AssertionFailedError;
  * variable of its own. Each reaches the file only through a name that is listed where it is written, the
  * chartsearchai member a value comes from, the side's declaration of its type, or the annotation repeated, so
  * a list cut to nothing leaves no such type behind.
+ *
+ * <p><b>The side's tests are read the same way, into a list of their own</b>, {@link #WHAT_ITS_TESTS_REACH} (ADR
+ * Decision 850): every source file in the {@code reference} package's folder of the module's test sources and its
+ * subfolders, linked ones included, is a test of the side's, and every class the module's other main and test source
+ * files declare is chartsearchai's. They are attributed as the build compiles them, against the module's test classes,
+ * then its main classes, then the libraries of every scope, the side's main classes counting as the side's, and every
+ * class they declare must be one the build compiled into the module's test classes, and none one a file of
+ * chartsearchai's declares or nests in one it declares. What they reach of the test infrastructure ADR Decision 841
+ * counts as any module's tests' own is not listed: {@link #TEST_INFRASTRUCTURE} and
+ * {@link #TEST_INFRASTRUCTURE_DIGEST}. Nor is what a test reaches of chartsearchai otherwise than by a name, as the
+ * module's Spring context a context-sensitive test runs in, or a file it reads by its path.
  */
 public class DrugSafetyBoundaryRatchetTest {
 
@@ -193,16 +204,93 @@ public class DrugSafetyBoundaryRatchetTest {
 	 */
 	private static final List<String> WHAT_IT_REACHES = Collections.<String> emptyList();
 
+	/**
+	 * Every reference the drug-safety side's tests make into the rest of chartsearchai, as
+	 * {@link #WHAT_IT_REACHES} lists the side's: the source is the test's file, by its path in the {@code reference}
+	 * package's folder of the module's test sources without {@code .java}, and the target names a class of
+	 * chartsearchai's main or test sources, but for what {@link #TEST_INFRASTRUCTURE} and
+	 * {@link #TEST_INFRASTRUCTURE_DIGEST} name, which is not listed. Each is one still to cut, so this list may only
+	 * shrink, but for an entry that moves with its binding.
+	 */
+	private static final List<String> WHAT_ITS_TESTS_REACH = Arrays.asList(
+		"ActiveOrderContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
+		"ActiveOrderContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord",
+		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
+		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord()",
+		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
+		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getIndex()",
+		"ActiveOrderContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.getText()",
+		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
+		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"ActiveOrderContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart",
+		"ConditionMediatedFindingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"ConditionMediatedFindingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
+		"DrugSafetyValidatorEchoScopingTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.<init>(int,java.lang.String,java.lang.String,java.util.Date,java.lang.String)",
+		"DrugSafetyValidatorEchoScopingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"DrugSafetyValidatorEchoScopingTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping",
+		"EndedOrderFindingReferentTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.STOPPED",
+		"EndedOrderFindingReferentTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.orderRecord",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.STOPPED",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartOf(org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping[])",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.drugOrderRecord(int,java.lang.String,java.lang.Boolean,java.util.Date)",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.oneRecordChart()",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.orderRecord(int,java.lang.String,java.lang.Boolean)",
+		"EndedOrderFindingReferentTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
+		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
+		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"EndedOrderFindingReferentTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart",
+		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD",
+		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
+		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.TUMOUR_RECORD",
+		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ULCER_RECORD",
+		"SubjectMatterScopedContraindicationTest -> import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chart",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.ChartSearchAiConstants.RESOURCE_TYPE_SAFETY_FINDING",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ASPIRIN_ALLERGY_RECORD",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.TUMOUR_RECORD",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ULCER_RECORD",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chart(org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping[])",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$PatientChart.getMappings()",
+		"SubjectMatterScopedContraindicationTest -> org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping.<init>(int,java.lang.String,java.lang.String,java.util.Date,java.lang.String)",
+		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.ChartSearchAiConstants",
+		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport",
+		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer",
+		"SubjectMatterScopedContraindicationTest -> type org.openmrs.module.chartsearchai.serializer.PatientChartSerializer$RecordMapping");
+
+	/**
+	 * The test classes of chartsearchai's that the side's tests use as any module's tests would their own (ADR Decision
+	 * 841), whose entries {@link #WHAT_ITS_TESTS_REACH} does not list: an entry whose target is a declaration of one of
+	 * them, or of a class nested in one, as its type, a member or a static import of a member.
+	 */
+	private static final List<String> TEST_INFRASTRUCTURE = Arrays.asList(MODULE + "LogCapture",
+		MODULE + "ModuleSourceRoot");
+
+	/**
+	 * The entries of one member of one more test class of chartsearchai's, {@code ModelManifest}, that ADR Decision
+	 * 841 counts as {@link #TEST_INFRASTRUCTURE}: its digest, called or statically imported. Its other members read
+	 * chartsearchai's model manifest, and are listed.
+	 */
+	private static final List<String> TEST_INFRASTRUCTURE_DIGEST = Arrays.asList(
+		MODULE + "ModelManifest.sha256(byte[])", "import static " + MODULE + "ModelManifest.sha256");
+
+	/**
+	 * The class of {@link #TEST_INFRASTRUCTURE_DIGEST}, not listed for a file that reaches the digest, whatever else
+	 * the file names it for, and listed for one that does not.
+	 */
+	private static final String TEST_INFRASTRUCTURE_DIGEST_CLASS = "type " + MODULE + "ModelManifest";
+
 	@Test
 	public void theDrugSafetySideReachesNothingNewOfChartSearchAi() throws IOException {
-		List<Path> side = drugSafetySources();
+		List<Path> side = drugSafetySources(SourceTree.MAIN);
 		assertTrue(side.size() > 15, "expected the drug-safety side's sources, and found only " + side.size()
 				+ ", so this guard would forbid nothing: " + side);
-		Set<String> chartSearchAis = classesDeclaredOutside(side);
+		Set<String> chartSearchAis = classesDeclaredOutside(SourceTree.MAIN);
 		assertTrue(chartSearchAis.size() > 50, "expected the classes of chartsearchai's, and found only "
 				+ chartSearchAis.size() + ", so this guard would forbid nothing: " + chartSearchAis);
 
-		Set<String> reached = reachedFrom(sourceDirectory(), side, chartSearchAis, true);
+		Set<String> reached = reachedFrom(SourceTree.MAIN, sourceDirectory(SourceTree.MAIN), side, chartSearchAis,
+			true);
 
 		List<String> unexpected = new ArrayList<String>(reached);
 		unexpected.removeAll(WHAT_IT_REACHES);
@@ -216,6 +304,32 @@ public class DrugSafetyBoundaryRatchetTest {
 		gone.removeAll(reached);
 		assertEquals(new ArrayList<String>(), gone, "the drug-safety side no longer makes these references."
 				+ " Strike them from WHAT_IT_REACHES, so it stays exactly what is left to cut.");
+	}
+
+	@Test
+	public void theDrugSafetySidesTestsReachNothingNewOfChartSearchAi() throws IOException {
+		List<Path> tests = drugSafetySources(SourceTree.TEST);
+		assertTrue(tests.size() > 100, "expected the drug-safety side's tests, and found only " + tests.size()
+				+ ", so this guard would forbid nothing: " + tests);
+		Set<String> chartSearchAis = classesDeclaredOutside(SourceTree.TEST);
+		assertTrue(chartSearchAis.size() > 50, "expected the classes of chartsearchai's, and found only "
+				+ chartSearchAis.size() + ", so this guard would forbid nothing: " + chartSearchAis);
+
+		Set<String> reached = notTestInfrastructure(reachedFrom(SourceTree.TEST, sourceDirectory(SourceTree.TEST),
+			tests, chartSearchAis, true));
+
+		List<String> unexpected = new ArrayList<String>(reached);
+		unexpected.removeAll(WHAT_ITS_TESTS_REACH);
+		assertEquals(new ArrayList<String>(), unexpected, "the drug-safety side's tests reach into chartsearchai"
+				+ " where they did not before. They are to leave with the side (ADR Decisions 826, 841, 850): build"
+				+ " what a test needs with the side's own test helpers, or hand the check its input as a value of the"
+				+ " side's. A test that is chartsearchai's belongs outside the reference package's folder of the tests."
+				+ " Only a reference that moved, as to an overload chartsearchai added, is listed instead.");
+
+		List<String> gone = new ArrayList<String>(WHAT_ITS_TESTS_REACH);
+		gone.removeAll(reached);
+		assertEquals(new ArrayList<String>(), gone, "the drug-safety side's tests no longer make these references."
+				+ " Strike them from WHAT_ITS_TESTS_REACH, so it stays exactly what is left to cut.");
 	}
 
 	/**
@@ -237,7 +351,8 @@ public class DrugSafetyBoundaryRatchetTest {
 					+ "\t\tsuper(0, \"t\", \"u\", null);\n\t}\n\n\t@Override\n\tpublic String getText() {\n\t\treturn \"\";\n\t}\n}\n"),
 			probe(root, "ProbeOpen", "import " + MODULE + "serializer.*;\n\nclass ProbeOpen {\n}\n"));
 
-		Set<String> reached = reachedFrom(root, probes, classesDeclaredOutside(drugSafetySources()), false);
+		Set<String> reached = reachedFrom(SourceTree.MAIN, root, probes, classesDeclaredOutside(SourceTree.MAIN),
+			false);
 
 		assertEquals(new TreeSet<String>(Arrays.asList(
 			"ProbeHider -> " + serializer + ".<init>()",
@@ -267,8 +382,8 @@ public class DrugSafetyBoundaryRatchetTest {
 		Path probe = Files.write(root.resolve("ProbeTestScoped.java"), ("package org.openmrs.test;\n\nclass"
 				+ " ProbeTestScoped {\n\tObject util = TestUtil.class;\n}\n").getBytes(StandardCharsets.UTF_8));
 
-		AssertionFailedError failure = assertThrows(AssertionFailedError.class, () -> reachedFrom(root,
-			Collections.singletonList(probe), classesDeclaredOutside(drugSafetySources()), false), "javac found a"
+		AssertionFailedError failure = assertThrows(AssertionFailedError.class, () -> reachedFrom(SourceTree.MAIN, root,
+			Collections.singletonList(probe), classesDeclaredOutside(SourceTree.MAIN), false), "javac found a"
 					+ " class the build does not compile the side against, so the guard reads the side otherwise than"
 					+ " the build compiles it");
 
@@ -280,6 +395,68 @@ public class DrugSafetyBoundaryRatchetTest {
 			"TestUtil"), errors.toString());
 	}
 
+	/**
+	 * The tests' reading, on test files of its own: what ADR Decision 841 counts as any module's test infrastructure
+	 * lists nothing, a static import of one of its members, the digest of {@code ModelManifest} called and statically
+	 * imported, and the class in a file that reaches the digest among it, and a member of {@code ModelManifest} that is
+	 * not its digest is listed, with the class in a file that does not reach the digest, as is a class whose name
+	 * begins with an infrastructure class's, {@code LogCaptureExclusionTest}. The side's tests make only the kind that
+	 * is dropped, so a filter that dropped more would pass on them.
+	 */
+	@Test
+	public void theTestsReadingListsAllTheTestInfrastructureDoesNotName(@TempDir Path folder) throws IOException {
+		Path root = Files.createDirectories(folder.resolve(PACKAGE.replace('.', '/')));
+		List<Path> probes = Arrays.asList(
+			probe(root, "ProbeInfrastructure", "import static " + MODULE + "LogCapture.on;\n\nimport " + MODULE
+					+ "ModelManifest;\nimport " + MODULE + "ModuleSourceRoot;\n\nclass ProbeInfrastructure {\n"
+					+ "\tObject[] used() throws Exception {\n\t\treturn new Object[] { on(\"probe\"),"
+					+ " ModuleSourceRoot.apiRoot(), ModelManifest.sha256(new byte[0]) };\n\t}\n}\n"),
+			probe(root, "ProbeDigestImported", "import static " + MODULE + "ModelManifest.sha256;\n\nclass"
+					+ " ProbeDigestImported {\n\tObject digest() throws Exception {\n\t\treturn sha256(new byte[0]);"
+					+ "\n\t}\n}\n"),
+			probe(root, "ProbeManifest", "class ProbeManifest {\n\tObject rows() throws Exception {\n\t\treturn "
+					+ MODULE + "ModelManifest.rows();\n\t}\n}\n"),
+			probe(root, "ProbeNamesake", "class ProbeNamesake {\n\tObject named = " + MODULE
+					+ "LogCaptureExclusionTest.class;\n}\n"));
+
+		Set<String> reached = notTestInfrastructure(reachedFrom(SourceTree.TEST, root, probes,
+			classesDeclaredOutside(SourceTree.TEST), false));
+
+		assertEquals(new TreeSet<String>(Arrays.asList("ProbeManifest -> " + MODULE + "ModelManifest.rows()",
+			"ProbeManifest -> type " + MODULE + "ModelManifest", "ProbeNamesake -> type " + MODULE
+					+ "LogCaptureExclusionTest")), reached, "the tests' reading no longer lists, of these test files of"
+					+ " its own, all that the test infrastructure does not name: nothing of LogCapture, of"
+					+ " ModuleSourceRoot or of ModelManifest's digest, called or statically imported, and"
+					+ " ModelManifest's rows, with the class named, and a class whose name begins with LogCapture's");
+	}
+
+	/**
+	 * The tests' reading counts the side's main classes as the side's: a test class that extends one of them and
+	 * implements an interface of chartsearchai's declaring one of its methods lists the method its superclass
+	 * overrides there alone, as the class javadoc's rule for an inherited override has it, where a reading that
+	 * counted only the tests' own classes as the side's lists the interface alone. No class of the side's main code
+	 * that a test can extend declares a method of an interface of chartsearchai's today, so the probe counts an
+	 * interface of its own as chartsearchai's.
+	 */
+	@Test
+	public void theTestsReadingListsAnOverrideATestInheritsFromTheSidesMainCode(@TempDir Path folder)
+			throws IOException {
+		Path root = Files.createDirectories(folder.resolve(PACKAGE.replace('.', '/')));
+		List<Path> probes = Arrays.asList(
+			probe(root, "ProbeNamed", "interface ProbeNamed {\n\n\tString getName();\n}\n"),
+			probe(root, "ProbeInherits", "class ProbeInherits extends CrossReactivityGroup implements ProbeNamed"
+					+ " {\n}\n"));
+		Set<String> chartSearchAis = new TreeSet<String>(classesDeclaredOutside(SourceTree.TEST));
+		chartSearchAis.add(PACKAGE + ".ProbeNamed");
+
+		Set<String> reached = reachedFrom(SourceTree.TEST, root, probes, chartSearchAis, false);
+
+		assertEquals(new TreeSet<String>(Arrays.asList("ProbeInherits -> " + PACKAGE + ".ProbeNamed.getName()",
+			"ProbeInherits -> type " + PACKAGE + ".ProbeNamed")), reached, "the tests' reading no longer lists the"
+					+ " method of chartsearchai's that a test class's superclass of the side's main code overrides in"
+					+ " the test class alone");
+	}
+
 	/** A side file {@code name}.java in {@code root}, in the {@code reference} package, holding {@code body}. */
 	private static Path probe(Path root, String name, String body) throws IOException {
 		return Files.write(root.resolve(name + ".java"), ("package " + PACKAGE + ";\n\n" + body).getBytes(
@@ -287,27 +464,75 @@ public class DrugSafetyBoundaryRatchetTest {
 	}
 
 	/**
+	 * {@code reached} without its entries of test infrastructure: those whose target is a declaration of a class
+	 * {@link #TEST_INFRASTRUCTURE} names, or of a class nested in one; those {@link #TEST_INFRASTRUCTURE_DIGEST}
+	 * names; and {@link #TEST_INFRASTRUCTURE_DIGEST_CLASS} for a file with one of those. An entry is its source, then
+	 * {@code " -> "}, then its target, which holds no {@code " -> "} and names each class by its binary name in full, a
+	 * member after its class and a dot.
+	 */
+	private static Set<String> notTestInfrastructure(Set<String> reached) {
+		Set<String> reachingTheDigest = new HashSet<String>();
+		for (String entry : reached) {
+			if (TEST_INFRASTRUCTURE_DIGEST.contains(targetOf(entry))) {
+				reachingTheDigest.add(entry.substring(0, entry.lastIndexOf(" -> ")));
+			}
+		}
+		Set<String> kept = new TreeSet<String>();
+		for (String entry : reached) {
+			String target = targetOf(entry);
+			boolean digestClass = target.equals(TEST_INFRASTRUCTURE_DIGEST_CLASS)
+					&& reachingTheDigest.contains(entry.substring(0, entry.lastIndexOf(" -> ")));
+			if (!TEST_INFRASTRUCTURE_DIGEST.contains(target) && !digestClass && !declaredInTestInfrastructure(target)) {
+				kept.add(entry);
+			}
+		}
+		return kept;
+	}
+
+	/** The target of {@code entry}: its text after its last {@code " -> "}, which no target holds. */
+	private static String targetOf(String entry) {
+		return entry.substring(entry.lastIndexOf(" -> ") + " -> ".length());
+	}
+
+	/**
+	 * Whether {@code target} is a declaration of a class {@link #TEST_INFRASTRUCTURE} names, or of one nested in it.
+	 */
+	private static boolean declaredInTestInfrastructure(String target) {
+		String declaration = target.replaceFirst("^(type |import static )", "");
+		for (String infrastructure : TEST_INFRASTRUCTURE) {
+			if (declaration.equals(infrastructure) || declaration.startsWith(infrastructure + ".")
+					|| declaration.startsWith(infrastructure + "$")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Every declaration of chartsearchai's that javac binds a name in {@code sources} to, the classes of
 	 * chartsearchai's being {@code chartSearchAis}, each source named by its path in {@code root}. The sources are
-	 * attributed together against {@link #mainClasspath()}, which holds the rest of the module compiled. Where
-	 * {@code compiledByTheBuild}, as the side's own sources are, every class they declare must be one the build
-	 * compiled, and none one of chartsearchai's.
+	 * attributed together as files of {@code tree}, against {@link #classpath(SourceTree)}, which holds the rest of the
+	 * module compiled, and their classes are the side's, with, for the tests, the classes of the side's files in the
+	 * main sources, which they reach compiled: a method a class of the side's tests inherits from one of those can
+	 * override one of chartsearchai's there alone. Where {@code compiledByTheBuild}, as the side's own sources and
+	 * tests are, every class they declare must be one the build compiled, and none one of chartsearchai's.
 	 */
-	private static Set<String> reachedFrom(Path root, List<Path> sources, Set<String> chartSearchAis,
+	private static Set<String> reachedFrom(SourceTree tree, Path root, List<Path> sources, Set<String> chartSearchAis,
 			boolean compiledByTheBuild) throws IOException {
 		JavaCompiler javac = systemCompiler();
 		DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<JavaFileObject>();
 		try (StandardJavaFileManager files = javac.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
 			StringWriter javacOutput = new StringWriter();
 			Set<String> sides = new HashSet<String>();
-			JavacTask task = task(javac, files, withoutClassFilesOf(files, sides), diagnostics, javacOutput, sources);
+			JavacTask task = task(tree, javac, files, withoutClassFilesOf(files, sides), diagnostics, javacOutput,
+				sources);
 			Iterable<? extends CompilationUnitTree> units = task.parse();
 			sides.addAll(topLevelClasses(units));
 			if (compiledByTheBuild) {
-				assertEquals(new ArrayList<String>(), notCompiled(units), "the build compiled none of these classes that"
-						+ " files of the drug-safety side's folder declare: a file it skips, as one its default excludes"
-						+ " name, declares a class this guard alone sees, which can take a name the build binds to"
-						+ " chartsearchai");
+				assertEquals(new ArrayList<String>(), notCompiled(tree, units), "the build compiled none of these"
+						+ " classes that files of the drug-safety side's folder declare: a file it skips, as one its"
+						+ " default excludes name, declares a class this guard alone sees, which can take a name the"
+						+ " build binds to chartsearchai");
 				assertEquals(new ArrayList<String>(), declaredByChartSearchAiToo(units, chartSearchAis), "files of the"
 						+ " drug-safety side's folder declare these classes, which a file of chartsearchai's declares too, or"
 						+ " nests in one it declares: the build compiles one file of a class, so the other is one it skips,"
@@ -320,8 +545,14 @@ public class DrugSafetyBoundaryRatchetTest {
 					+ " stops on a fault of its own and goes on, so the drug-safety side's sources may not be attributed whole");
 
 			Trees trees = Trees.instance(task);
-			Boundary boundary = new Boundary(chartSearchAis, topLevelClasses(units), task.getElements(),
-				task.getTypes());
+			Set<String> sideClasses = new HashSet<String>(topLevelClasses(units));
+			for (SourceTree compiledWith : tree.compiledWith()) {
+				if (compiledWith != tree) {
+					sideClasses.addAll(classesDeclaredIn(compiledWith, drugSafetySources(compiledWith),
+						"the drug-safety side's sources", "the side's"));
+				}
+			}
+			Boundary boundary = new Boundary(chartSearchAis, sideClasses, task.getElements(), task.getTypes());
 			Set<String> reached = new TreeSet<String>();
 			for (CompilationUnitTree unit : units) {
 				String source = sourceName(root, unit);
@@ -404,12 +635,13 @@ public class DrugSafetyBoundaryRatchetTest {
 	}
 
 	/**
-	 * The classes {@code units} declare that the build compiled none of. The build writes a class file into the
-	 * module's classes for every class of a file it compiles, and for none of a file it skips, as one Maven's
-	 * default excludes name, such as {@code ._Name.java} or any in a {@code CVS} folder.
+	 * The classes {@code units}, files of {@code tree}, declare that the build compiled none of. The build writes a
+	 * class file into the tree's classes folder for every class of a file it compiles, and for none of a file it skips,
+	 * as one Maven's default excludes name, such as {@code ._Name.java} or any in a {@code CVS} folder.
 	 */
-	private static List<String> notCompiled(Iterable<? extends CompilationUnitTree> units) throws IOException {
-		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
+	private static List<String> notCompiled(SourceTree tree, Iterable<? extends CompilationUnitTree> units)
+			throws IOException {
+		Path classes = ModuleSourceRoot.apiRoot().resolve(tree.classes);
 		Map<Path, Set<String>> listings = new HashMap<Path, Set<String>>();
 		List<String> missing = new ArrayList<String>();
 		for (String qualified : topLevelClasses(units)) {
@@ -742,31 +974,44 @@ public class DrugSafetyBoundaryRatchetTest {
 	}
 
 	/**
-	 * The qualified names of the classes chartsearchai's source files declare: every class at the top of a file
-	 * of the module's main sources but {@code side}, linked folders included, whatever its package.
+	 * The qualified names of the classes chartsearchai's source files declare for a reading of {@code tree}: every
+	 * class at the top of a file of a tree {@code tree} is compiled with, the main sources for the main sources and
+	 * both trees for the tests, but the side's files in it, linked folders included, whatever its package.
 	 */
-	private static Set<String> classesDeclaredOutside(List<Path> side) throws IOException {
-		Set<Path> read = new HashSet<Path>();
-		for (Path file : side) {
-			read.add(file.toAbsolutePath().normalize());
+	private static Set<String> classesDeclaredOutside(SourceTree tree) throws IOException {
+		List<Path> others = new ArrayList<Path>();
+		for (SourceTree compiledWith : tree.compiledWith()) {
+			Set<Path> read = new HashSet<Path>();
+			for (Path file : drugSafetySources(compiledWith)) {
+				read.add(file.toAbsolutePath().normalize());
+			}
+			try (Stream<Path> files = Files.walk(ModuleSourceRoot.apiRoot().resolve(compiledWith.folder),
+				FileVisitOption.FOLLOW_LINKS)) {
+				others.addAll(files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
+						.filter(f -> !read.contains(f.toAbsolutePath().normalize())).sorted()
+						.collect(Collectors.toList()));
+			}
 		}
-		List<Path> others;
-		try (Stream<Path> files = Files.walk(ModuleSourceRoot.apiRoot().resolve("src/main/java"),
-			FileVisitOption.FOLLOW_LINKS)) {
-			others = files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
-					.filter(f -> !read.contains(f.toAbsolutePath().normalize())).sorted().collect(Collectors.toList());
-		}
+		return classesDeclaredIn(tree, others, "chartsearchai's sources", "chartsearchai's");
+	}
+
+	/**
+	 * The qualified names of the classes at the top of {@code sources}, files of {@code tree}, as javac's parser reads
+	 * them, {@code read} and {@code whose} naming the files and the classes in a failure.
+	 */
+	private static Set<String> classesDeclaredIn(SourceTree tree, List<Path> sources, String read, String whose)
+			throws IOException {
 		JavaCompiler javac = systemCompiler();
 		DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<JavaFileObject>();
 		Set<String> classes;
 		StringWriter javacOutput = new StringWriter();
 		try (StandardJavaFileManager files = javac.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
-			classes = topLevelClasses(task(javac, files, files, diagnostics, javacOutput, others).parse());
+			classes = topLevelClasses(task(tree, javac, files, files, diagnostics, javacOutput, sources).parse());
 		}
-		assertEquals(new ArrayList<String>(), errors(diagnostics), "javac could not parse chartsearchai's sources,"
-				+ " so this guard cannot say which classes are chartsearchai's");
-		assertEquals("", javacOutput.toString(), "javac wrote this beside its diagnostics as it parsed chartsearchai's"
-				+ " sources, so this guard cannot say which classes are chartsearchai's");
+		assertEquals(new ArrayList<String>(), errors(diagnostics), "javac could not parse " + read + ", so this guard"
+				+ " cannot say which classes are " + whose);
+		assertEquals("", javacOutput.toString(), "javac wrote this beside its diagnostics as it parsed " + read + ", so"
+				+ " this guard cannot say which classes are " + whose);
 		return classes;
 	}
 
@@ -795,42 +1040,54 @@ public class DrugSafetyBoundaryRatchetTest {
 	}
 
 	/**
-	 * A javac task over {@code sources}, at the build's source level and against {@link #mainClasspath()} as
-	 * {@code taskFiles} lists it, with an empty source path, writing to {@code output} what it prints beside its
-	 * diagnostics. javac given no source path reads a source file it finds on the classpath, as one the resources
-	 * step copies into the module's classes, which the build's javac, given the module's source folders as its
-	 * source path, never reads.
+	 * A javac task over {@code sources}, files of {@code tree}, at the build's source level and against
+	 * {@link #classpath(SourceTree)} as {@code taskFiles} lists it, with an empty source path, writing to
+	 * {@code output} what it prints beside its diagnostics. javac given no source path reads a source file it finds on
+	 * the classpath, as one the resources step copies into the module's classes, which the build's javac, given the
+	 * module's source folders as its source path, never reads.
 	 */
-	private static JavacTask task(JavaCompiler javac, StandardJavaFileManager files, JavaFileManager taskFiles,
-			DiagnosticCollector<JavaFileObject> diagnostics, StringWriter output, List<Path> sources) throws IOException {
+	private static JavacTask task(SourceTree tree, JavaCompiler javac, StandardJavaFileManager files,
+			JavaFileManager taskFiles, DiagnosticCollector<JavaFileObject> diagnostics, StringWriter output,
+			List<Path> sources) throws IOException {
 		List<String> options = Arrays.asList("-proc:none", "-encoding", "UTF-8", "-source", buildSource(),
-			"-classpath", mainClasspath(), "-sourcepath", "");
+			"-classpath", classpath(tree), "-sourcepath", "");
 		return (JavacTask) javac.getTask(output, taskFiles, diagnostics, options, null,
 			files.getJavaFileObjectsFromFiles(sources.stream().map(Path::toFile).collect(Collectors.toList())));
 	}
 
 	/**
-	 * The classpath the build compiles the module's main sources against: their classes folder, then the libraries
-	 * the build writes to {@code target/compile-classpath.txt} as it starts, those of compile, provided and system
-	 * scope, in the order its compiler is given them. The test classpath holds the module's test classes besides,
-	 * first, and the libraries of test and runtime scope, any class of which can take a name the build binds to
-	 * chartsearchai's: a class of the side's file's own package comes before one that file opens on demand.
+	 * The classpath the build compiles {@code tree} against, in the order its compiler is given it: for the main
+	 * sources, their classes folder, then the libraries the build writes to {@code target/compile-classpath.txt} as it
+	 * starts, those of compile, provided and system scope; for the tests, their classes folder and the main sources',
+	 * then the libraries it writes to {@code target/test-classpath.txt}, those of every scope but an artifact of type
+	 * pom, which its compiler leaves out. The side's main sources are read against their own: the test classpath
+	 * holds the module's test classes besides, first, and the libraries of test and runtime scope, any class of which
+	 * can take a name the build binds to chartsearchai's: a class of the side's file's own package comes before one
+	 * that file opens on demand.
 	 */
-	private static String mainClasspath() throws IOException {
+	private static String classpath(SourceTree tree) throws IOException {
 		Path module = ModuleSourceRoot.apiRoot();
-		Path libraries = module.resolve("target/compile-classpath.txt");
-		assertTrue(Files.isRegularFile(libraries), "no " + libraries + ", where the build writes the libraries the"
-				+ " module's main sources compile against, which this guard reads the side against");
+		Path libraries = module.resolve(tree.libraries);
+		assertTrue(Files.isRegularFile(libraries), "no " + libraries + ", where the build writes the libraries it"
+				+ " compiles the module's files in " + tree.folder + " against, which this guard reads the side's"
+				+ " files there against");
+		List<String> classpath = new ArrayList<String>();
+		for (SourceTree compiledWith : tree.compiledWith()) {
+			classpath.add(module.resolve(compiledWith.classes).toString());
+		}
 		String written = new String(Files.readAllBytes(libraries), StandardCharsets.UTF_8).trim();
-		String classes = module.resolve("target/classes").toString();
-		return written.isEmpty() ? classes : classes + File.pathSeparator + written;
+		if (!written.isEmpty()) {
+			classpath.add(written);
+		}
+		return String.join(File.pathSeparator, classpath);
 	}
 
 	/**
-	 * The source level the build compiles the side at, read from the root pom. javac reads the side in that
-	 * language, where a word such as {@code yield} still names a method, and against the API of the JDK running
-	 * it, as the build does: it sets a source level and no release, so on JDK 17 and 21 it compiles against that
-	 * JDK's API, where a method of the JDK that release 11 has can be gone, and a call of it bind to chartsearchai.
+	 * The source level the build compiles the side and its tests at, read from the root pom, which sets no other level
+	 * for the tests. javac reads the side in that language, where a word such as {@code yield} still names a method,
+	 * and against the API of the JDK running it, as the build does: it sets a source level and no release, so on JDK
+	 * 17 and 21 it compiles against that JDK's API, where a method of the JDK that release 11 has can be gone, and a
+	 * call of it bind to chartsearchai.
 	 */
 	private static String buildSource() throws IOException {
 		String pom = new String(Files.readAllBytes(ModuleSourceRoot.repoRoot().resolve("pom.xml")),
@@ -848,9 +1105,9 @@ public class DrugSafetyBoundaryRatchetTest {
 		return javac;
 	}
 
-	/** Every source file of the package and its subpackages, linked folders included. */
-	private static List<Path> drugSafetySources() throws IOException {
-		Path directory = sourceDirectory();
+	/** Every source file of the package's folder in {@code tree} and its subfolders, linked folders included. */
+	private static List<Path> drugSafetySources(SourceTree tree) throws IOException {
+		Path directory = sourceDirectory(tree);
 		try (Stream<Path> files = Files.walk(directory, FileVisitOption.FOLLOW_LINKS)) {
 			return files.filter(f -> f.getFileName().toString().endsWith(".java") && Files.isRegularFile(f))
 					.sorted().collect(Collectors.toList());
@@ -868,9 +1125,42 @@ public class DrugSafetyBoundaryRatchetTest {
 		return name.substring(0, name.length() - ".java".length());
 	}
 
-	private static Path sourceDirectory() {
-		Path directory = ModuleSourceRoot.apiRoot().resolve("src/main/java/" + PACKAGE.replace('.', '/'));
+	private static Path sourceDirectory(SourceTree tree) {
+		Path directory = ModuleSourceRoot.apiRoot().resolve(tree.folder + "/" + PACKAGE.replace('.', '/'));
 		assertTrue(Files.isDirectory(directory), "no " + directory + "; a guard that reads nothing forbids nothing");
 		return directory;
+	}
+
+	/**
+	 * A tree of the module's sources the side has a folder in, with where the build compiles it to and what against:
+	 * the main sources, into {@code target/classes} against the libraries of compile, provided and system scope; and
+	 * the tests, into {@code target/test-classes} against those classes, the main sources' and the libraries of every
+	 * scope.
+	 */
+	private enum SourceTree {
+
+		MAIN("src/main/java", "target/classes", "target/compile-classpath.txt"),
+
+		TEST("src/test/java", "target/test-classes", "target/test-classpath.txt");
+
+		/** The tree's folder in the module. */
+		final String folder;
+
+		/** The folder in the module the build compiles the tree to. */
+		final String classes;
+
+		/** The file in the module the build writes, as it starts, the libraries it compiles the tree against to. */
+		final String libraries;
+
+		SourceTree(String folder, String classes, String libraries) {
+			this.folder = folder;
+			this.classes = classes;
+			this.libraries = libraries;
+		}
+
+		/** The trees whose classes the build compiles this one with, this one first: the main sources for both. */
+		List<SourceTree> compiledWith() {
+			return this == MAIN ? Collections.singletonList(MAIN) : Arrays.asList(TEST, MAIN);
+		}
 	}
 }

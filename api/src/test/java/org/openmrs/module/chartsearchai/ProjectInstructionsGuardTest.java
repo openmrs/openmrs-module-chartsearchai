@@ -247,7 +247,9 @@ public class ProjectInstructionsGuardTest {
 	 * state: the file measured 78,852 bytes at base {@code 09c5393f0}, 148 under the cap, and the move adds 1,448 bytes,
 	 * the header's naming of the classes it takes to {@code api/impl} and the rule naming the guards that keep what the
 	 * package kept from them. Raised in a commit of its own, while the file still fit the number being replaced.
-	 * <b>What 80,500 leaves is 200 bytes, still NOT the tenth the principle below asks for.</b>
+	 * <b>What 80,500 leaves is 200 bytes, still NOT the tenth the principle below asks for.</b> ADR Decision 850's
+	 * extension of the rule on what the side may bind to, to its tests, took 116 of them on 2026-12-22, leaving 84:
+	 * the next rule added to that file trips the cap.
 	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once

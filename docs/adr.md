@@ -6303,7 +6303,7 @@ Grounding asks whether the claim the MODEL attached to a citation is supported b
 
 ### The refusals, and why each is stricter than #118's
 
-`DrugOrderRecords.recordsByResourceUuid` is the index, shared rather than walked a second time — one rule, per the record-numbering rule in the drug-safety instructions. What is NOT shared is the READING, and the distinction is Decision 77's. `numbersFor` is #118's fail-open substantiation boolean, where a uuid two records carry costs nothing and answering with them is right. Citing is an affirmative claim about WHICH record, so `numberOfRecord` refuses a uuid the chart carries more than one record for. **The index keeps every record under a uuid rather than the last, and that is #379's second round rather than this decision's** — while it collapsed, only one of the two affirmative readers consulted the count kept beside it, which is the residue recorded below, now closed. `DrugOrderRecords.recordsByResourceUuid`'s own javadoc carries the mechanism.
+`DrugOrderRecords.recordsByResourceUuid` is the index, shared rather than walked a second time — one rule, per the record-numbering rule in the drug-safety instructions. (**Amended by Decision 851**: that rule is in `api/impl`'s instruction file since.) What is NOT shared is the READING, and the distinction is Decision 77's. `numbersFor` is #118's fail-open substantiation boolean, where a uuid two records carry costs nothing and answering with them is right. Citing is an affirmative claim about WHICH record, so `numberOfRecord` refuses a uuid the chart carries more than one record for. **The index keeps every record under a uuid rather than the last, and that is #379's second round rather than this decision's** — while it collapsed, only one of the two affirmative readers consulted the count kept beside it, which is the residue recorded below, now closed. `DrugOrderRecords.recordsByResourceUuid`'s own javadoc carries the mechanism.
 
 - **A uuid this chart carries no record for** attaches nothing. Ordinary rather than a corner case: a query-scoped slice need not carry the patient's allergies at all, so on that mode the answer renders exactly as it did before this decision.
 - **A uuid two records carry** attaches nothing, per the paragraph above.
@@ -6369,7 +6369,7 @@ The two runs disagree with each other about the answer, and this decision does n
 
 - **A bare `uncited` count with no base.** A share without the thing it is a share of is the failure the root instruction file names, and it is the same failure as the empty array: `3` says nothing without *of how many*. `PairChipExtent`'s `found`/`reported` is the module's own precedent for the pair, and this key is deliberately serialized by its own method rather than through `serializePairChipExtent` — that one counts drug PAIRS a screen found, this one counts CLAIMS an answer made, and a shared serializer would make one rename move both keys. **Publishing a pair costs a fixture whose two numbers differ**, which round one of this PR's review found missing: every wire case stated the defect's own shape, where `stated` and `uncited` are equal, and a symmetric fixture cannot see the serializer's two `map.put` arms transposed — an answer whose claims all cited accepted records would then publish `stated: 0`, on which README tells a client to stop reading the key. `ChartSearchAiActiveOrderClaimsTest.theDoneEventStatesItToo` carries the asymmetric one; the sibling `ChartSearchAiInteractionPairExtentTest` had it from the start.
 - **A cell metric in `eval/drift-metric` instead.** It is the cheaper locus and it is where the maintainer's other two gates belong, since both need saved captures and neither is reachable on a stock install. It is the wrong home for THIS one twice over: the ambiguity is on the wire, which every client reads and no eval harness does; and a scorer would need a second spelling of `ACTIVE_ORDER_INTERACTION_PHRASE` in Python, outside the source scan that holds the renderer and the recogniser together — the hazard that constant's own rule names.
-- **A bullet in the root instruction file.** Not taken, and not for want of a rule worth stating. That file stood at its `ProjectInstructionsGuardTest` budget, and that test's javadoc is canonical for when a budget may be raised and what must come first. **Amended: the root budget WAS raised, for issue #294, on the terms that javadoc sets out — trim first, record the raise and what it buys. So read the sentence above as the state at the time and the guard's javadoc as the rule; it does not forbid what was declined here, it prices it.** What was declined is a bullet in the ROOT file specifically; the rule IS written as a directive, in `api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, whose own budget had room and which already owns `ACTIVE_ORDER_INTERACTION_PHRASE`. Its evidence lives in `ActiveOrderCitationFidelityCheck`'s class javadoc, in `ChartSearchService.ActiveOrderClaims` and here, with `ChartAnswer.getActiveOrderClaims()` pointing at them. A maintainer who later makes room in the root file has a rule to move in rather than a rule to write.
+- **A bullet in the root instruction file.** Not taken, and not for want of a rule worth stating. That file stood at its `ProjectInstructionsGuardTest` budget, and that test's javadoc is canonical for when a budget may be raised and what must come first. **Amended: the root budget WAS raised, for issue #294, on the terms that javadoc sets out — trim first, record the raise and what it buys. So read the sentence above as the state at the time and the guard's javadoc as the rule; it does not forbid what was declined here, it prices it.** What was declined is a bullet in the ROOT file specifically; the rule IS written as a directive, in `api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, whose own budget had room and which already owns `ACTIVE_ORDER_INTERACTION_PHRASE`. Its evidence lives in `ActiveOrderCitationFidelityCheck`'s class javadoc, in `ChartSearchService.ActiveOrderClaims` and here, with `ChartAnswer.getActiveOrderClaims()` pointing at them. A maintainer who later makes room in the root file has a rule to move in rather than a rule to write. **Amended by Decision 851: the directive is in `api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md` since, with chartsearchai's other rules for asking the drug-safety side; the constant's own rule stays with the side.**
 - **Publishing which claims were uncited, rather than how many.** The claim is prose the answer wrote about a prescription; publishing it would put a partner name and an order display on a key whose sibling deliberately carries neither. A client that needs the claim has the answer text.
 
 ## Decision 82: A drug the chart contraindicates by name leads with that finding, and keeps the class one behind it
@@ -6441,7 +6441,7 @@ The two runs disagree with each other about the answer, and this decision does n
 - **`reference_slice_records` as the base.** It is a base, of a different population: every reference-group record, monographs and class notes included — 8 where this key says 7 on the same run. It also reaches the audit row rather than the response, so no client reads it. [Decision 57](#decision-57-the-injected-reference-slice-gets-a-durable-observable-and-deliberately-no-cap) is the prompt COST and this is the answer's use of a part of it.
 - **Folding the serializer into `serializePairChipExtent` or `serializeActiveOrderClaims`.** Three keys of one shape and three different populations; a shared serializer would make one rename move three keys. The same reasoning Decision 81 records for declining to share with the first of them.
 - **A cell metric in `eval/drift-metric` instead.** The ambiguity is on the wire, which every client reads and no eval harness does — Decision 81's own reasoning for the same choice. A scorer would also need to re-express which records are findings in Python, outside the source the module holds it in.
-- **A bullet in the root instruction file.** Declined for the reason Decision 81 declined it: that file stood at `ProjectInstructionsGuardTest`'s budget. **Amended with Decision 81's bullet: the rule is not a prohibition but a price, the guard's own javadoc is canonical for it, and the root budget has since been raised on those terms.** The rule IS written as a directive, in `api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, which already owns the finding-completeness family. Its evidence lives in `SafetyFindingCitationExtentCheck`'s class javadoc, in `ChartSearchService.FindingCitationExtent` and here. **The reference file's own budget was not raised either, and the directive was cut to fit it rather than the other way round** — the discipline `ProjectInstructionsGuardTest`'s budget javadoc records of #280, which trimmed its OWN additions rather than someone else's rules. What was dropped from the bullet was the zero-versus-null rule and the provenance of `cited`, both of which the sibling `interactionPairs` bullet and `FindingCitationExtent`'s javadoc already state; what stayed is the part that is only a directive. That left the file at 74,685 of 75,000 bytes, so the next rule added there faced the same trim-first choice, which is the ratchet working rather than a problem to fix by raising the number. **Amended 2026-09-09: the sentence above ended "rather than a problem to fix by raising the number", and the number was raised two days later** — not by a rule but by a MERGE, #388's contraindication-lead sub-bullet meeting this bullet on branches that had not seen each other, 300 bytes over with no prose added. Trimming still came first and still came out of this bullet, which gave up the gloss on what its two numbers assert and the "three populations" reason for its never-derive rule; the residue was two directives. `ProjectInstructionsGuardTest`'s budget javadoc carries that episode beside the previous one. What the sentence got right is the discipline; what it got wrong is predicting that the discipline would be enough.
+- **A bullet in the root instruction file.** Declined for the reason Decision 81 declined it: that file stood at `ProjectInstructionsGuardTest`'s budget. **Amended with Decision 81's bullet: the rule is not a prohibition but a price, the guard's own javadoc is canonical for it, and the root budget has since been raised on those terms.** The rule IS written as a directive, in `api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, which already owns the finding-completeness family. Its evidence lives in `SafetyFindingCitationExtentCheck`'s class javadoc, in `ChartSearchService.FindingCitationExtent` and here. **The reference file's own budget was not raised either, and the directive was cut to fit it rather than the other way round** — the discipline `ProjectInstructionsGuardTest`'s budget javadoc records of #280, which trimmed its OWN additions rather than someone else's rules. What was dropped from the bullet was the zero-versus-null rule and the provenance of `cited`, both of which the sibling `interactionPairs` bullet and `FindingCitationExtent`'s javadoc already state; what stayed is the part that is only a directive. That left the file at 74,685 of 75,000 bytes, so the next rule added there faced the same trim-first choice, which is the ratchet working rather than a problem to fix by raising the number. **Amended 2026-09-09: the sentence above ended "rather than a problem to fix by raising the number", and the number was raised two days later** — not by a rule but by a MERGE, #388's contraindication-lead sub-bullet meeting this bullet on branches that had not seen each other, 300 bytes over with no prose added. Trimming still came first and still came out of this bullet, which gave up the gloss on what its two numbers assert and the "three populations" reason for its never-derive rule; the residue was two directives. `ProjectInstructionsGuardTest`'s budget javadoc carries that episode beside the previous one. What the sentence got right is the discipline; what it got wrong is predicting that the discipline would be enough. **Amended by Decision 851: the directive is in `api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md` since, with chartsearchai's other rules for asking the drug-safety side.**
 
 ## Decision 84: Where the one-line-per-finding clause sits is what decides whether a safety answer states every finding it was given
 
@@ -37978,6 +37978,8 @@ chip of each line it wrote.
   `ChartAnswer` and the `AnswerChip`s it carries, and no class beside that file reads an answer's chips or warnings,
   which only the controller reads. That file sits with the drug-safety side's code, which is to know nothing of
   chartsearchai (Decision 826).
+  **Amended by Decision 851: since the split, that file's opening binds the side's folder, and the root's pointer sends
+  a reader to `api/impl`'s file for how chartsearchai states what the side found.**
 
 ### Measured
 
@@ -39226,6 +39228,8 @@ package-private. It is the fifth of the test changes the move needs, after Decis
 - After the move the premise exception binds chartsearchai's tests in `api.impl` too, outside the directory of the
   drug-safety instruction file that states it: the move gives the bullet a home that reaches them, as the root file's
   placement rule asks of a rule binding several packages.
+  **Closed by Decision 851**, which states the exception's chartsearchai half in `api/impl`'s instruction file and keeps
+  the side test's half with the side.
 
 ## Decision 847: The side gives chartsearchai's classes another way to what the move keeps package-private
 
@@ -39306,6 +39310,7 @@ after the test changes of Decisions 841 and 843 to 846.
 - **The rule in the drug-safety instruction file**, beside Decision 846's: the readings read in the api by the four
   alone, the writer called by `ConflictingOrderStatement` alone, neither in the controller, with the four tests that pin
   them. It costs the file 704 bytes, and the file's budget was raised in the commit before this one.
+  **Amended by Decision 851: the rule is in `api/impl`'s instruction file since.**
 
 ### Rejected
 
@@ -39404,6 +39409,8 @@ side tests now ask it of each name, as Decision 829's Not yet said the side woul
 - The chart test stays: it asks the same of the note as rendered, the class name with chartsearchai's sentences around
   it, which is what an answer may reproduce. Its javadoc names the side's guard over the table, the table's javadoc
   points at both guards, and the drug-safety instruction file's rule on class questions names both.
+  **Amended by Decision 851: since the split, the side's rule names `DrugClassQuestionNoteTest`'s guards and
+  `api/impl`'s instruction file the chart test's.**
 
 ### Rejected
 
@@ -39520,6 +39527,7 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
   injector carries a clause it keeps from the model's prompt, or a lead of the reading's three sections
   (`noClassButTheInjectorCarriesTheClausesItKeepsFromThePrompt`), `LlmProvider` and `LlmInferenceService` sharing its
   package now. The drug-safety instruction file states that rule beside Decision 847's.
+  **Amended by Decision 851: `api/impl`'s instruction file states both rules since.**
 - **Guards**: `SafetyCheckRequestBoundaryTest` names the question's grammar in `api.impl`, apart from the validator's
   folder, which stays the side's, and checks that each class it forbids is compiled under the name it forbids;
   `DrugSafetyBoundaryRatchetTest`'s `CHARTSEARCHAI_SIDE` and its test are removed, the package holding the side alone,
@@ -39530,6 +39538,8 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
   root file's pointer to those rules and the drug-safety file's header name that list among the code the rules bind
   outside their folder, the root pointer fitting its budget by naming the code rather than restating why the rules bind
   it. The budgets of `api/impl`'s file and of the drug-safety file were raised in the first commit of this change.
+  **Amended by Decision 851: the drug-safety file's header names `api/impl`'s file instead, and the root's pointer the
+  code that file's header names.**
 - **The injector's logger**: it logs under `org.openmrs.module.chartsearchai.api.impl.DrugReferenceInjector` now. An
   operator who raised the `reference` package's level to read its lines raises that class's, or the module's, instead;
   README names no logger.
@@ -39607,7 +39617,7 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
 - Nothing holds what the side's tests reach of chartsearchai until that list lands; and nothing but review keeps out of
   the side's folder a class of chartsearchai's that reaches nothing of it, as before the move. **Closed by Decision
   850** for what the tests reach.
-- The instruction files' split, chartsearchai's rules beside chartsearchai's code.
+- The instruction files' split, chartsearchai's rules beside chartsearchai's code. **Closed by Decision 851.**
 - The order basket's request (Decision 837's Not yet) waits for that consumer: the basket holds each draft as a drug
   with an action, not a name, and a revision or a discontinuation changes her orders, not only what is asked.
 - omod's `SafetyWarningFixtures` stays in the side's package (Decision 92) until the side has an artifact of its own.
@@ -39740,3 +39750,106 @@ production code changes.
 Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewOfChartSearchAi`,
 `DrugSafetyBoundaryRatchetTest.theTestsReadingListsAllTheTestInfrastructureDoesNotName` and
 `DrugSafetyBoundaryRatchetTest.theTestsReadingListsAnOverrideATestInheritsFromTheSidesMainCode`.
+
+## Decision 851: chartsearchai's rules for asking the drug-safety side sit beside chartsearchai's code
+
+**Status: Accepted** (December 2026).
+The drug-safety instruction file held two kinds of rule: the side's own, and chartsearchai's for asking the side and
+stating what it found, how its injector renders a finding, how an answer carries what the side states, and what its
+guards hold since the move. The second kind now sits in `api/impl`'s instruction file, beside the nine classes the move
+of Decision 849 brought there and `LlmInferenceService`, its header naming the code outside that folder it binds. The
+drug-safety file binds the side's folder, and chartsearchai's code wherever it calls what a rule there governs. No rule
+is reworded but where a move or a split needs it, and no production code changes.
+
+### Context
+
+- Decision 849's Not yet: "The instruction files' split, chartsearchai's rules beside chartsearchai's code." The root
+  file places a rule beside the code it binds, and in itself where the rule binds several packages.
+- Decision 840 kept a chartsearchai rule out of the drug-safety file because "that file sits with the drug-safety side's
+  code, which is to know nothing of chartsearchai". The file's opening said its rules bound `LlmInferenceService`,
+  `ChartSearchAiRestController` and the nine classes too.
+
+### Decision
+
+- **Which file a rule goes to is decided by the code its directive binds, never by its pins**: a side rule pinned by a
+  chart test of chartsearchai's stays the side's. A rule binding chartsearchai's code moves to `api/impl`'s file: what
+  chartsearchai reads of a warning and sets on one, and the guards holding what the package kept since the move; the
+  injector's records, their strength and referent clauses, the chart-order clause, record numbers, the composed gate and
+  its third section, contraindication sections, the render tier and the dataset tail; what an answer states, condition
+  coverage, the reference slice, the pair extent on the wire, whether a finding reached the answer, the module's own
+  answer, the chart-read verdict, the uncorroborated match, the standing surface's verdict and recognising the
+  active-order phrase; the question's candidates and its drug class; and how chartsearchai's cases assert their
+  premises.
+- **A rule binding both is split**: each file states the directive for its own code in the original sentences and names
+  the other file, or the side's member, for the other half. The corroboration answer's two spellings over the collapse
+  unit, the record's and the finding's, must move together (#308), and each half names the other. The side keeps the
+  exception Decision 846 placed beside its code, a side test over a chartsearchai case's arrangement calling a member
+  directly, and the rule under the four chart-reading answers, a chip's among them.
+- **A side rule binding chartsearchai's code where it calls the side stays the side's**, and `api/impl`'s file names the
+  main ones in one bullet, never copying them: folding and matching a drug name, the substances a name implies, identity
+  and the row a subject is named by, her active orders resolved once and passed down, whether an order's display names a
+  drug, what the check can say of her chart and whether it was read, what a request widens, which dataset is loaded, and
+  the partner name a note takes.
+- **Headers and pointers**: the drug-safety file's header binds the side's folder and names `api/impl`'s file for how
+  chartsearchai asks the side; `api/impl`'s header names the side's file and, outside its own folder,
+  `ChartSearchService.ChartAnswer`, `ChartSearchAiUtils`, `PatientChartSerializer.PatientChart`,
+  `ConversationServiceImpl`, `ChartSearchAiRestController`, README's client contract and `eval/drift-metric/`; the root
+  file's two pointers name both files, within the root budget. Pointers elsewhere that cite a moved rule name
+  `api/impl`'s file: two in `DrugReferenceInjector`, two in `LlmProviderUserMessageTest`, one in
+  `LlmInferenceServiceAnswerFromFindingsContextTest`, `ArchitectureGuardTest`'s failure message, ONBOARDING's list of
+  the files holding the API-surface rules and its "Read first", the question-routing guide, and Decisions 80, 81, 83,
+  840, 847, 848 and 849, whose statements of where their rules are written are amended. The base file's preamble, that
+  the methods named are the only correct entry points and a cited decision canonical, heads `api/impl`'s drug-safety
+  sections too. Two of the side's javadocs that named the injected-record rule name the side's rule on what the check
+  can say of this patient's chart, and a side test that cited a moved rule by a bare `CLAUDE.md` states the rule without
+  the citation. Those citing a rule that stays are left as they are.
+- **Budgets**: `api/impl`'s was raised from 5,300 to 39,700 in a commit of its own, while the file still fitted 5,300;
+  the drug-safety file's is lowered from 80,500 to 64,200. Each is the file's size and a tenth, rounded up to the next
+  hundred. `ProjectInstructionsGuardTest` names `api/impl`'s file `IMPL_INSTRUCTIONS`, the file holding more than the
+  local-LLM rules.
+
+### Rejected
+
+- **The root file**: the rules bind several packages, the root file's criterion for its own content, but the root budget
+  is paid by every session and sat 62 bytes under its cap; some 30,000 bytes of rules cannot go there, and Decision 849
+  had placed such rules in a nested file whose header names the code outside its folder.
+- **A file of its own for the controller's rules**, in omod: each wire rule is one half of a rule whose other half binds
+  `LlmInferenceService`, so one change would need three files read.
+- **A file that is not an instruction file** beside the nine: no budget, no pointer check, and no tool loads it.
+- **Copying the side's caller rules into `api/impl`'s file**: two copies of a rule drift, where one bullet naming them
+  does not.
+- **Rewording the rules as they move**: each is pinned by tests and decisions in its current words, and a move that
+  rewrites mixes two reviews.
+- **Re-homing the javadoc a side rule points at**, `ChartAnswer.getConditionRuleCoverage()`'s enumeration of what the
+  condition coverage cannot speak to: a change of code beside a change of instruction files, and the module step's.
+
+### Measured (2026-12-22)
+
+- Before, the drug-safety file was 80,416 bytes in 110 bullets, `api/impl`'s 4,805 and the root's 24,938; after, 58,315,
+  36,031 and 24,942. Of the 110 bullets, 69 stay with the side, one of them edited to stop naming the injector, 21 move
+  whole and 20 split, by the code each directive binds; a script composed both files from the base's own lines, checking
+  each line it moved or split against the base. The side's file names no class of chartsearchai's main code, and two of
+  the injector's members, `renderFinding` and `STRENGTH_WITHHOLD`, in a rule that stays as written; of chartsearchai's
+  tests, seven pinning six of the side's rules, `GlobalPropertyDefaultsTest` pinning a seventh,
+  `ProjectInstructionsGuardTest` in its preamble, and the three helpers its boundary rule exempts.
+- `ProjectInstructionsGuardTest` passes: every cited symbol, path and decision resolves from its new file, no bullet
+  carries more prose than its cap, and each file is within its budget. A bold run crossing a line break in the first
+  draft of `api/impl`'s header reddened it, as it should.
+- What a session loads: one changing the side's code loads 58,315 bytes of the side's rules where it loaded 80,416; one
+  changing chartsearchai's code that asks the side reads both files, 94,346 bytes where it read 85,221; one changing the
+  local-LLM code loads `api/impl`'s 36,031 where it loaded 4,805, the drug-safety part of it included.
+- The api and omod suites pass.
+
+### Not yet
+
+- The side's file still names chartsearchai where the module step changes it: the endpoints
+  `/chartsearchai/drugreferencestatus` and `/chartsearchai/chartalerts`, chartsearchai's
+  `omod/src/main/resources/config.xml` that its settings' defaults are pinned to, the injector's `renderFinding` and
+  `STRENGTH_WITHHOLD` in the rule on naming a partner's constituent, its boundary rule and the test helpers it exempts,
+  the pins of side rules that are chartsearchai's chart tests, the pointers each split leaves to `api/impl`'s file, and,
+  by meaning, the one enumeration of what the condition coverage cannot speak to, which sits in the javadoc of
+  chartsearchai's `ChartAnswer`.
+- A session changing only the local-LLM code loads chartsearchai's drug-safety rules with `api/impl`'s file; the two
+  share a folder, and moving either set of classes is a change of code.
+
+Pinned by `ProjectInstructionsGuardTest`.

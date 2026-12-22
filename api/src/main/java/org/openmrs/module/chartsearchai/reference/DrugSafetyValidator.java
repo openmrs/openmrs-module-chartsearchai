@@ -12072,8 +12072,9 @@ public class DrugSafetyValidator {
 
 	/**
 	 * @return whether anything CORROBORATES {@code c}'s match against this patient's chart, so that a
-	 *         record derived from it may state the clause as the chart's own reading — CLAUDE.md's
-	 *         fourth injected-record question, and since issue #308 the question BOTH injected
+	 *         record derived from it may state the clause as the chart's own reading — the fourth question
+	 *         of reference/CLAUDE.md's rule on what the check can say of this patient's chart, and since
+	 *         issue #308 the question BOTH injected
 	 *         channels ask. Asked only of a rule that has already matched.
 	 *
 	 *         <p><b>Three legs, and which one is asked is decided by the rule's TYPE.</b> An ALLERGY

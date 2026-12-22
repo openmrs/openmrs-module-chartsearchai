@@ -180,7 +180,7 @@ public class DrugReferenceInjector {
 	 * partner of this entry is one the patient is on at all, whether by a rule the severity floor
 	 * admits or by one it filtered. That is {@link OrderedInteractions#nothingPatientSpecific()}, the
 	 * condition issue #357 put in place of "nothing promoted", and this is the arrangement that issue
-	 * left to issue #355 (see {@link #renderTier} for the partition and reference/CLAUDE.md for the division).
+	 * left to issue #355 (see {@link #renderTier} for the partition and api/impl/CLAUDE.md for the division).
 	 *
 	 * <p><b>A note on the provenance labels below and in this change's other measurements.</b> Where one
 	 * names {@code origin/main at 85da86fb}, that is the tree it was TAKEN on — issue #357's fix, the
@@ -2574,7 +2574,7 @@ public class DrugReferenceInjector {
 		 *         already licenses: a resource uuid is globally unique, so a record carrying one IS
 		 *         that resource however it is typed. Sharing the index rather than walking the
 		 *         mappings again is the one-RULE constraint the record-numbering bullet in
-		 *         {@code reference/CLAUDE.md} states; what is NOT shared is the READING —
+		 *         {@code api/impl/CLAUDE.md} states; what is NOT shared is the READING —
 		 *         {@link #numbersFor} is issue #118's fail-open substantiation boolean, so the last
 		 *         record costs it nothing, and citing is an affirmative claim about WHICH record.
 		 *         <b>ADR Decision 80 is canonical for that argument.</b>

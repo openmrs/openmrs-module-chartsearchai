@@ -99,12 +99,17 @@ public class ProjectInstructionsGuardTest {
 	/**
 	 * The drug-safety rules, split out of the root file on 2026-09-06 and placed beside the code
 	 * they bind. They were 77% of the root file, carried by every session including the ones that
-	 * never open this package.
+	 * never open this package. Since 2026-12-22 (ADR Decision 851) they are the drug-safety side's
+	 * alone, chartsearchai's rules for asking the side having moved to {@link #IMPL_INSTRUCTIONS}.
 	 */
 	private static final Path REFERENCE_INSTRUCTIONS = REPO_ROOT
 			.resolve("api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md");
 
-	private static final Path LOCAL_LLM_INSTRUCTIONS = REPO_ROOT
+	/**
+	 * The rules of {@code api/impl}: the local-LLM subprocess's, and since 2026-12-22 (ADR Decision
+	 * 851) chartsearchai's rules for asking the drug-safety side and stating what it found.
+	 */
+	private static final Path IMPL_INSTRUCTIONS = REPO_ROOT
 			.resolve("api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md");
 
 	private static final Path ADR = REPO_ROOT.resolve("docs/adr.md");
@@ -251,6 +256,10 @@ public class ProjectInstructionsGuardTest {
 	 * extension of the rule on what the side may bind to, to its tests, took 116 of them on 2026-12-22, leaving 84:
 	 * the next rule added to that file trips the cap.
 	 *
+	 * <p><b>The reference budget was lowered from 80,500 to 64,200 on 2026-12-22</b> (ADR Decision 851): the split of
+	 * that file took chartsearchai's rules for asking the drug-safety side to {@code api/impl}'s, and it measured
+	 * 58,315 bytes after it, so the number is its size and a tenth, rounded up to the next hundred.
+	 *
 	 * <p>One principle sets both: headroom of roughly a tenth — a couple of ordinary rules, not a
 	 * section. Both were set at the split, a little under a tenth above what each file measured once
 	 * {@link #noBulletCarriesMoreProseThanItsBudget} had been satisfied — room for a few rules, not
@@ -266,7 +275,10 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		m.put(REFERENCE_INSTRUCTIONS, 80_500);
+		// Lowered from 80,500 to 64,200 on 2026-12-22 (ADR Decision 851), by the derivation the entry below
+		// states: the split took chartsearchai's rules out to api/impl's file, and this one measured 58,315 bytes
+		// after it. The direction the paragraph above gives a ratchet.
+		m.put(REFERENCE_INSTRUCTIONS, 64_200);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review
@@ -282,7 +294,7 @@ public class ProjectInstructionsGuardTest {
 		// fit 5,300 (4,805 bytes at base 865bb5bcd): the split of the drug-safety instruction file brings
 		// chartsearchai's rules for asking the drug-safety side and stating what it found beside the code
 		// they bind, here, and the file measured 36,031 bytes with them.
-		m.put(LOCAL_LLM_INSTRUCTIONS, 39_700);
+		m.put(IMPL_INSTRUCTIONS, 39_700);
 		return m;
 	}
 

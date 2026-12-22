@@ -409,5 +409,6 @@ checks.
 | Checks and completions of the model's prose | `LlmInferenceService.search` |
 
 Before changing any of these, read
-`api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, which holds the binding
-rules for the drug-safety code.
+`api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md`, which holds the rules binding
+how chartsearchai asks the drug-safety side, and
+`api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, the side's own.

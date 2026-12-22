@@ -13,14 +13,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.BLOOD_PRESSURE_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ORDER_RECORD;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
-import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.ORDER_RECORD;
-import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.chartWithTheOrderRecord;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * "Is the patient allergic to something they are already taking?" — the contraindication question
@@ -78,11 +78,12 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * comment's claim true instead of relaxing the scoping that #105 measured.
  *
  * <p>Every case runs the real pipeline — the real {@code validate} overloads production calls — with no
- * mock and no reimplementation anywhere. Two details are deliberate:
+ * mock and no reimplementation anywhere but the chart records, whose answers the cases state
+ * ({@link StatedChartRecord}). Two details are deliberate:
  * <ul>
- *   <li>The cases that need echo scoping to be ACTIVE pass real querystore-shaped chart records and
- *       the mappings overload, because scoping is what those cases are about; the three that do not
- *       ({@link #aConditionContraindicatingAnActiveOrderIsRaisedToo},
+ *   <li>The cases that need echo scoping to be ACTIVE pass chart records, each stating whether the case's
+ *       answer cites it, and the overload taking them, because scoping is what those cases are about; the
+ *       three that do not ({@link #aConditionContraindicatingAnActiveOrderIsRaisedToo},
  *       {@link #everyActiveOrderIsCheckedRatherThanOnlyTheFirst},
  *       {@link #thePatientsOwnContraindicationsLeadTheScreensPairChips}) pass {@code null} mappings,
  *       the documented no-scoping shape, so nothing about them depends on it.</li>
@@ -95,21 +96,24 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 
 	/** An answer that names the drug ONLY by reciting the cited drug-order record — the echo the
 	 *  scoping attributes to that record, and so the answer shape the defect needs. */
-	private static final String ECHOING_ANSWER = "Her only active medication is " + IBUPROFEN_ORDER
-			+ " [" + ORDER_RECORD.getIndex() + "].";
+	private static final String ECHOING_ANSWER = "Her only active medication is " + IBUPROFEN_ORDER + " [2].";
+
+	/** An observation and her order's record, the order's cited by {@link #ECHOING_ANSWER}. */
+	private static List<StatedChartRecord> chartTheEchoingAnswerCites() {
+		return Arrays.asList(BLOOD_PRESSURE_RECORD, ORDER_RECORD.citedBy(ECHOING_ANSWER));
+	}
 
 	@Test
 	public void aPrescribedDrugTheAnswerOnlyEchoesIsStillCheckedAgainstTheAllergyList() {
 		// THE defect, in the shape the issue measured. The answer cites the drug_order record and
 		// names the drug out of it, so echo scoping takes ibuprofen out of play; the question names
 		// no drug, so nothing puts it back. Pre-fix: 0 chips.
-		PatientChart chart = chartWithTheOrderRecord();
 		assertTrue(ORDER_RECORD.getText().toLowerCase().contains("ibuprofen"),
 				"precondition: the cited drug_order record must name the drug, or nothing is echoed");
 
 		List<SafetyWarning> warnings = validator().validate(ECHOING_ANSWER,
 				asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
-				chart.getMappings());
+				chartTheEchoingAnswerCites());
 
 		assertEquals(1, contraindications(warnings).size(),
 				"an allergy to a drug the patient is PRESCRIBED must be raised, was: " + warnings);
@@ -141,7 +145,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(), context,
-						chartWithTheOrderRecord().getMappings());
+						chartTheEchoingAnswerCites());
 
 		assertEquals(1, contraindications(warnings).size(),
 				"the identity arm alone must still raise the prescribed drug, was: " + warnings);
@@ -177,9 +181,10 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		//
 		// This question and this chart are the shape that reversal is about: a blood-pressure answer
 		// citing the obs record, with the ibuprofen order sitting uncited in the same chart.
-		List<SafetyWarning> warnings = validator().validate(
-				"Her most recent blood pressure is 120/80 mmHg [1].", asked("What is her blood pressure?"),
-				ctx(DrugReferenceTestSupport.set("ibuprofen"), null), chartWithTheOrderRecord().getMappings());
+		String answer = "Her most recent blood pressure is 120/80 mmHg [1].";
+		List<SafetyWarning> warnings = validator().validate(answer, asked("What is her blood pressure?"),
+				ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
+				Arrays.asList(BLOOD_PRESSURE_RECORD.citedBy(answer), ORDER_RECORD));
 
 		assertEquals(0, contraindications(warnings).size(),
 				"a response about her blood pressure must not carry chips about her prescriptions, was: "
@@ -212,7 +217,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		List<SafetyWarning> warnings = validator().validate("Ibuprofen is not appropriate here.",
 				asked("Is it safe to give her ibuprofen?").proposing(),
 						ctx(DrugReferenceTestSupport.set("ibuprofen"), null),
-				chartWithTheOrderRecord().getMappings());
+				Arrays.asList(BLOOD_PRESSURE_RECORD, ORDER_RECORD));
 
 		assertEquals(1, contraindications(warnings).size(),
 				"a prescribed drug the question also names must be checked once, not twice, was: "
@@ -308,7 +313,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		List<SafetyWarning> warnings = DrugReferenceTestSupport.validator(service).validate(
 				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
 				ctx(DrugReferenceTestSupport.set("gentamicin"), DrugReferenceTestSupport.set("hypertension")),
-				chartWithTheOrderRecord().getMappings());
+				chartTheEchoingAnswerCites());
 
 		assertTrue(contraindications(warnings).isEmpty(),
 				"an unrelated allergy and condition must raise nothing about the active order, was: "
@@ -323,7 +328,7 @@ public class ActiveOrderContraindicationTest extends ActiveOrderContraindication
 		// patient carrying no allergy and no condition record.
 		List<SafetyWarning> warnings = validator().validate(
 				ECHOING_ANSWER, asked(NO_DRUG_QUESTION).coveringHerActiveOrders(),
-				ctx(null, null), chartWithTheOrderRecord().getMappings());
+				ctx(null, null), chartTheEchoingAnswerCites());
 
 		assertTrue(warnings.isEmpty(), "an active order alone must raise nothing, was: " + warnings);
 	}

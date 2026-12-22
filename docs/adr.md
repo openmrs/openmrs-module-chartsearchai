@@ -37269,6 +37269,7 @@ were eleven of the seventeen entries the guard's list held.
   and `LlmInferenceServiceListedMedicationsContextTest`'s `aListedDrugOnlyARecordThatIsNotADrugOrderNamesIsNamed` and
   `anEndedOrderOnlyARecordThatIsNotADrugOrderStatesIsReported`. With the check's old reading put back, those three
   fail and no other case of their classes does; they pass as it reads now.
+  **Amended by Decision 852: the first is `EndedOrderFindingReferentChartTest`'s since Decision 843's split.**
 - With `RecordMapping.isRecitableReferenceMaterial` answering false, cases of
   `AllergyQuestionConflictingOrderContextTest`, `DrugSafetyValidatorEchoScopingTest`,
   `LlmInferenceServiceScheduledOrderContextTest` and `SubjectMatterScopedContraindicationTest` fail across the api
@@ -37276,12 +37277,19 @@ were eleven of the seventeen entries the guard's list held.
   `DrugSafetyValidatorEchoScopingTest`'s instructions hold at `RecordMapping`'s answer: narrowed to `drug_reference`,
   it fails `anUncitedRecitationOfAnInjectedSafetyFindingIsNotValidatedAsAProposalEither`, and made true,
   `anUncitedChartRecordNamingTheDrugDoesNotExemptIt`.
+  **Amended by Decision 852: no test of the side's fails since, the side's tests handing the check records of their
+  own; the cases that fail are chartsearchai's, of `AllergyQuestionConflictingOrderContextTest`,
+  `DrugSafetyValidatorEchoScopingChartTest` and `LlmInferenceServiceScheduledOrderContextTest`, the two cases named
+  here `DrugSafetyValidatorEchoScopingChartTest`'s since Decision 843's split.**
 - With `isDrugOrder` answering false, the check reads no record as an order, and cases of
   `EndedOrderFindingReferentTest`, `ConditionMediatedFindingTest`, `LlmInferenceServiceEndedOrderStatementContextTest`
   and `LlmInferenceServiceListedMedicationsContextTest` fail. Before the check read only drug orders as orders, the
   same mutation emptied only the orders not ended and failed `EndedOrderFindingReferentTest`'s two cases of a drug the
   chart records both as an ended order and as one in force or unstamped, the two main fails with its comparison of the
   type made false. So no test holds what `listedWithNoActiveOrder` reads of an order not ended, on main as here.
+  **Amended by Decision 852: no test of the side's fails since, the side's tests handing the check records of their
+  own; chartsearchai's cases of the two side classes named here are `EndedOrderFindingReferentChartTest`'s and
+  `ConditionMediatedFindingChartTest`'s since Decision 843's split, and fail with the two inference tests'.**
 - Compiled, the api module of this change and of main differ in four classes: `ChartRecord`, which is new;
   `RecordMapping`, by the interface and its two methods; and the validator and its `EndedOrders`, by the types of their
   parameters, the casts and calls that name `ChartRecord` where they named `RecordMapping`, the two comparisons that
@@ -37384,6 +37392,8 @@ every other consumer of the decode is chartsearchai's. The read was one of the s
   `SubjectMatterScopedContraindicationTest.anAllergyTheResponseCitesReachesADrugItCrossReactsWith` fail, as both did on
   main on 2026-12-08 with its validator's check, `citedIndexes.contains(Integer.valueOf(mapping.getIndex()))`, made to
   answer false.
+  **Amended by Decision 852: those two tests hand the check the side's records since, and two of the three cases of
+  chartsearchai's it adds fail instead.**
 - Compiled, the api module of this change and of main differ in three classes: `ChartRecord`, by `isCitedBy` in place
   of `getIndex`; `RecordMapping`, by `isCitedBy`; and the validator, in `attributionTexts`. Every other class compiles
   to the same instructions, constant-pool indexes and offsets aside; line-number tables move with the source where
@@ -37408,6 +37418,8 @@ record a finding was rendered into, which chartsearchai's injector joins and its
 it, since the side names nothing of chartsearchai's to hold it. And the side's own tests still build chartsearchai's
 `RecordMapping`s, and some decode an answer's markers with `citedIndexes`, `DrugSafetyValidatorEchoScopingTest` among
 them to check its preconditions.
+**Closed for the tests**: none decodes a marker since Decision 843's split, and none builds a `RecordMapping` since
+Decision 852.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`.
 
@@ -38046,11 +38058,17 @@ neither half could move with the class.
   chartsearchai renders, though what it runs reaches nothing of it: `namesDrug`, `sectionAfter`, `sectionItems`,
   `noteHeads` with its pattern, `noteAt`, `notesHeadedBy`, `ROW_ATTRIBUTION_LEAD` and `OTHER_ROW_DOSING_LEAD` parse the
   text of the records the injector writes.
+  **Amended by Decision 852: no side test uses those builders since; the side's tests hand the check
+  `StatedChartRecord`s of the side's own.**
 - A test is chartsearchai's by the same rule, except that what a side test hands the check does not count until the side
   has its own: a chart's records, which reach the check as the side's `ChartRecord` (`RecordMapping`, the
   `RESOURCE_TYPE_` names it carries, and a `PatientChart`'s constructor and `getMappings`). `ModelManifest.sha256`
   counts as `LogCapture` does. So `ActiveOrderContraindicationTest`'s tests that hand the check `chartOf`'s records are
   the side's, and `detailContains`, which only the side's tests reach, is no part of the side's test API.
+  **Amended by Decision 852: the side has records of its own since, `StatedChartRecord`, so the exception has ended: a
+  test handing the check chartsearchai's records is chartsearchai's by the rule, and `DrugSafetyBoundaryRatchetTest`
+  refuses one in the side's folder. And `detailContains` is the side's test API's, as
+  `SubjectMatterScopedContraindicationChartTest`, a test of chartsearchai's, reaches it.**
 - The four helpers that run the side's check over a request read from a question, `chipsOverAnswer`,
   `chipsOverAnswerFromDataset`, `chipsOverOrders` and `sharedMechanismInteractionChips`, stay with the side. The
   request is chartsearchai's, as Decision 837 records for the side's tests, until the side has one of its own.
@@ -38119,6 +38137,7 @@ neither half could move with the class.
 - 22 of the side's tests, in three classes, hand the check records they build with the new class's `chartOf`,
   `drugOrderRecord`, `obsRecord` or `oneRecordChart`. They are the side's by the rule above, so until the side has
   records of its own, its tests name a helper class of chartsearchai's.
+  **Closed by Decision 852**, which gives them records of the side's own.
 - Some of chartsearchai's tests reach the side's package-private production members themselves, as
   `DrugReferenceInjectorTest` reaches `PatientClinicalContextBuilder.codeOnlyDisplay`, and need a public route before
   they can leave the package. **Closed by Decision 846**, but for the context-taking `validate` overloads, which the
@@ -38591,6 +38610,8 @@ The other 45 hold 359 of the side's tests and 212 of chartsearchai's.
   importing them statically. `STOPPED` is a `java.util.Date`, which a test of either side could now change in place for
   every other; none sets it. The side's tests that call them already call that class's builders, so the side gains no
   dependency.
+  **Amended by Decision 852: `STOPPED` is the side's, in `DrugReferenceTestSupport`, and `orderRecord` reads it there;
+  no test of the side's calls `orderRecord`.**
 - Code that named a split class to reach a member its support class now declares names the support class:
   `InjectedContraindicationClauseTest` read `SelfNamedAllergyRuleFoldTest.SELF_NAMED_SHAPES`, which a static member's
   inheritance would have let compile, leaving chartsearchai naming the side's test class.
@@ -38708,10 +38729,13 @@ The other 45 hold 359 of the side's tests and 212 of chartsearchai's.
   own tests alone, starting from its production comments that name a chartsearchai test as a behaviour's pin, among the
   residue's production lines above, and the side gives each behaviour it finds a test of its own before it leaves the
   repository.
+  **Amended by Decision 852: `DrugSafetyValidatorEchoScopingTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt`,
+  the side's own, pins the last one's rule since.**
 - The side's tests that hand the check chart records still build them with chartsearchai's types, through
   `DrugReferenceChartTestSupport`'s builders, `orderRecord` now among them, or in members of their own class, eight of
   which Decision 841's rule for members makes chartsearchai's, each read by its own class alone. Each goes when the
   side has records of its own.
+  **Closed by Decision 852.**
 
 ## Decision 844: chartsearchai pins what its question reader answers the side's tests
 
@@ -38780,6 +38804,8 @@ second has them state their request outright.
   Seven do, chart records `ActiveOrderContraindicationTest` and `SubjectMatterScopedContraindicationTest` built for
   their tests; their two `ORDER_RECORD`s, one record, are one there, reading `IBUPROFEN_ORDER` through a static import
   of `ActiveOrderContraindicationTestSupport`'s, as Decision 841 has a moved member read the side's.
+  **Amended by Decision 852: `ORDER_RECORD` carries the text of the side's `DrugReferenceTestSupport.ORDER_RECORD`,
+  and `DrugReferenceChartTestSupport` names `IBUPROFEN_ORDER` no more.**
 - **`KeptRequests`** is chartsearchai's test code, so it is in chartsearchai's own test package,
   `org.openmrs.module.chartsearchai`. Decision 841's rule counts a test that reaches chartsearchai only through the
   reader as the side's; in `reference` the class keeping a case's requests would be counted by its users, and every case
@@ -38883,6 +38909,8 @@ second has them state their request outright.
   alone, the seven above are now `DrugReferenceChartTestSupport`'s, a case of chartsearchai's reading each; the eighth,
   `ActiveOrderContraindicationTest.ECHOING_ANSWER`, stays its class's. The side's tests build their records with them
   until the side has records of its own.
+  **Closed by Decision 852**: the side's tests build their records with the side's own, whose texts chartsearchai's
+  records of the same names carry.
 - chartsearchai's tests reach 22 of the side's members outside its API, the context-taking `validate` overloads among
   them: the move publishes them or gives chartsearchai's tests another way to what they reach.
   **Closed by Decision 846**, which leaves the four context-taking `validate` overloads, which the move publishes.
@@ -39479,6 +39507,8 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
   `DrugReferenceChartTestSupport` reads `IBUPROFEN_ORDER` from `DrugReferenceTestSupport`, whose constant it is, rather
   than through a protected alias a class of another package cannot import. `PairChipExtentContextTest`'s spy overrides
   the six-argument `validate` publicly, as an override of a public method must.
+  **Amended by Decision 852: `DrugReferenceChartTestSupport` reads the text of the side's `ORDER_RECORD` there
+  instead, and names `IBUPROFEN_ORDER` no more.**
 - **Javadoc and comments the move or a publication made false**: `NamedOccurrence`, `restrictedTo`, `rowsOfPartner` and
   the interaction factory's said a member was package-private, or that a caller outside the package could not read what
   it now reads; `ChartReadStatus`'s said no caller outside the package could build a second context, and the injector's
@@ -39696,6 +39726,7 @@ production code changes.
   class's javadoc states once.
 - **Reading class files**: javac writes no trace of a constant it inlines, and `SubjectMatterScopedContraindicationTest`
   reads two of `ChartSearchAiConstants`'s; Decision 827 reads sources for that reason.
+  **Amended by Decision 852: that test reads none of them since; the reason stands on Decision 827.**
 - **Reading omod's file in the side's package**, `SafetyWarningFixtures`: it serves chartsearchai's wire tests
   (Decision 92) and names nothing of chartsearchai, and reading it takes a second reading, against omod's test
   classpath.
@@ -39743,6 +39774,7 @@ production code changes.
 - The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
   `ChartSearchAiConstants`.
 - The listed entries wait on chart records of the side's own (Decision 841's Not yet).
+  **Closed by Decision 852**, which empties the list.
 - Review alone keeps out of the side's two folders a class of chartsearchai's that reaches nothing of it.
 - Nothing reads omod's test folder of the side's package, which holds `SafetyWarningFixtures` (Decision 92): a reach of
   chartsearchai's from it, or from a file added beside it, would go unlisted.
@@ -39853,3 +39885,122 @@ is reworded but where a move or a split needs it, and no production code changes
   share a folder, and moving either set of classes is a change of code.
 
 Pinned by `ProjectInstructionsGuardTest`.
+
+## Decision 852: The drug-safety side's tests hand the check chart records of the side's own
+
+**Status: Accepted** (December 2026).
+Five of the side's tests named chartsearchai's `RecordMapping`: four built the chart records they hand the check with
+it, most through `DrugReferenceChartTestSupport`, and one typed an empty list with it. They now hand it
+`StatedChartRecord`, a test class of the side's implementing `ChartRecord` (Decision 834) whose every answer the test
+states, the one answer that cites the record among them, and `DrugSafetyBoundaryRatchetTest`'s list of what the side's
+tests reach of chartsearchai is empty. chartsearchai's records of the same names carry the side's records' texts, and
+three cases of chartsearchai's pin how `RecordMapping` answers whether an answer cites it, in both directions the side's
+tests pinned it. No production code changes.
+
+### Context
+
+- Decision 841's Not yet: "until the side has records of its own, its tests name a helper class of chartsearchai's".
+  Decisions 843, 844 and 850 wait on the same, and Decision 835's Not yet on the side's tests building `RecordMapping`s.
+- The check reads a chart record through `ChartRecord` alone (Decision 834). `RecordMapping`, its one implementer,
+  answers `isCitedBy` from the answer's markers through `ChartSearchAiUtils.citedIndexes` and its own number (Decision
+  835), `isDrugOrder` by its type, and `isRecitableReferenceMaterial` by its type's group.
+- Decision 835 measured `RecordMapping.isCitedBy` answering false through two of the side's tests,
+  `DrugSafetyValidatorEchoScopingTest.allergyEchoedOffTheChartDoesNotChipItself` and
+  `SubjectMatterScopedContraindicationTest.anAllergyTheResponseCitesReachesADrugItCrossReactsWith`, the two whose
+  outcome rests on a chart record being cited.
+
+### Decision
+
+- **A record of the side's tests' own**: `StatedChartRecord`, in the side's test folder, is a chart record, one of her
+  drug orders with its in-force stamp and stop date, or reference material an answer could be reciting, with its text;
+  `citedBy(answer)` gives a copy that answer cites, and `isCitedBy` answers true for that answer and no other. It reads
+  no marker: the marker is the caller's (Decision 835), and a reading of it in the side's tests would copy the caller's
+  syntax there, as a question reader of the side's would have copied the caller's reading (Decision 845).
+- **An exception to the root rule against mocks**, as Decision 846's premise cases are one to its rule on internal
+  methods: the side has no chart record of its own, a chart's records being its caller's, and the check the tests
+  drive is the real `validate`, whole. What a caller's records answer is the caller's tests' to pin, as three cases of
+  chartsearchai's do below. The side's instruction file states the exception.
+- **Each case hands the check what it handed it**: the same texts and the same answers, markers included; the record a
+  marker numbered stated as the one that answer cites; a drug order with no stamp where chartsearchai's record carried
+  none; and an ended order's text still what querystore's serializer renders for it, with the same dates.
+- **One record in two forms**: the records the side's tests share with chartsearchai's are `DrugReferenceTestSupport`'s,
+  `BLOOD_PRESSURE_RECORD`, `ORDER_RECORD`, `TUMOUR_RECORD`, `ULCER_RECORD` and `ASPIRIN_ALLERGY_RECORD`, and
+  `DrugReferenceChartTestSupport`'s records of the same names, its `chartWithTheOrderRecord` and its `oneRecordChart`
+  carry their texts. An ended order's text is the side's `renderedOrderTextOf`, which chartsearchai's `drugOrderRecord`
+  calls, and its date, `STOPPED`, is the side's.
+- **chartsearchai pins its half where it lives**: what the side's tests stop exercising of `RecordMapping` is
+  chartsearchai's tests' to hold. Whether a record is cited, the side's tests held in both directions: that a record
+  an answer cites by its number answers so, through the two Decision 835 names, and that the records beside it do not,
+  through five more (Measured). So three cases of chartsearchai's run such arrangements through the real `validate`
+  and the real question reader, with `RecordMapping`s, and assert the chips:
+  `DrugSafetyValidatorEchoScopingChartTest.aChartRecordTheAnswerCitesByItsNumberExemptsTheDrugItNames` and
+  `SubjectMatterScopedContraindicationChartTest.anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith`
+  the first, and `SubjectMatterScopedContraindicationChartTest.anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug`
+  the second. Its other answers, whether it is a drug order or reference material and its order's stamps,
+  chartsearchai's tests already hold (Measured).
+- **A side rule the side's tests can now pin themselves**: that an answer's mention of a drug is attributable to a
+  chart record only where the answer cites it. Decision 843 lists chartsearchai's
+  `DrugSafetyValidatorEchoScopingChartTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt` as its only pin, a
+  precondition on the answer's markers making that case chartsearchai's;
+  `DrugSafetyValidatorEchoScopingTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt` is the side's, its record
+  stated uncited.
+- **`WHAT_ITS_TESTS_REACH` is empty**, as `WHAT_IT_REACHES` is, and keeps its rule; the test infrastructure stays
+  exempt. The side's instruction rule says its tests may bind to nothing of chartsearchai but that infrastructure.
+
+### Rejected
+
+- **A record class in the side's main code**: no caller needs one, as chartsearchai has `RecordMapping` and the order
+  basket hands the check no chart, and Decision 834 rejected one;
+  `ArchitectureGuardTest.recordMappingIsTheOneClassThatIsAChartRecord` reads the main classes alone.
+- **A record cited by the marker of its number**, which the record reads: it re-expresses `citedIndexes` in the side's
+  tests.
+- **A citation stated as a flag**: it ignores the answer the check passes, so a check asking a record about another
+  answer than the one it validates would pass; Measured shows the stated answer catching that.
+- **Moving the five tests to chartsearchai**: Decision 841 counts them the side's, and they test the check.
+- **A test of `RecordMapping.isCitedBy` alone**: the root rule against calling a method with hand-built inputs; the
+  three cases drive it through the check.
+
+### Measured (2026-12-23)
+
+- With `RecordMapping.isCitedBy` answering false, chartsearchai's two cases of a record the answer cites fail, and the
+  five side tests pass.
+- With the check asking each record about an empty answer in place of the one it validates, the side's two tests
+  Decision 835 measured with fail, as do chartsearchai's two cases of a record the answer cites.
+- With `RecordMapping.isCitedBy` answering true for any answer that carries a marker,
+  `anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug` fails, and the five side tests pass; with it answering true
+  for every answer, `DrugSafetyValidatorEchoScopingChartTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt` fails
+  beside it. With the first on main, the side's tests failed instead:
+  `ActiveOrderContraindicationTest.aPrescribedAllergyIsNotRaisedWhereTheResponseIsAboutSomethingElse` and
+  `SubjectMatterScopedContraindicationTest`'s `aResponseAboutSomethingElseRaisesNoChipAboutHerPrescriptions`,
+  `theSameAllergyStaysSilentWhereTheResponseDoesNotCiteIt`,
+  `anUncitedReferenceRecordNamingHerPrescriptionIsNotSubjectMatter` and `aFindingTheResponseIsNotAboutStaysSilent`.
+- With `RecordMapping.isRecitableReferenceMaterial` answering false, cases of
+  `AllergyQuestionConflictingOrderContextTest`, `DrugSafetyValidatorEchoScopingChartTest` and
+  `LlmInferenceServiceScheduledOrderContextTest` fail; with `isDrugOrder` answering false, cases of
+  `ConditionMediatedFindingChartTest`, `EndedOrderFindingReferentChartTest`,
+  `LlmInferenceServiceEndedOrderStatementContextTest` and `LlmInferenceServiceListedMedicationsContextTest`; with
+  `getOrderStopDate` answering null, cases of `ActiveOrderCitationFidelityTest`, `DrugOrderCurrencyMarkTest`,
+  `LlmInferenceServiceEndedOrderStatementContextTest` and `OrderStopDateStatementTest`; and with `getOrderActive`
+  answering null, cases of those four, `ConditionMediatedFindingChartTest`, `EndedOrderFindingReferentChartTest` and
+  `LlmInferenceServiceListedMedicationsContextTest`. None of the five side tests fails under any of them. Each run
+  took the five side tests, their five counterparts and the other classes named here.
+- With the check counting a chart record the answer does not cite as one a mention is attributable to,
+  `DrugSafetyValidatorEchoScopingTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt` fails, as does chartsearchai's
+  case of that name.
+- With a constant of chartsearchai's read in a side test,
+  `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewOfChartSearchAi` fails, naming the constant and
+  its class.
+- The api and omod suites pass.
+
+### Not yet
+
+- A record's kind and stamps are each form's own: `ORDER_RECORD` is a drug order with no stamp in both, which review
+  alone keeps alike, as it keeps a record's number in chartsearchai's form matching the marker in the side's answers.
+- What Decision 850's Not yet lists beyond the names a test reaches, and the test infrastructure the side's repository
+  will need of its own.
+
+Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewOfChartSearchAi`,
+`DrugSafetyValidatorEchoScopingChartTest.aChartRecordTheAnswerCitesByItsNumberExemptsTheDrugItNames`,
+`SubjectMatterScopedContraindicationChartTest.anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith`,
+`SubjectMatterScopedContraindicationChartTest.anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug` and
+`DrugSafetyValidatorEchoScopingTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt`.

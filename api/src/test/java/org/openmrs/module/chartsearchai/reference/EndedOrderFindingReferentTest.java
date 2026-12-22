@@ -14,18 +14,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.BLOOD_PRESSURE_RECORD;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.STOPPED;
 import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.asked;
-import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.STOPPED;
-import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.orderRecord;
+import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.renderedOrderTextOf;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport;
-import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
  * A finding about a drug this patient's chart records only as an order no longer in force says so,
@@ -42,25 +43,30 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  *
  * <p><b>What these cases drive.</b> The real {@code validate}, over reference datasets the module loads (DDInter
  * excerpts), with an ended order's chart record, where a case has one, carrying querystore's REAL rendered text
- * ({@link DrugReferenceTestSupport#querystoreRenderedText}) — so the premise that a stopped record's text names its
+ * ({@link DrugReferenceTestSupport#renderedOrderTextOf}) — so the premise that a stopped record's text names its
  * drug to {@code DrugReference.matchesText} is exercised against what querystore writes, not against a literal typed
  * here. Context-sensitive for that reason alone.
  */
 public class EndedOrderFindingReferentTest extends EndedOrderFindingReferentTestSupport {
 
-	/** 2025-06-01 and 2025-09-01 UTC, both earlier than {@code DrugReferenceChartTestSupport.STOPPED} (2026-01-01 UTC). */
+	/** 2025-06-01 and 2025-09-01 UTC, both earlier than {@link DrugReferenceTestSupport#STOPPED} (2026-01-01 UTC). */
 	private static final Date JUNE_2025 = new Date(1748736000000L);
 
 	private static final Date SEPTEMBER_2025 = new Date(1756684800000L);
 
+	/** Her order of {@code drugName}, in the text querystore renders for it, no longer in force since {@code stopDate}. */
+	private static StatedChartRecord endedOrder(String drugName, Date stopDate) {
+		return StatedChartRecord.drugOrderRecord(renderedOrderTextOf(drugName), Boolean.FALSE, stopDate);
+	}
+
 	@Test
 	public void theChipCarriesTheReferent() throws IOException {
 		DrugReferenceService service = ddi();
-		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Clarithromycin 500mg", Boolean.FALSE));
+		List<StatedChartRecord> chart = Collections.singletonList(endedOrder("Clarithromycin 500mg", STOPPED));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
 			asked("Her current medications are simvastatin and clarithromycin. Any interactions?"),
-			onlyOn("Simvastatin"), chart.getMappings(), null, null);
+			onlyOn("Simvastatin"), chart, null, null);
 
 		List<SafetyWarning> ended = new ArrayList<SafetyWarning>();
 		for (SafetyWarning chip : chips) {
@@ -77,7 +83,7 @@ public class EndedOrderFindingReferentTest extends EndedOrderFindingReferentTest
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(service).validate(
 			"Clarithromycin interacts with simvastatin.",
 			asked("Her current medications are simvastatin and clarithromycin. Any interactions?"),
-			onlyOn("Simvastatin"), DrugReferenceChartTestSupport.oneRecordChart().getMappings(), null, null);
+			onlyOn("Simvastatin"), Collections.singletonList(BLOOD_PRESSURE_RECORD), null, null);
 
 		assertFalse(chips.isEmpty(), "precondition: the pair raises a chip");
 		for (SafetyWarning chip : chips) {
@@ -88,8 +94,8 @@ public class EndedOrderFindingReferentTest extends EndedOrderFindingReferentTest
 	}
 
 	/**
-	 * The chip carries the date the ended order stopped being in force — the chart builder's
-	 * {@code RecordMapping.getOrderStopDate()} on the ended record naming the drug, in the spelling the
+	 * The chip carries the date the ended order stopped being in force — the
+	 * {@link ChartRecord#getOrderStopDate()} of the ended record naming the drug, in the spelling the
 	 * wire gives every date — so a client rendering {@code aboutAnEndedOrder} can say WHEN without the
 	 * model having cited that record. Of several ended records naming the drug, the latest date, which
 	 * is the ONLY one sitting between two earlier ones here, so neither a first-wins nor a last-wins
@@ -97,14 +103,12 @@ public class EndedOrderFindingReferentTest extends EndedOrderFindingReferentTest
 	 */
 	@Test
 	public void theChipCarriesTheLatestDateAnEndedOrderOfTheDrugStopped() throws IOException {
-		PatientChart chart = DrugReferenceChartTestSupport.chartOf(
-			DrugReferenceChartTestSupport.drugOrderRecord(1, "Clarithromycin 250mg", Boolean.FALSE, JUNE_2025),
-			DrugReferenceChartTestSupport.drugOrderRecord(2, "Clarithromycin 500mg", Boolean.FALSE, STOPPED),
-			DrugReferenceChartTestSupport.drugOrderRecord(3, "Clarithromycin 125mg", Boolean.FALSE, SEPTEMBER_2025));
+		List<StatedChartRecord> chart = Arrays.asList(endedOrder("Clarithromycin 250mg", JUNE_2025),
+			endedOrder("Clarithromycin 500mg", STOPPED), endedOrder("Clarithromycin 125mg", SEPTEMBER_2025));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate(
 			"Clarithromycin interacts with simvastatin.",
 			asked("Her current medications are simvastatin and clarithromycin. Any interactions?"),
-			onlyOn("Simvastatin"), chart.getMappings(), null, null);
+			onlyOn("Simvastatin"), chart, null, null);
 
 		SafetyWarning ended = null;
 		for (SafetyWarning chip : chips) {
@@ -120,11 +124,11 @@ public class EndedOrderFindingReferentTest extends EndedOrderFindingReferentTest
 	/** The same arm's CHIP states the referent, so the wire says what the record the model read says. */
 	@Test
 	public void theQuestionPairChipCarriesTheReferent() throws IOException {
-		PatientChart chart = DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Simvastatin 20mg", Boolean.FALSE),
-			orderRecord(2, "Clarithromycin 500mg", Boolean.FALSE));
+		List<StatedChartRecord> chart = Arrays.asList(endedOrder("Simvastatin 20mg", STOPPED),
+			endedOrder("Clarithromycin 500mg", STOPPED));
 		List<SafetyWarning> chips = DrugReferenceTestSupport.validator(ddi()).validate("",
 			asked("Why were her simvastatin and clarithromycin stopped?"), onlyOn("Spironolactone"),
-			chart.getMappings(), null, null);
+			chart, null, null);
 
 		SafetyWarning pair = null;
 		for (SafetyWarning chip : chips) {

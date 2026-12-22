@@ -38,7 +38,8 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * narrowing is not a partial loss but the reported defect back in full.
  *
  * <p>All scenarios run the real pipeline: entries parsed from the real DDInter excerpt, charts built by the real
- * injector (but {@link #anUncitedChartRecordNamingTheDrugDoesNotExemptIt}, which writes its one record itself), and the
+ * injector (but {@link #anUncitedChartRecordNamingTheDrugDoesNotExemptIt} and
+ * {@link #aChartRecordTheAnswerCitesByItsNumberExemptsTheDrugItNames}, which write their one record themselves), and the
  * real {@code validate} overload that production calls with the chart's mappings.
  */
 public class DrugSafetyValidatorEchoScopingChartTest extends DrugSafetyValidatorEchoScopingTestSupport {
@@ -360,6 +361,27 @@ public class DrugSafetyValidatorEchoScopingChartTest extends DrugSafetyValidator
 		assertFalse(DrugReferenceTestSupport.has(warnings, SafetyWarning.TYPE_CONTRAINDICATION,
 				"lisinopril"), "the contraindication is withheld too, not only the interaction — the "
 						+ "residue in the shape it actually has, was: " + warnings);
+	}
+
+	/**
+	 * The side's {@code DrugSafetyValidatorEchoScopingTest.allergyEchoedOffTheChartDoesNotChipItself} in chartsearchai's
+	 * records, which answer whether the answer cites them from its markers, where the side's test states it: the
+	 * answer's {@code [230]} must make the allergy record answer that it is cited, or the mention of aspirin is not the
+	 * record's and chips. {@link #anUncitedChartRecordNamingTheDrugDoesNotExemptIt} is it without the marker (ADR
+	 * Decision 852).
+	 */
+	@Test
+	public void aChartRecordTheAnswerCitesByItsNumberExemptsTheDrugItNames() {
+		List<RecordMapping> mappings = Arrays.asList(
+				new RecordMapping(230, "allergy", "allergy-uuid-1", null, "Allergy: Aspirin (severity unknown)"));
+		String answer = "The patient has a recorded allergy to Aspirin [230]. "
+				+ "No information regarding an allergy or contraindication to Panadol is recorded.";
+
+		List<SafetyWarning> warnings = validator().validate(answer, reading("Is it safe to give her panadol?"),
+				simvastatinWithAspirinAllergyCtx(), mappings);
+
+		assertTrue(warnings.isEmpty(), "the answer cites the allergy record by its number, so its mention of aspirin is"
+				+ " the record's and raises no chip, was: " + warnings);
 	}
 
 	@Test

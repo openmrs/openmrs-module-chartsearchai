@@ -99,6 +99,23 @@
 							<outputFile>${project.build.directory}/compile-classpath.txt</outputFile>
 						</configuration>
 					</execution>
+					<!--
+						The libraries the tests compile against, in the order the compiler is given them: those of
+						every scope, but for an artifact of type pom, which the compiler leaves off its classpath.
+						DrugSafetyBoundaryRatchetTest reads the drug-safety side's tests against them (ADR
+						Decision 850).
+					-->
+					<execution>
+						<id>Write the libraries the tests compile against</id>
+						<goals>
+							<goal>build-classpath</goal>
+						</goals>
+						<configuration>
+							<includeScope>test</includeScope>
+							<excludeTypes>pom</excludeTypes>
+							<outputFile>${project.build.directory}/test-classpath.txt</outputFile>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 		</plugins>

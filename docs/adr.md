@@ -38126,6 +38126,7 @@ neither half could move with the class.
   to that search, as a test's class cited by its qualified name under a misspelled package.
 - The side's test API is published with the move, whole, and nothing pins the split yet: a list of what the side's
   tests reach of chartsearchai, held as Decision 827's ratchet holds what its code reaches, comes with it too.
+  **Closed by Decisions 849 and 850**, which publish the API and hold the list.
 
 ## Decision 842: A cited member resolves in the class it is cited under
 
@@ -39601,9 +39602,11 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
 
 - Decision 841's list of what the side's tests reach of chartsearchai, held as a ratchet: three side classes build chart
   records through `DrugReferenceChartTestSupport`, and the side's tests use chartsearchai's `RecordMapping`,
-  `PatientChart`, constants and test infrastructure.
+  `PatientChart`, constants and test infrastructure. **Closed by Decision 850**, but for the test infrastructure, which
+  it exempts as Decision 841 does.
 - Nothing holds what the side's tests reach of chartsearchai until that list lands; and nothing but review keeps out of
-  the side's folder a class of chartsearchai's that reaches nothing of it, as before the move.
+  the side's folder a class of chartsearchai's that reaches nothing of it, as before the move. **Closed by Decision
+  850** for what the tests reach.
 - The instruction files' split, chartsearchai's rules beside chartsearchai's code.
 - The order basket's request (Decision 837's Not yet) waits for that consumer: the basket holds each draft as a drug
   with an action, not a name, and a revision or a discontinuation changes her orders, not only what is asked.
@@ -39622,3 +39625,118 @@ Pinned by `SafetyCheckRequestBoundaryTest`, `DrugSafetyBoundaryRatchetTest`, `Ar
 `OrderStartGuardTest` and `ChartSearchAiSafetyWarningSeverityWireTest`'s `theWireReadsNoneOfTheWarningsReadings`,
 `theWireReadsNoneOfWhatAPairExtentKeepsOffIt`, `theControllerBuildsNoPatientContext` and
 `theControllerReadsNothingTheSidePublishedForTheNine`.
+
+## Decision 850: The drug-safety side's tests reach nothing new of chartsearchai
+
+**Status: Accepted** (December 2026).
+The list Decision 841 asked for: `DrugSafetyBoundaryRatchetTest` reads the side's tests as it reads the side's code
+(Decision 827), and fails on a reach into chartsearchai that its second list, `WHAT_ITS_TESTS_REACH`, does not hold, and
+on one the list holds that the tests no longer make. It holds what the tests reach today, as Measured counts it: chart
+records built with chartsearchai's `DrugReferenceChartTestSupport`, its `RecordMapping` and `PatientChart`, and two of
+its record types' names. What the side's tests reach of the test infrastructure Decision 841 exempts is not listed. No
+production code changes.
+
+### Context
+
+- Decision 841's Not yet: "The side's test API is published with the move, whole, and nothing pins the split yet: a
+  list of what the side's tests reach of chartsearchai, held as Decision 827's ratchet holds what its code reaches,
+  comes with it too." Decision 849 published the API and left the list to a change of its own, to be reviewed alone;
+  its Not yet records that nothing holds the tests' reach until the list lands.
+- Decision 841 counts `LogCapture` and `ModuleSourceRoot` as code the side's tests use as any module's would, and
+  `ModelManifest.sha256` with them; Decision 843 calls `LogCapture` exempt. Decision 849's Not yet names test
+  infrastructure among what the side's tests use of chartsearchai.
+
+### Decision
+
+- **What is read**: every source file in the `reference` package's folder of `api`'s tests, and in its subfolders, is a
+  test of the side's, and chartsearchai is every class at the top of another file of `api`'s main or test sources. javac
+  attributes the files as the build compiles them: at the build's source level, against the module's test classes, then
+  its main classes, then the libraries the build writes to `target/test-classpath.txt`, which a second execution of
+  `maven-dependency-plugin` writes as the build starts, of every scope but for an artifact of type pom, which the
+  compiler leaves off its classpath. Every class the files declare must be one the build compiled into the test
+  classes, and none one a file of chartsearchai's declares. The side's main classes are the side's in this reading too,
+  so a method a test class inherits from one of them is listed where it overrides one of chartsearchai's in that class
+  alone.
+- **What is listed**: an entry as Decision 827 defines one, by the same code, so every rule of that decision's holds for
+  both lists, the one for an entry that moves with its binding among them.
+- **What is not**: what the side's tests reach of `LogCapture` and `ModuleSourceRoot`, and `ModelManifest.sha256`,
+  called or statically imported, with the class `ModelManifest` anywhere in a file that reaches it; in a file that does
+  not, the class is listed. This decision reads Decision 841's exemption as applying to the list, as Decision 843
+  applied it to its split: a new test of the side's may capture a log or find the module's folders as its tests do now,
+  and the side's repository will need its own of each.
+- **Where**: beside the side's list, in `DrugSafetyBoundaryRatchetTest`, its reading told which tree of sources it
+  reads. `theTestsReadingListsAllTheTestInfrastructureDoesNotName` pins the exemption's edges on test files of its own:
+  a static import and a call of the infrastructure list nothing, the digest's static import among them, and
+  `ModelManifest.rows()` is listed, with the class, as is `LogCaptureExclusionTest`, whose name begins with an exempt
+  class's. `theTestsReadingListsAnOverrideATestInheritsFromTheSidesMainCode` pins the side's main classes as the side's:
+  no class of the side's main code that a test can extend declares a method of an interface of chartsearchai's today, so
+  the test counts an interface of its own as chartsearchai's.
+- The drug-safety instruction file's rule on what the side may bind to says what its tests may.
+
+### Rejected
+
+- **Listing the test infrastructure too**: a new test of the side's that captured a log would fail, and the one way out
+  the list allows would be a copy of `LogCapture` in the side's folder, which Decision 841's exemption spares it.
+- **Exempting `ModelManifest` whole**: its other members read chartsearchai's model manifest; Decision 841 names
+  `sha256` alone.
+- **Exempting the infrastructure in the reading**, its classes taken out of chartsearchai's: the check that no file of
+  the side's declares a class of chartsearchai's would then let a file the build skips declare `LogCapture` unrefused,
+  and the digest is a member, where the reading's boundary decides by class.
+- **A guard of its own**, copying the reading or sharing it through a helper class: two lists under one rule, which the
+  class's javadoc states once.
+- **Reading class files**: javac writes no trace of a constant it inlines, and `SubjectMatterScopedContraindicationTest`
+  reads two of `ChartSearchAiConstants`'s; Decision 827 reads sources for that reason.
+- **Reading omod's file in the side's package**, `SafetyWarningFixtures`: it serves chartsearchai's wire tests
+  (Decision 92) and names nothing of chartsearchai, and reading it takes a second reading, against omod's test
+  classpath.
+
+### Measured (2026-12-22)
+
+- The side's test folder holds 224 files, of which 31 reach chartsearchai: 138 entries, 94 of them the exempt
+  infrastructure's (92 of `LogCapture` and `ModuleSourceRoot`, in 26 files; 2 of `ModelManifest`'s digest, in
+  `DerivedTierPrecisionSampleTest`), and the 44 listed, in `ActiveOrderContraindicationTest`,
+  `ConditionMediatedFindingTest`, `DrugSafetyValidatorEchoScopingTest`, `EndedOrderFindingReferentTest` and
+  `SubjectMatterScopedContraindicationTest`.
+- The libraries the plugin writes are those `testCompile` gives javac, in its order, after `target/test-classes` and
+  `target/classes`, as `mvn -X` prints its command line: 241 on JDK 21 and 241 on JDK 11, whose libraries differ
+  (Mockito 3.12.4 for 5.6.0 among them). With pom artifacts kept, the plugin lists two more, `openmrs-test`'s and
+  `s3mock-docker`'s.
+- Each check goes red where it should: a class literal of `ChartSearchAiConstants` written into a side test reddens
+  `theDrugSafetySidesTestsReachNothingNewOfChartSearchAi` with that entry, and an entry added to the list that no test
+  makes reddens it as no longer made; a test class extending a class of the side's main code that declares a method of
+  an interface of chartsearchai's, and implementing the interface, reddens it with the interface and its method, and
+  with the interface alone where the side's main classes are left out of the reading's side, which also reddens
+  `theTestsReadingListsAnOverrideATestInheritsFromTheSidesMainCode`; a file of the side's test folder in a `CVS` folder,
+  and one named `._ProbeSkippedB.java`, redden it as classes the build did not compile; and the class of the digest
+  dropped in every file reddens `theTestsReadingListsAllTheTestInfrastructureDoesNotName`, as the digest's static
+  import left out of the exemption does, and an exempt class's name matched as a bare prefix, which drops
+  `LogCaptureExclusionTest`.
+- The api and omod suites pass.
+
+### Not yet
+
+- What a list of names cannot see, which the side's repository will need of its own, as measured on 2026-12-22:
+  - 51 of the folder's 224 top-level classes extend `BaseModuleContextSensitiveTest`, 15 of them abstract bases, and
+    the other 36 run in the module's Spring context, which `moduleApplicationContext.xml`'s scan of
+    `org.openmrs.module.chartsearchai` builds, chartsearchai's beans beside the side's;
+  - at least 78 of its files name a file of the module's test resources by a string literal, 127 files, 32 of which a
+    test of chartsearchai's names too;
+  - seven of its files read files of chartsearchai's by path: `AboveFloorRuleJoinAgreementTest`,
+    `ActiveOrderInteractionPhraseTest` and `StandingChartAlertsTest` walk `api`'s main sources;
+    `DrugSafetyBoundaryRatchetTest` walks its main and test sources and reads their classes and the root pom;
+    `SlicedReferenceRowProvenanceTest` walks `api`'s and omod's test sources and test classes;
+    `SafetyCheckRequestBoundaryTest` reads the class files of chartsearchai's question grammar, as chartsearchai's guard
+    over the side that stays with chartsearchai (Decision 849); and `CautionLeadTailParityTest` reads
+    `eval/drift-metric/score_probe_safety.py`;
+  - the side's settings keep chartsearchai's names, `chartsearchai.drugReference.enabled` among them, and its data
+    folder.
+- The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
+  `ChartSearchAiConstants`.
+- The listed entries wait on chart records of the side's own (Decision 841's Not yet).
+- Review alone keeps out of the side's two folders a class of chartsearchai's that reaches nothing of it.
+- Nothing reads omod's test folder of the side's package, which holds `SafetyWarningFixtures` (Decision 92): a reach of
+  chartsearchai's from it, or from a file added beside it, would go unlisted.
+
+Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewOfChartSearchAi`,
+`DrugSafetyBoundaryRatchetTest.theTestsReadingListsAllTheTestInfrastructureDoesNotName` and
+`DrugSafetyBoundaryRatchetTest.theTestsReadingListsAnOverrideATestInheritsFromTheSidesMainCode`.

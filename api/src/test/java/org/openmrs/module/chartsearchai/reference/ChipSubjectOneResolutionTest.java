@@ -24,7 +24,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
  * Build-time guard on the ONE resolution of "which row does this response call this substance by"
@@ -164,8 +163,7 @@ public class ChipSubjectOneResolutionTest {
 	private static final Pattern DECLARATION =
 			Pattern.compile("\\bstatic\\s+DrugReference\\s+" + RESOLVER + "\\s*\\(");
 
-	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+	private static final String RELATIVE_SOURCE = "DrugSafetyValidator.java";
 
 	private static final String CONSTRUCTION = "new SubstanceSubjects(";
 
@@ -392,15 +390,11 @@ public class ChipSubjectOneResolutionTest {
 	 * javadoc is prose and not a call.
 	 *
 	 * <p>The mechanism mirrors {@code OrderPartnerNameSourceWritePathTest}'s, whose copy is private to
-	 * that class and whose file locator is deliberately kept apart from {@link ModuleSourceRoot} (see
-	 * that class's javadoc). This one uses {@code ModuleSourceRoot} because it resolves a NAMED file and
-	 * asserts it exists, which is the caller shape that locator's javadoc says fails loudly.
+	 * that class. Both resolve a NAMED file through the side's {@link DrugSafetyFiles}, which throws where
+	 * there is none (ADR Decision 853).
 	 */
 	private static String strippedSource() throws IOException {
-		Path file = ModuleSourceRoot.apiRoot().resolve(RELATIVE_SOURCE);
-		assertTrue(Files.exists(file),
-			"no " + RELATIVE_SOURCE + " under " + ModuleSourceRoot.apiRoot() + "; a guard that reads"
-					+ " nothing satisfies every \"is not called here\" assertion by containing nothing");
+		Path file = DrugSafetyFiles.mainSource(RELATIVE_SOURCE);
 		char[] text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).toCharArray();
 		assertTrue(text.length > 10000,
 			"only " + text.length + " chars were read from " + file + "; a truncated read forbids nothing");

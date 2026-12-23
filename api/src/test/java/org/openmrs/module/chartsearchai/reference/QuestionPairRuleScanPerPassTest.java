@@ -194,8 +194,7 @@ public class QuestionPairRuleScanPerPassTest extends QuestionPairRuleScanPerPass
 	 */
 	@Test
 	public void neitherPairwiseArmReadsARuleListOfItsOwn() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "DrugSafetyValidator.java");
+		SourceScan scan = new SourceScan("DrugSafetyValidator.java");
 		List<String> arms = Arrays.asList(
 			"private PairChipExtent addQuestionPairInteractions(List<SafetyWarning> warnings,",
 			"private void collectQuestionPairInteraction(Map<List<String>, PairFinding> candidates,",

@@ -31,7 +31,6 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModelManifest;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -73,8 +72,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * chains, distinct rated substances and the sorted names of its cause drugs, against the SHA-256 the sample
  * file records (issues #496, #500), so a move of chains that changes those for a link no item adjudicates
  * is reported where every count above still holds. A run that ranks the links writes the lines it hashes
- * to {@code api/}{@value #RANKED_LINKS} and hashes that file, so a refresh that reddens it leaves the
- * ranking and weights to re-measure from;</li>
+ * to {@value #RANKED_LINKS} in the side's own build output, {@code api/target/drug-safety-side/} (ADR Decision
+ * 853), and hashes that file, so a refresh that reddens it leaves the ranking and weights to re-measure
+ * from;</li>
  * <li>the SAMPLE — its items are the links outside the census at the draw's positions the sample file
  * records.</li>
  * </ul>
@@ -90,8 +90,11 @@ public class DerivedTierPrecisionSampleTest {
 
 	private static final String SAMPLE = "/eval/derived-tier-precision-sample.json";
 
-	/** Where a run that ranks the links writes the enumeration it hashes, under the {@code api} module. */
-	private static final String RANKED_LINKS = "target/derived-tier-precision-ranked-links.tsv";
+	/**
+	 * The file a run that ranks the links writes the enumeration it hashes to, in
+	 * {@link DrugSafetyFiles#buildOutput()}.
+	 */
+	private static final String RANKED_LINKS = "derived-tier-precision-ranked-links.tsv";
 
 	private static JsonNode sample;
 
@@ -354,8 +357,7 @@ public class DerivedTierPrecisionSampleTest {
 		}
 		// Written before the assertion, so a refresh that reddens it leaves the list to re-measure from, and the
 		// file is what is hashed, so the list left behind is the one the assertion judged.
-		Path emitted = ModuleSourceRoot.apiRoot().resolve(RANKED_LINKS);
-		Files.createDirectories(emitted.getParent());
+		Path emitted = DrugSafetyFiles.buildOutput().resolve(RANKED_LINKS);
 		Files.write(emitted, lines.toString().getBytes(StandardCharsets.UTF_8));
 		assertTrue(unwritable.isEmpty(), "cause drug names a TAB-separated, LF-terminated line cannot carry"
 				+ " unambiguously: " + unwritable);

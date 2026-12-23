@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
  * The standing surface: "is this patient prescribed something her own chart contraindicates?", asked
@@ -433,8 +432,7 @@ public class StandingChartAlertsTest {
 	private static final String STANDING_ENTRY =
 			"public StandingChartAlerts standingChartAlerts(Patient patient) {";
 
-	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+	private static final String RELATIVE_SOURCE = "DrugSafetyValidator.java";
 
 	/** The package-private seam beneath the public entry — where the operator message lives. */
 	private static final String STANDING_SEAM =
@@ -562,7 +560,11 @@ public class StandingChartAlertsTest {
 	 * The TWO ways a class in this package could reach the unbounded pass, neither of which the
 	 * source scan above can see. Both members are package-private — the seam
 	 * {@code standingChartAlerts(PatientClinicalContext)} and {@code SubjectMatterScope} alike — so
-	 * any other class of this package could call either without appearing in a scan of one file.
+	 * any other class of this package could call either without appearing in a scan of one file. A
+	 * class of chartsearchai's can name neither, and its one way in is the public
+	 * {@code standingChartAlerts(Patient)}, which the standing surface calls and a pass producing an
+	 * answer never may: chartsearchai's {@code ArchitectureGuardTest} holds that over its classes (ADR
+	 * Decision 853).
 	 *
 	 * <p>The second needle is the one that was missing: the case above counts
 	 * {@code SubjectMatterScope.UNBOUNDED} inside {@code DrugSafetyValidator.java} ONLY, and this walk
@@ -577,8 +579,10 @@ public class StandingChartAlertsTest {
 	 * scope constant. See {@link #UNBOUNDED_PASS_NEEDLES} for why those are the two ways in.
 	 *
 	 * <p>The case above reads one file, and a second decider anywhere else is the directive
-	 * {@code reference/CLAUDE.md} states as "there must never be a second". Walks the whole api source
-	 * tree rather than a list of files, so a class added later is covered without this case changing.
+	 * {@code reference/CLAUDE.md} states as "there must never be a second". Walks the side's whole source
+	 * folder rather than a list of files, so a class added later is covered without this case changing;
+	 * chartsearchai's classes, which can reach only the public entry, are {@code ArchitectureGuardTest}'s
+	 * to hold (ADR Decision 853).
 	 *
 	 * <p>It FAILS on an empty walk: a guard that discovers its own subject returns the same clean
 	 * result whether the subject was compliant or absent. What it still cannot see is a caller that
@@ -588,7 +592,8 @@ public class StandingChartAlertsTest {
 	public void noOtherProductionClassReachesTheUnboundedPass() throws IOException {
 		final List<String> naming = new ArrayList<String>();
 		final int[] scanned = { 0 };
-		Path root = ModuleSourceRoot.apiRoot().resolve("src/main/java");
+		Path root = DrugSafetyFiles.mainSources();
+		final boolean[] foundTheValidator = { false };
 		Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
 
 			@Override
@@ -598,6 +603,7 @@ public class StandingChartAlertsTest {
 				}
 				scanned[0]++;
 				if (file.getFileName().toString().equals("DrugSafetyValidator.java")) {
+					foundTheValidator[0] = true;
 					return FileVisitResult.CONTINUE;
 				}
 				String source =
@@ -611,13 +617,15 @@ public class StandingChartAlertsTest {
 			}
 		});
 
-		assertTrue(scanned[0] > 50, "only " + scanned[0] + " source files were walked under " + root
+		assertTrue(foundTheValidator[0] && scanned[0] > 1, "only " + scanned[0] + " source files were walked under "
+				+ root + ", DrugSafetyValidator.java " + (foundTheValidator[0] ? "among them" : "not among them")
 				+ "; a guard that reads nothing forbids nothing");
 		assertEquals(Collections.<String> emptyList(), naming,
 				"only DrugSafetyValidator may reach the unbounded pass — a caller of the seam or a "
 						+ "second site asking for the unbounded scope is a second unbounded pass, and the "
 						+ "count in the case above sees neither: the seam is package-private, and that "
-						+ "count reads DrugSafetyValidator.java alone (issue #280)");
+						+ "count reads DrugSafetyValidator.java alone (issue #280); chartsearchai's way in, the "
+						+ "public entry, is ArchitectureGuardTest's to hold (ADR Decision 853)");
 	}
 
 	/**

@@ -2689,6 +2689,30 @@ public class ArchitectureGuardTest {
 					+ " question, issue #151's shape (ADR Decision 849)");
 	}
 
+	/**
+	 * chartsearchai's half of the rule the side's {@code StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass}
+	 * holds over the side's code (ADR Decision 853): the unbounded pass has one home,
+	 * {@code DrugSafetyValidator.standingChartAlerts}, which the standing surface asks for, and a pass that produces an
+	 * answer never reaches for it ({@code reference/CLAUDE.md}). The scope the pass hands the check is package-private,
+	 * so chartsearchai's one way in is the public {@code standingChartAlerts(Patient)}, and no api class of chartsearchai's
+	 * names it: the surface is omod's controller. It reads the strings a class file holds for the name inside any of
+	 * them, so a call, a call compiled against a subclass of the validator, a reflective lookup and a longer literal
+	 * carrying the name all count, as they did in the side's source walk that held this before; a name assembled at
+	 * runtime does not. The entry must still be declared, and the same reading must find {@code LlmInferenceService}
+	 * holding {@code validateWithStatus}, or an empty set would pass on a name that moved or a reading of nothing.
+	 */
+	@Test
+	public void noApiClassOfChartSearchAisReachesTheUnboundedPass() throws Exception {
+		org.openmrs.module.chartsearchai.reference.DrugSafetyValidator.class.getMethod("standingChartAlerts",
+			org.openmrs.Patient.class);
+		assertTrue(classesOutsideTheSideHolding("validateWithStatus").contains("LlmInferenceService"),
+			"the reading must find LlmInferenceService holding the validator's validateWithStatus, or it reads nothing");
+		assertEquals(new java.util.TreeSet<String>(), classesOutsideTheSideHolding("standingChartAlerts"),
+			"the api classes that name DrugSafetyValidator.standingChartAlerts: the unbounded pass has one home, the"
+					+ " standing surface in omod, and a pass that produces an answer never reaches for it (issue #280,"
+					+ " ADR Decision 853)");
+	}
+
 	/** The nine classes of chartsearchai's that the move of ADR Decision 849 took out of the side's package. */
 	private static final java.util.Set<String> THE_NINE = java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(
 		java.util.Arrays.asList("ChartReadStatus", "ConflictingOrderStatement", "DrugClassTerms", "DrugReferenceInjector",
@@ -3052,17 +3076,34 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds a string
+	 * containing {@code fragment}: a name, a reflective lookup of it and a longer literal carrying it alike.
+	 */
+	private static java.util.Set<String> classesOutsideTheSideHolding(String fragment) throws IOException {
+		return classesOutsideTheSideWhosePool(pool -> pool.stream().anyMatch(s -> s.contains(fragment)));
+	}
+
+	/**
 	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds
 	 * {@code name}.
 	 */
 	private static java.util.Set<String> classesOutsideTheSideNaming(String name) throws IOException {
+		return classesOutsideTheSideWhosePool(pool -> pool.contains(name));
+	}
+
+	/**
+	 * The top-level simple names of the api's classes outside the side's folder whose constant pool's strings
+	 * {@code holds} accepts.
+	 */
+	private static java.util.Set<String> classesOutsideTheSideWhosePool(
+			java.util.function.Predicate<List<String>> holds) throws IOException {
 		Path classes = apiClassesDirectory();
 		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
 		java.util.Set<String> found = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
 			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.getParent().equals(side))
 					.collect(java.util.stream.Collectors.toList())) {
-				if (constantPoolStrings(file).contains(name)) {
+				if (holds.test(constantPoolStrings(file))) {
 					String simple = file.getFileName().toString();
 					found.add(simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
 							: simple.indexOf('$')));

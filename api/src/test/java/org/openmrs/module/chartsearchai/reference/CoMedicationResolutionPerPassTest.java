@@ -87,9 +87,9 @@ import org.junit.jupiter.api.Test;
  * subject has no rule about an active order, which is the ordinary outcome. The mechanism mirrors
  * {@code ChipSubjectOneResolutionTest}'s and {@code OrderPartnerNameSourceWritePathTest}'s, and this
  * being the THIRD class to need the walk is what extracted it into {@link SourceScan} — the threshold
- * {@code ModuleSourceRoot}'s own javadoc records for itself. Those two are deliberately not migrated:
- * they are outside this change, and the second of them keeps its file locator apart from
- * {@code ModuleSourceRoot} for a reason its own javadoc states.
+ * chartsearchai's {@code ModuleSourceRoot}'s own javadoc records for itself. Those two are deliberately not
+ * migrated: they are outside this change. All three find the file through the side's {@link DrugSafetyFiles}
+ * (ADR Decision 853).
  */
 public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPerPassTestSupport {
 
@@ -238,8 +238,7 @@ public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPer
 				+ "the order the chips arrive in must not have moved (issue #256)");
 	}
 
-	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+	private static final String RELATIVE_SOURCE = "DrugSafetyValidator.java";
 
 	/** All four declaration lines identify the implementation that builds the pass's shared state.
 	 * The first distinguishes it from the validate that delegates to it. A non-unique needle fails the

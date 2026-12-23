@@ -20,20 +20,18 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
-
 /**
  * One production source file, read as TEXT with its comments and string literals blanked, for the
  * guards that pin a rule nothing behavioural can see.
  *
- * <p>Extracted at the THIRD class to need the walk, which is the threshold {@link ModuleSourceRoot}'s
- * own javadoc records for itself. {@code ChipSubjectOneResolutionTest} and
+ * <p>Extracted at the THIRD class to need the walk, which is the threshold chartsearchai's
+ * {@code ModuleSourceRoot}'s own javadoc records for itself. {@code ChipSubjectOneResolutionTest} and
  * {@code OrderPartnerNameSourceWritePathTest} carry the other two copies and are deliberately NOT
  * migrated here: they are outside the change that extracted this, so the drift they can still make is
  * theirs rather than this class's. What that leaves is real and worth naming — the two copies have
- * already diverged in their block-comment tail handling — but migrating them is a change of its own,
- * and the second of them keeps its file locator apart from {@code ModuleSourceRoot} for a reason its
- * own javadoc states.
+ * already diverged in their block-comment tail handling — but migrating them is a change of its own.
+ * All three find their file through the side's {@link DrugSafetyFiles}, which throws on a missing one
+ * (ADR Decision 853).
  *
  * <p><b>Every DECLARATION lookup fails LOUDLY rather than answering "not found".</b> A declaration
  * that matches nothing leaves a guard forbidding nothing, and one that matches twice cannot say which
@@ -50,14 +48,12 @@ public final class SourceScan {
 
 	private final String source;
 
-	/** @param relativePath the file under {@code api/}, e.g.
-	 *                     {@code src/main/java/.../DrugSafetyValidator.java} */
+	/** @param relativePath the file's name in the side's main sources, e.g. {@code DrugSafetyValidator.java};
+	 *                     {@link DrugSafetyFiles#mainSource} throws where there is none, as a guard that reads
+	 *                     nothing satisfies every "is not called here" assertion by containing nothing */
 	public SourceScan(String relativePath) throws IOException {
 		this.relativePath = relativePath;
-		Path file = ModuleSourceRoot.apiRoot().resolve(relativePath);
-		assertTrue(Files.exists(file), "no " + relativePath + " under " + ModuleSourceRoot.apiRoot()
-				+ "; a guard that reads nothing satisfies every \"is not called here\" assertion by "
-				+ "containing nothing");
+		Path file = DrugSafetyFiles.mainSource(relativePath);
 		char[] text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).toCharArray();
 		assertTrue(text.length > 10000,
 			"only " + text.length + " chars were read from " + file + "; a truncated read forbids nothing");

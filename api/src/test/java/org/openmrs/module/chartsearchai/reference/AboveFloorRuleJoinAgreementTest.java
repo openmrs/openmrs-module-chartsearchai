@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator.AboveFloorRules;
 
 /**
@@ -146,10 +145,11 @@ public class AboveFloorRuleJoinAgreementTest {
 	 * questions have their own accessors and reaching past them is #86/#128/#147's shape. A rule
 	 * stated and not enforced is one the next caller breaks, so it is read off the source here.
 	 *
-	 * <p>Over {@code api/src/main} and by FILE rather than by body: what is forbidden is a caller in
+	 * <p>Over the side's main sources and by FILE rather than by body: what is forbidden is a caller in
 	 * another production class, and any mention in one is that. {@code DrugSafetyValidator}'s own file
 	 * — including the nested {@code AboveFloorRules}, which reaches it as a nestmate — is the one
-	 * permitted home.
+	 * permitted home. The members are package-private, so no class of chartsearchai's, in its own
+	 * packages, can compile a call (ADR Decision 853).
 	 *
 	 * <p><b>The needle is the bare {@code identifies(}, and that is deliberate</b>: a same-package
 	 * caller writes it unqualified, so a needle naming the class would miss the shape this forbids.
@@ -166,7 +166,7 @@ public class AboveFloorRuleJoinAgreementTest {
 	@Test
 	public void noProductionClassOutsideTheValidatorNamesWhatWasWidenedForThisClass() throws IOException {
 		List<String> named = new ArrayList<String>();
-		Path root = ModuleSourceRoot.apiRoot().resolve("src/main/java");
+		Path root = DrugSafetyFiles.mainSources();
 		try (Stream<Path> sources = Files.walk(root)) {
 			for (Path file : sources.filter(f -> f.toString().endsWith(".java")).collect(
 				Collectors.toList())) {
@@ -182,9 +182,8 @@ public class AboveFloorRuleJoinAgreementTest {
 			}
 		}
 
-		assertTrue(Files.exists(root.resolve("org/openmrs/module/chartsearchai/reference/"
-				+ "DrugSafetyValidator.java")), "this guard must be reading the real source root, or it "
-						+ "forbids nothing by scanning nothing: " + root);
+		assertTrue(Files.exists(root.resolve("DrugSafetyValidator.java")), "this guard must be reading the side's"
+				+ " real source folder, or it forbids nothing by scanning nothing: " + root);
 		assertEquals(Collections.<String> emptyList(), named,
 			"these members are package-private for this class's oracles alone (issue #447), and each"
 					+ " says in its own javadoc that no production class outside DrugSafetyValidator may"

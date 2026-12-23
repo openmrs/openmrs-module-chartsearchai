@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -145,8 +144,7 @@ public class OrderPartnerNameSourceWritePathTest {
 	private static final Pattern ASSIGNMENT = Pattern.compile(
 			"\\b(" + NAMING_ORDER + "|" + NAMES_A_DRUG + ")\\s*(?:[-+*/%&|^]|<<|>>>?)?=(?!=)");
 
-	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.java";
+	private static final String RELATIVE_SOURCE = "DrugSafetyValidator.java";
 
 	@Test
 	public void bothNameSourceFieldsAreAssignedOnlyInsideRecordNameSource() throws IOException {
@@ -359,7 +357,7 @@ public class OrderPartnerNameSourceWritePathTest {
 	 * other place a brace or a quote can unbalance the scan.
 	 */
 	private static String strippedSource() throws IOException {
-		Path file = sourceFile();
+		Path file = DrugSafetyFiles.mainSource(RELATIVE_SOURCE);
 		char[] text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).toCharArray();
 		assertTrue(text.length > 10000,
 			"only " + text.length + " chars were read from " + file + "; a truncated read satisfies every"
@@ -405,29 +403,6 @@ public class OrderPartnerNameSourceWritePathTest {
 			}
 		}
 		return new String(text);
-	}
-
-	/**
-	 * {@code DrugSafetyValidator.java}, found by walking up from the working directory — surefire sets it
-	 * to the module directory, so the first candidate normally hits. Missing is a hard failure, never a
-	 * skip.
-	 */
-	private static Path sourceFile() {
-		Path current = Paths.get("").toAbsolutePath();
-		while (current != null) {
-			Path direct = current.resolve(RELATIVE_SOURCE);
-			if (Files.exists(direct)) {
-				return direct;
-			}
-			Path api = current.resolve("api").resolve(RELATIVE_SOURCE);
-			if (Files.exists(api)) {
-				return api;
-			}
-			current = current.getParent();
-		}
-		throw new AssertionError("could not locate " + RELATIVE_SOURCE + " from "
-				+ Paths.get("").toAbsolutePath() + "; this guard must fail rather than pass on a file it"
-				+ " never read");
 	}
 
 	/** A half-open source range, by character offset. */

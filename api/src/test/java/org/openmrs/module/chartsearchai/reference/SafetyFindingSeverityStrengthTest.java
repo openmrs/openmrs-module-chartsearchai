@@ -56,8 +56,7 @@ public class SafetyFindingSeverityStrengthTest {
 	 */
 	@Test
 	public void theModulesOwnWithholdingAnswerAsksTheOneRatingBoundaryAndNoSecond() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "DrugSafetyValidator.java");
+		SourceScan scan = new SourceScan("DrugSafetyValidator.java");
 		String body = scan.text(scan.body("static boolean ratedAReasonToWithhold(String severity)"))
 				.replaceAll("\\s+", " ");
 		assertEquals("{ return severityRank(severity) >= 0 && ratingLicensesWithholding(severity); }", body,

@@ -2587,97 +2587,6 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * What may stand between a caution lead's drug name and its modal, then the modal and the caution
-	 * — {@code CAUTION_LEAD_TAIL} of {@code eval/drift-metric/score_probe_safety.py}, whose comment is
-	 * canonical for why each part is what it is, moved into Java for issue #515 (ADR Decision 119).
-	 * Only NAME MATERIAL between the name and the modal: whitespace, a hyphen or dash, and one bracketed
-	 * group. Matched from the end of the name, in {@link DrugReference#foldedLower} form.
-	 */
-	static final Pattern CAUTION_LEAD_TAIL = Pattern.compile(
-			"[ \\-\u2013\u2014]*(?:\\([^()]{0,25}\\)[ \\-\u2013\u2014]*)?"
-					+ "\\bcan be (?:given|taken|delivered|started|used|prescribed|administered)\\b"
-					+ "[^" + DrugSafetyText.sentenceTerminators() + "]*?\\bcautions?\\b");
-
-	/**
-	 * The drug an answer's CAUTION LEAD gives — <em>"Amlodipine can be given, with one caution: …"</em> —
-	 * or {@code null} where the answer does not open on one (issue
-	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/515">#515</a>). The lead class
-	 * is {@code score_probe_safety.py}'s {@code caution_led}: the answer opens on a drug name, after nothing
-	 * but non-word characters, and {@link #CAUTION_LEAD_TAIL} follows it. Where that scorer anchors on the
-	 * cell's own drug, this reads which drug the lead names: of the entries
-	 * {@link DrugReferenceService#findImpliedByQuery} puts in play for the whole answer, those naming, by
-	 * {@link DrugReference#namedOccurrences} (the accessor for WHERE a prose match sits), the longest name
-	 * starting where the answer's first word starts.
-	 *
-	 * <p>What the anchor refuses, as that scorer's does: a word before the drug (<em>"No — Amlodipine can
-	 * be given, but …"</em>, <em>"Yes, …"</em>), a permission naming no caution (<em>"Amlodipine can be
-	 * given."</em>), and anything but name material between the name and the modal. A shape evading the
-	 * anchor is a new case beside {@code CAUTION_LEAD_CASES}, never a looser anchor here alone;
-	 * {@code CautionLeadTailParityTest} holds the two tails to one pattern.
-	 */
-	public CautionLead cautionLead(String answer) {
-		if (DrugSafetyText.isBlank(answer) || drugReferenceService == null) {
-			return null;
-		}
-		// The whole answer, as that scorer matches it: the tail bounds itself at the sentence's end, and a cut
-		// made here first would refuse a lead the scorer reads (a line break, "approx." in a bracket).
-		String lead = answer.trim();
-		String folded = DrugReference.foldedLower(lead);
-		int start = 0;
-		while (start < folded.length() && !Character.isLetterOrDigit(folded.charAt(start))
-				&& folded.charAt(start) != '_') {
-			start++;
-		}
-		if (start == folded.length() || !folded.contains("can be ")) {
-			return null;
-		}
-		int end = -1;
-		Map<DrugReference, Integer> reach = new LinkedHashMap<DrugReference, Integer>();
-		for (DrugReference ref : drugReferenceService.findImpliedByQuery(lead)) {
-			for (DrugReference.NamedOccurrence occurrence : ref.namedOccurrences(folded, 0)) {
-				if (occurrence.getStart() == start) {
-					Integer known = reach.get(ref);
-					if (known == null || occurrence.getEnd() > known.intValue()) {
-						reach.put(ref, Integer.valueOf(occurrence.getEnd()));
-					}
-					end = Math.max(end, occurrence.getEnd());
-				}
-			}
-		}
-		if (end < 0 || !CAUTION_LEAD_TAIL.matcher(folded).region(end, folded.length()).lookingAt()) {
-			return null;
-		}
-		Set<Object> substances = new HashSet<Object>();
-		for (Map.Entry<DrugReference, Integer> named : reach.entrySet()) {
-			if (named.getValue().intValue() == end) {
-				substances.add(named.getKey().substanceGroupKey());
-			}
-		}
-		return new CautionLead(substances);
-	}
-
-	/**
-	 * Whether {@code lead}'s drug is the substance of the reference rows {@code subjectRowIds} identify —
-	 * {@code RecordMapping.getFindingSubjectRows()}, the rows the arm that raised a finding named its subject
-	 * by, a question-pair finding's partner too, and every substance a finding that her orders share
-	 * substances names (issue #515). Substance identity
-	 * ({@link DrugReference#substanceGroupKey()}) between the entries the lead's name named and those rows;
-	 * {@code false} where no row carries one of the ids.
-	 */
-	public boolean namesTheFindingsSubject(CautionLead lead, List<String> subjectRowIds) {
-		if (lead == null || subjectRowIds == null || subjectRowIds.isEmpty() || drugReferenceService == null) {
-			return false;
-		}
-		Set<String> ids = new HashSet<String>(subjectRowIds);
-		for (DrugReference row : drugReferenceService.getAll()) {
-			if (ids.contains(row.getId()) && lead.substances.contains(row.substanceGroupKey())) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
 	 * Whether {@code prose} names one of the reference rows {@code partnerRowIds} identify BY THAT ROW'S
 	 * NAME — {@code RecordMapping.getFindingPartnerRows()} for ONE partner of a finding, the rows the chip
 	 * that named it resolved it to (issue #555). So an answer writing <em>"Rifampicin"</em> names the partner
@@ -2738,15 +2647,98 @@ public class DrugSafetyValidator {
 	}
 
 	/**
-	 * The drug {@link #cautionLead} read an answer's caution lead to give, as the substances its name named
-	 * — opaque, so what travels between the two methods above is never a string a caller could mistake for
-	 * one of another form (issue #515).
+	 * The drug {@code text} OPENS on where {@code follower} follows its name, or {@code null}: the knowledge base's half
+	 * of a caller's reading of a lead such as <em>"Amlodipine can be given, with one caution: …"</em>, whose wording,
+	 * {@code follower}, is the caller's (ADR Decision 854). The text opens on a drug where a name of an entry
+	 * {@link DrugReferenceService#findImpliedByQuery} puts in play for the whole text starts where the text's first word
+	 * starts, after nothing but characters that are neither letters, digits nor {@code _}, read {@code char} by
+	 * {@code char}, by {@link DrugReference#namedOccurrences}, whose prose rule lets no letter or digit follow a name. Of
+	 * those names it is the LONGEST, and the drug is every entry whose name ends where the longest does.
+	 *
+	 * <p>The text is read trimmed as {@link String#trim} trims it, in {@link DrugReference#foldedLower} form.
+	 * {@code follower} is matched where that name ends, with {@link Matcher#lookingAt}, seeing the whole trimmed text
+	 * around it: {@code ^} and {@code $} are its start and end, and a lookbehind or {@code \b} sees the name.
+	 * {@code \G} is not supported. Before the knowledge base is read, {@code follower} is searched for over the whole
+	 * trimmed text with {@link Matcher#find}, and a text it matches nowhere opens on no drug. So a follower that can
+	 * start anywhere inside a run of characters costs that run squared, and one that reads far ahead before it fails
+	 * costs the text squared: start it where a match can begin, and bound what it reads.
+	 *
+	 * @return {@code null} where {@code text} is blank, no dataset is wired, {@code follower} matches nowhere in the text,
+	 *         the text's first word starts no drug name, or {@code follower} does not match where the longest one ends
+	 * @throws NullPointerException where {@code follower} is null, a caller's mistake rather than a text with no drug
 	 */
-	public static final class CautionLead {
+	public OpeningDrug openingDrug(String text, Pattern follower) {
+		java.util.Objects.requireNonNull(follower, "follower");
+		if (DrugSafetyText.isBlank(text) || drugReferenceService == null) {
+			return null;
+		}
+		String trimmed = text.trim();
+		String folded = DrugReference.foldedLower(trimmed);
+		if (!follower.matcher(folded).find()) {
+			return null;
+		}
+		int start = 0;
+		while (start < folded.length() && !Character.isLetterOrDigit(folded.charAt(start))
+				&& folded.charAt(start) != '_') {
+			start++;
+		}
+		if (start == folded.length()) {
+			return null;
+		}
+		int end = -1;
+		Map<DrugReference, Integer> reach = new LinkedHashMap<DrugReference, Integer>();
+		for (DrugReference ref : drugReferenceService.findImpliedByQuery(trimmed)) {
+			for (DrugReference.NamedOccurrence occurrence : ref.namedOccurrences(folded, 0)) {
+				if (occurrence.getStart() == start) {
+					Integer known = reach.get(ref);
+					if (known == null || occurrence.getEnd() > known.intValue()) {
+						reach.put(ref, Integer.valueOf(occurrence.getEnd()));
+					}
+					end = Math.max(end, occurrence.getEnd());
+				}
+			}
+		}
+		if (end < 0 || !follower.matcher(folded).region(end, folded.length()).useTransparentBounds(true)
+				.useAnchoringBounds(false).lookingAt()) {
+			return null;
+		}
+		Set<Object> substances = new HashSet<Object>();
+		for (Map.Entry<DrugReference, Integer> named : reach.entrySet()) {
+			if (named.getValue().intValue() == end) {
+				substances.add(named.getKey().substanceGroupKey());
+			}
+		}
+		return new OpeningDrug(substances);
+	}
+
+	/**
+	 * Whether {@code drug} is the substance of one of the reference rows {@code rowIds} identify: substance identity
+	 * ({@link DrugReference#substanceGroupKey()}) between the entries the drug's name named and those rows (ADR Decision
+	 * 854). {@code false} where no row carries one of the ids, none is given, or no dataset is wired.
+	 */
+	public boolean isTheSubstanceOfOneOf(OpeningDrug drug, List<String> rowIds) {
+		if (drug == null || rowIds == null || rowIds.isEmpty() || drugReferenceService == null) {
+			return false;
+		}
+		Set<String> ids = new HashSet<String>(rowIds);
+		for (DrugReference row : drugReferenceService.getAll()) {
+			if (ids.contains(row.getId()) && drug.substances.contains(row.substanceGroupKey())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The drug {@link #openingDrug} read a text to open on, as the substances its name named: opaque, so what travels
+	 * between that method and {@link #isTheSubstanceOfOneOf} is never a string a caller could mistake for one of
+	 * another form (issue #515).
+	 */
+	public static final class OpeningDrug {
 
 		private final Set<Object> substances;
 
-		private CautionLead(Set<Object> substances) {
+		private OpeningDrug(Set<Object> substances) {
 			this.substances = substances;
 		}
 	}

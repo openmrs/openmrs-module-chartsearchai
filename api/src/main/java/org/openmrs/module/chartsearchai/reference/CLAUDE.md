@@ -22,6 +22,7 @@ These methods are the ONLY correct entry points for their respective operations.
 - **What of chartsearchai the drug-safety side may bind to**: nothing, which `DrugSafetyBoundaryRatchetTest` holds, nor may its tests but for `LogCapture` and `ModelManifest.sha256`; a side test locates the side's own files through `DrugSafetyFiles`, never through `ModuleSourceRoot`, which only the files the ratchet lists still name. → ADR Decisions 827, 837, 850, 852, 853.
 - **A side test handing the check chart records** hands it `StatedChartRecord`s, each of whose answers the test states, which answer cites it included: an exception to the root rule against mocks, as the side has no chart record of its own and the check runs whole. Whether a caller's records answer so is the caller's tests' to pin. → ADR Decision 852.
 - **A side test asserting a chartsearchai case's premise**, where no form the injector reads states it, runs over the case's own arrangement and calls the member directly: an exception to the root rule on calling internal methods with hand-crafted inputs. → ADR Decision 846.
+- **A side test of an entry point whose one production caller is outside the side** calls it directly, with a text of its own, over the shipped knowledge base: an exception to the root rule on calling internal methods with hand-crafted inputs, for what that caller's pipeline cannot hold (`openingDrug`'s follower bounds) and so the side's own build pins its own API once the side ships alone. → ADR Decision 854; `OpeningDrugTest`.
 
 ## Text, names and folding
 

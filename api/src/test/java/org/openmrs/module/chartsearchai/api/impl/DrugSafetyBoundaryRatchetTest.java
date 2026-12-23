@@ -214,11 +214,10 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * {@link #TEST_INFRASTRUCTURE_DIGEST} name, which is not listed. Each is one still to cut, so this list may only
 	 * shrink, but for an entry that moves with its binding. Those here appeared when ADR Decision 853 took
 	 * {@code ModuleSourceRoot} out of {@link #TEST_INFRASTRUCTURE}: reaches all along, of the files whose reads of
-	 * chartsearchai's files that decision leaves to steps of their own.
+	 * chartsearchai's files that decision leaves to steps of their own. ADR Decision 854 cut one of the two, moving
+	 * {@code CautionLeadTailParityTest} to chartsearchai's tests with the caution tail it reads.
 	 */
 	private static final List<String> WHAT_ITS_TESTS_REACH = Arrays.asList(
-		"CautionLeadTailParityTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.repoRoot()",
-		"CautionLeadTailParityTest -> type org.openmrs.module.chartsearchai.ModuleSourceRoot",
 		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.apiRoot()",
 		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.omodRoot()",
 		"SlicedReferenceRowProvenanceTest -> type org.openmrs.module.chartsearchai.ModuleSourceRoot");

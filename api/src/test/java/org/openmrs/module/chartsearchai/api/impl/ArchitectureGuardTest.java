@@ -693,17 +693,34 @@ public class ArchitectureGuardTest {
 	 * it. Read as the set's text inside any {@code CONSTANT_Utf8}, alone or within a pattern, so a copy javac inlined
 	 * is found as well as one spelled at a call site; a class spelling some of the members, or all of them in another
 	 * order, is beyond it. The walk must find {@code DrugSafetyText} holding the set, or it read no constants.
+	 *
+	 * <p>Nor does any class hold the set as {@code CautionLeadOverWithholdingCheck} escapes it for its caution tail's
+	 * class (ADR Decision 854), which the tail builds when its class loads and no class holds as a constant: a tail
+	 * spelling {@code [^\.\!\?]} itself would part from the set as one spelling {@code [^.!?]} would. That half's control
+	 * is the tail holding the escaped spelling in its class, and the spelling differing from the set's text, so a helper
+	 * escaping nothing, or a tail no longer built on it, fails here rather than passing on a search for nothing.
 	 */
 	@Test
 	public void noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet() throws IOException {
 		Path classes = apiClassesDirectory();
 		String set = org.openmrs.module.chartsearchai.reference.DrugSafetyText.sentenceTerminators();
+		String escaped = CautionLeadOverWithholdingCheck.terminatorClassMembers();
+		assertTrue(CautionLeadOverWithholdingCheck.CAUTION_LEAD_TAIL.pattern().contains("[^" + escaped + "]"),
+				"control: the caution tail's class is the set as terminatorClassMembers() escapes it");
+		org.junit.jupiter.api.Assertions.assertFalse(escaped.equals(set),
+				"control: the escaped spelling is not the set's own text: " + escaped);
 		List<String> holding = new ArrayList<>();
+		List<String> holdingEscaped = new ArrayList<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
 			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
 					.collect(java.util.stream.Collectors.toList())) {
-				if (constantPoolStrings(file).stream().anyMatch(constant -> constant.contains(set))) {
-					holding.add(classes.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
+				List<String> constants = constantPoolStrings(file);
+				String held = classes.relativize(file).toString().replace(java.io.File.separatorChar, '/');
+				if (constants.stream().anyMatch(constant -> constant.contains(set))) {
+					holding.add(held);
+				}
+				if (constants.stream().anyMatch(constant -> constant.contains(escaped))) {
+					holdingEscaped.add(held);
 				}
 			}
 		}
@@ -712,6 +729,9 @@ public class ArchitectureGuardTest {
 				"only DrugSafetyText may hold the sentence terminator set (ADR Decision 836): read it through "
 						+ "DrugSafetyText.sentenceTerminators() or split on DrugSafetyText.SENTENCE_BOUNDARY rather than "
 						+ "spell it, and keep it out of a constant field, whose readers javac gives a copy.");
+		assertEquals(java.util.Collections.emptyList(), holdingEscaped,
+				"no class may hold the sentence terminator set as the caution tail escapes it (ADR Decision 854): build "
+						+ "it with CautionLeadOverWithholdingCheck.terminatorClassMembers() rather than spell it.");
 	}
 
 	/**

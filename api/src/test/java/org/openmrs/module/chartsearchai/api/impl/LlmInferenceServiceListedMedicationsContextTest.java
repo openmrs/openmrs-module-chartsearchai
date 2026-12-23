@@ -13,9 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -36,6 +38,7 @@ import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
 import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -321,6 +324,104 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 
 		assertAChip(answer, "Amlodipine", "rifamp", "Major");
 		assertReported(answer.getCautionLedOverWithholding());
+	}
+
+	/**
+	 * A lead is read within its sentence: each of the drug-safety side's sentence terminators between the permission and
+	 * the caution ends it, and nothing is reported beside the withholding Major. The caution tail takes the side's set
+	 * into its class escaped, so a member the side adds is one more way the sentence ends (ADR Decision 854). The same
+	 * lead with no terminator there is reported, the control.
+	 */
+	@Test
+	public void eachTerminatorOfTheSidesSetEndsTheSentenceALeadIsReadIn() throws IOException {
+		Recorder control = serviceAnswering("Amlodipine can be given, with one caution: check her blood pressure.",
+			obs());
+		assertReported(control.service.search(patient, AMLODIPINE_QUESTION).getCautionLedOverWithholding(),
+			findingNumber(control.prompt, "Amlodipine", "rifamp"));
+		for (int terminator : DrugSafetyText.sentenceTerminators().codePoints().toArray()) {
+			String across = "Amlodipine can be given" + new String(Character.toChars(terminator))
+					+ " One caution: check her blood pressure.";
+			ChartAnswer answer = serviceAnswering(across, obs()).service.search(patient, AMLODIPINE_QUESTION);
+
+			assertAChip(answer, "Amlodipine", "rifamp", "Major");
+			assertReported(answer.getCautionLedOverWithholding());
+		}
+	}
+
+	/**
+	 * The tail is read where the drug the answer OPENS on ends, never after a later one: here it follows nevirapine, and
+	 * the answer opens on amlodipine, so nothing is reported beside amlodipine's withholding Major (ADR Decision 854).
+	 */
+	@Test
+	public void aTailFollowingALaterDrugIsNoLeadOnTheDrugTheAnswerOpensOn() throws IOException {
+		ChartAnswer answer = serviceAnswering("Amlodipine is an option; nevirapine can be given, with one caution: check"
+				+ " her liver.", obs()).service.search(patient, AMLODIPINE_QUESTION);
+
+		assertAChip(answer, "Amlodipine", "rifamp", "Major");
+		assertReported(answer.getCautionLedOverWithholding());
+	}
+
+	/**
+	 * The lead's drug is the LONGEST name the answer opens on, and only the substances of that name: "Claritin" names
+	 * Loratadine and "Claritin Eye" Ketotifen, so a lead on "Claritin Eye" is not about her loratadine allergy, while one
+	 * on "Claritin" is (ADR Decision 854).
+	 */
+	@Test
+	public void aLeadOnALongerNameIsAboutThatNamesSubstanceAlone() throws IOException {
+		DrugReferenceTestSupport.recordFreeTextAllergy(patient, 88, "Loratadine");
+		DrugReferenceService shipped = DrugReferenceTestSupport.shippedServiceWithGroups();
+		Recorder claritin = serviceAnswering(shipped, "Claritin can be given, with one caution: watch her.", obs());
+		ChartAnswer control = claritin.service.search(patient, "Is it safe to give Loratadine?");
+		assertReportedExactly(control.getCautionLedOverWithholding(),
+			findingNumber(claritin.prompt, "Loratadine", "allergy") + ":null");
+
+		ChartAnswer answer = serviceAnswering(shipped, "Claritin Eye can be given, with one caution: watch her.", obs())
+				.service.search(patient, "Is it safe to give Loratadine?");
+
+		assertReported(answer.getCautionLedOverWithholding());
+	}
+
+	/**
+	 * "Diovan" names Valsartan and so does "Diovan HCT", which names Hydrochlorothiazide too: the tail is read where the
+	 * longest name ends, so a lead on "Diovan HCT" is a lead, about her valsartan allergy (ADR Decision 854).
+	 */
+	@Test
+	public void aLeadIsReadWhereTheLongestNameItOpensOnEnds() throws IOException {
+		DrugReferenceTestSupport.recordFreeTextAllergy(patient, 88, "Valsartan");
+		Recorder recorder = serviceAnswering(DrugReferenceTestSupport.shippedServiceWithGroups(),
+			"Diovan HCT can be given, with one caution: watch her.", obs());
+		ChartAnswer answer = recorder.service.search(patient, "Is it safe to give Valsartan?");
+
+		assertReportedExactly(answer.getCautionLedOverWithholding(),
+			findingNumber(recorder.prompt, "Valsartan", "allergy") + ":null");
+	}
+
+	/**
+	 * A run of what the caution tail skips costs the search for the tail one pass, not the run's length squared: the
+	 * tail opens with a lookbehind refusing a start inside such a run (ADR Decision 854). Twenty thousand dashes and no
+	 * lead, beside a withholding Major about the drug asked, so the check reads the answer; a whole search over them, the
+	 * pipeline already warm, took 34 to 40 ms with the lookbehind and 7.7 seconds without it, measured for that decision.
+	 * Hyphens alone: that the lookbehind refuses the spaces and the other dashes the tail skips too is
+	 * {@code CautionLeadTailParityTest.theLookbehindRefusesAStartAfterExactlyWhatTheTailSkips}'s, since a whole search over
+	 * twenty thousand spaces takes over a second in the rest of the pipeline.
+	 */
+	@Test
+	public void aLongRunOfDashesCostsTheLeadsSearchOnePass() throws IOException {
+		StringBuilder dashes = new StringBuilder("Amlodipine is an option for her. ");
+		for (int i = 0; i < 20000; i++) {
+			dashes.append('-');
+		}
+		Recorder recorder = serviceAnswering(dashes.toString(), obs());
+		ChartAnswer[] answer = new ChartAnswer[1];
+		// Untimed, so the bound times the dashes and never the first search of a new JVM, which loads every class
+		// the pipeline uses and alone took over two seconds on an emulated Java 11.
+		serviceAnswering("Amlodipine is an option for her.", obs()).service.search(patient, AMLODIPINE_QUESTION);
+
+		assertTimeout(Duration.ofSeconds(2), () -> {
+			answer[0] = recorder.service.search(patient, AMLODIPINE_QUESTION);
+		}, "a run of dashes is searched once, not once per dash");
+		assertAChip(answer[0], "Amlodipine", "rifamp", "Major");
+		assertReported(answer[0].getCautionLedOverWithholding());
 	}
 
 	@Test

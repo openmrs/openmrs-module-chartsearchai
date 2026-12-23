@@ -11261,7 +11261,8 @@ takes one asked substance, shipped off then and ships on since
   `DrugSafetyValidator.cautionLead` — `score_probe_safety.py`'s `caution_led` anchor and
   `CAUTION_LEAD_TAIL`, caution included, moved into Java so the key names the lead class it reads — and
   reports every injected `safety_finding` record about that drug whose clause withholds, as its citation
-  and the rating the record states.
+  and the rating the record states. **Amended by Decision 854**: the reader is split; the side's `DrugSafetyValidator.openingDrug`
+  reads which drug the answer opens on, and the tail is the check's own `CAUTION_LEAD_TAIL`.
 - **The population is the finding RECORDS, not the chips**, which is a deliberate reading of the issue's
   "every chip about that drug". The key must be on the early `done`, and `searchStreaming` hands that off
   before the chips pass runs; and only a record has a citation a client can join. The records are the
@@ -37459,7 +37460,11 @@ copied the set's text into the validator's class file, as it copies a constant i
   `ChartSearchAiUtils.UNKNOWN_SIGNIFICANCE` puts the set in its character class through `Pattern.quote`, as the
   splitter does. The validator's `CAUTION_LEAD_TAIL` puts it there as it is, since a scorer written in Python mirrors
   that pattern's text and Python reads no `\Q` or `\E`; so no member of the set may mean something in a character
-  class, which `SentenceTerminatorClassTest` holds through the validator's `cautionLead`.
+  class, which `SentenceTerminatorClassTest` holds through the validator's `cautionLead`. **Amended by Decision 854**: the tail
+  is chartsearchai's, `CautionLeadOverWithholdingCheck.CAUTION_LEAD_TAIL`, and takes the set escaped, each member but a
+  letter or digit behind a backslash, which Python reads too, so no member can break it; `SentenceTerminatorClassTest`
+  is gone, and `LlmInferenceServiceListedMedicationsContextTest.eachTerminatorOfTheSidesSetEndsTheSentenceALeadIsReadIn`
+  reads a lead across every member.
 - The set is read through a method, never a constant field, so no class but `DrugSafetyText` holds a copy of it: a
   reader built apart from the side reads the side's set, which a constant field cannot promise, as Decision 832 found.
   Code compiled against `ChartSearchAiUtils`' two fields no longer links to the pattern, and keeps the copy of the set
@@ -37467,7 +37472,8 @@ copied the set's text into the validator's class file, as it copies a constant i
   repository named them.
 - `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet` holds that: it reads every compiled
   class of the API module and fails where one but `DrugSafetyText` holds the set's text in a constant, alone or inside
-  a pattern, whether spelled at a call site or inlined by javac from a constant field.
+  a pattern, whether spelled at a call site or inlined by javac from a constant field. **Amended by Decision 854**: and none
+  holds the set as the caution tail escapes it, which the tail builds when its class loads.
 - `endSentence`'s javadoc and comment say why it reads the set without naming a class of chartsearchai's, whose
   `ReferenceProseFidelityCheck` keeps its own account of the seam that rests on it. The javadoc no longer calls the
   method package-private, which it has not been since 2026-09-15.
@@ -37475,7 +37481,8 @@ copied the set's text into the validator's class file, as it copies a constant i
   names `mayEndASentence` with its class, `ChartSearchAiUtils`, where it named its caller, and says
   `CautionLeadTailParityTest`'s Python mirror must follow an edit of the set. It no longer says the set is interpolated
   through `Pattern.quote` or that shrinking it fails silently: `CAUTION_LEAD_TAIL` takes the set unquoted, and a
-  shrinking set fails that parity test too. Its questions are as they were.
+  shrinking set fails that parity test too. Its questions are as they were. **Amended by Decision 854**: the tail takes the set
+  escaped, and a shrinking set still fails the parity test.
 - The guard's list loses the three entries and gains none.
 
 ### Rejected
@@ -37501,7 +37508,8 @@ copied the set's text into the validator's class file, as it copies a constant i
   pattern matched as main's did over 2,000,000 random strings, and that test failed.
 - **`UNKNOWN_SIGNIFICANCE` taking the set as it is, which would keep main's text.** Nothing outside Java mirrors it.
   Taken as it is, it would read right only while no member of the side's set means something in a class, a condition
-  only the side's mirrored pattern needs; quoted, it reads right whatever the side puts in the set.
+  only the side's mirrored pattern needs; quoted, it reads right whatever the side puts in the set. **Amended by Decision 854**: the
+  mirrored pattern is chartsearchai's and escapes the set, so nothing needs that condition now.
 - **A pattern of `ModelAnswerList`'s own built on the set**, `SENTENCE_THEN_MORE`, as an earlier version of this
   change had it. It asked of the text after a list's heading what the splitter asks of it: that text is what
   `HEADING`'s `(.*)` matched of the first line, and its `.` takes no line terminator, so the text holds no line break;
@@ -37510,7 +37518,9 @@ copied the set's text into the validator's class file, as it copies a constant i
 - **The set spelled for a class by an escaper**, `sentenceTerminatorsInAClass()`, as an earlier version of this change
   had it, putting a backslash before a member that means something in a class. No member does, so the escaping never
   ran and no test reached it; `SentenceTerminatorClassTest` holds instead that every member ends the sentence
-  `CAUTION_LEAD_TAIL` reads.
+  `CAUTION_LEAD_TAIL` reads. **Amended by Decision 854**: taken for chartsearchai's tail, escaping every member but a letter or a
+  digit, so every read uses a pattern built through the escaping, and `CautionLeadTailParityTest` fails if it is taken
+  out.
 
 ### Measured
 
@@ -37569,11 +37579,15 @@ another order, or only some of them, is beyond it, as the classes `QueryScopeRou
 question's own punctuation with are, `LEADING_STATEMENT`'s `[^.?!,;]` and `ENUMERATION`'s `[^?.]` among them.
 **Amended by Decision 853**: `CautionLeadTailParityTest` waits on a move of the caution-lead reader, whose only
 production caller is chartsearchai's `CautionLeadOverWithholdingCheck`, to chartsearchai, the test following it; until
-then `DrugSafetyBoundaryRatchetTest` lists its reach of `ModuleSourceRoot`.
+then `DrugSafetyBoundaryRatchetTest` lists its reach of `ModuleSourceRoot`. **Amended by Decision 854**: the reader is
+split, the side keeping which drug a text opens on and chartsearchai the tail, and the test is chartsearchai's; and the
+guard reads the set as the tail escapes it beside its own text.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`,
 `ReferenceProseFidelityTest.everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence`,
 `SentenceTerminatorClassTest` and `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.
+**Amended by Decision 854**: `SentenceTerminatorClassTest` is gone; `LlmInferenceServiceListedMedicationsContextTest` reads a lead across
+every member of the set.
 
 ## Decision 837: The drug-safety check is handed what it is asked
 
@@ -39783,7 +39797,8 @@ production code changes.
     split, `DrugSafetyBoundaryRatchetTest` and `SafetyCheckRequestBoundaryTest` moved. `CautionLeadTailParityTest`
     and `SlicedReferenceRowProvenanceTest` wait on steps of their own, and an eighth,
     `DrugReferenceValidityContextTest`, sweeps the folder of the test resources' fixtures, some of which only
-    chartsearchai's tests name (Decision 853 measures it).**
+    chartsearchai's tests name (Decision 853 measures it).** **Amended by Decision 854**: `CautionLeadTailParityTest` is
+    chartsearchai's, with the caution tail it reads.
   - the side's settings keep chartsearchai's names, `chartsearchai.drugReference.enabled` among them, and its data
     folder.
 - The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
@@ -39962,7 +39977,8 @@ tests pinned it. No production code changes.
 - **`WHAT_ITS_TESTS_REACH` is empty**, as `WHAT_IT_REACHES` is, and keeps its rule; the test infrastructure stays
   exempt. The side's instruction rule says its tests may bind to nothing of chartsearchai but that infrastructure.
   **Amended by Decision 853: it lists five reaches of `ModuleSourceRoot` since, there all along, exposed when that
-  decision took the class out of the exemption.**
+  decision took the class out of the exemption.** **Amended by Decision 854**: three,
+  `SlicedReferenceRowProvenanceTest`'s, since `CautionLeadTailParityTest` moved to chartsearchai's tests.
 
 ### Rejected
 
@@ -40080,6 +40096,9 @@ their own. No production code changes but javadoc.
 - **Left to steps of their own**: `CautionLeadTailParityTest` holds chartsearchai's eval scorer's tail to the side's
   package-private `CAUTION_LEAD_TAIL`, and its home is chartsearchai's after a move of the caution-lead reader, whose
   only production caller is chartsearchai's `CautionLeadOverWithholdingCheck`, so that nothing is published.
+  **Amended by Decision 854**: the reader is split rather than moved, the side keeping a question of the knowledge base,
+  `openingDrug`, and chartsearchai the tail and this test, because the whole reader reads members Decision 849
+  reserves for the nine.
   `SlicedReferenceRowProvenanceTest`'s fixture guard reads both sides' tests and splits unevenly, chartsearchai's half
   reading the side's test sources. `DrugReferenceValidityContextTest` sweeps the fixture folder, which waits on the test
   resources' split.
@@ -40091,7 +40110,8 @@ their own. No production code changes but javadoc.
 - **A text walk for chartsearchai's half of the standing pass**: the class-file reading holds a call, a subclass's call,
   a reflective lookup and a longer literal carrying the name alike, and reads no comment.
 - **Publishing `CAUTION_LEAD_TAIL`, or a test-API forwarder to it**: Decision 846 rejects forwarders to the side's
-  internals, and Decision 841 publishing members only tests use; moving the reader removes the need.
+  internals, and Decision 841 publishing members only tests use; moving the reader removes the need. **Amended by Decision 854**:
+  the tail moved with chartsearchai's half of the reader.
 - **A locator answering a root**: a path to chartsearchai's files resolved beneath it binds to nothing of
   chartsearchai's, so the ratchet would not see it (a design round read a class of `api.impl` through one, unlisted).
 - **A string check of paths**: a path built with `Paths.get` binds to the JDK alone.
@@ -40127,7 +40147,7 @@ their own. No production code changes but javadoc.
 - `CautionLeadTailParityTest`, `SlicedReferenceRowProvenanceTest` and `DrugReferenceValidityContextTest` read
   chartsearchai's files, the first two listed by the ratchet; and test resources both sides' tests read, as
   `DrugSafetyStatusTest`'s `conformance/dual-provider-conformance.v1.json`, wait on the test resources' split (Decision
-  850's Not yet).
+  850's Not yet). **Amended by Decision 854**: `CautionLeadTailParityTest` is chartsearchai's.
 - Texts written before `3a4cc1af4` still describe the check by the phrase: `README.md`, the javadoc of
   `ChartSearchService`, `CitationGroundingVerifier`, `ActiveOrderCitationFidelityCheck` and the phrase constant
   itself, comments of `ActiveOrderCitationFidelityTest`, and decisions of that time, 76's residue paragraph and 77
@@ -40150,3 +40170,185 @@ Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewO
 `DrugSafetyFilesTest`, and the side's halves, `StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass`,
 `ActiveOrderInteractionPhraseTest.theRenderedPhraseIsSpelledOutInExactlyOnePlaceInTheSidesCode` and
 `AboveFloorRuleJoinAgreementTest.noProductionClassOutsideTheValidatorNamesWhatWasWidenedForThisClass`.
+
+## Decision 854: The drug-safety side reads which drug a text opens on, and chartsearchai the caution lead's words
+
+**Status: Accepted** (December 2026).
+The side's caution-lead reader is split by what each half is about. The side keeps a question of the knowledge base
+that any caller can ask: which drug a text opens on, where a caller's pattern follows the drug's name
+(`DrugSafetyValidator.openingDrug(String, Pattern)`, answering the opaque `OpeningDrug`), and whether that drug is the
+substance of given rows (`isTheSubstanceOfOneOf`, which was `namesTheFindingsSubject`). chartsearchai keeps the
+wording: the caution tail, now `CautionLeadOverWithholdingCheck.CAUTION_LEAD_TAIL`, which its eval scorer mirrors, and
+`CautionLeadTailParityTest`, which holds the two to one text. The side's tests stop reading chartsearchai's scorer,
+and two of the five reaches `DrugSafetyBoundaryRatchetTest` lists go. The tail now opens with a lookbehind and takes
+the side's sentence terminators escaped. No published value changes over the shipped knowledge base; Not yet records
+the two edges where one could.
+
+### Context
+
+- Decision 853 left `CautionLeadTailParityTest` to wait: its home is chartsearchai's "after a move of the caution-lead
+  reader, whose only production caller is chartsearchai's `CautionLeadOverWithholdingCheck`, so that nothing is
+  published".
+- Decision 119 moved `score_probe_safety.py`'s `caution_led` anchor and tail into Java, on the validator, "so the key
+  names the lead class it reads". Nothing in it binds where the reader lives.
+- The reader reads through members Decision 849 published for the nine alone: `DrugReference.foldedLower`,
+  `namedOccurrences`, `NamedOccurrence` with its `getStart` and `getEnd`, and `substanceGroupKey`.
+
+### Decision
+
+- **The side's question.** `openingDrug(text, follower)` answers the drug a text opens on. That is the longest name of
+  an entry `findImpliedByQuery` puts in play for the whole text that starts where the text's first word does, with
+  every entry whose name ends where that one does. It answers only where `follower` matches at the end of that name,
+  over the text, trimmed, in `foldedLower` form, seeing the text around it: transparent and non-anchoring bounds, so
+  `^` and `$` are the text's start and end, and a lookbehind or `\b` sees the name. Before it reads the knowledge
+  base, it searches the whole text for `follower`, and answers `null` where it matches nowhere; a null `follower` is
+  refused as a caller's mistake. `OpeningDrug` replaces `CautionLead`, and `cautionLead` and `CAUTION_LEAD_TAIL` leave
+  the side. The side has three public members here, as it had.
+- **chartsearchai's words.** `CAUTION_LEAD_TAIL` belongs to the check, which reads the lead as
+  `validator.openingDrug(answer, CAUTION_LEAD_TAIL)`. The account of the lead class, and of what its anchor refuses,
+  moves to the check's javadoc. The early exit on `"can be "` goes, for three reasons:
+  - it is wording;
+  - the fold it needs is Decision 849's to reserve;
+  - the tail requires those words, so it changed no result.
+  The side's search for the follower takes its place.
+- **The lookbehind.** The tail opens with `(?<![ \-–—])`, in Java and in the scorer. Without it, a search retries from
+  every character inside a run of the spaces or dashes the tail skips, so a run costs its length squared. No shipped
+  name ends in a space or a dash, so the lookbehind always holds where a name ends.
+- **The escaped class.** The side's terminators enter the tail's class through `terminatorClassMembers()`, each one
+  behind a backslash unless it is a letter or a digit, read code point by code point so a member outside the Basic
+  Multilingual Plane is escaped whole. The class reads `[^\.\!\?]` in Java and in the scorer, and no
+  member the side adds can break the pattern or change what the class holds. The side's `sentenceTerminators()` no
+  longer promises anything about a class, and the side's `SentenceTerminatorClassTest` goes.
+- **Tests.**
+  - `CautionLeadTailParityTest` moves to `api/impl` and reads the check's tail. The ratchet's two entries for it go.
+    It now also fails on a line of the scorer's tail it cannot read as a piece, and where the scorer compiles its tail
+    with more than `re.I` or Java with any flag: a review round showed it passing both, the scorer then reading leads
+    the Java tail did not. It reads each character outside ASCII in one spelling, as both engines read it alike bare,
+    behind a backslash or written as its code, so an equivalent scorer is not refused for spelling one differently; a
+    code for an ASCII character is kept as written, a literal where the bare character is an operator.
+  - `CautionLeadTailParityTest.theLookbehindRefusesAStartAfterExactlyWhatTheTailSkips` holds the lookbehind's class to
+    the class the tail skips, read off the pattern: a narrower one, in both tails at once, passed every other case.
+  - `LlmInferenceServiceListedMedicationsContextTest` gains:
+    - a case reading a lead across every terminator of the side's set;
+    - a case where the tail follows a later drug, which is no lead on the drug the answer opens on;
+    - two longest-name cases, Claritin Eye and Diovan HCT, over the shipped knowledge base;
+    - a search over a run of 20,000 dashes, bounded in time.
+  - `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet` also refuses the escaped spelling,
+    taken from the check's own helper. Its positive control is that the check's tail holds that spelling and that the
+    spelling differs from the set.
+- **The side's own cases.** The side gains `OpeningDrugTest`, which calls `openingDrug` directly with texts of its own
+  over the shipped knowledge base. That is an exception to the root rule on internal methods with hand-crafted
+  inputs, recorded in `reference/CLAUDE.md`, for two reasons:
+  - the follower's bounds, which no caution tail shows;
+  - the side's own build, which runs none of chartsearchai's tests once the side ships alone.
+
+### Rejected
+
+- **Moving the whole reader into the check**, the plan Decision 853 recorded.
+  `ArchitectureGuardTest.whatTheSidePublishedForTheNineIsReadByTheNineAlone` and
+  `whatTheNineKeptToTheirPackageIsReachedByTheNineAlone` fail on it, which was measured. Widening what the nine
+  reserved adds to what the side must keep. Reading the injector's dataset in place of the validator's also changed
+  `[]` to `null` at 305 of 1,080 calls in 13 test classes, though none in production; a design round measured that.
+- **Publishing the side's tail for a chartsearchai parity test.** Decision 853 rejected this too: it binds the
+  side's own reading to chartsearchai's scorer.
+- **`openingDrug(text)` with `OpeningDrug.isFollowedBy(Pattern)`.** This adds a fourth public member and gives no exit
+  before the knowledge-base scan.
+  - The scan's median cost over the shipped knowledge base runs from 3.4 ms at 155 characters to 32.8 ms at 4,650.
+  - In design round 2, over 44 api test classes, 548 of the 607 calls with a withholding finding held no "can be ",
+    so they would pay the scan where main's exit spared them.
+- **A pre-check of chartsearchai's own before asking the side.** It needs the fold Decision 849 reserves.
+- **The set interpolated raw, as it was.** A member that means something in a class breaks the tail when the check's
+  class loads, which happens during a search:
+  - that search fails with `ExceptionInInitializerError`, and every later one with `NoClassDefFoundError`;
+  - `report` catches neither;
+  - `]` instead compiles, and silently changes the pattern.
+
+  With the side shipped on its own, an upgraded side under an unchanged chartsearchai is exactly that case. Decision
+  836 rejected an escaper because "the escaping never ran and no test reached it". Every member is now escaped, so
+  every read uses a pattern built through the escaping, and the parity test fails if it is taken out.
+- **Catching `Error` in `report`.** After the first failure the class stays unusable, so the key would silently answer
+  "no measurement" from then on.
+- **The side's set put in a character class by a side test.** That re-expresses in a test a regex no side code
+  builds.
+
+### Measured (2026-12-23)
+
+- Main's reader and the new one, side by side at every call of the check with a withholding finding over the full api
+  and omod suites, in a throwaway build with the final tail: 611 calls from 24 test classes, no difference, 24 of them
+  reporting. Calibrated first on `LlmInferenceServiceListedMedicationsContextTest`: with main's side handed no rows,
+  the two differed at exactly the calls the new one reports. A design round compared the two over 6,000 generated
+  answers, 815 of them caution leads, with no difference either.
+- No shipped name ends in a space or a dash. This was read through the real loader with a throwaway probe: 2,283
+  entries and 15,165 folded aliases. The other non-alphanumeric last characters are `)` (346), `%` (28) and `.` (4).
+- `[^.!?]` and `[^\.\!\?]` match the same characters of the Basic Multilingual Plane, both in Java and in Python. Each
+  of `] [ ^ - \ & … ; 。`, escaped, is excluded in both. Raw, Java throws on `[`, and `]` compiles as a literal after a
+  class that closes early.
+- A member outside the Basic Multilingual Plane, U+11047, escaped `char` by `char`, puts the backslash inside its
+  surrogate pair: the class then holds neither half as the character, and a lead is read across it. Escaped code point
+  by code point, the class excludes it and admits `x`, in Java and in Python alike (throwaway `Supp.java`).
+- Before the parity test read non-ASCII characters in one spelling, an em dash added to the side's set made it fail
+  the scorer's correct `[^\.\!\?\u2014]` and pass the broken `[^\.\!\?\\u2014]`, which a review round found.
+- Search costs, measured over the shipped knowledge base and standalone:
+  - The knowledge-base scan the search skips costs, at the median, 3.4 ms at 155 characters, 5.4 ms at 465, 11.2 ms at
+    1,550 and 32.8 ms at 4,650 (p90 72.4 ms).
+  - The search itself, on prose with no tail, takes 4.4 µs at 155 characters, 13 µs at 465, 45 µs at 1,550 and 134 µs
+    at 4,650. With the tail present it takes under 2 µs.
+  - Main's `contains("can be ")` took about 1 µs. A design round measured the search at 0.03 ms on ordinary prose of
+    465 characters and 1.2 ms at 20,000, against main's 0.001 and 0.04 ms.
+  - Without the lookbehind, the search for the tail over 20,000 dashes took 7.0 s inside the test JVM, and a whole
+    `LlmInferenceService.search` over them took 7.7 s; with it, that whole `search` took 34–40 ms, the pipeline warm.
+    The first search of a new JVM alone took over two seconds on an emulated Java 11, so the case warms it untimed.
+- The scorer's `--selftest` passes with the lookbehind and the escaped class.
+- `CautionLeadTailParityTest` fails on a scorer piece carrying a trailing comment, on the scorer compiling its tail with
+  `re.I | re.A`, and on the Java tail compiled with `Pattern.UNICODE_CHARACTER_CLASS`; each passed it before. With an
+  em dash added to the side's set it passes the scorer spelling the dash as its code, bare or behind a backslash, and
+  fails it spelled as a literal backslash and `u2014`, or left out; with `…` added it passes `\u2026` and the bare
+  character; and it passes `re.IGNORECASE` for `re.I` and an upper-case hex code. It fails `|` written `\u007c` in the
+  scorer's alternation, which a review round showed it passing, the selftest too, while every code was decoded.
+  It fails the scorer's tail changed after its closing parenthesis (a `.replace(...)`, a `+ r"?"`) or assigned a
+  second time, each of which a review round showed passing it, the first with the selftest green too.
+- Mutants, each run at this change's final code over `OpeningDrugTest`, `LlmInferenceServiceListedMedicationsContextTest`,
+  `CautionLeadTailParityTest` and `ArchitectureGuardTest`, and each restored:
+
+  | Mutant | What fails among those classes |
+  |---|---|
+  | The Java tail edited alone, or `]` added to the side's set | `CautionLeadTailParityTest` alone |
+  | `]` added with the escaping taken out | The terminator guard, the parity test, and the pipeline test's cases that report |
+  | The escaping taken out, the set as it is | The terminator guard's control and the parity test |
+  | The follower read anywhere, not where the name ends | `aTailFollowingALaterDrugIsNoLeadOnTheDrugTheAnswerOpensOn`, and `OpeningDrugTest`'s cases on where the pattern matches |
+  | A name starting anywhere at or after the first word counted | The pipeline's reporting cases, `aTailFollowingALaterDrugIsNoLeadOnTheDrugTheAnswerOpensOn`, and `OpeningDrugTest`'s word-before, where-the-pattern-matches and exit cases |
+  | The start moved to the first drug name found | `aNoBeforeAPermissionIsNotReadAsACautionLead` and `OpeningDrugTest.aWordBeforeTheNameGivesNoDrug` |
+  | The shortest name in place of the longest | `aLeadIsReadWhereTheLongestNameItOpensOnEnds`, and `OpeningDrugTest`'s two longest-name cases |
+  | Every name at the text's start counted | `aLeadOnALongerNameIsAboutThatNamesSubstanceAlone` and `OpeningDrugTest.aSubstanceNamedOnlyByAShorterNameIsNotTheDrug` |
+  | Opaque bounds | `OpeningDrugTest.thePatternSeesTheNameBeforeIt` alone |
+  | Anchoring bounds | `OpeningDrugTest.aPatternAnchoredAtTheStartDoesNotMatchWhereTheNameEnds` alone |
+  | The lookbehind taken out of both tails | `aLongRunOfDashesCostsTheLeadsSearchOnePass` and `CautionLeadTailParityTest.theLookbehindRefusesAStartAfterExactlyWhatTheTailSkips` |
+  | `isTheSubstanceOfOneOf` always true, or always false | Pipeline and side cases, in both directions |
+  | The exit asking for the follower at the text's start | Pipeline and side cases, each a drug or a report gone missing |
+  | The exit taken out | `OpeningDrugTest.aTextThePatternMatchesNowhereIsAnsweredBeforeTheKnowledgeBaseIsRead` alone |
+- The api and omod suites pass.
+
+### Not yet
+
+- The side's other prose readers that each have one production caller:
+  - `namesThePartner`, called by `FindingPartnerCoverageCheck`;
+  - `namesTheEndedOrderDrug`, called by `EndedOrderStatement`;
+  - `endedOrderClaimsNoRecordStates`, called by `EndedOrderClaimCheck`.
+
+  Each asks something of a text that any caller can ask, and each needs its own judgment.
+- **One text shape still costs its length squared in the search:** a long run of "can be given" with no terminator and
+  no "caution", because each "can be given" reads ahead to the next terminator.
+  - At 4,650 characters it costs 8 to 11 ms, against main's 25; at 20,000, 152 to 211 ms against main's 104 to 105, in
+    two review rounds' measurements. Main paid the knowledge-base scan there as well.
+  - The module asks for at most 4,096 output tokens, so only a runaway answer shows it.
+- A dataset name ending in a space or a dash would read no lead after it.
+- The parity test holds the two tails to one text, not to one reading: where the engines' Unicode rules differ, as
+  Python's `re.I` folding a dotless i or a long s, or a JDK's `\b` around some scripts (a review round saw it move on
+  JDK 19), the scorer and the key can read a lead differently.
+- Where an answer holds "can be " but no tail, and the knowledge-base scan would throw, main stated no measurement.
+  The check now states `[]`, because it searched first. No production path reaches this.
+- `SlicedReferenceRowProvenanceTest`'s three reaches, the split of the test resources, and the side's Spring context
+  remain (Decision 853).
+
+Pinned by `OpeningDrugTest`, `CautionLeadTailParityTest`, `LlmInferenceServiceListedMedicationsContextTest`, and
+`ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.

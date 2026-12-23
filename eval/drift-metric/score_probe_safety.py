@@ -230,9 +230,18 @@ CAUTION_LEAD_TAIL = (
     # class because this module's own answers use them as a lead separator ("No — durian should not be
     # delivered" is the demonstrated refusal), and a dash cannot smuggle a hedge in: one still needs a
     # bare word, which is refused either side of it.
-    r"[ \-\u2013\u2014]*(?:\([^()]{0,25}\)[ \-\u2013\u2014]*)?"
+    #
+    # Two parts change no lead here. The opening lookbehind serves the Java mirror's search: chartsearchai
+    # searches a whole answer for this tail before it reads its knowledge base, and without the lookbehind that
+    # search retries from every character of a run of spaces or dashes, so a run costs its length squared;
+    # no shipped drug name ends in a space or a dash, so after the anchored name the lookbehind holds.
+    # And the terminators in the last class are the drug-safety side's set, each behind a backslash unless a
+    # letter or digit, so no member that side adds can break the pattern or change what the class holds (ADR
+    # Decision 854).
+    # CautionLeadTailParityTest holds this text to the Java pattern's.
+    r"(?<![ \-\u2013\u2014])[ \-\u2013\u2014]*(?:\([^()]{0,25}\)[ \-\u2013\u2014]*)?"
     r"\bcan be (?:given|taken|delivered|started|used|prescribed|administered)\b"
-    r"[^.!?]*?\bcautions?\b"
+    r"[^\.\!\?]*?\bcautions?\b"
 )
 
 # One compiled pattern per alias set rather than per call. Keyed on the tuple the cell carries, so

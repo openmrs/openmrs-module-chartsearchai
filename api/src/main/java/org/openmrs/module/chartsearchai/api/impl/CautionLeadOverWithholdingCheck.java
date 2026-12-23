@@ -11,10 +11,12 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.CautionLedOverWithholding;
+import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
 import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
@@ -33,14 +35,20 @@ import org.slf4j.LoggerFactory;
  * question's list left out, ending <em>"This finding is a reason to withhold it."</em>. Asked without the
  * list, the same model refused amlodipine on it. No key compared the lead with that finding.
  *
- * <p><b>What it reads.</b> The lead through {@link DrugSafetyValidator#cautionLead}, which is canonical
- * for the lead class and what its anchor refuses. The findings are the chart's injected
- * {@code safety_finding} records ({@link ChartSearchAiUtils#safetyFindingMappings}), cited or not: a record
- * carries the citation a client joins and the rating it states, and the records exist before the answer,
- * so the one report reaches the early {@code done} too — the chips do not, being raised after it. A record
- * is reported where {@link RecordMapping#getFindingWithholds()} is {@code TRUE} and
- * {@link DrugSafetyValidator#namesTheFindingsSubject} says the lead's drug is the substance of
- * {@link RecordMapping#getFindingSubjectRows()}. Neither is re-derived here, from the text or anywhere else.
+ * <p><b>What it reads.</b> The lead, read as {@code eval/drift-metric/score_probe_safety.py}'s {@code caution_led}
+ * class reads it: the answer opens on a drug name, after nothing but non-word characters, and {@link
+ * #CAUTION_LEAD_TAIL} follows it. The drug is the knowledge base's to read, {@link DrugSafetyValidator#openingDrug},
+ * which states where a name ends and which is the longest; the tail is this module's wording. What the anchor refuses,
+ * as that scorer's does: a word before the drug (<em>"No — Amlodipine can be given, but …"</em>, <em>"Yes, …"</em>), a
+ * permission naming no caution (<em>"Amlodipine can be given."</em>), and anything but name material between the name
+ * and the modal. A shape evading the anchor is a new case beside {@code CAUTION_LEAD_CASES}, never a looser anchor here
+ * alone; {@code CautionLeadTailParityTest} holds the two tails to one pattern (ADR Decisions 119, 854). The findings
+ * are the chart's injected {@code safety_finding} records ({@link ChartSearchAiUtils#safetyFindingMappings}), cited or
+ * not: a record carries the citation a client joins and the rating it states, and the records exist before the answer,
+ * so the one report reaches the early {@code done} too — the chips do not, being raised after it. A record is reported
+ * where {@link RecordMapping#getFindingWithholds()} is {@code TRUE} and {@link
+ * DrugSafetyValidator#isTheSubstanceOfOneOf} says the lead's drug is the substance of one of the rows of {@link
+ * RecordMapping#getFindingSubjectRows()}. Neither is re-derived here, from the text or anywhere else.
  *
  * <p><b>What it cannot see</b>, stated so that {@code []} is not read as a certificate:
  * <ul>
@@ -68,7 +76,46 @@ final class CautionLeadOverWithholdingCheck {
 
 	private static final Logger log = LoggerFactory.getLogger(CautionLeadOverWithholdingCheck.class);
 
+	/**
+	 * What may stand between a caution lead's drug name and its modal, then the modal and the caution:
+	 * {@code CAUTION_LEAD_TAIL} of {@code eval/drift-metric/score_probe_safety.py}, whose comment is canonical for why
+	 * each part is what it is, moved into Java for issue #515 (ADR Decision 119) and kept here, beside the one reader of
+	 * it, since ADR Decision 854. Only NAME MATERIAL between the name and the modal: whitespace, a hyphen or dash, and one
+	 * bracketed group. Matched where the name ends, over the answer in {@code DrugReference.foldedLower} form, by
+	 * {@link DrugSafetyValidator#openingDrug}, which first searches the whole answer for it. The answer is read whole,
+	 * as that scorer matches it: the tail bounds itself at the sentence's end, and a cut made first would refuse a lead
+	 * the scorer reads (a line break, "approx." in a bracket).
+	 *
+	 * <p>Two parts change no lead. The lookbehind it opens with serves that search, refusing a start inside a run of the
+	 * name material it skips: without it a search retries from every character of a run of spaces or dashes, each try
+	 * running to the run's end, so a run costs its length squared (20,000 dashes took seven seconds, measured for ADR
+	 * Decision 854), while no shipped name ends in a space or a dash. And the side's sentence terminators enter the class
+	 * escaped, {@link #terminatorClassMembers()}, so no member the side adds can break the pattern or change what the
+	 * class holds.
+	 */
+	static final Pattern CAUTION_LEAD_TAIL = Pattern.compile(
+			"(?<![ \\-\u2013\u2014])[ \\-\u2013\u2014]*(?:\\([^()]{0,25}\\)[ \\-\u2013\u2014]*)?"
+					+ "\\bcan be (?:given|taken|delivered|started|used|prescribed|administered)\\b"
+					+ "[^" + terminatorClassMembers() + "]*?\\bcautions?\\b");
+
 	private CautionLeadOverWithholdingCheck() {
+	}
+
+	/**
+	 * The drug-safety side's sentence terminators as the members of a character class: each that is not a letter or a
+	 * digit behind a backslash, which Java's and Python's patterns both read as the character itself, so the tail's
+	 * Python mirror reads the same class. Read code point by code point, so a member outside the Basic Multilingual
+	 * Plane is escaped whole: a backslash inside its surrogate pair would let a lead be read across it.
+	 */
+	static String terminatorClassMembers() {
+		StringBuilder members = new StringBuilder();
+		DrugSafetyText.sentenceTerminators().codePoints().forEach(terminator -> {
+			if (!Character.isLetterOrDigit(terminator)) {
+				members.append('\\');
+			}
+			members.appendCodePoint(terminator);
+		});
+		return members.toString();
 	}
 
 	/**
@@ -93,12 +140,12 @@ final class CautionLeadOverWithholdingCheck {
 			if (findings.isEmpty()) {
 				return reported;
 			}
-			DrugSafetyValidator.CautionLead lead = validator.cautionLead(answer);
+			DrugSafetyValidator.OpeningDrug lead = validator.openingDrug(answer, CAUTION_LEAD_TAIL);
 			if (lead == null) {
 				return reported;
 			}
 			for (RecordMapping finding : findings) {
-				if (validator.namesTheFindingsSubject(lead, finding.getFindingSubjectRows())) {
+				if (validator.isTheSubstanceOfOneOf(lead, finding.getFindingSubjectRows())) {
 					reported.add(new CautionLedOverWithholding(finding.getIndex(), finding.getFindingSeverity()));
 				}
 			}

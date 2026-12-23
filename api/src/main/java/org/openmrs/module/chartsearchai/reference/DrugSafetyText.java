@@ -52,16 +52,15 @@ public final class DrugSafetyText {
 	 * member with meaning inside a class — {@code ]}, {@code ^}, {@code \} or a {@code -} in range position — is a
 	 * literal rather than a syntax change. Unquoted it changes the PATTERN rather than the set: appending {@code ]}
 	 * makes the lookbehind read "a terminator followed by {@code ]}", so the splitter stops splitting on punctuation
-	 * while a reader of the set by {@code indexOf} carries on. So the splitter quotes it; not every reader can.
+	 * while a reader of the set by {@code indexOf} carries on. So the splitter quotes it, and a pattern that cannot,
+	 * one mirrored in a language that reads no {@code \Q}, escapes each member instead (ADR Decision 854).
 	 */
 	private static final String SENTENCE_TERMINATORS = ".!?";
 
 	/**
 	 * @return the characters read as the end of a sentence, which a caller tests a character against rather than a
-	 *         literal of its own. The validator's {@code CAUTION_LEAD_TAIL} puts them inside a character class as
-	 *         they are, since a scorer written in Python mirrors that pattern and cannot read {@link Pattern#quote}'s
-	 *         {@code \Q} and {@code \E}: so no member may mean something in a class, which
-	 *         {@code SentenceTerminatorClassTest} holds.
+	 *         literal of its own. A member may be any character: a caller putting the set in a pattern quotes or
+	 *         escapes it, so nothing here promises that a member means nothing in a character class (ADR Decision 854).
 	 */
 	public static String sentenceTerminators() {
 		return SENTENCE_TERMINATORS;

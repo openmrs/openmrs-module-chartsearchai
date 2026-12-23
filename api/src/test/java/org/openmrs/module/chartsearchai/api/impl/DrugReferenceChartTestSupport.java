@@ -453,7 +453,7 @@ public final class DrugReferenceChartTestSupport {
 	 * {@link #injectedFindingsOver(PatientChart, String, Set, Set, List)} over {@code service} rather
 	 * than the excerpt. Named apart from those overloads, as
 	 * {@link DrugReferenceTestSupport#chipsOverAnswerFromDataset} is, because
-	 * {@code SlicedReferenceRowProvenanceTest}'s fixture reach resolves a call by NAME: a caller over the shipped
+	 * {@code DerivedTierFixtureGuard}'s fixture reach resolves a call by NAME: a caller over the shipped
 	 * dataset that turns the derived tier on would otherwise be read as loading the excerpt.
 	 *
 	 * @throws IllegalStateException when the arrangement injects no finding

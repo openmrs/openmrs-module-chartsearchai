@@ -1,0 +1,30 @@
+{
+ "metadata": {
+  "schema_version": "1.0",
+  "title": "Test fixture: the derived-tier fixture guard's probe of a fixture carrying the derived table",
+  "note": "DerivedTierFixtureGuard's own probe fixture (ADR Decision 855), named by DerivedTierFixtureProbeLoads: a fixture carrying the derived table, which the probes' list never holds. No test loads it. Never list it, and keep its table. Its rows are ddi-severity-floor-pair.json's."
+ },
+ "mechanisms": {},
+ "drugs": [
+  {
+   "id": "DDInterT01",
+   "name": "Lisinopril",
+   "rxcui": "29046",
+   "rxnorm_name": "lisinopril",
+   "atc": ["C09AA03"],
+   "ciel": []
+  },
+  {
+   "id": "DDInterT02",
+   "name": "Ramipril",
+   "rxcui": "35296",
+   "rxnorm_name": "ramipril",
+   "atc": ["C09AA05"],
+   "ciel": []
+  }
+ ],
+ "interactions": [
+  ["DDInterT01", "DDInterT02", "Unknown", "9999"]
+ ],
+ "derived_interactions": []
+}

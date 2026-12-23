@@ -39798,7 +39798,9 @@ production code changes.
     and `SlicedReferenceRowProvenanceTest` wait on steps of their own, and an eighth,
     `DrugReferenceValidityContextTest`, sweeps the folder of the test resources' fixtures, some of which only
     chartsearchai's tests name (Decision 853 measures it).** **Amended by Decision 854**: `CautionLeadTailParityTest` is
-    chartsearchai's, with the caution tail it reads.
+    chartsearchai's, with the caution tail it reads. **Amended by Decision 855**: `SlicedReferenceRowProvenanceTest`
+    reads the side's test sources and compiled test classes alone, and `DerivedTierFixtureChartTest` holds
+    chartsearchai's tests to the rule it held over both.
   - the side's settings keep chartsearchai's names, `chartsearchai.drugReference.enabled` among them, and its data
     folder.
 - The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
@@ -39979,6 +39981,7 @@ tests pinned it. No production code changes.
   **Amended by Decision 853: it lists five reaches of `ModuleSourceRoot` since, there all along, exposed when that
   decision took the class out of the exemption.** **Amended by Decision 854**: three,
   `SlicedReferenceRowProvenanceTest`'s, since `CautionLeadTailParityTest` moved to chartsearchai's tests.
+  **Amended by Decision 855**: none, as this decision had it.
 
 ### Rejected
 
@@ -40068,7 +40071,8 @@ their own. No production code changes but javadoc.
 - **The guard is the ratchet, by binding**: `ModuleSourceRoot` leaves `TEST_INFRASTRUCTURE`, so `WHAT_ITS_TESTS_REACH`
   lists a side test naming it. The five reaches of the two files left were reaches all along, and the list holds them
   as still to cut. `theTestsReadingListsAllTheTestInfrastructureDoesNotName`'s probe keeps naming `ModuleSourceRoot` and
-  expects its two entries, so an exemption restored reddens it once the five are cut.
+  expects its two entries, so an exemption restored reddens it once the five are cut. **Amended by Decision 855**:
+  the last three are cut.
 - **Narrowed where only the side's code can break the rule**:
   `AboveFloorRuleJoinAgreementTest.noProductionClassOutsideTheValidatorNamesWhatWasWidenedForThisClass` walks the side's
   folder: the three members it reserves are package-private, so no class of chartsearchai's compiles a call.
@@ -40100,8 +40104,8 @@ their own. No production code changes but javadoc.
   `openingDrug`, and chartsearchai the tail and this test, because the whole reader reads members Decision 849
   reserves for the nine.
   `SlicedReferenceRowProvenanceTest`'s fixture guard reads both sides' tests and splits unevenly, chartsearchai's half
-  reading the side's test sources. `DrugReferenceValidityContextTest` sweeps the fixture folder, which waits on the test
-  resources' split.
+  reading the side's test sources. **Amended by Decision 855**: split so, through a guard both halves ask.
+  `DrugReferenceValidityContextTest` sweeps the fixture folder, which waits on the test resources' split.
 
 ### Rejected
 
@@ -40148,6 +40152,8 @@ their own. No production code changes but javadoc.
   chartsearchai's files, the first two listed by the ratchet; and test resources both sides' tests read, as
   `DrugSafetyStatusTest`'s `conformance/dual-provider-conformance.v1.json`, wait on the test resources' split (Decision
   850's Not yet). **Amended by Decision 854**: `CautionLeadTailParityTest` is chartsearchai's.
+  **Amended by Decision 855**: `SlicedReferenceRowProvenanceTest` reads the side's test sources and compiled test
+  classes alone.
 - Texts written before `3a4cc1af4` still describe the check by the phrase: `README.md`, the javadoc of
   `ChartSearchService`, `CitationGroundingVerifier`, `ActiveOrderCitationFidelityCheck` and the phrase constant
   itself, comments of `ActiveOrderCitationFidelityTest`, and decisions of that time, 76's residue paragraph and 77
@@ -40348,7 +40354,263 @@ the two edges where one could.
 - Where an answer holds "can be " but no tail, and the knowledge-base scan would throw, main stated no measurement.
   The check now states `[]`, because it searched first. No production path reaches this.
 - `SlicedReferenceRowProvenanceTest`'s three reaches, the split of the test resources, and the side's Spring context
-  remain (Decision 853).
+  remain (Decision 853). **Amended by Decision 855**: the three reaches are cut.
 
 Pinned by `OpeningDrugTest`, `CautionLeadTailParityTest`, `LlmInferenceServiceListedMedicationsContextTest`, and
 `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.
+
+## Decision 855: Each side holds its own tests to the derived-tier fixture rule
+
+**Status: Accepted** (December 2026).
+`SlicedReferenceRowProvenanceTest`'s guard over the tests that turn the derived tier on (issue #505) read both sides'
+test sources and compiled test classes through chartsearchai's `ModuleSourceRoot`, the last three reaches
+`DrugSafetyBoundaryRatchetTest` listed. The question moves whole into a class of the side's test API,
+`DerivedTierFixtureGuard`, and each side asks it over its own tests. The side asks it in that test's case, over the
+side's test folders alone, through two new `DrugSafetyFiles` accessors. chartsearchai asks it in
+`DerivedTierFixtureChartTest`, which reads both sides' test sources, since chartsearchai's tests reach fixtures through
+the side's helpers. A fixture is found by its name through the class loader, never by listing the folder both sides'
+fixtures share. `WHAT_ITS_TESTS_REACH` is empty again. Over every test file but the three that name the guard in
+code, the halves find what main's scan found. No production code changes.
+
+### Context
+
+- Decision 853 left `SlicedReferenceRowProvenanceTest` to a step of its own, and foresaw the split as uneven:
+  "chartsearchai's half reading the side's test sources".
+- The rule, issue #505's: a test that turns `DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS` on loads only listed
+  slices that carry `derived_interactions`. Which fixtures a test loads is read off its text: literals, compiled
+  constants, helpers' method bodies transitively, and supertypes.
+- When this was decided, seven test classes turned the tier on, two of them the side's (`ConditionMediatedFindingTest`
+  and `ConditionMediatedFindingTestSupport`) and five chartsearchai's. One of chartsearchai's,
+  `ConditionMediatedFindingChartTest`, did so only by extending the side's support. None of the seven loaded a fixture
+  by name.
+- No listed slice carried `derived_interactions` then. Of the 156 fixtures only `ddi-curated-name-aliases.json` did,
+  and it is unlisted, so over the list the rule refused a tier-on test every fixture.
+
+### Decision
+
+- **One question, in the side's test API.** `DerivedTierFixtureGuard` holds the reach, the tier test, the refusal and
+  the probes. Its entry, `assertTheRuleHolds(held, self, required)`, holds every class beneath `held` but `self` and
+  itself, over the test sources and compiled test classes a caller hands it; `fixturesNamedBy` answers which fixtures a
+  text names, as the scan reads them, for a caller's own controls. The listed slices stay
+  `SlicedReferenceRowProvenanceTest.SLICES`, the coverage they are, which the guard asks. The guard reads every file
+  of the folders it is handed but its own: it is the rule's machinery, naming fixtures no test loads through it, so it
+  is not held, and a test naming it, as for its `FIXTURE_DIR`, is not taken to load what its probes name. Each half
+  exempts its own class, whose text may name the property and fixtures it does not load, as the side's half names the
+  slice list. The guard reads folders alone: a
+  jar or other file handed it as a folder of sources or of compiled classes is refused, where skipping it would leave
+  what it holds unread, and a folder of compiled classes not built yet is skipped.
+- **Each side holds its own tests.**
+  - The side's half is `SlicedReferenceRowProvenanceTest.aTestThatTurnsTheDerivedTierOnLoadsOnlyListedSlicesThatCarryTheDerivedTable`.
+    It hands the guard `DrugSafetyFiles.testSources()` and `testClasses()`, the side's folders alone, and requires
+    each of the side's classes that turned the tier on when this was decided. A side test reaches no helper it loads
+    fixtures through outside those folders, which the ratchet holds.
+  - chartsearchai's half is `DerivedTierFixtureChartTest`. It hands the guard api's and omod's test sources and
+    compiled test classes, the side's folder included, and holds every path outside that folder. Partitioned by path,
+    omod's own `reference` test folder is chartsearchai's. It requires each of chartsearchai's classes that turned
+    the tier on when this was decided, as each half requires its own, so a partition narrowed past one fails. Two of
+    them also show what was read:
+    - `ConditionMediatedFindingChartTest` turns the tier on only through the side's support, so the side's sources
+      were read;
+    - omod's `GlobalPropertyDefaultsTest` reads the property's shipped default, so omod's sources were read.
+
+    It refuses to hold `ConditionMediatedFindingTest`, which is the side's half's.
+- **A fixture is found by its name.** A literal or a compiled constant names `N.json` where three things hold:
+  - `N` is a run of name characters (a letter, a digit, `_` or `-`);
+  - neither a name character nor a `.` precedes `N`, and no name character follows `.json`;
+  - the class loader resolves `chartsearchai-test/N.json`.
+
+  That is the old listing's boundary rule wherever a fixture's own name is such a run.
+  `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName` checks that of each fixture: chartsearchai's
+  half may list chartsearchai's resources, and the side's half lists no folder. Asked of the class loader, a name
+  resolves in a test jar as in a folder.
+- **The probes are the guard's own.** They name nothing but its machinery, so no change to another test, a fixture or
+  the slice list touches them:
+  - `DerivedTierFixtureProbeLoads`, which reaches a fixture each way main's probes held: a method reaching it through
+    another method and a constant holding its path, a constant, a constant the compiler folds from another class's,
+    and a nested type;
+  - `DerivedTierFixtureProbeTierOn`, which turns the tier on, with a nested type holding an alias of the property's
+    key;
+    it loads nothing, so the side's half holds it and refuses it nothing;
+  - two fixtures, `ddi-derived-tier-probe-with-table.json` and `ddi-derived-tier-probe-without-table.json`, which no
+    test loads and no list holds, each checked first with a message saying whose it is.
+- **The probes go through the scan.** Probe classes are scanned by the loop the held classes are, and read for the
+  reach as those classes are, over a list of their own, holding the fixture without the table:
+  - one turns the tier on and loads the fixture carrying the table, off the probes' list, so the listing alone
+    refuses it;
+  - one turns it on and loads the fixture without the table, the one on the probes' list;
+  - one loads the fixture carrying the table and leaves the tier off;
+  - one turns it on and loads through `DerivedTierFixtureProbeLoads`' method and its folded constant;
+  - two extend a probe, one inheriting a fixture and one inheriting the tier;
+  - one extends the probe inheriting the tier, with nothing of its own, two levels below the tier;
+  - one turns the tier on and names the guard's `FIXTURE_DIR`, and loads nothing;
+  - one names the property's constant in a comment alone and loads the fixture carrying the table, since a comment
+    counts and the scan fails closed.
+
+  The same loop runs over the probes again with the fixture carrying the table added to their list. It no longer
+  refuses that fixture, and still refuses the rest. Before the scan, the reach's own probes run over the same
+  machinery, with them a name that no fixture carries.
+- **The property's constant is named as `DrugSafetySettings` names it**, read off the class, where main's tier test
+  spelled the name in a string: renamed, the constant would have left a test naming it unseen.
+- **Each failure says what to do.** The refusal names what it reads as turning the tier on, a mention in a comment
+  included, and what to do whether the class turns it on or leaves it off; a required class not found asks for the
+  half's list to be updated.
+- **A character literal holding a double quote no longer opens a string literal** to the reach, which read the rest of
+  its line wrongly: a fixture named after it on that line went unseen. A reach probe holds it.
+- **The rule's own ends are held by `DerivedTierFixtureGuardTest`**, since no real class reaches them today, none that
+  turns the tier on loading a fixture. Over the side's sources and a planted class of its own, a held class loading
+  a fixture it may not fails the rule, naming itself and the fixture; one loading nothing passes; a required class the
+  scan does not find fails it; and a source or class root that is no folder is refused.
+- **chartsearchai's half reads chartsearchai's compiled constants.**
+  `DerivedTierFixtureChartTest.aFixtureAConstantOfChartSearchAisNamesIsFound` resolves
+  `InjectedContraindicationCorroborationTest.BORROWED_ALIAS`; the guard names no class of chartsearchai's.
+- **`DrugSafetyFiles` answers the side's test sources and compiled test classes.**
+  `DrugSafetyFilesTest.theTestSourcesAndTheTestClassesAreTheSidesOwnFolders` holds each to the side's folder, since the
+  ratchet cannot see a path a side test builds itself.
+- **The ratchet's three entries go.** `WHAT_ITS_TESTS_REACH` is empty, so a side test naming `ModuleSourceRoot` fails
+  it.
+- **The rule is written down** in the side's instruction file, which binds chartsearchai's code where it calls the
+  side: what a test that turns the tier on may load, a listed slice whose derived table holds the shipped rows inside
+  it or is empty where none falls inside it, and that a test fixture's name is letters, digits, `_` and `-` before its
+  extension. Neither was in an instruction file on main.
+
+### Rejected
+
+- **Moving the case to chartsearchai whole.** The side's own tier-turning tests would then be held only by
+  chartsearchai's build, and by nothing once the side ships alone.
+- **Keeping it on the side, over the side's tests alone.** Five of the seven tier-turning classes are chartsearchai's,
+  and issue #505's failure was a chartsearchai context test loading an unlisted slice.
+- **Splitting the test resources first.** Found by name, the guard no longer depends on who owns the folder, and waiting
+  keeps the three reaches.
+- **The side's half listing `chartsearchai-test/` through the classpath**, this step's first design. It is the same
+  sweep of chartsearchai's files Decision 853 counts against `DrugReferenceValidityContextTest`, and the ratchet cannot
+  see it, since a resource name binds to nothing.
+- **Probes asserted on the refusal step rather than on the scan**, a later design. A design round showed a scan that
+  discarded what a class is refused keeping both halves green, since every real class refuses nothing today.
+- **Probes on the scan that each load by a literal and turn the tier on in their own text**, the design after that.
+  The next design round found three scans built to fail that the probes did not catch:
+  - one counting only a class's own literals kept both halves green;
+  - one dropping what a class's supertypes load kept both halves green;
+  - one reading the tier off a class's own text alone kept the side's half green.
+- **Probes on fixed fixtures over the real list**, the code that followed: a review round showed that doing what the
+  guard's message advises on either fixture, giving `ddi-self-interaction.json` its shipped derived rows or listing
+  `ddi-curated-name-aliases.json`, failed every rule case under a message blaming the scan.
+- **Main's probes on real side tests and fixtures**, which this step's code kept until a review round found eleven
+  legitimate edits failing every rule case under a message blaming the scan: renaming or changing a helper, constant,
+  nested type, fixture or test the probes named. The probes name the guard's own machinery instead.
+- **That machinery as first written**: the next two review rounds found four paths main's probes held unheld, a
+  helper's body reaching a fixture through a constant, a supertype reaching fixtures through its members, `/` as a
+  boundary before a name, and a constant declared in a nested class.
+- **A copy of the scan in each half.** Two copies of one rule drift apart.
+- **The rule in the root instruction file**, the home of a rule binding several packages:
+  `ProjectInstructionsGuardTest.theProjectInstructionsStayWithinTheirSizeBudget` fails it, the file at its budget.
+- **Moving `FIXTURE_DIR` to a class of its own**, a review round's other fix for a test naming the guard being refused
+  its probes' fixtures. Any text naming the guard would still reach them; the guard's file is not read instead.
+- **No exemption for the caller's own class**, a review round's simplification, the key's alias then a class of its
+  own. The side's half's text holds the slice list, so a mention of the property anywhere in it, a comment included,
+  would hold the test that owns the list to it.
+- **Dropping the direct reach probes for the scanned ones**, the same round's other simplification. A direct probe names
+  the reach path that broke where a scanned one names the loop, and some have no scanned counterpart: a character
+  literal holding a double quote, the name boundaries, and nested types reached through an import.
+
+### Measured (2026-12-23)
+
+- Main's scan against the halves, each over every test file of api and omod, in a throwaway build of this change:
+  - 651 files, 228 of them the side's, and 301 naming a fixture;
+  - for every file but the three that name the guard in code, its half answers the fixtures main's scan answers, run
+    over this change's sources: the side's half for the side's files, and chartsearchai's for the rest;
+  - main's scan reads the guard's own file and the halves do not; of the three, the two halves are each exempt from
+    the rule, and `DerivedTierFixtureGuardTest` does not turn the tier on;
+  - the six files holding a `'"'` character literal answer as before;
+  - the tier-turning classes are main's seven, two under the side's half and five under chartsearchai's, and under
+    the side's the guard's own `DerivedTierFixtureProbeTierOn`.
+
+  Calibrated: handed no compiled classes, the side's half answers otherwise for 95 of the side's 228 files.
+- Renaming `ddi-route-variants.json`, which main's probes reached through `ReferenceRecordRowAttributionTest`, keeps
+  every case of both halves and `DerivedTierFixtureGuardTest` green. On the guard whose probes named real tests, five
+  of them failed.
+- A design round, and review rounds after it, compared the by-name rule with the listing literal by literal over both
+  modules' test sources, with no difference. Of nine edge cases the design round wrote, only a name differing from a
+  fixture's in letter case read differently, on a case-insensitive file system.
+- The class path's `chartsearchai-test/` folder is api's test resources alone. Surefire's test class path for api holds
+  241 jars, none of which carries one, beside api's compiled classes and compiled test classes.
+- No omod test class compiles a constant naming a fixture; api's test classes compile 209, so the measure sees one
+  where there is one.
+- Mutants, each run over `SlicedReferenceRowProvenanceTest`, `DerivedTierFixtureChartTest`,
+  `DerivedTierFixtureGuardTest` and `DrugSafetyFilesTest`, and each restored:
+
+  The rule cases are the side's, `SlicedReferenceRowProvenanceTest.aTestThatTurnsTheDerivedTierOnLoadsOnlyListedSlicesThatCarryTheDerivedTable`;
+  chartsearchai's, `DerivedTierFixtureChartTest.aTestOfChartSearchAisThatTurnsTheDerivedTierOnLoadsOnlyListedSlicesThatCarryTheDerivedTable`;
+  and the three of `DerivedTierFixtureGuardTest` that ask the rule over a planted class, which extends the guard's own
+  `DerivedTierFixtureProbeTierOn`. Each runs the probes first.
+
+  | Mutant | What fails among those classes |
+  |---|---|
+  | An unlisted fixture, `ddi-route-variants.json`, planted in `ConditionMediatedFindingTest` | The side's rule case alone |
+  | The same planted in `ConditionMediatedFindingTestSupport` | The side's and chartsearchai's rule cases |
+  | The same planted in `UnfoundedFindingSeverityDerivedTierContextTest` | chartsearchai's rule case alone |
+  | The listing not asked, the table not asked, or every fixture refused | Every rule case |
+  | What a class is refused discarded in the scan, the tier not asked, the tier read off a class's own text alone, or what its supertypes load dropped | Every rule case |
+  | The supertype walk stopped after the first level | Every rule case |
+  | A supertype read for its literals alone, and not through its members | Every rule case |
+  | A nested class's constants no longer filed under its outer class | Every rule case |
+  | A constant read only where its own file spells its value | Every rule case |
+  | A helper's body no longer reaching a fixture through a constant | Every rule case |
+  | The probes left out of their pass, or its second list without the fixture carrying the table | Every rule case |
+  | A `.` before a name, a name character after `.json`, or `_` no longer refused as a boundary | Every rule case |
+  | `/` no longer a boundary before a name | Every rule case, and `DerivedTierFixtureChartTest.aFixtureAConstantOfChartSearchAisNamesIsFound`, whose constant holds a path |
+  | A mention of the property in a comment no longer counted | Every rule case |
+  | The property's constant named by a spelling of the guard's own, wrongly, rather than read off `DrugSafetySettings` | The side's and chartsearchai's rule cases, whose required classes name the constant |
+  | A character literal holding a double quote read as opening a string literal | Every rule case |
+  | Any name taken for a fixture | Every rule case |
+  | The guard's own file read | Every rule case |
+  | The held classes' refusals emptied before the rule's last assertion | `DerivedTierFixtureGuardTest.aHeldClassLoadingAFixtureOffTheListFailsTheRule` alone |
+  | The required classes not asked for | `DerivedTierFixtureGuardTest.aRequiredClassTheScanDoesNotFindFailsIt` alone |
+  | Either half's own exemption dropped | Nothing: neither half's text names the property |
+  | A half's partition narrowed past one of its tier-turning classes | That half's rule case alone |
+  | chartsearchai's half also passing over a folder that holds no tier-turning class, omod's `web/rest` | Nothing |
+  | chartsearchai's half without the side's test sources, without omod's, or holding the side's folder | chartsearchai's rule case alone |
+  | chartsearchai's half without omod's compiled classes | Nothing, for the reason Measured gives |
+  | chartsearchai's compiled classes narrowed to the side's | `DerivedTierFixtureChartTest.aFixtureAConstantOfChartSearchAisNamesIsFound` alone |
+  | A source root that is no folder read as it comes | `DerivedTierFixtureGuardTest.aSourceRootThatIsNoFolderIsRefused` alone |
+  | A class root that is no folder skipped rather than refused | `DerivedTierFixtureGuardTest.aClassRootThatIsNoFolderIsRefused` alone |
+  | `DrugSafetyFiles.testSources()` widened to the module's folder | `DrugSafetyFilesTest.theTestSourcesAndTheTestClassesAreTheSidesOwnFolders`, and `DerivedTierFixtureGuardTest`'s two cases on roots, which find their own file through it |
+  | `DrugSafetyFiles.testClasses()` widened to the module's folder | `DrugSafetyFilesTest.theTestSourcesAndTheTestClassesAreTheSidesOwnFolders` alone |
+  | A wrong fixture prefix | Every rule case, `DerivedTierFixtureChartTest.aFixtureAConstantOfChartSearchAisNamesIsFound` and `.everyFixtureInTheFolderIsFoundByItsOwnName` |
+  | A fixture with a `.` inside its name added to the folder | `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName` alone |
+- The api and omod suites pass.
+
+### Not yet
+
+- Three listed slices are named by chartsearchai's tests and by no side test but `SlicedReferenceRowProvenanceTest`:
+  `ddi-issue338-allergy-cross-reactivity.json`, `ddi-folded-minor-class-pair.json` and
+  `ddi-folded-moderate-class-pair.json`. The test resources' split keeps every listed slice with the side, or splits
+  the list.
+- Found by name, a fixture resolves only under `chartsearchai-test/`. One the resources' split moves elsewhere
+  resolves nowhere, and a review round measured chartsearchai's rule case staying green while a tier-on test loaded
+  it. The split keeps the folder's name in both modules, which the class loader searches alike, or hands the guard
+  each folder's prefix. It also gives each half a name-grammar check over each folder it uses, the side's half one
+  over its own; `everyFixtureInTheFolderIsFoundByItsOwnName`'s floor of 100 fixtures is the shared folder's.
+- In a separate repository, chartsearchai's half sees the side's tests as a test jar: compiled classes, no sources. A
+  design round found 114 of the then 422 chartsearchai test files reaching other fixtures without the side's sources.
+  The guard reads folders alone, so chartsearchai's build unpacks the side's test classes, and a test-sources jar the
+  side publishes too. chartsearchai's half then leaves the unpacked side out by that folder's path, which its
+  `SIDE_TEST_SOURCES` no longer names, or its check that it holds no side test passes on nothing.
+- omod's one required class, `GlobalPropertyDefaultsTest`, turns the tier on only by checking the property's shipped
+  default in omod's `config.xml`. That check leaves chartsearchai with the side's settings, and the omod walk then
+  needs another control. A side with an omod of its own needs its half to read that omod's tests too:
+  `DrugSafetyFiles.testSources()` answers one folder.
+- The name rule's limits, an over-match on a case-insensitive file system and a fixture deleted or renamed resolving
+  until a clean build, are in `DerivedTierFixtureGuard`'s class javadoc; a review round measured the second keeping a
+  probe or a listed slice naming that fixture passing until then.
+- omod's compiled constants are those of omod's last build, since a reactor build runs api's tests first: a clean
+  build, as CI's, reads none of them.
+- Reach behaviours moved from main unchanged stay pinned by no probe, as they were there: overloads of one name
+  answering the union of their bodies, two classes sharing a simple name read as one, the clauses of every type
+  declaration in a file counting, a helper method's parameters or `throws` clause, a body naming another class's
+  members, and a helper's body spelling its fixture as a literal. Review rounds listed each with the change that leaves
+  every case green.
+- The side's tests reach nothing of chartsearchai that the ratchet attributes. Test resources both sides read, and the
+  Spring context, remain (Decision 850's Not yet).
+
+Pinned by `SlicedReferenceRowProvenanceTest`, `DerivedTierFixtureChartTest`, `DerivedTierFixtureGuardTest`,
+`DrugSafetyFilesTest` and `DrugSafetyBoundaryRatchetTest`.

@@ -25,7 +25,6 @@ import java.util.stream.Stream;
 import javassist.bytecode.ClassFile;
 import javassist.bytecode.ConstPool;
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
  * Whether and when an order starts is decided in one place, {@link OrderStart} (ADR Decision 830): no other class of the
@@ -39,7 +38,7 @@ public class OrderStartGuardTest {
 
 	@Test
 	public void onlyOrderStartAsksCoreWhetherAnOrderHasStarted() throws IOException {
-		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes/org/openmrs/module/chartsearchai/reference");
+		Path classes = DrugSafetyFiles.classes();
 		assertTrue(Files.isDirectory(classes), "no " + classes + ", so this guard would forbid nothing");
 		Set<String> asking = new TreeSet<String>();
 		try (Stream<Path> tree = Files.walk(classes)) {

@@ -7,7 +7,7 @@
  * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
  * graphic logo is a trademark of OpenMRS Inc.
  */
-package org.openmrs.module.chartsearchai.reference;
+package org.openmrs.module.chartsearchai.api.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
- * The drug-safety check reads what it is asked through a {@link SafetyCheckRequest}, and never the
+ * The drug-safety check reads what it is asked through a {@code SafetyCheckRequest}, and never the
  * clinician's question (ADR Decision 826).
  *
  * <p>The question's grammar is chartsearchai's: {@code QueryScopeRouter}, {@code UnrecognisedDrugName},
@@ -38,7 +38,7 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * {@code DrugReferenceInjector} (ADR Decision 829). The check is to be usable by a caller that
  * has no question — the O3 order basket first — so it may not read one, nor name chartsearchai's reading of
  * one, {@code QuestionSafetyCheckRequest}: a caller hands the check that reading through a
- * {@link SafetyCheckRequest.Maker}, which the check asks once it has resolved her orders (ADR Decision 837).
+ * {@code SafetyCheckRequest.Maker}, which the check asks once it has resolved her orders (ADR Decision 837).
  *
  * <p><b>Read from the compiled class files, never the source</b>, so a comment or a string that names
  * a reader is not a reference, and a call written in any spelling is one. Every class file of the

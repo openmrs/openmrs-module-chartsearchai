@@ -22,7 +22,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
  * Every production {@link DrugReferenceSource} declares its own validity channel.
@@ -72,13 +71,11 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * {@link DrugReferenceSource} — its accessors are ordinary public methods
  * {@link DrugReferenceService} calls, so removing one breaks the build.
  *
- * <p>The scan asserts its own findings are non-empty, which the walking caller of
- * {@link ModuleSourceRoot#apiRoot()} owes itself: that method falls back to the working directory rather
- * than failing, so a walking caller that does not check can scan nothing and report no violations.
+ * <p>The scan asserts its own findings are non-empty, which a walking caller owes itself: a walk handed an
+ * empty or a wrong folder scans nothing and reports no violations. The folder is the side's own, from
+ * {@link DrugSafetyFiles#mainSources()}, which throws where it is missing (ADR Decision 853).
  */
 public class DrugReferenceSourceValidityChannelTest {
-
-	private static final String SOURCE_DIR = "src/main/java/org/openmrs/module/chartsearchai/reference";
 
 	/** The interface's own defaulted methods, which a production source must not be allowed to inherit. */
 	private static final List<String> CHANNEL_METHODS =
@@ -92,7 +89,7 @@ public class DrugReferenceSourceValidityChannelTest {
 		// (json, atc, ddinter); asserted as a floor rather than an exact count, because a fourth format
 		// is precisely the case this guard exists for and must not have to edit a number to be added.
 		assertTrue(implementations.size() >= 3,
-				"the scan must find the DrugReferenceSource implementations under " + SOURCE_DIR
+				"the scan must find the DrugReferenceSource implementations under " + DrugSafetyFiles.mainSources()
 						+ ", or this guard passes on a directory it never read — found " + implementations);
 
 		List<String> undeclared = new ArrayList<String>();
@@ -125,7 +122,7 @@ public class DrugReferenceSourceValidityChannelTest {
 	 *         that refuted the textual form.
 	 */
 	private static List<Class<?>> sourceImplementations() throws IOException, ClassNotFoundException {
-		Path dir = ModuleSourceRoot.apiRoot().resolve(SOURCE_DIR);
+		Path dir = DrugSafetyFiles.mainSources();
 		assertTrue(Files.isDirectory(dir),
 				"the reference package's source directory has to be found, or this guard reads nothing "
 						+ "and passes: " + dir);

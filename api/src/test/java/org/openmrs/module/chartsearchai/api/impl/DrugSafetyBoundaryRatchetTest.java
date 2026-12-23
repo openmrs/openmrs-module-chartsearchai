@@ -7,7 +7,7 @@
  * Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS
  * graphic logo is a trademark of OpenMRS Inc.
  */
-package org.openmrs.module.chartsearchai.reference;
+package org.openmrs.module.chartsearchai.api.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -184,7 +184,9 @@ import org.opentest4j.AssertionFailedError;
  * chartsearchai's declares or nests in one it declares. What they reach of the test infrastructure ADR Decision 841
  * counts as any module's tests' own is not listed: {@link #TEST_INFRASTRUCTURE} and
  * {@link #TEST_INFRASTRUCTURE_DIGEST}. Nor is what a test reaches of chartsearchai otherwise than by a name, as the
- * module's Spring context a context-sensitive test runs in, or a file it reads by its path.
+ * module's Spring context a context-sensitive test runs in, or a file it reads by a path it builds itself. A side test
+ * locates the side's own files through the side's {@code DrugSafetyFiles}, which answers the side's folders alone, and
+ * chartsearchai's {@code ModuleSourceRoot}, which answers the module's roots, is a name this lists (ADR Decision 853).
  */
 public class DrugSafetyBoundaryRatchetTest {
 
@@ -210,17 +212,25 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * package's folder of the module's test sources without {@code .java}, and the target names a class of
 	 * chartsearchai's main or test sources, but for what {@link #TEST_INFRASTRUCTURE} and
 	 * {@link #TEST_INFRASTRUCTURE_DIGEST} name, which is not listed. Each is one still to cut, so this list may only
-	 * shrink, but for an entry that moves with its binding.
+	 * shrink, but for an entry that moves with its binding. Those here appeared when ADR Decision 853 took
+	 * {@code ModuleSourceRoot} out of {@link #TEST_INFRASTRUCTURE}: reaches all along, of the files whose reads of
+	 * chartsearchai's files that decision leaves to steps of their own.
 	 */
-	private static final List<String> WHAT_ITS_TESTS_REACH = Collections.<String> emptyList();
+	private static final List<String> WHAT_ITS_TESTS_REACH = Arrays.asList(
+		"CautionLeadTailParityTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.repoRoot()",
+		"CautionLeadTailParityTest -> type org.openmrs.module.chartsearchai.ModuleSourceRoot",
+		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.apiRoot()",
+		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.omodRoot()",
+		"SlicedReferenceRowProvenanceTest -> type org.openmrs.module.chartsearchai.ModuleSourceRoot");
 
 	/**
 	 * The test classes of chartsearchai's that the side's tests use as any module's tests would their own (ADR Decision
 	 * 841), whose entries {@link #WHAT_ITS_TESTS_REACH} does not list: an entry whose target is a declaration of one of
-	 * them, or of a class nested in one, as its type, a member or a static import of a member.
+	 * them, or of a class nested in one, as its type, a member or a static import of a member. {@code ModuleSourceRoot}
+	 * left it with ADR Decision 853: it answers the module's roots, chartsearchai's files beneath them, and the side
+	 * locates its own through {@code DrugSafetyFiles}.
 	 */
-	private static final List<String> TEST_INFRASTRUCTURE = Arrays.asList(MODULE + "LogCapture",
-		MODULE + "ModuleSourceRoot");
+	private static final List<String> TEST_INFRASTRUCTURE = Arrays.asList(MODULE + "LogCapture");
 
 	/**
 	 * The entries of one member of one more test class of chartsearchai's, {@code ModelManifest}, that ADR Decision
@@ -278,8 +288,9 @@ public class DrugSafetyBoundaryRatchetTest {
 		unexpected.removeAll(WHAT_ITS_TESTS_REACH);
 		assertEquals(new ArrayList<String>(), unexpected, "the drug-safety side's tests reach into chartsearchai"
 				+ " where they did not before. They are to leave with the side (ADR Decisions 826, 841, 850): build"
-				+ " what a test needs with the side's own test helpers, or hand the check its input as a value of the"
-				+ " side's. A test that is chartsearchai's belongs outside the reference package's folder of the tests."
+				+ " what a test needs with the side's own test helpers, locate a file of the side's through"
+				+ " DrugSafetyFiles (ADR Decision 853), or hand the check its input as a value of the side's. A test"
+				+ " that is chartsearchai's belongs outside the reference package's folder of the tests."
 				+ " Only a reference that moved, as to an overload chartsearchai added, is listed instead.");
 
 		List<String> gone = new ArrayList<String>(WHAT_ITS_TESTS_REACH);
@@ -356,8 +367,9 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * lists nothing, a static import of one of its members, the digest of {@code ModelManifest} called and statically
 	 * imported, and the class in a file that reaches the digest among it, and a member of {@code ModelManifest} that is
 	 * not its digest is listed, with the class in a file that does not reach the digest, as is a class whose name
-	 * begins with an infrastructure class's, {@code LogCaptureExclusionTest}. The side's tests make only the kind that
-	 * is dropped, so a filter that dropped more would pass on them.
+	 * begins with an infrastructure class's, {@code LogCaptureExclusionTest}. The side's tests make few of these kinds,
+	 * so a filter that dropped more could pass on them. {@code ModuleSourceRoot}, which ADR Decision 853
+	 * took out of the infrastructure, is listed, so an exemption restored reddens this whatever the side's tests make.
 	 */
 	@Test
 	public void theTestsReadingListsAllTheTestInfrastructureDoesNotName(@TempDir Path folder) throws IOException {
@@ -378,12 +390,14 @@ public class DrugSafetyBoundaryRatchetTest {
 		Set<String> reached = notTestInfrastructure(reachedFrom(SourceTree.TEST, root, probes,
 			classesDeclaredOutside(SourceTree.TEST), false));
 
-		assertEquals(new TreeSet<String>(Arrays.asList("ProbeManifest -> " + MODULE + "ModelManifest.rows()",
-			"ProbeManifest -> type " + MODULE + "ModelManifest", "ProbeNamesake -> type " + MODULE
-					+ "LogCaptureExclusionTest")), reached, "the tests' reading no longer lists, of these test files of"
-					+ " its own, all that the test infrastructure does not name: nothing of LogCapture, of"
-					+ " ModuleSourceRoot or of ModelManifest's digest, called or statically imported, and"
-					+ " ModelManifest's rows, with the class named, and a class whose name begins with LogCapture's");
+		assertEquals(new TreeSet<String>(Arrays.asList("ProbeInfrastructure -> " + MODULE + "ModuleSourceRoot.apiRoot()",
+			"ProbeInfrastructure -> type " + MODULE + "ModuleSourceRoot", "ProbeManifest -> " + MODULE
+					+ "ModelManifest.rows()", "ProbeManifest -> type " + MODULE + "ModelManifest", "ProbeNamesake -> type "
+					+ MODULE + "LogCaptureExclusionTest")), reached, "the tests' reading no longer lists, of these test"
+					+ " files of its own, all that the test infrastructure does not name: nothing of LogCapture or of"
+					+ " ModelManifest's digest, called or statically imported, and ModuleSourceRoot, which is no longer"
+					+ " infrastructure (ADR Decision 853), ModelManifest's rows, with the class named, and a class whose"
+					+ " name begins with LogCapture's");
 	}
 
 	/**

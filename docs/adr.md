@@ -3764,7 +3764,7 @@ Behaviour-neutral, verified rather than argued: the full rendered chip list — 
 - **−** Each pass still resolves the chart once, and `DrugReferenceInjector` resolves the active orders again for its own promotion predicate. **The second half of that is no longer true: Decision 58 (issue [#255](https://github.com/openmrs/openmrs-module-chartsearchai/issues/255)) hands the injector's resolution down to the `validate` it calls.** Sharing one resolution across the two passes of a REQUEST — the pre-answer one and the post-answer one — is a larger change across the injector/validator boundary, still not taken, and Decision 58 says why: they straddle the LLM call.
 - **−** The pairwise arms still enumerate every pair. That is the ordering requirement, not an oversight, and it is now recorded where the cap is defined.
 - **−** The structural guards read source text, so they stop a regression and not a determined author. Review pass after review pass defeated one, and every shape but the last was closed: a memo field typed as something other than `CoMedications`, that field given a parenthesised initialiser, the declaration prefixed with an annotation, the resolvers reached by method reference, a `static final` collection exempted by a modifier check, and the uncached sweep reached by dropping an overload's `cache` argument — all ways ordinary code gets written, so a regression can be made of them by accident. The last, reaching a resolver through `getDeclaredMethod("sweepForAtcCode", …)` with `setAccessible`, is left open: the scan blanks string literals by design (a method named in a javadoc is prose), and writing reflection into a private call inside the same class is a deliberate act rather than an accident. Closing it would need a bytecode or constant-pool check, and the next syntax after that would still be open. Named on the guard itself rather than left to be discovered.
-- **−** The two older source-scanning copies (`ChipSubjectOneResolutionTest`, `OrderPartnerNameSourceWritePathTest`) are not migrated onto `SourceScan`, which this change extracted at the third caller — the threshold `ModuleSourceRoot`'s own javadoc records. They have already diverged from each other in their block-comment handling; migrating them is a change of its own, and the second keeps its file locator apart from `ModuleSourceRoot` for a reason its own javadoc states.
+- **−** The two older source-scanning copies (`ChipSubjectOneResolutionTest`, `OrderPartnerNameSourceWritePathTest`) are not migrated onto `SourceScan`, which this change extracted at the third caller — the threshold `ModuleSourceRoot`'s own javadoc records. They have already diverged from each other in their block-comment handling; migrating them is a change of its own, and the second keeps its file locator apart from `ModuleSourceRoot` for a reason its own javadoc states. (**Amended by Decision 853**: both find their file through the side's `DrugSafetyFiles` since, which throws where it is missing, the reason the second kept a locator of its own.)
 
 ## Decision 56: A trailing parenthetical that is the substance's own name qualifies nothing
 
@@ -5778,7 +5778,7 @@ Nothing in the pipeline could see it, and the reason was already written down. E
 
 ### Decision
 
-A third deterministic check runs after every answer, beside `ClassCodeFidelityCheck` and `ReferenceProseFidelityCheck` and on both answer paths: **`ActiveOrderCitationFidelityCheck`**. Where the answer states `DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE`, the chart citations offered for that claim must be able to be the order. Two exact rules and no model call: the cited record's type must be one `ChartSearchAiUtils.mayDescribeAMedicationOrder` admits, and the chart must not already mark that order as out of force (`RecordMapping.getOrderActive()` being `FALSE`, the [Decision 47](#decision-47-an-answer-naming-a-drug-from-an-ended-order-says-so) mark, whose `null` stays silent).
+A third deterministic check runs after every answer, beside `ClassCodeFidelityCheck` and `ReferenceProseFidelityCheck` and on both answer paths: **`ActiveOrderCitationFidelityCheck`**. Where the answer states `DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE`, the chart citations offered for that claim must be able to be the order. (**Amended by Decision 853**: where it states `ACTIVE_ORDER_NOUN`, the phrase's tail, since `3a4cc1af4`.) Two exact rules and no model call: the cited record's type must be one `ChartSearchAiUtils.mayDescribeAMedicationOrder` admits, and the chart must not already mark that order as out of force (`RecordMapping.getOrderActive()` being `FALSE`, the [Decision 47](#decision-47-an-answer-naming-a-drug-from-an-ended-order-says-so) mark, whose `null` stays silent).
 
 It reports at `WARN` and it **publishes**, as `ChartAnswer.getMisattributedOrderCitations()` / the `misattributedOrderCitations` response key. Publishing is [Decision 74](#decision-74-a-divergence-the-prose-check-finds-is-stated-on-the-response-not-only-in-the-log)'s own trigger met a second time: when that response was measured, every observable field on it read exactly as a clean answer's would, and the citation a clinician is invited to click is the thing that is wrong. (Since [Decision 78](#decision-78-a-safety-findings-rating-has-to-survive-into-the-answer-that-states-it) that is no longer true of the same response — `unstatedFindingSeverities` flags it too, for a different defect. It was true when this was measured.) Decision 74 declined to publish `ClassCodeFidelityCheck`'s answer on the grounds that *"nothing here establishes a clinician-facing use"*; that does not transfer, because a citation resolving to a home visit is navigable, clickable and wrong.
 
@@ -6339,7 +6339,7 @@ The two runs disagree with each other about the answer, and this decision does n
 
 `ChartSearchService.ActiveOrderClaims` is canonical for what the numbers assert. What follows are the decisions rather than the details.
 
-**`stated` counts CLAIMS and never orders named.** It counts occurrences of `DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE`, which is the module's own recogniser and is pinned to one spelling in production by `ActiveOrderInteractionPhraseTest`. On the maintainer's verbatim gate-on answer that is FOUR against five orders named: the last sentence reads *"active order Dexamethasone and active order Hydrocortisone"*, and the second name carries no *interacts with* before it. Measured by running the production literal over that answer as a substring, not estimated from the prose. A conjunction rule would be a second recogniser beside the one string, which is the coupling `ActiveOrderInteractionPhraseTest` exists to hold; the compound attribution counting once is recorded as a residue instead.
+**`stated` counts CLAIMS and never orders named.** It counts occurrences of `DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE`, which is the module's own recogniser and is pinned to one spelling in production by `ActiveOrderInteractionPhraseTest`. (**Amended by Decision 853**: by `ActiveOrderInteractionPhraseTest` over the side's code and `ActiveOrderInteractionPhraseChartTest` over chartsearchai's. And the check counts `ACTIVE_ORDER_NOUN`, the phrase's tail, since `3a4cc1af4`, which recorded Decisions 99 and 100: a claim is each occurrence of the noun, so the sentence below states two claims where this counted one.) On the maintainer's verbatim gate-on answer that is FOUR against five orders named: the last sentence reads *"active order Dexamethasone and active order Hydrocortisone"*, and the second name carries no *interacts with* before it. Measured by running the production literal over that answer as a substring, not estimated from the prose. A conjunction rule would be a second recogniser beside the one string, which is the coupling `ActiveOrderInteractionPhraseTest` exists to hold; the compound attribution counting once is recorded as a residue instead.
 
 **`uncited` is asked of the claim's marker RUN, the same unit the accusation uses, and never of the sentence.** Sentence scoping is measured and rejected for this class — Decision 76's own *"the unit is the citation run, not the sentence"*, on a reported answer that put five claims in ONE sentence — and the refutation transfers to the presence question unchanged: a sentence-scoped count reads zero wherever any one claim of a multi-claim sentence cites. The maintainer names that shape as a requirement rather than an edge (*"any fix has to keep working when one sentence carries several attributions"*). Ask the evidence question of the SENTENCE'S CITATIONS instead of the claim's run and read the failures in `ActiveOrderCitationFidelityTest` — no list of them is given here, because the cases that witness this property are added to over time and a tally goes stale in the round that adds one. **Two mutations, and the difference between them is the point.** Merely sharing the FLAG across a sentence while keeping the per-claim scan is the weaker one and reaches fewer of those cases, `clauseBound` having already stopped some of the scans it would otherwise widen; asking the question of the sentence's citations is the stronger one, and it is the design being refused.
 
@@ -10631,7 +10631,8 @@ of its (drug, condition) keys name more than one note.
   checks and what it does not. Since #496 it also pins every link's ranked weights to a SHA-256 in the
   sample file, and the sampled items to the draw's recorded positions; the class run at `27e9cf40`, where
   the figure was measured, hashes the same bytes as at the commit that recorded them. A run that ranks
-  the links writes them to `api/target/derived-tier-precision-ranked-links.tsv`, so a re-measurement
+  the links writes them to `api/target/derived-tier-precision-ranked-links.tsv` (**Amended by Decision 853**:
+  `api/target/drug-safety-side/`, the side's own build output, since), so a re-measurement
   after a refresh starts from the test's own ranking and weights rather than from a script that re-ranks
   them. Since #500 each line also carries the sorted names of its link's cause drugs, and the hash was
   re-recorded for it; with those fields cut off, the lines the class now writes hash to the value #496
@@ -37566,6 +37567,9 @@ beside chartsearchai's, so it parts in two with them: the side's tests holding t
 set, chartsearchai's that none of its classes does. And it reads the set's text alone: a class holding the members in
 another order, or only some of them, is beyond it, as the classes `QueryScopeRouter` and `QueryPreprocessor` read a
 question's own punctuation with are, `LEADING_STATEMENT`'s `[^.?!,;]` and `ENUMERATION`'s `[^?.]` among them.
+**Amended by Decision 853**: `CautionLeadTailParityTest` waits on a move of the caution-lead reader, whose only
+production caller is chartsearchai's `CautionLeadOverWithholdingCheck`, to chartsearchai, the test following it; until
+then `DrugSafetyBoundaryRatchetTest` lists its reach of `ModuleSourceRoot`.
 
 Pinned by `DrugSafetyBoundaryRatchetTest`,
 `ReferenceProseFidelityTest.everyWayASentenceCanEndInTheSharedRuleEndsAnAnswerSentence`,
@@ -38060,6 +38064,8 @@ neither half could move with the class.
   text of the records the injector writes.
   **Amended by Decision 852: no side test uses those builders since; the side's tests hand the check
   `StatedChartRecord`s of the side's own.**
+  **Amended by Decision 853: `ModuleSourceRoot` is no longer among those: it answers the module's roots,
+  chartsearchai's files beneath them, and the side's tests locate the side's files through `DrugSafetyFiles`.**
 - A test is chartsearchai's by the same rule, except that what a side test hands the check does not count until the side
   has its own: a chart's records, which reach the check as the side's `ChartRecord` (`RecordMapping`, the
   `RESOURCE_TYPE_` names it carries, and a `PatientChart`'s constructor and `getMappings`). `ModelManifest.sha256`
@@ -39660,6 +39666,8 @@ published. It is the move Decision 829 planned, prepared by Decisions 841 to 848
 - `SafetyCheckRequestBoundaryTest` sits in the side's package and names chartsearchai's question grammar in `api.impl`
   by strings, which Decision 841's ratchet, reading references, will not see: it is chartsearchai's guard over the side,
   and stays with chartsearchai when the side leaves.
+  **Amended by Decision 853: it is in chartsearchai's tests, `api.impl`, since, with
+  `DrugSafetyBoundaryRatchetTest`.**
 
 Pinned by `SafetyCheckRequestBoundaryTest`, `DrugSafetyBoundaryRatchetTest`, `ArchitectureGuardTest`,
 `OrderStartGuardTest` and `ChartSearchAiSafetyWarningSeverityWireTest`'s `theWireReadsNoneOfTheWarningsReadings`,
@@ -39704,6 +39712,7 @@ production code changes.
   not, the class is listed. This decision reads Decision 841's exemption as applying to the list, as Decision 843
   applied it to its split: a new test of the side's may capture a log or find the module's folders as its tests do now,
   and the side's repository will need its own of each.
+  **Amended by Decision 853: `ModuleSourceRoot` is listed since.**
 - **Where**: beside the side's list, in `DrugSafetyBoundaryRatchetTest`, its reading told which tree of sources it
   reads. `theTestsReadingListsAllTheTestInfrastructureDoesNotName` pins the exemption's edges on test files of its own:
   a static import and a call of the infrastructure list nothing, the digest's static import among them, and
@@ -39769,6 +39778,12 @@ production code changes.
     `SafetyCheckRequestBoundaryTest` reads the class files of chartsearchai's question grammar, as chartsearchai's guard
     over the side that stays with chartsearchai (Decision 849); and `CautionLeadTailParityTest` reads
     `eval/drift-metric/score_probe_safety.py`;
+    **Amended by Decision 853: five of the seven read the side's own files alone or are chartsearchai's since:
+    `AboveFloorRuleJoinAgreementTest` narrowed, `ActiveOrderInteractionPhraseTest` and `StandingChartAlertsTest`
+    split, `DrugSafetyBoundaryRatchetTest` and `SafetyCheckRequestBoundaryTest` moved. `CautionLeadTailParityTest`
+    and `SlicedReferenceRowProvenanceTest` wait on steps of their own, and an eighth,
+    `DrugReferenceValidityContextTest`, sweeps the folder of the test resources' fixtures, some of which only
+    chartsearchai's tests name (Decision 853 measures it).**
   - the side's settings keep chartsearchai's names, `chartsearchai.drugReference.enabled` among them, and its data
     folder.
 - The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
@@ -39946,6 +39961,8 @@ tests pinned it. No production code changes.
   stated uncited.
 - **`WHAT_ITS_TESTS_REACH` is empty**, as `WHAT_IT_REACHES` is, and keeps its rule; the test infrastructure stays
   exempt. The side's instruction rule says its tests may bind to nothing of chartsearchai but that infrastructure.
+  **Amended by Decision 853: it lists five reaches of `ModuleSourceRoot` since, there all along, exposed when that
+  decision took the class out of the exemption.**
 
 ### Rejected
 
@@ -40004,3 +40021,132 @@ Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewO
 `SubjectMatterScopedContraindicationChartTest.anAllergyRecordTheAnswerCitesByItsNumberReachesADrugItCrossReactsWith`,
 `SubjectMatterScopedContraindicationChartTest.anAllergyRecordBesideTheOneTheAnswerCitesReachesNoDrug` and
 `DrugSafetyValidatorEchoScopingTest.anUncitedChartRecordNamingTheDrugDoesNotExemptIt`.
+
+## Decision 853: Five of the drug-safety side's tests stop reading chartsearchai's files
+
+**Status: Accepted** (December 2026).
+Seven of the side's test files read chartsearchai's files by path (Decision 850's Not yet); five no longer do. A guard
+whose rule only the side's code can break walks the side's folder alone; a guard whose rule binds both is split, each
+half over its own code; and chartsearchai's guards over the side move to chartsearchai's tests. The side's tests locate
+the side's own files through `DrugSafetyFiles`, a locator of the side's that answers the side's folders alone, and
+`ModuleSourceRoot`, which answers the module's roots, leaves the test infrastructure `DrugSafetyBoundaryRatchetTest`
+exempts, so a side test naming it is a reach javac attributes. The two files left, and an eighth found, wait on steps of
+their own. No production code changes but javadoc.
+
+### Context
+
+- Decision 850's Not yet: "seven of its files read files of chartsearchai's by path". The side's tests located files
+  through `ModuleSourceRoot`, exempt as test infrastructure (Decision 841), so a reach of chartsearchai's files that way
+  was invisible to the ratchet.
+- Decision 851 placed each instruction rule by the code its directive binds; the guards are placed the same way.
+
+### Decision
+
+- **A locator of the side's own**: `DrugSafetyFiles`, package-private in the side's test folder, answers the side's main
+  sources, a file in them by its bare name (a name climbing out is refused), its compiled classes, and a build-output
+  folder of its own, `api/target/drug-safety-side/`, created on demand; never `api/` or its `target`, which holds
+  chartsearchai's classes. Each folder but the build output must exist, and a named file too, or it throws, so
+  `OrderPartnerNameSourceWritePathTest`'s locator of its own, kept for that reason (Decision 54), goes too. The side's
+  tests that read only the side's own files use it, through `SourceScan` where they scan a source, which takes a file's
+  bare name.
+- **The guard is the ratchet, by binding**: `ModuleSourceRoot` leaves `TEST_INFRASTRUCTURE`, so `WHAT_ITS_TESTS_REACH`
+  lists a side test naming it. The five reaches of the two files left were reaches all along, and the list holds them
+  as still to cut. `theTestsReadingListsAllTheTestInfrastructureDoesNotName`'s probe keeps naming `ModuleSourceRoot` and
+  expects its two entries, so an exemption restored reddens it once the five are cut.
+- **Narrowed where only the side's code can break the rule**:
+  `AboveFloorRuleJoinAgreementTest.noProductionClassOutsideTheValidatorNamesWhatWasWidenedForThisClass` walks the side's
+  folder: the three members it reserves are package-private, so no class of chartsearchai's compiles a call.
+- **Split where the rule binds both**:
+  - `StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass` walks the side's folder for the
+    package-private seam and scope, and must find `DrugSafetyValidator.java`;
+    `ArchitectureGuardTest.noApiClassOfChartSearchAisReachesTheUnboundedPass` holds chartsearchai's api classes off the
+    public `standingChartAlerts(Patient)` by the strings their class files hold containing the name, a call, one
+    compiled against a subclass, a reflective lookup and a longer literal carrying it alike, as Decision 830 split
+    `OrderStartGuardTest`, its controls the entry declared and the reading finding `LlmInferenceService` holding
+    `validateWithStatus`. Not narrowed: `reference/CLAUDE.md` says a pass that produces an answer never reaches for the
+    unbounded pass, those passes are chartsearchai's, and they reach it through the public entry, which the walk over
+    the whole api tree held them off.
+  - `ActiveOrderInteractionPhraseTest.theRenderedPhraseIsSpelledOutInExactlyOnePlaceInTheSidesCode`, renamed from
+    `…InProduction`, finds the one spelling in the side's code; `ActiveOrderInteractionPhraseChartTest` finds no string
+    literal in chartsearchai's main sources in api and omod that is it whole, or the side's noun derived from it,
+    `ACTIVE_ORDER_NOUN`, which `ActiveOrderCitationFidelityCheck` recognises the claim by, reading source, as javac
+    copies the phrase, a constant, into its readers' class files, its controls the walk finding
+    `InteractionClaimPairFidelityCheck`'s read of the phrase and `ActiveOrderCitationFidelityCheck`'s of the noun.
+- **Moved**: `SafetyCheckRequestBoundaryTest` and `DrugSafetyBoundaryRatchetTest`, chartsearchai's guards over the side,
+  are in `api.impl` with chartsearchai's tests.
+- **What the active-order check reads, in the instruction files**: since `3a4cc1af4`
+  `ActiveOrderCitationFidelityCheck` counts `ACTIVE_ORDER_NOUN`, and the root's, `api/impl`'s and the side's
+  instruction files said it read the phrase; each names the noun, and Decisions 76 and 81 are amended to say so.
+- **Left to steps of their own**: `CautionLeadTailParityTest` holds chartsearchai's eval scorer's tail to the side's
+  package-private `CAUTION_LEAD_TAIL`, and its home is chartsearchai's after a move of the caution-lead reader, whose
+  only production caller is chartsearchai's `CautionLeadOverWithholdingCheck`, so that nothing is published.
+  `SlicedReferenceRowProvenanceTest`'s fixture guard reads both sides' tests and splits unevenly, chartsearchai's half
+  reading the side's test sources. `DrugReferenceValidityContextTest` sweeps the fixture folder, which waits on the test
+  resources' split.
+
+### Rejected
+
+- **Narrowing `StandingChartAlertsTest`** (a design round's proposal): an `api.impl` class calling the public entry
+  passes a walk of the side's folder (Measured), and the rule says an answer pass never reaches for it.
+- **A text walk for chartsearchai's half of the standing pass**: the class-file reading holds a call, a subclass's call,
+  a reflective lookup and a longer literal carrying the name alike, and reads no comment.
+- **Publishing `CAUTION_LEAD_TAIL`, or a test-API forwarder to it**: Decision 846 rejects forwarders to the side's
+  internals, and Decision 841 publishing members only tests use; moving the reader removes the need.
+- **A locator answering a root**: a path to chartsearchai's files resolved beneath it binds to nothing of
+  chartsearchai's, so the ratchet would not see it (a design round read a class of `api.impl` through one, unlisted).
+- **A string check of paths**: a path built with `Paths.get` binds to the JDK alone.
+
+### Measured (2026-12-23)
+
+- With an `api.impl` class calling the public `standingChartAlerts(Patient)` and spelling the phrase out,
+  `ArchitectureGuardTest.noApiClassOfChartSearchAisReachesTheUnboundedPass` and
+  `ActiveOrderInteractionPhraseChartTest` fail, and the side's halves pass; with a side class calling the entry,
+  naming `identifies` and spelling the phrase out, the side's three guards fail, and chartsearchai's two pass.
+- With an `api.impl` class looking `standingChartAlerts` up by reflection, calling it on a subclass of the validator, or
+  holding a longer literal carrying the name, as `"@drugSafetyValidator.standingChartAlerts(#p)"`,
+  `ArchitectureGuardTest.noApiClassOfChartSearchAisReachesTheUnboundedPass` fails under each; with an omod class
+  spelling the phrase out, `ActiveOrderInteractionPhraseChartTest` fails, as it does with its walk of omod's sources
+  pointed at api's.
+- With the locator's check of a name taken out, `DrugSafetyFilesTest.aNameClimbingOutOrIntoASubfolderIsRefused` fails,
+  and with its classes widened to the module's `target/classes`, or its build output to `target`,
+  `theClassesAndTheBuildOutputAreTheSidesOwnFolders` fails.
+- With `ActiveOrderCitationFidelityCheck` spelling the noun out where it reads `ACTIVE_ORDER_NOUN`,
+  `ActiveOrderInteractionPhraseChartTest.chartsearchaisCodeSpellsTheNounOutNowhere` fails, and the side's half passes.
+- With `ModuleSourceRoot` exempt again and the five entries cut,
+  `DrugSafetyBoundaryRatchetTest.theTestsReadingListsAllTheTestInfrastructureDoesNotName` fails, alone of the
+  ratchet's cases.
+- The ratchet lists the five reaches of `CautionLeadTailParityTest` and `SlicedReferenceRowProvenanceTest`, and no
+  other.
+- Of the 156 JSON fixtures in the folder `DrugReferenceValidityContextTest` sweeps, 45 are named by no side test but
+  `SlicedReferenceRowProvenanceTest`, by a text search of the test sources, and each of the 45 by a test of
+  chartsearchai's.
+- The api and omod suites pass.
+
+### Not yet
+
+- `CautionLeadTailParityTest`, `SlicedReferenceRowProvenanceTest` and `DrugReferenceValidityContextTest` read
+  chartsearchai's files, the first two listed by the ratchet; and test resources both sides' tests read, as
+  `DrugSafetyStatusTest`'s `conformance/dual-provider-conformance.v1.json`, wait on the test resources' split (Decision
+  850's Not yet).
+- Texts written before `3a4cc1af4` still describe the check by the phrase: `README.md`, the javadoc of
+  `ChartSearchService`, `CitationGroundingVerifier`, `ActiveOrderCitationFidelityCheck` and the phrase constant
+  itself, comments of `ActiveOrderCitationFidelityTest`, and decisions of that time, 76's residue paragraph and 77
+  among them. The noun the check counts since is found by `indexOf`, so a plural or a negation ("active orders", "no
+  active order") is a claim too: a plural raises an accusation where those texts say it silences the check, and the
+  README's "it is a floor on the active-order claims an answer really makes and never a ceiling" and its stock-install
+  readings no longer hold. Correcting them, and whether the noun takes a word boundary, is a change of its own.
+- No test holds the noun over the side's own code, whose class-only chip sentence spells `"active order " +
+  partnerName`; `ActiveOrderInteractionPhraseChartTest` holds chartsearchai's alone.
+- A path a side test builds itself, or a climb out of a folder the locator answers (`getParent()`, `resolve("..")`),
+  binds to nothing of chartsearchai's; review and the module step hold them.
+- The noun inside a longer literal of chartsearchai's, as the injector's `" in active order"`, is beyond
+  `ActiveOrderInteractionPhraseChartTest`, which reads a whole literal.
+- A name of the standing entry assembled at runtime escapes `ArchitectureGuardTest`'s reading, as it did the whole-tree
+  text walk, and neither read omod, whose controller serves answers too.
+
+Pinned by `DrugSafetyBoundaryRatchetTest.theDrugSafetySidesTestsReachNothingNewOfChartSearchAi`,
+`DrugSafetyBoundaryRatchetTest.theTestsReadingListsAllTheTestInfrastructureDoesNotName`,
+`ArchitectureGuardTest.noApiClassOfChartSearchAisReachesTheUnboundedPass`, `ActiveOrderInteractionPhraseChartTest`,
+`DrugSafetyFilesTest`, and the side's halves, `StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass`,
+`ActiveOrderInteractionPhraseTest.theRenderedPhraseIsSpelledOutInExactlyOnePlaceInTheSidesCode` and
+`AboveFloorRuleJoinAgreementTest.noProductionClassOutsideTheValidatorNamesWhatWasWidenedForThisClass`.

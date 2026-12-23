@@ -21,12 +21,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 
 /**
  * {@link DrugSafetyValidator#ACTIVE_ORDER_INTERACTION_PHRASE} has two readers since issue #377 — the
  * renderer that writes an interaction chip's detail, and {@code ActiveOrderCitationFidelityCheck},
- * which recognises the same claim in an ANSWER in order to ask what chart record was cited for it.
+ * which recognises the same claim in an ANSWER, by the noun derived from it,
+ * {@link DrugSafetyValidator#ACTIVE_ORDER_NOUN}, in order to ask what chart record was cited for it.
  * They must be one string or the check silently stops matching what the renderer writes.
  *
  * <p><b>This reads the SOURCE, and that is the point.</b> A behavioural case asserting that a chip's
@@ -37,8 +37,10 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
  * SHAPE because an {@code &&}/{@code ||} slip was green under the whole behavioural suite.
  *
  * <p><b>Two channels, because one of them was defeated in review.</b> The first asserts the literal
- * is written out once. Round 1 of this PR's review defeated it in a form that is semantically the
- * defect and textually not the obvious edit — splitting the render site into
+ * is written out once in the side's code, where chartsearchai's {@code ActiveOrderInteractionPhraseChartTest}
+ * asserts its own code writes it nowhere, each reading its own sources (ADR Decision 853). Round 1 of
+ * this PR's review defeated the first in a form that is semantically the defect and textually not the
+ * obvious edit — splitting the render site into
  * {@code " interacts with active order" + " "}, which reads the constant nowhere, renders the same
  * string, and left this test green. So the second channel asserts the SHAPE the render site must
  * have: the detail is built by reading the constant. Neither subsumes the other — the first catches a
@@ -55,11 +57,11 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 public class ActiveOrderInteractionPhraseTest {
 
 	@Test
-	public void theRenderedPhraseIsSpelledOutInExactlyOnePlaceInProduction() throws IOException {
+	public void theRenderedPhraseIsSpelledOutInExactlyOnePlaceInTheSidesCode() throws IOException {
 		String literal = "\"" + DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE + "\"";
 		List<String> sites = new ArrayList<String>();
 		int scanned = 0;
-		Path main = ModuleSourceRoot.repoRoot().resolve("api/src/main/java");
+		Path main = DrugSafetyFiles.mainSources();
 		try (Stream<Path> files = Files.walk(main)) {
 			for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))
 					::iterator) {
@@ -82,11 +84,10 @@ public class ActiveOrderInteractionPhraseTest {
 				"the scan must reach production sources, or this passes vacuously; scanned "
 						+ scanned + " file(s) under " + main);
 		assertEquals(1, sites.size(),
-				"the phrase must be spelled out once — the constant's own declaration — and read from "
-						+ "there everywhere else, or the renderer and ActiveOrderCitationFidelityCheck "
-						+ "can come apart with the whole suite green. Found: " + sites);
-		assertTrue(sites.get(0).startsWith("org/openmrs/module/chartsearchai/reference/"
-				+ "DrugSafetyValidator.java"),
+				"the phrase must be spelled out once in the side's code — the constant's own declaration — "
+						+ "and read from there everywhere else in it, or the renderer and a recogniser of the "
+						+ "claim can come apart with the whole suite green. Found: " + sites);
+		assertTrue(sites.get(0).startsWith("DrugSafetyValidator.java:"),
 				"and the one spelling must be the constant's own declaration. Found: " + sites);
 	}
 
@@ -112,8 +113,7 @@ public class ActiveOrderInteractionPhraseTest {
 
 	@Test
 	public void theChipDetailIsBuiltByReadingTheConstant() throws IOException {
-		Path validator = ModuleSourceRoot.repoRoot().resolve("api/src/main/java/org/openmrs/module/"
-				+ "chartsearchai/reference/DrugSafetyValidator.java");
+		Path validator = DrugSafetyFiles.mainSource("DrugSafetyValidator.java");
 		List<String> reads = new ArrayList<String>();
 		int line = 0;
 		for (String text : Files.readAllLines(validator, StandardCharsets.UTF_8)) {

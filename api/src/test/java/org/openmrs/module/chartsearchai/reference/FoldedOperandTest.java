@@ -462,8 +462,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 	 */
 	@Test
 	public void onlyTheAliasSetterWritesEitherAliasList() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "DrugReference.java");
+		SourceScan scan = new SourceScan("DrugReference.java");
 		SourceScan.Region setter = scan.body("public void setAliases(List<String> aliases) {");
 		// The receiver is deliberately optional and unpinned. Written as "this.foldedAliases =" the
 		// needle was defeated three ways in one review — a bare assignment with no receiver at all, a
@@ -508,8 +507,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 	 */
 	@Test
 	public void hasActiveDrugComparesThroughTheFoldedMatcherAndFoldsNothingInItsLoop() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "PatientClinicalContext.java");
+		SourceScan scan = new SourceScan("PatientClinicalContext.java");
 		SourceScan.Region loop = scan.body("for (String folded : foldedActiveDrugNames) {");
 		// The ARGUMENTS and not only the call, plus the hoist above the loop. Requiring the call alone
 		// left `matchesFoldedOrderName(folded, tokenFor(n))` — a private helper doing the fold — green
@@ -552,8 +550,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 	 */
 	@Test
 	public void everyAliasScanReadsTheStoredFoldedList() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "DrugReference.java");
+		SourceScan scan = new SourceScan("DrugReference.java");
 		// Both operands already folded, so nothing in these four may fold anything at all.
 		String[] foldNothing = {
 				"boolean matchesFoldedText(String foldedLowerText) {",
@@ -630,8 +627,7 @@ public class FoldedOperandTest extends FoldedOperandTestSupport {
 	 */
 	@Test
 	public void theDoseArmsClauseGateReadsTheClauseTheArmFolded() throws IOException {
-		SourceScan scan = new SourceScan("src/main/java/org/openmrs/module/chartsearchai/reference/"
-				+ "DrugSafetyValidator.java");
+		SourceScan scan = new SourceScan("DrugSafetyValidator.java");
 		SourceScan.Region gate = scan.body(
 				"private static boolean namesSubstance(String foldedClause, List<DrugReference> rows) {");
 		assertContains(scan, gate, "matchesFoldedText(", "namesSubstance");

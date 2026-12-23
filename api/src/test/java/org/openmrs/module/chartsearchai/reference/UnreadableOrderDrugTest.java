@@ -141,8 +141,7 @@ public class UnreadableOrderDrugTest extends BaseModuleContextSensitiveTest {
 	/** What the coded drug's own name is collected as — the one token an unreadable drug costs. */
 	private static final String DRUG_TOKEN = "aspirin";
 
-	private static final String RELATIVE_SOURCE =
-			"src/main/java/org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder.java";
+	private static final String RELATIVE_SOURCE = "PatientClinicalContextBuilder.java";
 
 	/** The logger the two WARN assertions capture — the builder's own, so a line from a neighbouring
 	 *  class in the same package cannot satisfy them. */

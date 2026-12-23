@@ -186,7 +186,8 @@ import org.opentest4j.AssertionFailedError;
  * {@link #TEST_INFRASTRUCTURE_DIGEST}. Nor is what a test reaches of chartsearchai otherwise than by a name, as the
  * module's Spring context a context-sensitive test runs in, or a file it reads by a path it builds itself. A side test
  * locates the side's own files through the side's {@code DrugSafetyFiles}, which answers the side's folders alone, and
- * chartsearchai's {@code ModuleSourceRoot}, which answers the module's roots, is a name this lists (ADR Decision 853).
+ * chartsearchai's {@code ModuleSourceRoot}, which answers the module's roots, is a name this refuses (ADR Decisions
+ * 853, 855).
  */
 public class DrugSafetyBoundaryRatchetTest {
 
@@ -212,15 +213,11 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * package's folder of the module's test sources without {@code .java}, and the target names a class of
 	 * chartsearchai's main or test sources, but for what {@link #TEST_INFRASTRUCTURE} and
 	 * {@link #TEST_INFRASTRUCTURE_DIGEST} name, which is not listed. Each is one still to cut, so this list may only
-	 * shrink, but for an entry that moves with its binding. Those here appeared when ADR Decision 853 took
-	 * {@code ModuleSourceRoot} out of {@link #TEST_INFRASTRUCTURE}: reaches all along, of the files whose reads of
-	 * chartsearchai's files that decision leaves to steps of their own. ADR Decision 854 cut one of the two, moving
-	 * {@code CautionLeadTailParityTest} to chartsearchai's tests with the caution tail it reads.
+	 * shrink, but for an entry that moves with its binding. It held the reaches of {@code ModuleSourceRoot} that ADR
+	 * Decision 853 exposed when it took that class out of {@link #TEST_INFRASTRUCTURE}, which ADR Decisions 854 and 855
+	 * cut.
 	 */
-	private static final List<String> WHAT_ITS_TESTS_REACH = Arrays.asList(
-		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.apiRoot()",
-		"SlicedReferenceRowProvenanceTest -> org.openmrs.module.chartsearchai.ModuleSourceRoot.omodRoot()",
-		"SlicedReferenceRowProvenanceTest -> type org.openmrs.module.chartsearchai.ModuleSourceRoot");
+	private static final List<String> WHAT_ITS_TESTS_REACH = Collections.<String> emptyList();
 
 	/**
 	 * The test classes of chartsearchai's that the side's tests use as any module's tests would their own (ADR Decision

@@ -16,10 +16,10 @@ import java.nio.file.Paths;
 
 /**
  * The drug-safety side's own files, for the side's tests that read them by path: its main sources, its compiled
- * classes, and a build-output folder of its own (ADR Decision 853). Each is the side's folder and never a root above it,
- * so a side test that locates a file through this reads the side's alone; chartsearchai's {@code ModuleSourceRoot},
- * which answers the module's roots, is a reach {@code DrugSafetyBoundaryRatchetTest} lists. The module step changes the
- * folders here, once.
+ * classes, its test sources and compiled test classes, and a build-output folder of its own (ADR Decisions 853, 855).
+ * Each is the side's folder and never a root above it, so a side test that locates a file through this reads the
+ * side's alone; chartsearchai's {@code ModuleSourceRoot}, which answers the module's roots, is a reach
+ * {@code DrugSafetyBoundaryRatchetTest} refuses. The module step changes the folders here, once.
  *
  * <p>Found by walking up from the working directory, which surefire sets to the module, so the first or second step
  * finds it. Each folder but the build output must exist and a named file too, or the lookup throws: a guard that reads
@@ -58,6 +58,16 @@ final class DrugSafetyFiles {
 	/** @return the folder of the side's compiled main classes */
 	static Path classes() {
 		return existingFolder(moduleRoot().resolve("target/classes/" + PACKAGE_FOLDER));
+	}
+
+	/** @return the side's test source folder, the one holding {@code DrugSafetyFilesTest.java} */
+	static Path testSources() {
+		return existingFolder(moduleRoot().resolve("src/test/java/" + PACKAGE_FOLDER));
+	}
+
+	/** @return the folder of the side's compiled test classes */
+	static Path testClasses() {
+		return existingFolder(moduleRoot().resolve("target/test-classes/" + PACKAGE_FOLDER));
 	}
 
 	/**

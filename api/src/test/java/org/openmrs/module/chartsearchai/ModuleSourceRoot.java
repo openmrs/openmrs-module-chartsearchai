@@ -28,11 +28,10 @@ import java.nio.file.Paths;
  * about which module root that is without anything turning red — a structural guard that silently
  * reads nothing, or reads the wrong tree, passes.
  *
- * <p>The drug-safety side's tests do not use this, but for those
- * {@code DrugSafetyBoundaryRatchetTest} lists as still to cut: they find the side's own files through
- * the side's {@code DrugSafetyFiles}, which answers the side's folders alone and throws where a file
+ * <p>The drug-safety side's tests do not use this: they find the side's own files through the
+ * side's {@code DrugSafetyFiles}, which answers the side's folders alone and throws where a file
  * is missing, where this answers the module's roots, chartsearchai's files beneath them (ADR
- * Decision 853).
+ * Decisions 853, 855).
  */
 public final class ModuleSourceRoot {
 

@@ -19,6 +19,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -42,7 +44,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * so a case built through that seam would assert nothing about it.
  *
  * <p>One case is not about a rule and so does not:
- * {@link #everyDatasetFixtureOnTheTestClasspathParsesToEntriesUnderItsOwnParser} sweeps the FIXTURE
+ * {@link #everyDatasetFixtureOfTheSidesParsesToEntriesUnderItsOwnParser} sweeps the side's FIXTURE
  * CORPUS through the real parsers directly, because what it asks — can a test written against this
  * fixture fail at all? — is a question about the files rather than about a load, and copying every one
  * of them into the application data directory to ask it would answer the same question more slowly.
@@ -1276,7 +1278,7 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	}
 
 	/**
-	 * The blind check issue #242 is really about, closed for the whole fixture corpus. A {@code ddinter}
+	 * The blind check issue #242 is really about, closed for the side's fixture corpus. A {@code ddinter}
 	 * fixture omitting {@code interactions} parses to nothing, so every absence assertion built on it
 	 * passes whatever the production code does. Issue #242 records two tests of issue #183's measurement
 	 * pass as having been in that state, and says plainly that it relayed the finding rather than
@@ -1289,7 +1291,9 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	 * like one that cannot: the mutation that shows this one can is removing the twin fixture's
 	 * {@code interactions} key, which reddens it.
 	 *
-	 * <p>It drives the real parser over every dataset fixture on the test classpath and requires each to
+	 * <p>It drives the real parser over every dataset fixture of the side's own test-resource root, listed through
+	 * {@code DrugSafetyFiles.testResources()} and not from the class path, which holds chartsearchai's fixtures too
+	 * (ADR Decision 856; chartsearchai's have a sweep of their own), and requires each to
 	 * declare the tables its own parser needs and to produce at least one entry, so a fixture authored
 	 * into that shape reddens here instead of quietly disarming whatever test is written against it.
 	 * <b>All THREE parsers</b>, which is why the ATC sample is swept from its own directory rather than
@@ -1307,10 +1311,10 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 	 * assertion inside its own loop, which is the same failure shape one level up.
 	 */
 	@Test
-	public void everyDatasetFixtureOnTheTestClasspathParsesToEntriesUnderItsOwnParser() throws Exception {
-		File dir = new File(getClass().getClassLoader().getResource(FIXTURE_DIR).toURI());
+	public void everyDatasetFixtureOfTheSidesParsesToEntriesUnderItsOwnParser() throws Exception {
+		File dir = DrugSafetyFiles.testResources().resolve(FIXTURE_DIR).toFile();
 		File[] fixtures = dir.listFiles();
-		assertNotNull(fixtures, "the fixture directory should be on the test classpath: " + dir);
+		assertNotNull(fixtures, "the side's fixture folder should exist: " + dir);
 
 		List<String> checked = new ArrayList<String>();
 		List<String> unrecognized = new ArrayList<String>();
@@ -1353,10 +1357,10 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 		// form — it has had a collector form since issue #266, but the one rule that form can report
 		// (no-line-yielded-an-entry) fires exactly when the parse emits nothing, so for this leg the
 		// emptiness below is the whole check and a collector would add no assertion.
-		File atc = new File(getClass().getClassLoader()
-				.getResource(DrugReferenceTestSupport.ATC_SAMPLE).toURI()).getParentFile();
+		Path atcSample = Paths.get(DrugReferenceTestSupport.ATC_SAMPLE);
+		File atc = DrugSafetyFiles.testResources().resolve(atcSample.getParent()).toFile();
 		File[] atcFixtures = atc.listFiles();
-		assertNotNull(atcFixtures, "the ATC fixture directory should be on the test classpath: " + atc);
+		assertNotNull(atcFixtures, "the side's ATC fixture folder should exist: " + atc);
 		List<String> atcChecked = new ArrayList<String>();
 		for (File fixture : atcFixtures) {
 			// Extension-filtered like the leg above: a subdirectory here would reach FileInputStream and
@@ -1376,14 +1380,15 @@ public class DrugReferenceValidityContextTest extends BaseModuleContextSensitive
 		assertEquals("[]", unrecognized.toString(),
 				"a fixture whose name selects no parser is not swept, so teach this sweep which parser "
 						+ "reads it rather than leaving it unchecked");
-		assertTrue(checked.size() > 40,
+		assertTrue(checked.contains(DELIBERATELY_MIS_SHAPED), "the sweep must have checked " + DELIBERATELY_MIS_SHAPED
+				+ ", the side's known-bad fixture, or it read some other folder: " + checked);
+		assertTrue(checked.size() > 100,
 				"the enumeration has to find the fixtures, or every check inside it is vacuous — found "
 						+ checked.size() + ": " + checked);
-		// Weaker than its JSON counterpart and worth saying so: `atc` is derived from ATC_SAMPLE's own
-		// URL, so that file is in the listing by construction. What can actually fall here is the
-		// extension filter above drifting off the corpus, which is the whole of what this buys.
-		assertFalse(atcChecked.isEmpty(),
-				"the .tsv filter no longer matches anything in " + atc);
+		// The listing is the side's own folder, so it must hold ATC_SAMPLE itself: a wrong folder, or the extension
+		// filter above drifting off the corpus, falls here.
+		assertTrue(atcChecked.contains(atcSample.getFileName().toString()),
+				"the sweep must have checked " + atcSample.getFileName() + " in " + atc + ": " + atcChecked);
 		assertEquals("[]", wrong.toString(),
 				"every fixture must parse to entries under the parser its name selects, and only "
 						+ DELIBERATELY_MIS_SHAPED + " must not");

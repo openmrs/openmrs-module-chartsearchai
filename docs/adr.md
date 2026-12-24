@@ -10624,7 +10624,8 @@ of its (drug, condition) keys name more than one note.
   decided the other two. **This is a model's reading against a stated rubric, not a clinician's review.**
   Agents running on one model make correlated errors, so the agreement overstates reliability.
 - Every verdict, the note quote it rests on, the note's SHA-256 and the population counts are recorded in
-  `api/src/test/resources/eval/derived-tier-precision-sample.json`. `DerivedTierPrecisionSampleTest`
+  `api/src/test/resources/eval/derived-tier-precision-sample.json` (**Amended by Decision 856**: in the drug-safety
+  side's root, `api/src/test/drug-safety-resources`, under the same class-path name). `DerivedTierPrecisionSampleTest`
   fails the build when the shipped knowledge base stops being the one measured. Since #485 the join above
   is its own code, and it re-derives every recorded weight through it rather than reading one total from
   the sample file, so editing a number there no longer turns it green; its class javadoc lists what it
@@ -39784,7 +39785,8 @@ production code changes.
     the other 36 run in the module's Spring context, which `moduleApplicationContext.xml`'s scan of
     `org.openmrs.module.chartsearchai` builds, chartsearchai's beans beside the side's;
   - at least 78 of its files name a file of the module's test resources by a string literal, 127 files, 32 of which a
-    test of chartsearchai's names too;
+    test of chartsearchai's names too; **Amended by Decision 856**: those the side's tests name sit in a root of the
+    side's own, and `DrugSafetyResourceBoundaryTest` holds the side's tests to it;
   - seven of its files read files of chartsearchai's by path: `AboveFloorRuleJoinAgreementTest`,
     `ActiveOrderInteractionPhraseTest` and `StandingChartAlertsTest` walk `api`'s main sources;
     `DrugSafetyBoundaryRatchetTest` walks its main and test sources and reads their classes and the root pom;
@@ -39800,7 +39802,8 @@ production code changes.
     chartsearchai's tests name (Decision 853 measures it).** **Amended by Decision 854**: `CautionLeadTailParityTest` is
     chartsearchai's, with the caution tail it reads. **Amended by Decision 855**: `SlicedReferenceRowProvenanceTest`
     reads the side's test sources and compiled test classes alone, and `DerivedTierFixtureChartTest` holds
-    chartsearchai's tests to the rule it held over both.
+    chartsearchai's tests to the rule it held over both. **Amended by Decision 856**: `DrugReferenceValidityContextTest`
+    sweeps the side's own root, and `ChartSearchAiFixtureCorpusTest` chartsearchai's.
   - the side's settings keep chartsearchai's names, `chartsearchai.drugReference.enabled` among them, and its data
     folder.
 - The exempt infrastructure is not free of chartsearchai: `LogCapture.MODULE_LOGGER` is the package of
@@ -40106,6 +40109,7 @@ their own. No production code changes but javadoc.
   `SlicedReferenceRowProvenanceTest`'s fixture guard reads both sides' tests and splits unevenly, chartsearchai's half
   reading the side's test sources. **Amended by Decision 855**: split so, through a guard both halves ask.
   `DrugReferenceValidityContextTest` sweeps the fixture folder, which waits on the test resources' split.
+  **Amended by Decision 856**: it sweeps the side's own root.
 
 ### Rejected
 
@@ -40153,7 +40157,8 @@ their own. No production code changes but javadoc.
   `DrugSafetyStatusTest`'s `conformance/dual-provider-conformance.v1.json`, wait on the test resources' split (Decision
   850's Not yet). **Amended by Decision 854**: `CautionLeadTailParityTest` is chartsearchai's.
   **Amended by Decision 855**: `SlicedReferenceRowProvenanceTest` reads the side's test sources and compiled test
-  classes alone.
+  classes alone. **Amended by Decision 856**: `DrugReferenceValidityContextTest` sweeps the side's own root, and the
+  conformance file splits into each side's cases.
 - Texts written before `3a4cc1af4` still describe the check by the phrase: `README.md`, the javadoc of
   `ChartSearchService`, `CitationGroundingVerifier`, `ActiveOrderCitationFidelityCheck` and the phrase constant
   itself, comments of `ActiveOrderCitationFidelityTest`, and decisions of that time, 76's residue paragraph and 77
@@ -40354,7 +40359,8 @@ the two edges where one could.
 - Where an answer holds "can be " but no tail, and the knowledge-base scan would throw, main stated no measurement.
   The check now states `[]`, because it searched first. No production path reaches this.
 - `SlicedReferenceRowProvenanceTest`'s three reaches, the split of the test resources, and the side's Spring context
-  remain (Decision 853). **Amended by Decision 855**: the three reaches are cut.
+  remain (Decision 853). **Amended by Decision 855**: the three reaches are cut. **Amended by Decision 856**: the test
+  resources are split.
 
 Pinned by `OpeningDrugTest`, `CautionLeadTailParityTest`, `LlmInferenceServiceListedMedicationsContextTest`, and
 `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.
@@ -40422,7 +40428,8 @@ code, the halves find what main's scan found. No production code changes.
   That is the old listing's boundary rule wherever a fixture's own name is such a run.
   `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName` checks that of each fixture: chartsearchai's
   half may list chartsearchai's resources, and the side's half lists no folder. Asked of the class loader, a name
-  resolves in a test jar as in a folder.
+  resolves in a test jar as in a folder. **Amended by Decision 856**: it lists chartsearchai's root alone, and
+  `DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName` checks the side's root.
 - **The probes are the guard's own.** They name nothing but its machinery, so no change to another test, a fixture or
   the slice list touches them:
   - `DerivedTierFixtureProbeLoads`, which reaches a fixture each way main's probes held: a method reaching it through
@@ -40584,12 +40591,14 @@ code, the halves find what main's scan found. No production code changes.
 - Three listed slices are named by chartsearchai's tests and by no side test but `SlicedReferenceRowProvenanceTest`:
   `ddi-issue338-allergy-cross-reactivity.json`, `ddi-folded-minor-class-pair.json` and
   `ddi-folded-moderate-class-pair.json`. The test resources' split keeps every listed slice with the side, or splits
-  the list.
+  the list. **Closed by Decision 856**, every listed slice in the side's root.
 - Found by name, a fixture resolves only under `chartsearchai-test/`. One the resources' split moves elsewhere
   resolves nowhere, and a review round measured chartsearchai's rule case staying green while a tier-on test loaded
   it. The split keeps the folder's name in both modules, which the class loader searches alike, or hands the guard
   each folder's prefix. It also gives each half a name-grammar check over each folder it uses, the side's half one
   over its own; `everyFixtureInTheFolderIsFoundByItsOwnName`'s floor of 100 fixtures is the shared folder's.
+  **Closed by Decision 856**: the folder keeps its name in both roots, each half checks its own root's names, and
+  chartsearchai's floor is a non-empty listing.
 - In a separate repository, chartsearchai's half sees the side's tests as a test jar: compiled classes, no sources. A
   design round found 114 of the then 422 chartsearchai test files reaching other fixtures without the side's sources.
   The guard reads folders alone, so chartsearchai's build unpacks the side's test classes, and a test-sources jar the
@@ -40610,7 +40619,209 @@ code, the halves find what main's scan found. No production code changes.
   members, and a helper's body spelling its fixture as a literal. Review rounds listed each with the change that leaves
   every case green.
 - The side's tests reach nothing of chartsearchai that the ratchet attributes. Test resources both sides read, and the
-  Spring context, remain (Decision 850's Not yet).
+  Spring context, remain (Decision 850's Not yet). **Amended by Decision 856**: the test resources are split; the
+  Spring context remains.
 
 Pinned by `SlicedReferenceRowProvenanceTest`, `DerivedTierFixtureChartTest`, `DerivedTierFixtureGuardTest`,
 `DrugSafetyFilesTest` and `DrugSafetyBoundaryRatchetTest`.
+
+## Decision 856: The drug-safety side's test resources sit in a root of their own
+
+**Status: Accepted** (December 2026).
+api's test resources sat in one root, `api/src/test/resources`, which both sides' tests read (Decision 850's Not yet).
+The side's resources, those its tests name whoever else names them, move unrenamed to a root of the side's own,
+`api/src/test/drug-safety-resources`, which api's build copies to the one class path beside chartsearchai's. Every
+class-path name stays as it was, and the root a file sits in records its owner. The conformance file both sides read
+splits into each side's cases. `DrugSafetyResourceBoundaryTest` holds the side's tests to the side's resources, and
+each side sweeps its own fixtures for a parse to entries and checks their names against the guard's grammar.
+chartsearchai's tests may read the side's resources by class-path name, as they may reach the side's classes. No
+production code changes.
+
+### Context
+
+- Decision 850's Not yet: "at least 78 of its files name a file of the module's test resources by a string literal,
+  127 files, 32 of which a test of chartsearchai's names too".
+- Decision 853 left `DrugReferenceValidityContextTest`'s sweep of the fixture folder, and `DrugSafetyStatusTest`'s
+  conformance file, to this split.
+- Decision 855's Not yet: the split keeps every listed slice with the side or splits the list; a fixture is found by its
+  name under `chartsearchai-test/` alone, so the split keeps that folder's name in both modules or hands the guard each
+  folder's prefix; and each half gets a name-grammar check over each folder it uses.
+
+### Decision
+
+- **A root of the side's own, under unchanged names.** `api/src/test/drug-safety-resources` is a second filtered
+  `<testResource>` of `api/pom.xml`. Both roots copy to `target/test-classes`, so a moved fixture still resolves as
+  `chartsearchai-test/N.json`, and the guard's lookup by name (Decision 855) and every literal naming a moved file stay
+  as they were. The module step moves the root whole and renames its paths with the package.
+- **A resource the side's tests name is the side's**, whoever else names it: the side's tests may read nothing of
+  chartsearchai's, and chartsearchai's may read the side's (Decision 850's direction). The side's root holds the
+  fixtures the side's tests name, the brand list `ShippedAliasVocabularyTest` reads, the ATC sample, the drug-safety
+  eval, the derived-tier precision sample and the XML datasets the side's tests load. chartsearchai's root keeps:
+  - its own fixtures;
+  - `move-849-published.txt`, which two guards read by source path;
+  - its datasets and evals;
+  - `drug-safety-test-questions.txt`, the questions `NamedDrugsAreTheLookupsTest` asks;
+  - `TestingApplicationContext.xml` and `chartsearchai-hibernate.cfg.xml`, which the module's Spring context loads and
+    omod's build includes by path;
+  - `test-vocab.txt` and `EndToEndFullDataset.xml`, which no code names, the second a fixture
+    `docs/migration-querystore-plan.md` still plans to fix; what becomes of them is a change of its own.
+- **The conformance file splits.** Its `drug_safety_status` cases, which `DrugSafetyStatusTest` alone reads, go to
+  `conformance/drug-safety-status-conformance.v1.json` in the side's root, and `DrugSafetyStatusTest` reads them there;
+  chartsearchai's four families stay in `conformance/dual-provider-conformance.v1.json`. Each keeps the upstream
+  `schema_version`, each description names the other file, and README names both, and the harness revision whose cases
+  they carry unchanged, `6e0f3cf245`.
+- **`DrugSafetyResourceBoundaryTest`, beside the ratchet in `api.impl`, holds the side's tests to the side's
+  resources.** It reads the side's test sources once, following links, with javac's parser at the build's source
+  level, which the ratchet's `buildSource()` reads, for their string literals, a unit javac cannot parse failing the
+  reading; and it lists four places: the side's test resources; the side's shipped resources, the files of
+  `src/main/resources/chartsearchai` a string literal of the side's main sources names, as the module step moves them
+  with that code; chartsearchai's test resources; and the module's other main resources. A literal names a listed file
+  where the file's path below its root, or its bare name, occurs in it on a boundary. Its cases:
+  - the side's tests name no file of chartsearchai's. Three planted sources are read beside them, each naming a file
+    picked at run time from one of chartsearchai's groups (a fixture, a top-level test resource, a main resource), one
+    after a `'"'` character literal; each must be refused what it plants. A fourth holds that fixture's name with a
+    letter or a digit before it, a `.` before it, or a letter, a `-` or a `_` after it, and must name nothing, which
+    holds the boundary rule;
+  - every file of the side's root is named by a side test, but the probe fixture the guard's support folds from
+    constants, exempt by name, the exemption failing once a literal names that fixture or it is gone;
+  - the reading took every `.java` file beneath the side's test folder, listed apart from it, above a floor, and found
+    the guard's own probe path;
+  - no bare name is listed twice, in one place or two: a literal naming one would resolve to either file, and two test
+    roots holding one path copy into one folder, the later overwriting the earlier unseen;
+  - api's build copies no resource root but those places' own, read off `api/pom.xml`, a profile's build included: a
+    root they left out would hold files of no owner, and one of its files under a name another root holds would
+    overwrite that one unseen. It reads those two lists alone: a plugin execution copying resources, as the resources
+    plugin's `copy-resources`, escapes it, and the pom has none.
+- **Not the string check of paths Decision 853 rejected**, which a path built with `Paths.get` escapes, binding to the
+  JDK alone. These tests load resources by class-path name, which a literal spells, so the check reads names. A path
+  built with `Paths.get` escapes it too, as do a file name assembled from anything but adjacent string literals, which
+  javac's parser folds into one, a folder listed from the class path, a name no literal spells whole, as a resource
+  bundle's base name, and a name differing from a file's in letter case alone, which a case-insensitive disk resolves.
+- **Each side sweeps its own fixtures.**
+  - The side's, `DrugReferenceValidityContextTest.everyDatasetFixtureOfTheSidesParsesToEntriesUnderItsOwnParser`,
+    renamed, lists the side's root through a new accessor, `DrugSafetyFiles.testResources()`, rather than the class
+    path, and requires its known-bad fixture among what it checked. Its listing of the ATC sample's folder does the
+    same, and must hold `atc-sample.tsv`.
+  - chartsearchai's, `ChartSearchAiFixtureCorpusTest`, lists chartsearchai's fixtures and adds the side's known-bad
+    one. It chooses each one's parser by its name and makes one emptiness check, through the side's public
+    `ddiFixtureEntries` and `fixtureEntries`, and requires that it checked every one and that only the known-bad one
+    parses to nothing. Under both parsers a missing table parses to no entry, so emptiness catches what the side's
+    sweep's missing-table finding does.
+  - chartsearchai's root holds no ATC folder (`ChartSearchAiFixtureCorpusTest.chartSearchAisRootHoldsNoAtcFolder`):
+    the side's ATC parser alone reads an ATC fixture, and publishes no form a test of chartsearchai's could sweep one of
+    its own with, so the ATC folder the side's sweep parses is the side's alone. A `.tsv` outside an ATC folder is swept
+    by neither, as on main.
+- **Each half checks its fixtures' names against the guard's grammar**:
+  - the side's in `DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName`, over the side's root, above
+    a floor;
+  - chartsearchai's in `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName`, over chartsearchai's
+    root alone, which the split shrank, so its floor is a non-empty listing.
+
+  Each walks its fixture folder whole, following links, so a fixture below the folder's top, which the guard cannot
+  find, fails it; that keeps whole each sweep's listing of the folder's top.
+- **`DrugSafetyFilesTest.theTestResourcesAreTheSidesOwnRoot`** holds the new accessor to the side's root, as Decision
+  855 held the last two, since the ratchet cannot see a path.
+- **Where a side test resource goes** is written in the side's instruction file.
+
+### Rejected
+
+- **Folders by owner under the one root**, this step's first design. A renamed fixture folder rewrites 162 lines in 76
+  of the side's test files and 108 in 50 of chartsearchai's, and hands the guard two prefixes. The module step would
+  then rename it again with the package.
+- **Owners recorded and the files left where they are**: the module step would move them unheld, and the side's sweep
+  would keep reading chartsearchai's fixtures.
+- **The resources both sides name copied to each**: two copies drift.
+- **The resources both sides name kept with chartsearchai**: the side's tests would read chartsearchai's files, against
+  Decision 850's direction.
+- **One relative path in both roots**: the resources plugin overwrites silently; a design round planted one, and the
+  side's copy won.
+- **A hand-written reader of literals**: a design round found a regex whose strings may cross lines missing a name
+  after a `'"'` character literal, in each of the four side files holding one.
+- **The guard's constant reader, or a copy of it**: it is private, and a copy is what Decision 855 rejected.
+- **Publishing the side's package-private `parse`** for chartsearchai's sweep: Decisions 841 and 846 refuse publishing
+  members only tests use, and the public helpers lose nothing.
+- **A floor of 100 on chartsearchai's name-grammar check**, Decision 855's: chartsearchai's root keeps 42 fixtures.
+- **Publishing a parser of the side's for any ATC file**, for an ATC fixture of chartsearchai's that none has: Decisions
+  841 and 846 refuse publishing members only tests use, and refusing the folder keeps swept every ATC fixture where
+  main swept one.
+- **Pinning the shipped folder's files by name**, a review round's fix for a resource of chartsearchai's put there: a
+  file the side's main code comes to load would need the list changed, where the side's main sources already say
+  which are the side's.
+
+### Measured (2026-12-24)
+
+- Who names each of the 158 fixtures, as `DerivedTierFixtureGuard.fixturesNamedBy` reads a test file (calibrated: it
+  finds `SlicedReferenceRowProvenanceTest` naming `ddi-self-interaction.json`, and nothing in a class naming nothing):
+  - each side's tests read against that side's test sources alone, so chartsearchai's without the side's helpers, as
+    main `756c7366f` stood: 92 the side's tests alone, 42 chartsearchai's alone, 24 both, none neither. A throwaway
+    copy of the guard measured it, and a review round reproduced it with the guard itself;
+  - chartsearchai's read against both sides' sources, as `DerivedTierFixtureChartTest` reads them, so through the side's
+    helpers too, driving the guard itself over this change's tree without its two new tests: 50, 42, 66 and none. The
+    two new tests name three more of the side's fixtures: its known-bad fixture and the guard's two probe fixtures. The
+    side's fixtures chartsearchai's tests reach are what the module step publishes (Not yet).
+- The side's root holds 131 files: 116 fixtures and the brand list under `chartsearchai-test/`, ten XML datasets, the
+  ATC sample, the two eval files and the side's conformance file.
+- A design round pointed the side's sweep at chartsearchai's folder in a copy, before it required its known-bad
+  fixture: its 27 cases stayed green, 42 fixtures passing its floor of 40.
+- Mutants, each run over `DrugSafetyResourceBoundaryTest`, `ChartSearchAiFixtureCorpusTest`,
+  `DrugReferenceValidityContextTest`, `DerivedTierFixtureGuardTest`, `DerivedTierFixtureChartTest`,
+  `DrugSafetyFilesTest` and `DrugSafetyStatusTest`, and each restored:
+
+  | Mutant | What fails among those classes |
+  |---|---|
+  | A side test naming a fixture of chartsearchai's by its path, a dataset of chartsearchai's root, or a main resource of chartsearchai's | `DrugSafetyResourceBoundaryTest.theSidesTestsNameNoResourceButTheSides` alone |
+  | The planted sources no longer read, or the main resources no longer refused | The same case alone |
+  | The side's root listed as chartsearchai's | That case and `DrugSafetyResourceBoundaryTest.apisBuildCopiesNoResourceRootTheseListsLeaveOut` |
+  | The side's shipped folder left among the main resources | That case and `DrugSafetyResourceBoundaryTest.noBareNameIsListedTwice` |
+  | A file no side test names put in the side's root, or the folded probe fixture's exemption dropped | `DrugSafetyResourceBoundaryTest.everyFileOfTheSidesRootIsNamedByTheSidesTests` alone |
+  | The exemption naming a file that is not there, or a committed dotfile put in the side's root | The same case alone |
+  | A `.DS_Store` put in the side's root | Nothing: the listing skips it by name |
+  | `drug-reference-unrecognised-severity.json`, a fixture of chartsearchai's the boundary test does not plant, copied into the side's root, at its own path or under its bare name in another folder | That case and `DrugSafetyResourceBoundaryTest.noBareNameIsListedTwice` |
+  | One side test file left out of the reading, `DrugSafetyFilesTest`, which names no resource | `DrugSafetyResourceBoundaryTest.theSidesTestsWereReadWhole` alone |
+  | `ShippedAliasVocabularyTest`, the one side test naming the brand list, left out instead (a review round's) | That case and `DrugSafetyResourceBoundaryTest.everyFileOfTheSidesRootIsNamedByTheSidesTests` |
+  | A `.` before a name read as a boundary, a name character after it read as one, or the boundary rule dropped for any occurrence of a name | `DrugSafetyResourceBoundaryTest.theSidesTestsNameNoResourceButTheSides` alone, through the plant of near misses |
+  | A unit javac cannot parse handed to the reading | Every case of `DrugSafetyResourceBoundaryTest`, its reading failing first |
+  | A file of chartsearchai's put in `src/main/resources/chartsearchai`, which the side's main sources do not name, and a side test naming it | `DrugSafetyResourceBoundaryTest.theSidesTestsNameNoResourceButTheSides` alone |
+  | Only `AlreadyOrderedDrug.java` of the side's main sources read, the first in path order, which names no shipped file | That case and `DrugSafetyResourceBoundaryTest.theSidesTestsWereReadWhole`, every shipped file then taken for chartsearchai's |
+  | A third test-resource root added to `api/pom.xml`, in its build or in a profile active by default | `DrugSafetyResourceBoundaryTest.apisBuildCopiesNoResourceRootTheseListsLeaveOut` alone |
+  | A linked folder in the side's test folder, holding a test that names a fixture of chartsearchai's | `DrugSafetyResourceBoundaryTest.theSidesTestsNameNoResourceButTheSides` alone |
+  | The same, with links no longer followed | Nothing: both listings of the side's tests miss the folder alike |
+  | chartsearchai's sweep discarding the curated parser's result, skipping the curated fixtures before their check, leaving out the side's known-bad fixture, not asking emptiness, or listing the side's root | `ChartSearchAiFixtureCorpusTest.everyDatasetFixtureOfChartSearchAisParsesToEntriesUnderItsOwnParser` alone |
+  | A fixture in chartsearchai's root whose name selects no parser, or a DDInter document named for the curated parser | The same case alone |
+  | An ATC fixture put in chartsearchai's root | `ChartSearchAiFixtureCorpusTest.chartSearchAisRootHoldsNoAtcFolder` alone |
+  | That DDInter document in the side's root instead | The side's sweep and `DrugSafetyResourceBoundaryTest.everyFileOfTheSidesRootIsNamedByTheSidesTests` |
+  | The side's sweep listing chartsearchai's folder, or its ATC listing another folder | The side's sweep alone |
+  | The side's name-grammar check listing chartsearchai's folder | `DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName` alone |
+  | A fixture with a `.` inside its name added to the side's root | That case and `DrugSafetyResourceBoundaryTest.everyFileOfTheSidesRootIsNamedByTheSidesTests` |
+  | The same added to chartsearchai's root | `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName` alone |
+  | A fixture below the top of the side's fixture folder | `DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName` and `DrugSafetyResourceBoundaryTest.everyFileOfTheSidesRootIsNamedByTheSidesTests` |
+  | The same below the top of chartsearchai's | `DerivedTierFixtureChartTest.everyFixtureInTheFolderIsFoundByItsOwnName` alone |
+  | `DrugSafetyFiles.testResources()` widened to `src/test` | `DrugSafetyFilesTest.theTestResourcesAreTheSidesOwnRoot`, the side's sweep and the side's name-grammar check |
+  | `DrugSafetyStatusTest` reading chartsearchai's conformance file | Its three cases that read the file, `DrugSafetyResourceBoundaryTest.theSidesTestsNameNoResourceButTheSides` and `.everyFileOfTheSidesRootIsNamedByTheSidesTests` |
+  | The side's root dropped from `api/pom.xml`, built clean | Cases loading a moved file through the class path, chartsearchai's sweep and the derived-tier guard's cases among them, whose probes load the guard's own fixtures, and `DrugSafetyResourceBoundaryTest.apisBuildCopiesNoResourceRootTheseListsLeaveOut`; the boundary test's other cases and the side's sweep, which list source folders, pass |
+- The api and omod suites pass.
+
+### Not yet
+
+- chartsearchai's tests read the side's fixtures and datasets by class-path name, so the module step publishes the
+  side's test resources with its test classes.
+- Texts of the side's name files and test classes of chartsearchai's where no check reads them, which the module step
+  finds and rewrites:
+  - files: a comment of `DrugSafetyValidator`'s, on the record's second stage, cites
+    `drug-reference-borrowed-alias-corroboration.json`; the description of the side's fixture
+    `drug-reference-rule-rows-rank-crossing.json` calls chartsearchai's `drug-reference-rule-rows-one-substance.json` its
+    sibling; and the side's conformance file's description names chartsearchai's, as this step means it to;
+  - test classes: comments of the side's sources, and descriptions of its fixtures, as `ddi-substance-name-row.json`'s
+    naming `SubstanceNameRowChartTest`.
+- The Spring context (Decision 850's Not yet).
+- The validation harness changed one of chartsearchai's conformance cases,
+  `provider.capabilities.configured-hub-visible-when-unready`, in `59ad40a361` (2026-11-15), to a single system-wide
+  provider; this module carries the case as it was at `6e0f3cf245`. Taking the new one changes what a test expects, a
+  change of its own.
+- `DrugSafetyResourceBoundaryTest` proves a file of the side's root is named by a side test, not used: a file whose last
+  user went while its literal stayed passes.
+- Both sweeps prove a fixture parses to entries, not that an entry carries what a test reads of it: a key misspelled
+  inside an entry is dropped, `DrugReference` ignoring keys it does not know, as on main.
+
+Pinned by `DrugSafetyResourceBoundaryTest`, `ChartSearchAiFixtureCorpusTest`, `DrugReferenceValidityContextTest`,
+`DerivedTierFixtureGuardTest`, `DerivedTierFixtureChartTest` and `DrugSafetyFilesTest`.

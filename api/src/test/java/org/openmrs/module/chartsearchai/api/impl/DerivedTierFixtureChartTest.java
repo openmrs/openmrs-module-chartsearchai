@@ -11,16 +11,16 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -78,19 +78,20 @@ public class DerivedTierFixtureChartTest {
 
 	/**
 	 * The guard finds a fixture by its name and never lists a folder, so it finds only a fixture whose own name it can
-	 * read off a literal. This half may read chartsearchai's resources, so it lists the folder and asks each fixture's
-	 * name of the guard (ADR Decision 855).
+	 * read off a literal, at the top of the folder. This half asks it each fixture beneath chartsearchai's own fixture
+	 * folder, at any depth, by its path there, so one below the top, which the guard cannot find, fails here (ADR
+	 * Decisions 855, 856); {@code DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName} asks it of the
+	 * side's.
 	 */
 	@Test
 	public void everyFixtureInTheFolderIsFoundByItsOwnName() throws IOException {
+		Path folder = ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + DerivedTierFixtureGuard.FIXTURE_DIR);
 		Set<String> fixtures = new TreeSet<String>();
-		try (DirectoryStream<Path> folder = Files.newDirectoryStream(
-			ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + DerivedTierFixtureGuard.FIXTURE_DIR), "*.json")) {
-			for (Path fixture : folder) {
-				fixtures.add(fixture.getFileName().toString());
-			}
+		try (Stream<Path> walk = Files.walk(folder, FileVisitOption.FOLLOW_LINKS)) {
+			walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))
+					.forEach(p -> fixtures.add(folder.relativize(p).toString().replace('\\', '/')));
 		}
-		assertTrue(fixtures.size() > 100, "expected the test fixtures, and found only " + fixtures);
+		assertFalse(fixtures.isEmpty(), "expected chartsearchai's test fixtures, and found none");
 		Set<String> unfound = new TreeSet<String>();
 		for (String fixture : fixtures) {
 			if (!Collections.singleton(fixture).equals(
@@ -99,6 +100,7 @@ public class DerivedTierFixtureChartTest {
 			}
 		}
 		assertEquals(Collections.<String> emptySet(), unfound, "the guard cannot find these fixtures by their names, "
-				+ "so a test loading one would escape it: name a fixture as a run of letters, digits, _ and - before .json");
+				+ "so a test loading one would escape it: name a fixture as a run of letters, digits, _ and - before .json, "
+				+ "at the top of the folder");
 	}
 }

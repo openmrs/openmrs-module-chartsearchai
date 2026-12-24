@@ -15,10 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,6 +63,34 @@ public class DerivedTierFixtureGuardTest {
 				Arrays.asList("PlantedTierTest", "AbsentTierTest")));
 		assertTrue(missing.getMessage().contains("AbsentTierTest"),
 			"the failure must name the class not found: " + missing.getMessage());
+	}
+
+	/**
+	 * The guard finds a fixture by its name and never lists a folder, so it finds only a fixture whose own name it can
+	 * read off a literal, at the top of the folder: each fixture beneath the side's own folder, at any depth, is asked of
+	 * it by its path there (ADR Decisions 855, 856), so one below the top, which the guard cannot find, fails here.
+	 */
+	@Test
+	public void everyFixtureOfTheSidesIsFoundByItsOwnName() throws IOException {
+		Path folder = DrugSafetyFiles.testResources().resolve(DerivedTierFixtureGuard.FIXTURE_DIR);
+		Set<String> fixtures = new TreeSet<String>();
+		try (Stream<Path> walk = Files.walk(folder, FileVisitOption.FOLLOW_LINKS)) {
+			walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))
+					.forEach(p -> fixtures.add(folder.relativize(p).toString().replace('\\', '/')));
+		}
+		assertTrue(fixtures.size() > 100, "expected the side's test fixtures, and found only " + fixtures);
+		DerivedTierFixtureGuard guard = new DerivedTierFixtureGuard(Collections.singletonList(DrugSafetyFiles.testSources()),
+			Collections.singletonList(DrugSafetyFiles.testClasses()));
+		Set<String> unfound = new TreeSet<String>();
+		for (String fixture : fixtures) {
+			if (!Collections.singleton(fixture).equals(
+				guard.fixturesNamedBy("class Probe { String f = \"" + fixture + "\"; }"))) {
+				unfound.add(fixture);
+			}
+		}
+		assertEquals(Collections.<String> emptySet(), unfound, "the guard cannot find these fixtures by their names, "
+				+ "so a test loading one would escape it: name a fixture as a run of letters, digits, _ and - before .json, "
+				+ "at the top of the folder");
 	}
 
 	@Test

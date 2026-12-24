@@ -95,8 +95,8 @@ public final class DrugReferenceTestSupport {
 	/**
 	 * Writes a dataset the TEST authors into {@code <appdata>/chartsearchai/<asName>} — the sibling of
 	 * {@link #copyDatasetToAppData} for the arrangements no classpath fixture can supply, either because
-	 * the document is deliberately mis-shaped (a corpus sweep requires every committed fixture to parse)
-	 * or because it is one line long.
+	 * the document is deliberately mis-shaped (the corpus sweeps, the side's and chartsearchai's, require every
+	 * committed fixture to parse) or because it is one line long.
 	 *
 	 * <p>Shared for {@link #copyDatasetToAppData}'s own reason, which that method's javadoc records as
 	 * having already happened once: three inline copies of the copy-arrangement had drifted before it was

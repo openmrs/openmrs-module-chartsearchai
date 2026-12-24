@@ -1,6 +1,6 @@
 {
   "schema_version": "dual_provider_conformance.v1",
-  "description": "The cases of the shared dual-provider conformance fixture that this module's tests read, each copied unchanged. Records are synthetic contract data, not patient evidence.",
+  "description": "The cases of the shared dual-provider conformance fixture that chartsearchai's tests read, each copied unchanged from the validation harness at revision 6e0f3cf245; its drug_safety_status cases are the drug-safety side's, in conformance/drug-safety-status-conformance.v1.json beside the side's tests. Records are synthetic contract data, not patient evidence.",
   "provider_lifecycle": [
     {
       "id": "provider.lifecycle.required-answer-and-terminal",
@@ -86,32 +86,6 @@
         "turn_done"
       ],
       "expected": "reject"
-    }
-  ],
-  "drug_safety_status": [
-    {
-      "id": "drug-safety.complete-check-is-checked",
-      "source_package": "reviewed-package-v1",
-      "mapping_complete": true,
-      "exposure_complete": true,
-      "execution_complete": true,
-      "expected_status": "checked"
-    },
-    {
-      "id": "drug-safety.partial-check-is-limited",
-      "source_package": "reviewed-package-v1",
-      "mapping_complete": false,
-      "exposure_complete": true,
-      "execution_complete": true,
-      "expected_status": "limited"
-    },
-    {
-      "id": "drug_safety.missing-package-is-unavailable",
-      "source_package": null,
-      "mapping_complete": false,
-      "exposure_complete": false,
-      "execution_complete": false,
-      "expected_status": "unavailable"
     }
   ],
   "context_policy": [

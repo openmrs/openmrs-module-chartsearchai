@@ -16,7 +16,8 @@ import java.nio.file.Paths;
 
 /**
  * The drug-safety side's own files, for the side's tests that read them by path: its main sources, its compiled
- * classes, its test sources and compiled test classes, and a build-output folder of its own (ADR Decisions 853, 855).
+ * classes, its test sources, compiled test classes and test resources, and a build-output folder of its own (ADR
+ * Decisions 853, 855, 856).
  * Each is the side's folder and never a root above it, so a side test that locates a file through this reads the
  * side's alone; chartsearchai's {@code ModuleSourceRoot}, which answers the module's roots, is a reach
  * {@code DrugSafetyBoundaryRatchetTest} refuses. The module step changes the folders here, once.
@@ -68,6 +69,14 @@ final class DrugSafetyFiles {
 	/** @return the folder of the side's compiled test classes */
 	static Path testClasses() {
 		return existingFolder(moduleRoot().resolve("target/test-classes/" + PACKAGE_FOLDER));
+	}
+
+	/**
+	 * @return the side's own test-resource root, which the build copies to the class path beside chartsearchai's under
+	 *         unchanged names (ADR Decision 856)
+	 */
+	static Path testResources() {
+		return existingFolder(moduleRoot().resolve("src/test/drug-safety-resources"));
 	}
 
 	/**

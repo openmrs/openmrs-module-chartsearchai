@@ -1053,9 +1053,9 @@ public class DrugSafetyBoundaryRatchetTest {
 	 * for the tests. javac reads the side in that language, where a word such as {@code yield} still names a method,
 	 * and against the API of the JDK running it, as the build does: it sets a source level and no release, so on JDK
 	 * 17 and 21 it compiles against that JDK's API, where a method of the JDK that release 11 has can be gone, and a
-	 * call of it bind to chartsearchai.
+	 * call of it bind to chartsearchai. {@code DrugSafetyResourceBoundaryTest} parses the side's tests at this level too.
 	 */
-	private static String buildSource() throws IOException {
+	static String buildSource() throws IOException {
 		String pom = new String(Files.readAllBytes(ModuleSourceRoot.repoRoot().resolve("pom.xml")),
 				StandardCharsets.UTF_8);
 		Matcher level = Pattern.compile("<maven\\.compiler\\.source>\\s*([^<\\s]+)\\s*</maven\\.compiler\\.source>")
@@ -1065,7 +1065,8 @@ public class DrugSafetyBoundaryRatchetTest {
 		return level.group(1);
 	}
 
-	private static JavaCompiler systemCompiler() {
+	/** @return the JDK's compiler, which {@code DrugSafetyResourceBoundaryTest} reads the side's tests with too */
+	static JavaCompiler systemCompiler() {
 		JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
 		assertNotNull(javac, "no system Java compiler: this guard reads the side through javac, so it runs on a JDK");
 		return javac;

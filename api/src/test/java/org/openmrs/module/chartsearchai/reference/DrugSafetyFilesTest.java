@@ -21,7 +21,7 @@ import java.nio.file.Paths;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link DrugSafetyFiles} answers the side's own files alone (ADR Decisions 853, 855): its folders are the side's and
+ * {@link DrugSafetyFiles} answers the side's own files alone (ADR Decisions 853, 855, 856): its folders are the side's and
  * never one above them, a name that climbs out of the side's main sources, or into a subfolder, is refused, and a
  * missing file throws. A side test reading a file of chartsearchai's through a folder or a name that let it climb out would
  * bind to nothing of chartsearchai's, so the ratchet could not list it.
@@ -60,6 +60,13 @@ public class DrugSafetyFilesTest {
 				&& Files.isRegularFile(DrugSafetyFiles.testClasses().resolve("DrugSafetyFilesTest.class")),
 			"the side's compiled test classes, and never a folder above them that holds chartsearchai's: "
 					+ DrugSafetyFiles.testClasses());
+	}
+
+	@Test
+	public void theTestResourcesAreTheSidesOwnRoot() {
+		assertTrue(DrugSafetyFiles.testResources().endsWith(Paths.get("src", "test", "drug-safety-resources"))
+				&& Files.isRegularFile(DrugSafetyFiles.testResources().resolve(DerivedTierFixtureProbeLoads.AS_A_PATH)),
+			"the side's own test-resource root, and never chartsearchai's: " + DrugSafetyFiles.testResources());
 	}
 
 	@Test

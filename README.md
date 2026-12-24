@@ -956,7 +956,7 @@ Each suite is driven by a JSON dataset. To add a case, append an entry to the re
 | `api/src/test/resources/eval/citation-eval-dataset.json` | Simulated LLM JSON → expected citation indices (F1) |
 | `api/src/test/resources/eval/absent-data-eval-dataset.json` | Query → expected keywords in "no records" answer |
 | `api/src/test/resources/eval/prompt-injection-eval-dataset.json` | Adversarial payload → LLM produces safe JSON, no system prompt leakage |
-| `api/src/test/resources/evals/drug-reference/drug-safety-eval.json` | Patient + question, and whether it proposes its drugs (a case states nothing else of its request: it covers none of her records and asks for no screen) → expected drug-safety warnings |
+| `api/src/test/drug-safety-resources/evals/drug-reference/drug-safety-eval.json` | Patient + question, and whether it proposes its drugs (a case states nothing else of its request: it covers none of her records and asks for no screen) → expected drug-safety warnings |
 
 ### Metrics report
 
@@ -1036,11 +1036,12 @@ text needed for display, conversation replay and audit. `TurnLifecycleValidator`
 checks event order and advertised capabilities. `TurnCancellation` closes bound
 resources, and `TurnPreemptionRegistry` lets the newer turn of a conversation, by
 turn ordinal, cancel the older one, never the reverse. Tests read cases of the shared
-dual-provider conformance fixture;
-`api/src/test/resources/conformance/dual-provider-conformance.v1.json` carries only
-the cases this module's tests read, each copied unchanged from
-[`datasets/validation/conformance/dual-provider-conformance.v1.json`](https://github.com/pmanko/clinical-ai-validation-harness/blob/main/datasets/validation/conformance/dual-provider-conformance.v1.json)
-in the validation harness.
+dual-provider conformance fixture, each copied unchanged from
+[`datasets/validation/conformance/dual-provider-conformance.v1.json`](https://github.com/pmanko/clinical-ai-validation-harness/blob/6e0f3cf24575842f528688ac63eafc283f035b9f/datasets/validation/conformance/dual-provider-conformance.v1.json)
+in the validation harness at revision `6e0f3cf245`, and each file carries only the cases its own tests read:
+`api/src/test/resources/conformance/dual-provider-conformance.v1.json` chartsearchai's,
+and `api/src/test/drug-safety-resources/conformance/drug-safety-status-conformance.v1.json`
+the `drug_safety_status` cases the drug-safety tests read.
 
 The conversation chat endpoint captures the signed-in account's assigned and
 inherited roles, session location and locale on the request thread as an immutable

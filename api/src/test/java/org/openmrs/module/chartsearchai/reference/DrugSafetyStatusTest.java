@@ -40,7 +40,7 @@ public class DrugSafetyStatusTest extends DrugSafetyStatusTestSupport {
 
 	private static JsonNode fixtureCase(String id) throws IOException {
 		try (InputStream input = DrugSafetyStatusTest.class
-				.getResourceAsStream("/conformance/dual-provider-conformance.v1.json")) {
+				.getResourceAsStream("/conformance/drug-safety-status-conformance.v1.json")) {
 			for (JsonNode candidate : new ObjectMapper().readTree(input).path("drug_safety_status")) {
 				if (id.equals(candidate.path("id").asText())) {
 					return candidate;

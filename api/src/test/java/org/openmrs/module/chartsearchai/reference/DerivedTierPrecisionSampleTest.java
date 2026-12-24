@@ -84,7 +84,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * cause entries sharing a name a chain is read through.
  *
  * <p>It re-derives no verdict: those are data, recorded in
- * {@code api/src/test/resources/eval/derived-tier-precision-sample.json}, and nothing here judges a note.
+ * {@code api/src/test/drug-safety-resources/eval/derived-tier-precision-sample.json}, and nothing here judges a note.
  */
 public class DerivedTierPrecisionSampleTest {
 

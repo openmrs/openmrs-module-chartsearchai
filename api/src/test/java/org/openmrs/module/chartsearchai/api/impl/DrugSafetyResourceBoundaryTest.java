@@ -58,8 +58,8 @@ import com.sun.source.util.TreeScanner;
 /**
  * Every test resource has one owner, and the drug-safety side's tests read only the side's (ADR Decision 856). The side's
  * test resources sit in a root of their own, {@code api/src/test/drug-safety-resources}, beside chartsearchai's,
- * {@code api/src/test/resources}; both copy to the one class path under unchanged names, so the root a file sits in is
- * its owner. A file of {@code src/main/resources/chartsearchai} is the side's where a string literal of the side's main
+ * {@code api/src/test/resources}; both copy to the one class path of api's tests under unchanged names, so the root a file
+ * sits in is its owner, and a full build copies the side's root to the side's own class path too (ADR Decision 857). A file of {@code src/main/resources/chartsearchai} is the side's where a string literal of the side's main
  * sources names it, as the module step moves it with that code, and chartsearchai's otherwise, as is every other main
  * resource. chartsearchai's tests may read the side's resources by class-path name, as they may read the side's classes
  * (ADR Decision 850's direction).
@@ -116,18 +116,10 @@ public class DrugSafetyResourceBoundaryTest {
 		Path api = ModuleSourceRoot.apiRoot();
 		sideRoot = listed(api.resolve(SIDE_ROOT), null);
 		chartSearchAiRoot = listed(api.resolve(CHARTSEARCHAI_ROOT), null);
-		Map<String, Path> shipped = listed(api.resolve(SHIPPED_FOLDER), null);
-		Set<String> namedBySidesMainCode = new TreeSet<String>();
-		for (Set<String> resources : namedIn(units(javaFilesBeneath(api.resolve(SIDE_MAIN_SOURCES))),
-			Collections.singletonList(shipped)).values()) {
-			namedBySidesMainCode.addAll(resources);
-		}
-		sideShipped = new TreeMap<String, Path>();
+		sideShipped = sidesShippedFiles();
 		mainResources = listed(api.resolve(MAIN_RESOURCES), api.resolve(SHIPPED_FOLDER));
-		for (Map.Entry<String, Path> file : shipped.entrySet()) {
-			if (namedBySidesMainCode.contains(file.getKey())) {
-				sideShipped.put(file.getKey(), file.getValue());
-			} else {
+		for (Map.Entry<String, Path> file : listed(api.resolve(SHIPPED_FOLDER), null).entrySet()) {
+			if (!sideShipped.containsKey(file.getKey())) {
 				mainResources.put(relative(api.resolve(MAIN_RESOURCES), file.getValue()), file.getValue());
 			}
 		}
@@ -141,6 +133,23 @@ public class DrugSafetyResourceBoundaryTest {
 		units.add(new Source("PlantNearMiss", "class PlantNearMiss { String[] s = { \"x" + near + "\", \"1" + near + "\", \"a."
 				+ near + "\", \"" + near + "x\", \"" + near + "-x\", \"" + near + "_x\" }; }"));
 		named = namedIn(units, Arrays.asList(sideRoot, sideShipped, chartSearchAiRoot, mainResources));
+	}
+
+	/**
+	 * @return the side's shipped resources: the files of {@link #SHIPPED_FOLDER} a string literal of the side's main sources
+	 *         names, by their paths below it, read as this class reads the side's tests; api's build also copies them to the
+	 *         side's own class path (ADR Decision 857)
+	 */
+	static Map<String, Path> sidesShippedFiles() throws IOException {
+		Path api = ModuleSourceRoot.apiRoot();
+		Map<String, Path> shipped = listed(api.resolve(SHIPPED_FOLDER), null);
+		Set<String> namedBySidesMainCode = new TreeSet<String>();
+		for (Set<String> resources : namedIn(units(javaFilesBeneath(api.resolve(SIDE_MAIN_SOURCES))),
+			Collections.singletonList(shipped)).values()) {
+			namedBySidesMainCode.addAll(resources);
+		}
+		shipped.keySet().retainAll(namedBySidesMainCode);
+		return shipped;
 	}
 
 	@Test
@@ -225,7 +234,8 @@ public class DrugSafetyResourceBoundaryTest {
 	 * The roots listed above are api's resource roots, read off its pom, a profile's build included: a root the build
 	 * copies that they leave out holds files of no owner, which no case here reads, and one of them under a name another
 	 * root holds overwrites it unseen. A plugin execution copying resources, as the resources plugin's
-	 * {@code copy-resources}, escapes this reading.
+	 * {@code copy-resources}, escapes this reading; the two that make the side's own class path are
+	 * {@code DrugSafetyOwnJvmBuildTest}'s to hold (ADR Decision 857).
 	 */
 	@Test
 	public void apisBuildCopiesNoResourceRootTheseListsLeaveOut() throws Exception {

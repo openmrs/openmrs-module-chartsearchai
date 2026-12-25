@@ -39783,7 +39783,8 @@ production code changes.
 - What a list of names cannot see, which the side's repository will need of its own, as measured on 2026-12-22:
   - 51 of the folder's 224 top-level classes extend `BaseModuleContextSensitiveTest`, 15 of them abstract bases, and
     the other 36 run in the module's Spring context, which `moduleApplicationContext.xml`'s scan of
-    `org.openmrs.module.chartsearchai` builds, chartsearchai's beans beside the side's;
+    `org.openmrs.module.chartsearchai` builds, chartsearchai's beans beside the side's; **Amended by Decision 857**: on
+    a full build the side's tests run in a JVM of their own, on a class path of their own;
   - at least 78 of its files name a file of the module's test resources by a string literal, 127 files, 32 of which a
     test of chartsearchai's names too; **Amended by Decision 856**: those the side's tests name sit in a root of the
     side's own, and `DrugSafetyResourceBoundaryTest` holds the side's tests to it;
@@ -40360,7 +40361,8 @@ the two edges where one could.
   The check now states `[]`, because it searched first. No production path reaches this.
 - `SlicedReferenceRowProvenanceTest`'s three reaches, the split of the test resources, and the side's Spring context
   remain (Decision 853). **Amended by Decision 855**: the three reaches are cut. **Amended by Decision 856**: the test
-  resources are split.
+  resources are split. **Amended by Decision 857**: on a full build the side's tests run in a JVM of their own, on a
+  class path of their own.
 
 Pinned by `OpeningDrugTest`, `CautionLeadTailParityTest`, `LlmInferenceServiceListedMedicationsContextTest`, and
 `ArchitectureGuardTest.noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet`.
@@ -40620,7 +40622,8 @@ code, the halves find what main's scan found. No production code changes.
   every case green.
 - The side's tests reach nothing of chartsearchai that the ratchet attributes. Test resources both sides read, and the
   Spring context, remain (Decision 850's Not yet). **Amended by Decision 856**: the test resources are split; the
-  Spring context remains.
+  Spring context remains. **Amended by Decision 857**: on a full build the side's tests run in a JVM of their own, on a
+  class path of their own.
 
 Pinned by `SlicedReferenceRowProvenanceTest`, `DerivedTierFixtureChartTest`, `DerivedTierFixtureGuardTest`,
 `DrugSafetyFilesTest` and `DrugSafetyBoundaryRatchetTest`.
@@ -40630,8 +40633,9 @@ Pinned by `SlicedReferenceRowProvenanceTest`, `DerivedTierFixtureChartTest`, `De
 **Status: Accepted** (December 2026).
 api's test resources sat in one root, `api/src/test/resources`, which both sides' tests read (Decision 850's Not yet).
 The side's resources, those its tests name whoever else names them, move unrenamed to a root of the side's own,
-`api/src/test/drug-safety-resources`, which api's build copies to the one class path beside chartsearchai's. Every
-class-path name stays as it was, and the root a file sits in records its owner. The conformance file both sides read
+`api/src/test/drug-safety-resources`, which api's build copies to the one class path beside chartsearchai's
+(**Amended by Decision 857**: and, on a full build, to the side's own class path too). Every class-path name stays as it
+was, and the root a file sits in records its owner. The conformance file both sides read
 splits into each side's cases. `DrugSafetyResourceBoundaryTest` holds the side's tests to the side's resources, and
 each side sweeps its own fixtures for a parse to entries and checks their names against the guard's grammar.
 chartsearchai's tests may read the side's resources by class-path name, as they may reach the side's classes. No
@@ -40691,7 +40695,8 @@ production code changes.
   - api's build copies no resource root but those places' own, read off `api/pom.xml`, a profile's build included: a
     root they left out would hold files of no owner, and one of its files under a name another root holds would
     overwrite that one unseen. It reads those two lists alone: a plugin execution copying resources, as the resources
-    plugin's `copy-resources`, escapes it, and the pom has none.
+    plugin's `copy-resources`, escapes it, and the pom has none. **Amended by Decision 857**: the profile that runs the
+    side's tests alone makes two, the side's own class path, which `DrugSafetyOwnJvmBuildTest` holds.
 - **Not the string check of paths Decision 853 rejected**, which a path built with `Paths.get` escapes, binding to the
   JDK alone. These tests load resources by class-path name, which a literal spells, so the check reads names. A path
   built with `Paths.get` escapes it too, as do a file name assembled from anything but adjacent string literals, which
@@ -40813,7 +40818,8 @@ production code changes.
     sibling; and the side's conformance file's description names chartsearchai's, as this step means it to;
   - test classes: comments of the side's sources, and descriptions of its fixtures, as `ddi-substance-name-row.json`'s
     naming `SubstanceNameRowChartTest`.
-- The Spring context (Decision 850's Not yet).
+- The Spring context (Decision 850's Not yet). **Amended by Decision 857**: on a full build the side's tests run in a
+  JVM of their own, on a class path of their own.
 - The validation harness changed one of chartsearchai's conformance cases,
   `provider.capabilities.configured-hub-visible-when-unready`, in `59ad40a361` (2026-11-15), to a single system-wide
   provider; this module carries the case as it was at `6e0f3cf245`. Taking the new one changes what a test expects, a
@@ -40825,3 +40831,194 @@ production code changes.
 
 Pinned by `DrugSafetyResourceBoundaryTest`, `ChartSearchAiFixtureCorpusTest`, `DrugReferenceValidityContextTest`,
 `DerivedTierFixtureGuardTest`, `DerivedTierFixtureChartTest` and `DrugSafetyFilesTest`.
+
+## Decision 857: The drug-safety side's tests run in a JVM of their own, on a class path of their own
+
+**Status: Accepted** (December 2026).
+The side's tests ran in chartsearchai's JVM, on its class path, and those on Spring in the module's context, which
+chartsearchai's scan builds with chartsearchai's beans beside the side's (Decision 850's Not yet). On a full build api's
+build now runs the side's test folder in a second surefire execution, on a class path of its own: the side's classes and
+resources, the test helpers its tests share with chartsearchai's, and api's libraries but chartsearchai's own. Core's
+test base builds the Spring context from what that class path holds, as it will in the side's own repository. A side test
+that comes to need a class or bean of chartsearchai's at run time, or a resource of chartsearchai's it loads from the class
+path, fails there, before the module step, which a list of names the ratchet reads cannot see. Targeted runs keep every test in one JVM on chartsearchai's class path, as
+before. No production code changes.
+
+### Context
+
+- On main the side's test folder holds 228 files. 36 extend core's `BaseModuleContextSensitiveTest` directly: 21
+  concrete classes and 15 abstract bases, each base with one side subclass and one chartsearchai subclass, a `*ChartTest`
+  in `api.impl`. With those 15 side subclasses, 36 concrete classes of the side's run on Spring, the 51 classes, 15 of
+  them abstract, that Decision 850 counts.
+- Core's base loads `classpath:applicationContext-service.xml`, `classpath*:TestingApplicationContext.xml` and
+  `classpath*:moduleApplicationContext.xml`; core's service context scans `org.openmrs` and reads `classpath:messages`.
+  On api's test class path that brings in chartsearchai's module file and its testing file, which maps chartsearchai's
+  three tables, and querystore's module file; the scan finds chartsearchai's beans beside the side's two; and the
+  messages resolve to chartsearchai's file first.
+- Core's base holds one Spring context per JVM: it loads its standard data once per JVM, under a static flag, into one
+  named in-memory database, and a second context's session factory recreates that schema empty.
+- What the side's tests need at run time, by their class files:
+  - of chartsearchai's, `LogCapture` and `ModelManifest`'s digest, the helpers the ratchet admits (Decision 850), and
+    what they load: `LogCapture`'s appender and `ChartSearchAiConstants`;
+  - of querystore's, `DrugOrderRecordSerializer`, `QueryDocument` and `ConceptNameUtil`, in two test files;
+  - of Spring, core's services alone; the tests build the side's two beans themselves.
+
+  The side's main classes reference nothing of chartsearchai's.
+
+### Decision
+
+- **A profile of api's, `drug-safety-tests-alone`, active where `-Dtest` is unset**: on every full build, CI's included.
+  Its executions, in the order they run:
+  - `drug-safety-fresh` (the clean plugin) empties `target/drug-safety`, since a copy never deletes what the side lost;
+  - `drug-safety-classes` copies the side's package of `target/classes`, the side's shipped files and
+    `ChartSearchAiConstants` to `target/drug-safety/classes`;
+  - `drug-safety-test-classes` copies the side's package of `target/test-classes`, `LogCapture`, its appender and
+    `ModelManifest`, and the side's test-resource root, filtered as api's own stanza filters it, to
+    `target/drug-safety/test-classes`;
+  - surefire's `default-test` leaves out the side's test folder;
+  - surefire's `drug-safety-tests` runs it with the two copies as its class folders, leaves out api's libraries but
+    core's and querystore-api (llama-server-natives and the two commonmark jars today), fails where it runs nothing, and
+    sets `drugsafety.ownClassPath`.
+
+  Both surefire executions fix `forkCount`, `reuseForks` and their includes and excludes, surefire's defaults but for
+  the side's folder, so that no property sets them.
+
+  The clean and the copies are skipped with `-DskipTests` (with `-Dmaven.test.skip=true` they still run, copying what compilation left).
+  The root pom pins the clean and resources plugins at the versions main's CI ran, 3.2.0 and 3.4.0.
+- **On that class path** core's base loads core's files and querystore-api's module file, and core's scan finds core's,
+  querystore's and the side's beans: the context the side's repository builds while querystore-api is its test
+  dependency.
+- **No existing test of the side's changes but for two javadocs on surefire's JVM, and none of chartsearchai's
+  `*ChartTest` classes changes, the 15 that extend the side's Spring bases included.** chartsearchai's tests stay in the
+  default execution, on chartsearchai's class path.
+- **`DrugSafetyClassPathTest`** reads, through the class loader, every class of the module's namespace outside the
+  side's package. Where `drugsafety.ownClassPath` is true it must be exactly the shared helpers; elsewhere it must be
+  more, chartsearchai's classes, its control. Both branches read the class path, so a property that contradicts it
+  fails either way.
+- **`DrugSafetyOwnJvmBuildTest`** compares api's one profile with an exact shape, element by element, a repeated
+  container by its position: its plugins in order, each execution keyed by plugin and id. The shared includes come from `DrugSafetyClassPathTest.SHARED`, each
+  placed by where its class is compiled; the shipped includes from `DrugSafetyResourceBoundaryTest.sidesShippedFiles()`,
+  Decision 856's reading of the side's main sources; the libraries left out from api's own dependency list. Outside the
+  profile neither pom configures the three plugins beyond a version, and the root pom declares no dependency, a
+  profile's included. The two poms' properties, a profile's included, are a listed set, since the three plugins read
+  many parameters from a property of the same name where no execution sets them; `.mvn/maven.config` and
+  `.mvn/jvm.config`, which every build reads, set no property and no profile.
+
+### Rejected
+
+- **Waiting for the module step**: it waits on the owner's repository and licence decisions while both halves keep
+  changing, and a run-time dependence on chartsearchai would surface only there.
+- **A guard over what the side's tests take from Spring**: a scanner re-expressing Spring's lookup misses what a
+  context does unasked, and running without chartsearchai is the measurement itself.
+- **A second Spring context in chartsearchai's JVM**: core's one context per JVM, measured. A side class on a second
+  context between two of chartsearchai's gave 23 errors, `Invalid username and/or password: admin`; the same three on
+  one context pass.
+- **Two executions without the profile's activation**: a `-Dtest` naming classes of both halves overrides both
+  executions' includes and excludes. Its tag variant, which a design round built, survives `-Dtest` but needs
+  `failIfNoSpecifiedTests=false` in both executions, so a mistyped `-Dtest` exits 0 having run nothing.
+- **The side's Spring tests twice**, on both class paths: what the second run keeps, the side's tests on chartsearchai's
+  class path, is chartsearchai's integration of the side, which the `*ChartTest` classes and `api.impl`'s tests hold.
+- **A context hierarchy**: a side child of chartsearchai's context sees chartsearchai's beans, and a core-only parent is
+  a second context.
+- **A filtered Spring context in the side's JVM**, this step's first design, built through five prototypes and a full
+  build: a side test base whose bootstrapper, under a property, loaded core's Spring files alone and dropped the beans
+  core's scan finds of modules' classes. Its JVM kept chartsearchai's classes and resources, so core's message source
+  read chartsearchai's messages and a side test reaching a chartsearchai class by name passed; its rule needed code of
+  its own, a refusal of a second context that covered one order only, and three readings to check it; and it dropped
+  querystore's beans, which the side's repository loads.
+- **A Maven module for the side inside this repository**, which neither the repository nor the licence decision blocks
+  now both ratchet lists are empty: CI's deploy step runs `mvn --batch-mode deploy -DskipTests` over the whole reactor
+  (`build.yml` delegates to openmrs-contrib-gha-workflows' `build-backend-module.yml`, whose `maven-deploy` action runs
+  it), so a merge would publish a new artifact under a name the owner has yet to choose with the repository; the omod would ship another jar, a
+  production change; chartsearchai's tests would need the side's test jar, and the guards resolving paths under `api`
+  would move.
+- **Compiling the side apart**: the ratchet already holds what the side compiles against, with javac's own reading
+  (Decisions 827 and 850); a copy of the classes javac wrote adds no compilation.
+- **Copying the whole shipped folder**, a design round's first form: Decision 856 makes a file there the side's only
+  where the side's main sources name it, and rejected pinning the folder's files by name.
+- **Renaming the side's beans now**: Decision 828 places that at the module step, with the settings and data locations.
+
+### Measured (2026-12-25)
+
+- **A one-context control**: `AddingADrugToHerOwnTest`, a side class and `ConceptNameUtilTest` in that order, the side
+  class on a second context: 23 errors; on one context: 35 pass.
+- **The side's suite on its own class path**: 1,143 tests, 0 failures, 0 errors, with chartsearchai's libraries left
+  out; `DrugSafetyClassPathTest` read its first branch.
+- **A full clean build of this change after its last code edit**, `mvn -o clean verify`: api `default-test` 3,761
+  tests, 0 failures, 0 errors, 66 skipped; api `drug-safety-tests` 1,143, 0 failures, 0 errors; omod 381, 0 failures,
+  0 errors.
+- **Mutants**, each run on the side's class path over a selection of six side classes and on chartsearchai's over the
+  two checks, then restored:
+
+  | Mutant | Reddens |
+  |---|---|
+  | `ModelManifest` not copied | `DerivedTierPrecisionSampleTest`, `DrugSafetyClassPathTest`, `DrugSafetyOwnJvmBuildTest` |
+  | chartsearchai's `api` classes copied | `DrugSafetyClassPathTest`, `AtcLoadValidityChannelTest`, `QuerystoreDrugOrderDisplayedNameTest`, `ScheduledOrderInteractionContextTest`, `DrugSafetyOwnJvmBuildTest` |
+  | the DDI knowledge base not copied | `DdiDrugReferenceSourceTest`, `DerivedTierPrecisionSampleTest`, `DrugSafetyOwnJvmBuildTest` |
+  | the own class folders dropped | `DrugSafetyClassPathTest`, `DrugSafetyOwnJvmBuildTest` |
+  | the property renamed | `DrugSafetyClassPathTest`, `DrugSafetyOwnJvmBuildTest` |
+  | a planted side test loading a chartsearchai class by name | the planted test, on the side's class path alone (it passes on chartsearchai's) |
+  | a planted side test loading a commonmark class | the planted test, on the side's class path alone (it passes on chartsearchai's) |
+  | the commonmark exclude dropped, with that plant | `DrugSafetyOwnJvmBuildTest` alone: the plant passes |
+  | the side's test resources unfiltered | `DrugSafetyOwnJvmBuildTest` |
+  | the activation `test` | `DrugSafetyOwnJvmBuildTest` |
+  | the default execution keeping the side's folder | `DrugSafetyOwnJvmBuildTest` |
+  | `forkCount` among api's properties | `DrugSafetyOwnJvmBuildTest` |
+  | `maven.clean.skip` among api's properties | `DrugSafetyOwnJvmBuildTest` |
+  | a second profile setting `surefire.excludes` and `maven.clean.skip` | `DrugSafetyOwnJvmBuildTest` |
+  | surefire configured in the root pom | `DrugSafetyOwnJvmBuildTest` |
+  | `failIfNoTests` dropped | `DrugSafetyOwnJvmBuildTest` |
+  | the copies not skipped with the tests | `DrugSafetyOwnJvmBuildTest` |
+  | a shipped file no side source names, copied | `DrugSafetyOwnJvmBuildTest` |
+  | `-P!drug-safety-tests-alone` in `.mvn/maven.config` | `DrugSafetyOwnJvmBuildTest` |
+  | a dependency in the root pom | `DrugSafetyOwnJvmBuildTest` |
+  | `dependenciesToScan` among api's properties | `DrugSafetyOwnJvmBuildTest` |
+  | `-Dsurefire.excludes` in `.mvn/maven.config` | `DrugSafetyOwnJvmBuildTest` |
+  | the side's execution's excludes no longer fixed | `DrugSafetyOwnJvmBuildTest` |
+  | a dependency in a root-pom profile active by default | `DrugSafetyOwnJvmBuildTest` |
+  | `-Dtest=…` in `.mvn/jvm.config` | `DrugSafetyOwnJvmBuildTest` |
+  | `filtering` moved from the side's test-resource root to the copied test classes | `DrugSafetyOwnJvmBuildTest`; the copy itself then fails |
+  | surefire configured in the root pom behind an `artifactId` padded with a space | `DrugSafetyOwnJvmBuildTest` |
+  | api's direct `commonmark` dependency and its exclude dropped, with the commonmark plant | nothing: the plant passes, `commonmark-ext-gfm-tables` bringing `commonmark`, the limit Not yet records |
+
+  A class the side removed stays out of its class path: a planted stale class in the copy was gone after the next
+  build's clean execution.
+- **Costs**:
+  - a failing default execution ends api's build before the side's execution starts, as a failing api ends the reactor
+    before omod; `-Dmaven.test.failure.ignore=true` runs both, reporting success;
+  - no full build runs the side's tests on chartsearchai's class path any more; the `*ChartTest` classes still do;
+  - a targeted side run uses chartsearchai's class path, so it can pass where the full build fails; the command the
+    side's instruction file gives runs a selection on the side's;
+  - a second JVM per full build, its context and core's standard data, which the side JVM's first Spring class carries:
+    in this change's CI `RecordedOrderNameBeyondItsDisplayTest` took 11.2 s on Java 11 and 8.9 s on Java 21, against
+    0.04 s and 0.02 s in main's CI at the commit before, and locally `ScheduledOrderInteractionContextTest` took 7.4 s,
+    against 1.0 s on a loaded context. In all, the side's classes took 121 s on Java 11 and 90 s on Java 21 in that CI,
+    against 110 s and 103 s in main's, one run each; the slowest, `NameIndexAgreesWithIsNamedTest`, took 22.2 s and
+    14.5 s, against 18.8 s and 25.3 s. (On this Mac's x86_64 JDKs 11 and 19, which run under emulation,
+    `BridgedConceptLegBoundsTest` took 183 to 203 s cold, and a review round first read that as a JDK 11 cost; no native
+    JDK shows it.)
+  - an IDE, not launched here, runs a test on its own class path, chartsearchai's; m2e may apply the side's execution's
+    property to a launch of side classes, which then fails `DrugSafetyClassPathTest`'s first branch (a design round read
+    this in m2e's code).
+
+### Not yet
+
+- The module step: the side's bean names, settings and data locations (Decision 828); its own
+  `moduleApplicationContext.xml` and build, which replace this profile and its copies; `DrugSafetyClassPathTest`'s
+  control branch, which has nothing to read there.
+- chartsearchai's `LogCapture`, `ModelManifest` and `ChartSearchAiConstants` stay on the side's class path, copied by
+  name (Decision 850's Not yet on `LogCapture.MODULE_LOGGER`).
+- querystore-api stays on the side's class path for three classes two test files use, so its beans load in the side's
+  context; the side's repository keeps it as a test dependency or changes those files.
+- `DrugSafetyOwnJvmBuildTest` reads the two poms and the two `.mvn` files. Maven configuration anywhere else, a command
+  line, `MAVEN_ARGS`, `MAVEN_OPTS`, a `settings.xml` profile or a workflow, can turn the profile off, by `-Dtest` as
+  targeted runs do by design or by `-P!drug-safety-tests-alone`, and the side's tests then run on chartsearchai's class
+  path; or it can set a surefire property, which reaches both executions where they leave its parameter unset.
+- A library one of api's own direct dependencies brings that core, querystore-api and the test libraries do not stays
+  on the side's class path, since surefire leaves out the artifact it names and not what that artifact brings; none does
+  today: in api's resolved tree (`dependency:tree`) none of llama-server-natives and the two commonmark jars has a child,
+  `commonmark-ext-gfm-tables` needing `commonmark`, which api declares itself.
+- A side test reading a file of chartsearchai's by path, from the module's folder, still reads it on the side's class
+  path, as Decision 856 records for `Paths.get`.
+
+Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.

@@ -102,6 +102,16 @@
 					<artifactId>maven-openmrs-plugin</artifactId>
 					<version>1.0.1</version>
 				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-clean-plugin</artifactId>
+					<version>3.2.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-resources-plugin</artifactId>
+					<version>3.4.0</version>
+				</plugin>
 				<!-- No <excludedGroups>: this pinned an `eval` JUnit tag that existed nowhere in the
 				     repo (#179), so it matched nothing and only implied a boundary the build did not
 				     enforce. Restoring the boundary would mean tagging the four *EvalTest suites

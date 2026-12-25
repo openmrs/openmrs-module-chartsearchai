@@ -473,8 +473,8 @@ public class CoMedicationResolutionPerPassTest extends CoMedicationResolutionPer
 	 *
 	 * <p>What it still cannot see is state held in ANOTHER class — a static holder, a
 	 * {@code ThreadLocal} — and that is left uncovered on evidence rather than by oversight: both
-	 * shapes were tried and both fail the suite catastrophically, because Surefire runs one JVM and the
-	 * leak reaches unrelated test classes. The residue on THIS class is a mutable object that is
+	 * shapes were tried and both fail the suite catastrophically, because Surefire runs each execution's classes in
+	 * one JVM and the leak reaches unrelated test classes. The residue on THIS class is a mutable object that is
 	 * neither a container nor declared as one — a static holder instance of a bespoke type, say — which
 	 * no type-shaped rule reaches; it is named rather than claimed away.
 	 */

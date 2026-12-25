@@ -115,7 +115,9 @@ Alternatively, download the [O3 Standalone with Chart Search AI](https://nightly
 mvn package
 ```
 
-The `.omod` file is in `omod/target/`.
+The `.omod` file is in `omod/target/`. A build that names no tests with `-Dtest` runs the drug-safety side's tests,
+`api`'s `reference` package, after chartsearchai's, in a JVM of their own on a class path of their own (ADR Decision 857):
+`api` reports two test summaries, and a failure in chartsearchai's stops the build before the side's run.
 
 ### 2. Download the LLM model *(local mode only)*
 

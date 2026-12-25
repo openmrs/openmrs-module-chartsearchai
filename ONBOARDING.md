@@ -15,7 +15,10 @@ An OpenMRS module that lets clinicians ask natural-language questions about a pa
 mvn install                       # full build (api + omod), produces omod/target/chartsearchai-*.omod
 mvn -pl api test                  # api unit tests
 mvn -pl api test -Dtest=ClassName # one test class
+mvn -pl api -Pdrug-safety-tests-alone process-test-classes surefire:test@drug-safety-tests  # the drug-safety side's tests on their own class path
 ```
+
+Without `-Dtest`, api's tests run in two executions: chartsearchai's, then the drug-safety side's (the `reference` package) in a JVM of their own on a class path of their own, as the side's own repository will run them (ADR Decision 857). A failure in the first stops the build before the second; `-Dtest=` with side classes only narrows the last command above.
 
 Use `mvn install` when you need the omod tests too. A root `mvn test` **cannot** run them: omod's `unpack-dependencies` execution binds to `generate-resources` and unpacks the api *jar*, which a `test`-phase reactor never produces, so the build fails there with "Artifact has not been packaged yet" (MDEP-98) after the api tests pass. Always build from the repo root with a full reactor — never `mvn -pl omod`, which resolves the api artifact from `~/.m2` and can silently test a stale one.
 

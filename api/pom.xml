@@ -68,12 +68,15 @@
 		</resources>
 		<!-- Two filtered stanzas, one per owner, because every test resource is text: chartsearchai's
 		     root and the drug-safety side's own (ADR Decision 856), both copied to the one class path
-		     under unchanged names, so a file's root records its owner and no name may be in both. An
-		     unfiltered stanza that used to sit here existed only to keep
+		     of api's tests under unchanged names, so a file's root records its owner and no name may be
+		     in both; a full build copies the side's root to the side's own class path too (ADR Decision
+		     857). An unfiltered stanza that used to sit here existed only to keep
 		     src/test/resources/embedding-cache/**'s 794 binary vectors out of Maven's resource
 		     filtering; those were deleted in #204 (nothing had read them since the in-process
 		     embedding stack was removed in #51). Restore an unfiltered stanza if a BINARY test
-		     resource is ever added, since filtering corrupts one. -->
+		     resource is ever added, since filtering corrupts one; a binary file of the side's also
+		     needs an unfiltered resource in the profile's drug-safety-test-classes copy, whose shape
+		     DrugSafetyOwnJvmBuildTest holds. -->
 		<testResources>
 			<testResource>
 				<directory>src/test/resources</directory>
@@ -126,4 +129,154 @@
 			</plugin>
 		</plugins>
 	</build>
+	<!-- On a full build the drug-safety side's test folder runs in a JVM of its own, on a class path of the side's
+	     classes and resources, the test helpers its tests share with chartsearchai's, and api's libraries but
+	     chartsearchai's own, as the side's own repository will run it (ADR Decision 857). Core's test base then builds
+	     the Spring context from what that class path holds. Where -Dtest names classes the profile is off and every test
+	     runs in one JVM on chartsearchai's class path, since -Dtest overrides both executions' includes and excludes.
+	     DrugSafetyOwnJvmBuildTest holds this profile element by element; change the two together. -->
+	<profiles>
+		<profile>
+			<id>drug-safety-tests-alone</id>
+			<activation>
+				<property>
+					<name>!test</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-clean-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>drug-safety-fresh</id>
+								<phase>process-test-classes</phase>
+								<goals>
+									<goal>clean</goal>
+								</goals>
+								<configuration>
+									<skip>${skipTests}</skip>
+									<excludeDefaultDirectories>true</excludeDefaultDirectories>
+									<filesets>
+										<fileset>
+											<directory>${project.build.directory}/drug-safety</directory>
+										</fileset>
+									</filesets>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-resources-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>drug-safety-classes</id>
+								<phase>process-test-classes</phase>
+								<goals>
+									<goal>copy-resources</goal>
+								</goals>
+								<configuration>
+									<skip>${skipTests}</skip>
+									<outputDirectory>${project.build.directory}/drug-safety/classes</outputDirectory>
+									<resources>
+										<resource>
+											<directory>${project.build.outputDirectory}</directory>
+											<includes>
+												<include>org/openmrs/module/chartsearchai/reference/**</include>
+												<include>org/openmrs/module/chartsearchai/ChartSearchAiConstants.class</include>
+												<include>chartsearchai/cross-reactivity-groups.json</include>
+												<include>chartsearchai/ddi-knowledge-base.json</include>
+												<include>chartsearchai/drug-reference.json</include>
+											</includes>
+										</resource>
+									</resources>
+								</configuration>
+							</execution>
+							<execution>
+								<id>drug-safety-test-classes</id>
+								<phase>process-test-classes</phase>
+								<goals>
+									<goal>copy-resources</goal>
+								</goals>
+								<configuration>
+									<skip>${skipTests}</skip>
+									<outputDirectory>${project.build.directory}/drug-safety/test-classes</outputDirectory>
+									<resources>
+										<resource>
+											<directory>${project.build.testOutputDirectory}</directory>
+											<includes>
+												<include>org/openmrs/module/chartsearchai/reference/**</include>
+												<include>org/openmrs/module/chartsearchai/LogCapture.class</include>
+												<include>org/openmrs/module/chartsearchai/LogCapture$CollectingAppender.class</include>
+												<include>org/openmrs/module/chartsearchai/ModelManifest.class</include>
+											</includes>
+										</resource>
+										<resource>
+											<directory>src/test/drug-safety-resources</directory>
+											<filtering>true</filtering>
+										</resource>
+									</resources>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>default-test</id>
+								<configuration>
+									<forkCount>1</forkCount>
+									<reuseForks>true</reuseForks>
+									<includes>
+										<include>**/Test*.java</include>
+										<include>**/*Test.java</include>
+										<include>**/*Tests.java</include>
+										<include>**/*TestCase.java</include>
+									</includes>
+									<excludes>
+										<exclude>org/openmrs/module/chartsearchai/reference/**</exclude>
+										<exclude>**/*$*</exclude>
+									</excludes>
+								</configuration>
+							</execution>
+							<execution>
+								<id>drug-safety-tests</id>
+								<goals>
+									<goal>test</goal>
+								</goals>
+								<configuration>
+									<forkCount>1</forkCount>
+									<reuseForks>true</reuseForks>
+									<classesDirectory>${project.build.directory}/drug-safety/classes</classesDirectory>
+									<testClassesDirectory>${project.build.directory}/drug-safety/test-classes</testClassesDirectory>
+									<classpathDependencyExcludes>
+										<classpathDependencyExclude>org.openmrs.module:llama-server-natives</classpathDependencyExclude>
+										<classpathDependencyExclude>org.commonmark:commonmark</classpathDependencyExclude>
+										<classpathDependencyExclude>org.commonmark:commonmark-ext-gfm-tables</classpathDependencyExclude>
+									</classpathDependencyExcludes>
+									<failIfNoTests>true</failIfNoTests>
+									<includes>
+										<include>**/Test*.java</include>
+										<include>**/*Test.java</include>
+										<include>**/*Tests.java</include>
+										<include>**/*TestCase.java</include>
+									</includes>
+									<excludes>
+										<exclude>**/*$*</exclude>
+									</excludes>
+									<systemPropertyVariables>
+										<drugsafety.ownClassPath>true</drugsafety.ownClassPath>
+									</systemPropertyVariables>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

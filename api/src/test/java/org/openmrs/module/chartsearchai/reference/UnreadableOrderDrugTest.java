@@ -79,8 +79,8 @@ import org.openmrs.util.PrivilegeConstants;
  * same UPDATE without the toggle is refused as {@code Referential integrity constraint violation}.
  * What that buys has a price the sibling classes do not pay — {@code SET REFERENTIAL_INTEGRITY}
  * COMMITS the open transaction, so this class's writes outlive the rollback that returns theirs,
- * and surefire is configured with neither {@code forkCount} nor {@code reuseForks}, so one reused
- * JVM runs every class against the one H2 database. Measured: with the restore below removed and
+ * and surefire runs each of api's executions in one reused JVM ({@code forkCount} 1, {@code reuseForks} true),
+ * so every class of the side's, which runs in its own (ADR Decision 857), runs against the one H2 database. Measured: with the restore below removed and
  * the suite run {@code -Dsurefire.runOrder=reversealphabetical}, this class reddens several sibling
  * classes that drive the same rows, {@code NonCodedDrugOrderNameTest} among them. So {@link #restoreTheFixture} puts back every column and
  * property a case here writes, commits them through {@link #commitEverythingWrittenSoFar}, and then

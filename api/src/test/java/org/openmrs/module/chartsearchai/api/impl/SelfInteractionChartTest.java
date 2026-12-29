@@ -18,8 +18,8 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.SelfInteractionTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.SelfInteractionTestSupport;
 
 /**
  * chartsearchai's case of the defect {@code SelfInteractionTest} describes: the drug listed as its own partner

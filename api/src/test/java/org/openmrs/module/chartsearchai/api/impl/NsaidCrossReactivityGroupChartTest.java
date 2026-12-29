@@ -20,9 +20,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.NsaidCrossReactivityGroupTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.NsaidCrossReactivityGroupTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * chartsearchai's case of the NSAID group {@code NsaidCrossReactivityGroupTest} describes: a screen of three NSAIDs

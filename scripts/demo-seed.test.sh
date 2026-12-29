@@ -33,7 +33,7 @@ dump_sql() {
 CREATE DATABASE IF NOT EXISTS demo_seed_t_elsewhere;
 USE demo_seed_t_elsewhere;
 CREATE TABLE global_property (property VARCHAR(255) PRIMARY KEY, property_value TEXT, uuid CHAR(38));
-INSERT INTO global_property VALUES ('chartsearchai.llm.engine','remote',UUID()),('chartsearchai.drugReference.enabled','false',UUID());
+INSERT INTO global_property VALUES ('chartsearchai.llm.engine','remote',UUID()),('drugsafety.enabled','false',UUID());
 CREATE TABLE liquibasechangelog (id VARCHAR(255), md5sum VARCHAR(35));
 $1
 CREATE TABLE patient (patient_id INT PRIMARY KEY);
@@ -67,7 +67,7 @@ fresh_run() {
 operator_db() {
   fresh_run "$1"
   q "CREATE TABLE global_property (property VARCHAR(255) PRIMARY KEY, property_value TEXT, uuid CHAR(38));
-     INSERT INTO global_property VALUES ('chartsearchai.llm.engine','local',UUID()),('chartsearchai.drugReference.enabled','true',UUID());
+     INSERT INTO global_property VALUES ('chartsearchai.llm.engine','local',UUID()),('drugsafety.enabled','true',UUID());
      CREATE TABLE patient (patient_id INT PRIMARY KEY); INSERT INTO patient VALUES (100);
      CREATE TABLE operator_marker (x INT);"
 }
@@ -102,7 +102,7 @@ maybe_seed_demo_data >/dev/null 2>&1
 check "the dataset is loaded" "$(q 'SELECT COUNT(*) FROM patient')" 3
 check "the tag is written" "$(gp chartsearchai.demo.seededDataset)" t-2026
 check "the operator's engine is restored" "$(gp chartsearchai.llm.engine)" local
-check "the operator's drug reference is restored" "$(gp chartsearchai.drugReference.enabled)" true
+check "the operator's drug safety switch, a drugsafety module setting, is restored" "$(gp drugsafety.enabled)" true
 check "the backup holds the data replaced" "$(gunzip -c "$DEMO_SEED_STATE_DIR/pre-demo-seed-backup.sql.gz" | grep -c 'CREATE TABLE `operator_marker`')" 1
 
 echo "== an existing database's views go with its tables"

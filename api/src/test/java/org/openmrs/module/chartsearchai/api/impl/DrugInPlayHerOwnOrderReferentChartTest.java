@@ -25,13 +25,13 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugInPlayHerOwnOrderReferentTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugInPlayHerOwnOrderReferentTestSupport;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**
@@ -39,7 +39,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * injected into the prompt states the current-medication call or the proposal call.
  *
  * <p><b>One case per site.</b> Each site takes the referent as its own argument, so a case per site is
- * what a mutation of one of them back to {@code false} can redden — the reason reference/CLAUDE.md gives for the
+ * what a mutation of one of them back to {@code false} can redden — the reason drugsafety's CLAUDE.md gives for the
  * sibling {@code chartOrderBridges} parameter. Mutate a site and read the failures; no mapping of site
  * to case is published here. The derived tier's site is held in {@code ConditionMediatedFindingTest},
  * which switches that tier on, and the several-orders finding's in {@code SubstanceInSeveralActiveOrdersTest}.
@@ -79,11 +79,11 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 
 	/** Methylphenidate × Modafinil, rated Minor, both filed under N06BA — the fold of a rule and a class
 	 *  sentence onto one chip ({@code FoldedFindingStrengthTest}). */
-	private static final String FOLDED_FIXTURE = "chartsearchai-test/ddi-folded-minor-class-pair.json";
+	private static final String FOLDED_FIXTURE = "drugsafety-test/ddi-folded-minor-class-pair.json";
 
 	/** Prednisolone and Methylprednisolone share H02AB with no above-floor rule between them
 	 *  ({@code ClassOnlyFindingStrengthTest}). */
-	private static final String CLASS_ONLY_FIXTURE = "chartsearchai-test/ddi-class-only-and-rule-one-partner.json";
+	private static final String CLASS_ONLY_FIXTURE = "drugsafety-test/ddi-class-only-and-rule-one-partner.json";
 
 	/** One substance as two rows with disjoint aliases, the question naming one and her order the other
 	 *  (the fixture's own description says how). */
@@ -92,7 +92,7 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 
 	/** The release before ADR Decision 662, sliced verbatim to omeprazole as it filed it (under esomeprazole's
 	 *  brand, code and CIEL concepts), esomeprazole and clopidogrel: the fixture's own note says how. */
-	private static final String PPI_SLICE = "chartsearchai-test/ddi-ppi-brand-code-bridge-shared.json";
+	private static final String PPI_SLICE = "drugsafety-test/ddi-ppi-brand-code-bridge-shared.json";
 
 	/** The uuid {@link #PPI_SLICE}'s bridge records for CIEL 75876, {@code Esomeprazole magnesium}: filed on
 	 *  Omeprazole AND Esomeprazole, two substances, under a name that names Esomeprazole alone
@@ -475,6 +475,43 @@ public class DrugInPlayHerOwnOrderReferentChartTest extends DrugInPlayHerOwnOrde
 				"a gel is all she takes of it, so an oral course is a proposal and withholding is the act: "
 						+ finding);
 		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(question), context)) {
+			assertFalse(chip.isAboutACurrentMedication(), "no chip calls the oral course her medication: "
+					+ chip.getDetail());
+		}
+	}
+
+	/**
+	 * Her diclofenac tablets scheduled to start next year are no presentation she takes yet, so beside her started gel an
+	 * oral course is still a proposal, and the finding the injector gives the model states withholding it as the act:
+	 * the call the drugsafety module makes since its Decision 15, reaching this module's prompt now that it asks that
+	 * module and no copy of its own (ADR Decision 858). chartsearchai's copy stated the oral course as her medication,
+	 * withdrawing the refusal on a Major bleeding finding.
+	 */
+	@Test
+	public void aStartedGelBesideTabletsNotYetStartedStillStatesTheProposalCall() {
+		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(
+			DrugReferenceTestSupport.shippedEntries());
+		PatientClinicalContext.ActiveDrugOrder tablets = DrugReferenceTestSupport.namedOrder(
+			"order-Diclofenac 50mg tablets", "Diclofenac 50mg tablets",
+			DrugReferenceTestSupport.set("Diclofenac 50mg tablets"), DrugReferenceTestSupport.set("M01AB05"), null, null,
+			new java.util.Date(4070908800000L));
+		PatientClinicalContext context = chartOf(service, coded("Voltaren gel", "M02AA15"), tablets,
+			coded("Warfarin 5mg", "B01AA03"));
+		assertFalse(tablets.hasStarted(), "precondition: the tablets have not started");
+
+		String finding = null;
+		List<String> findings = findings(service, context, ORAL_DICLOFENAC);
+		for (String each : findings) {
+			if (each.contains("Warfarin") && each.contains("Major")) {
+				finding = each;
+			}
+		}
+		assertTrue(finding != null, "precondition: the Major diclofenac-warfarin rule is among the findings: " + findings);
+		assertTrue(finding.endsWith(WITHHOLD),
+				"the gel is all she takes of it until the tablets start, so an oral course is a proposal and "
+						+ "withholding is the act: " + finding);
+		for (SafetyWarning chip : DrugReferenceTestSupport.validator(service).validate("", reading(ORAL_DICLOFENAC),
+			context)) {
 			assertFalse(chip.isAboutACurrentMedication(), "no chip calls the oral course her medication: "
 					+ chip.getDetail());
 		}

@@ -22,12 +22,12 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DdiDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.InjectedInteractionRelevanceOrderTestSupport;
-import org.openmrs.module.chartsearchai.reference.JsonDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.InjectedInteractionRelevanceOrderTestSupport;
+import org.openmrs.module.drugsafety.JsonDrugReferenceSource;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**

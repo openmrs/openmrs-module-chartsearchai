@@ -20,9 +20,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.InteractionRouteVariantTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.InteractionRouteVariantTestSupport;
 
 /**
  * chartsearchai's case of the defect {@code InteractionRouteVariantTest} describes: one chip is one citable

@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.ConditionRuleBoundaryCorroborationTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.ConditionRuleBoundaryCorroborationTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -189,7 +189,7 @@ public class ConditionRuleBoundaryCorroborationChartTest extends ConditionRuleBo
 		//
 		// Not fixable by choosing a different boundary rule: the tail here is `ing`, three letters, so
 		// the order-name rule's two-letter inflection allowance does not reach it either — and choosing
-		// an allowance at a call site is what reference/CLAUDE.md forbids (#260). What keeps this conservative is
+		// an allowance at a call site is what drugsafety's CLAUDE.md forbids (#260). What keeps this conservative is
 		// that the section asserts nothing and denies nothing: the contraindication is still listed and
 		// the chip still fires, so the safety net is intact and only the attribution weakens. That
 		// reading holds HERE, where the rule over-hedges a real record; it does not hold on the hazard

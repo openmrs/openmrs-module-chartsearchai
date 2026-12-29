@@ -22,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -62,7 +62,7 @@ public class EndedOrderDrugAskedAboutTest extends BaseModuleContextSensitiveTest
 		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
 			DrugReferenceTestSupport.activeOrder("order-simva", "Simvastatin 20mg", "Simvastatin"));
 		return DrugReferenceChartTestSupport.injectorWithSafety(
-			DrugReferenceTestSupport.ddiFixtureService("chartsearchai-test/ddi-alias-drug-names.json")).injectRecords(
+			DrugReferenceTestSupport.ddiFixtureService("drugsafety-test/ddi-alias-drug-names.json")).injectRecords(
 				DrugReferenceChartTestSupport.chartOf(DrugReferenceChartTestSupport.drugOrderRecord(1, "Clarithromycin 500mg",
 					Boolean.FALSE, STOPPED)),
 				DrugReferenceTestSupport.ctx(40, null, DrugReferenceTestSupport.set("Simvastatin"), null, null, null, orders),

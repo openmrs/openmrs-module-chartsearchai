@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 
 /**
  * The module's own statement of which of her orders are in the drug class a question names, where the class's WHO ATC

@@ -17,7 +17,7 @@ import java.util.Set;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
 /**

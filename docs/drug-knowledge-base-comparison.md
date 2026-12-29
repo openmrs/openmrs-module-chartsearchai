@@ -38,7 +38,7 @@ Two consequences worth highlighting up front:
 ## 1. Shared: the KB data schema (the part that was copied)
 
 Their `data/drug_knowledge_base.json` entry shape is the ancestor of our
-`api/src/main/resources/chartsearchai/drug-reference.json`:
+`drug-reference.json`, [in the drugsafety module](https://github.com/openmrs/openmrs-module-drugsafety/blob/main/api/src/main/resources/drugsafety/drug-reference.json):
 
 | Field (openmrs_chatbot) | Field (chartsearchai) | Notes |
 |---|---|---|

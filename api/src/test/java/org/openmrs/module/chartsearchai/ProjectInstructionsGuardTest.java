@@ -97,15 +97,6 @@ public class ProjectInstructionsGuardTest {
 	private static final Path ROOT_INSTRUCTIONS = REPO_ROOT.resolve("CLAUDE.md");
 
 	/**
-	 * The drug-safety rules, split out of the root file on 2026-09-06 and placed beside the code
-	 * they bind. They were 77% of the root file, carried by every session including the ones that
-	 * never open this package. Since 2026-12-22 (ADR Decision 851) they are the drug-safety side's
-	 * alone, chartsearchai's rules for asking the side having moved to {@link #IMPL_INSTRUCTIONS}.
-	 */
-	private static final Path REFERENCE_INSTRUCTIONS = REPO_ROOT
-			.resolve("api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md");
-
-	/**
 	 * The rules of {@code api/impl}: the local-LLM subprocess's, and since 2026-12-22 (ADR Decision
 	 * 851) chartsearchai's rules for asking the drug-safety side and stating what it found.
 	 */
@@ -275,10 +266,6 @@ public class ProjectInstructionsGuardTest {
 	private static Map<Path, Integer> budgets() {
 		Map<Path, Integer> m = new LinkedHashMap<>();
 		m.put(ROOT_INSTRUCTIONS, 25_000);
-		// Lowered from 80,500 to 64,200 on 2026-12-22 (ADR Decision 851), by the derivation the entry below
-		// states: the split took chartsearchai's rules out to api/impl's file, and this one measured 58,315 bytes
-		// after it. The direction the paragraph above gives a ratchet.
-		m.put(REFERENCE_INSTRUCTIONS, 64_200);
 		// The local-LLM subprocess rules (#445). The principle above asks for headroom of roughly a
 		// tenth; the first two drafts of this entry said it had that and did not — the second
 		// announced the correction while repeating the arithmetic of the first, which a review
@@ -330,7 +317,26 @@ public class ProjectInstructionsGuardTest {
 	 * ({@code CAUTION_LEAD_CASES}, {@code caution_led}); scoping this to the Java modules
 	 * alone reported five false violations when this guard was first prototyped.
 	 */
-	private static final List<String> SOURCE_ROOTS = List.of("api/src", "omod/src", "eval");
+	private static final List<String> SOURCE_ROOTS = List.of("api/src", "omod/src", "eval",
+			"api/target/drugsafety/sources", "api/target/drugsafety/test-sources");
+
+	/**
+	 * The {@link #SOURCE_ROOTS} that are the drugsafety module's sources and test sources, which the build unpacks from
+	 * the jars this module compiles and tests against (ADR Decision 858), so a symbol of the drug-safety checks resolves
+	 * where it resolved while the checks were this module's: read whole, the build's folder they sit in notwithstanding.
+	 * Missing, they resolve nothing, and a citation of the checks fails rather than passes.
+	 */
+	private static final List<String> DRUGSAFETY_SOURCE_ROOTS = List.of("api/target/drugsafety/sources",
+			"api/target/drugsafety/test-sources");
+
+	/**
+	 * The drugsafety module's copy of this guard, in its test sources, which spells the miscites {@link #MISCITES}
+	 * shows the check and imports what this guard imports: left out of the corpus and of the sources read, as this
+	 * class's own source is, or a miscite would resolve against its spelling there.
+	 */
+	private static final Path DRUGSAFETY_GUARD = REPO_ROOT.resolve(
+			"api/target/drugsafety/test-sources/org/openmrs/module/drugsafety/ProjectInstructionsGuardTest.java")
+			.normalize();
 
 	/**
 	 * Whether {@code path}, found under the source root {@code root}, is the module's: no file under a build's
@@ -1119,9 +1125,10 @@ public class ProjectInstructionsGuardTest {
 			}
 			try (Stream<Path> files = Files.walk(dir)) {
 				files.filter(Files::isRegularFile)
-						.filter(p -> isTheModulesSource(dir, p))
+						.filter(p -> DRUGSAFETY_SOURCE_ROOTS.contains(root) || isTheModulesSource(dir, p))
 						.filter(p -> !SIZE_BUDGETS.containsKey(p.toAbsolutePath().normalize()))
 						.filter(p -> !p.toAbsolutePath().normalize().equals(guard))
+						.filter(p -> !p.toAbsolutePath().normalize().equals(DRUGSAFETY_GUARD))
 						.forEach(p -> {
 							try {
 								sb.append(new String(Files.readAllBytes(p), StandardCharsets.UTF_8)).append('\n');
@@ -1329,7 +1336,9 @@ public class ProjectInstructionsGuardTest {
 				continue;
 			}
 			try (Stream<Path> walk = Files.walk(dir)) {
-				for (Path p : (Iterable<Path>) walk.filter(path -> isTheModulesSource(dir, path))::iterator) {
+				for (Path p : (Iterable<Path>) walk.filter(path -> DRUGSAFETY_SOURCE_ROOTS.contains(root)
+						|| isTheModulesSource(dir, path)).filter(path -> !path.toAbsolutePath().normalize()
+								.equals(DRUGSAFETY_GUARD))::iterator) {
 					if (Files.isRegularFile(p)) {
 						sources.sourceFiles.add(p.getFileName().toString());
 					}
@@ -1382,7 +1391,8 @@ public class ProjectInstructionsGuardTest {
 				}
 				Path relative = REPO_ROOT.relativize(file);
 				boolean production = relative.getNameCount() > 3 && "src".equals(relative.getName(1).toString())
-						&& "main".equals(relative.getName(2).toString());
+						&& "main".equals(relative.getName(2).toString())
+						|| relative.startsWith(DRUGSAFETY_SOURCE_ROOTS.get(0));
 				if (production) {
 					sources.packages.add(pkg);
 				}

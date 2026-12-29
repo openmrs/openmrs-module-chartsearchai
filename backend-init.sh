@@ -513,7 +513,7 @@ ensure_unoptimized_startup || echo "[runtime-properties] could not set optimized
 #
 # Written only where the property is blank, so an operator who deliberately
 # points these elsewhere keeps their value — the same courtesy the seed already
-# extends by snapshotting chartsearchai%/querystore% across the import.
+# extends by snapshotting chartsearchai%/querystore%/drugsafety% across the import.
 gp_set_if_blank() {
   seed_sql "$DB_NAME" -e \
     "INSERT INTO global_property (property, property_value, uuid) VALUES ('$1','$2',UUID()) \

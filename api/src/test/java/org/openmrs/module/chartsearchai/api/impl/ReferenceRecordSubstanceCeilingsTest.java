@@ -21,12 +21,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 
 /**
  * Issue #259's NUMERIC half — the injected {@code drug_reference} record states the dosing the
@@ -59,7 +59,7 @@ import org.openmrs.module.chartsearchai.reference.SafetyWarning;
  * {@link #twoRowsPublishingOneNameStillStateTheirOwnCeilings}. That guard answers "would CONTRASTING
  * these two rows say anything", and "for X, not for X" is a contradiction. This section ENUMERATES, and
  * an item under a name the record already uses still says something a reader can act on: a different
- * number. Asking one question with the other's predicate is the conflation reference/CLAUDE.md's ATC bullet exists
+ * number. Asking one question with the other's predicate is the conflation drugsafety's CLAUDE.md's ATC bullet exists
  * to forbid, one feature along.
  *
  * <p><b>Reachability.</b> {@code DdiDrugReferenceSource} sets no {@code ageBands} at all, so no ddinter
@@ -77,11 +77,11 @@ public class ReferenceRecordSubstanceCeilingsTest {
 	 *  pair, the {@code genericName} pair and a single-row control — see the fixture's own
 	 *  {@code description}. */
 	private static final String CEILINGS =
-			"chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
+			"drugsafety-test/drug-reference-substance-dosing-ceilings.json";
 
 	/** The SAME-ceiling control (two Amoxicillin rows both publishing 3000), which is also the fixture
 	 *  whose {@code Cefalexin} pair files the band on the row the record does NOT render. */
-	private static final String ROWS = "chartsearchai-test/drug-reference-substance-dosing-rows.json";
+	private static final String ROWS = "drugsafety-test/drug-reference-substance-dosing-rows.json";
 
 	/** The section's lead, shared by every POSITIVE expectation and every NEGATIVE guard in the suite —
 	 *  defined in {@link DrugReferenceChartTestSupport#OTHER_ROW_DOSING_LEAD}, which explains why it may not be

@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

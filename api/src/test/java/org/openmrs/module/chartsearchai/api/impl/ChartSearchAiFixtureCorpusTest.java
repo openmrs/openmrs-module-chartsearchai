@@ -23,9 +23,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
-import org.openmrs.module.chartsearchai.reference.DerivedTierFixtureGuard;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 
 /**
  * Every dataset fixture of chartsearchai's own test-resource root parses to entries under the parser its name selects
@@ -36,13 +35,19 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
  */
 public class ChartSearchAiFixtureCorpusTest {
 
+	/**
+	 * chartsearchai's own folder of dataset fixtures in its test resources. The drugsafety module's are under
+	 * {@code DerivedTierFixtureGuard.FIXTURE_DIR}, in the tests jar it publishes (ADR Decision 858).
+	 */
+	static final String FIXTURE_DIR = "chartsearchai-test/";
+
 	@Test
 	public void everyDatasetFixtureOfChartSearchAisParsesToEntriesUnderItsOwnParser() throws IOException {
-		Path folder = ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + DerivedTierFixtureGuard.FIXTURE_DIR);
+		Path folder = ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + FIXTURE_DIR);
 		List<String> swept = new ArrayList<String>();
 		try (DirectoryStream<Path> fixtures = Files.newDirectoryStream(folder, "*.json")) {
 			for (Path fixture : fixtures) {
-				swept.add(DerivedTierFixtureGuard.FIXTURE_DIR + fixture.getFileName());
+				swept.add(FIXTURE_DIR + fixture.getFileName());
 			}
 		}
 		assertFalse(swept.isEmpty(), "expected chartsearchai's test fixtures, and found none in " + folder);
@@ -84,7 +89,7 @@ public class ChartSearchAiFixtureCorpusTest {
 	public void chartSearchAisRootHoldsNoAtcFolder() {
 		Path atc = ModuleSourceRoot.apiRoot().resolve("src/test/resources")
 				.resolve(Paths.get(DrugReferenceTestSupport.ATC_SAMPLE).getParent());
-		assertFalse(Files.exists(atc), "an ATC fixture goes in the side's root, src/test/drug-safety-resources, where the "
-				+ "side's sweep parses it; no sweep reads " + atc);
+		assertFalse(Files.exists(atc), "an ATC fixture goes in the drugsafety module's test resources, where "
+				+ "its sweep parses it; no sweep reads " + atc);
 	}
 }

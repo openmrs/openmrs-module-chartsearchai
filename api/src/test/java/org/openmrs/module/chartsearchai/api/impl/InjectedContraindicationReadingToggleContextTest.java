@@ -18,9 +18,9 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.ContraindicationToggleContextTest;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.ContraindicationToggleContextTest;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -28,9 +28,9 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * RECORD's half of a contraindication chip, so it stands down with the chips.
  *
  * <p>Neither toggle reaches {@code DrugReferenceInjector.injectRecords}, which gates itself on
- * {@code chartsearchai.drugReference.enabled} alone: the chips are gated further down, in
- * {@code preAnswerFindings} ({@code drugSafety.validateAnswers}) and in both contraindication arms
- * ({@code drugSafety.warnOnContraindications}). So an operator who switched contraindication reporting
+ * {@code drugsafety.enabled} alone: the chips are gated further down, in
+ * {@code preAnswerFindings} ({@code drugsafety.checksEnabled}) and in both contraindication arms
+ * ({@code drugsafety.warnOnContraindications}). So an operator who switched contraindication reporting
  * off would have got a citable record asserting "Recorded for this patient: documented ibuprofen
  * allergy" into the prompt with no chip and no {@code safety_finding} record beside it — prose without a
  * chip, which is the divergence {@code preAnswerFindings} gates the first of those toggles to prevent,
@@ -91,7 +91,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 
 	@Test
 	public void theReadingStandsDownWhenAnswerValidationIsOff() {
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "false");
 
 		assertReadingRendered(false);
 	}
@@ -107,7 +107,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 	public void theSameArrangementReadsWhenBothSwitchesAreOn() {
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "true");
 		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertReadingRendered(true);
@@ -126,7 +126,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 		// hold here as well. A de-duplication gated on DrugSafetyValidator.reportsContraindications()
 		// rather than on the composed boolean is invisible to every contextless case, which runs with
 		// both switches absent and so true; this is the case that reddens on it.
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "false");
 
 		InjectedContraindicationClauseTest.assertSharedNoteListedOnceWithNoReading(sharedNoteCodeineRecord());
 	}
@@ -142,7 +142,7 @@ public class InjectedContraindicationReadingToggleContextTest extends BaseModule
 	public void theSharedNoteArrangementReadsWhenBothSwitchesAreOn() throws Exception {
 		// The discriminator for the two cases above: the same record states a reading once the switches
 		// are on, so their "no reading" premise is the switch's doing and not the arrangement's.
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "true");
 		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		String record = sharedNoteCodeineRecord();

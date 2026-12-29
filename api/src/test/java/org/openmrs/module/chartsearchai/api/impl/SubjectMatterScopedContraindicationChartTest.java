@@ -24,10 +24,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SubjectMatterScopedContraindicationTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SubjectMatterScopedContraindicationTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code SubjectMatterScopedContraindicationTest}: each runs one of its tests as that

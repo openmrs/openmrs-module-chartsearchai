@@ -54,7 +54,7 @@ import org.openmrs.module.chartsearchai.ModuleSourceRoot;
 public class SafetyCheckRequestBoundaryTest {
 
 	/** The side's package, where the validator's family is read. */
-	private static final String SIDE = "org.openmrs.module.chartsearchai.reference.";
+	private static final String SIDE = "org.openmrs.module.drugsafety.";
 
 	/** chartsearchai's package of the question's grammar since the move of ADR Decision 849. */
 	private static final String CHARTSEARCHAI = "org.openmrs.module.chartsearchai.api.impl.";
@@ -171,9 +171,12 @@ public class SafetyCheckRequestBoundaryTest {
 		}
 	}
 
-	/** {@code DrugSafetyValidator.class} and every {@code DrugSafetyValidator$*.class} beside it. */
+	/**
+	 * {@code DrugSafetyValidator.class} and every {@code DrugSafetyValidator$*.class} beside it: the drugsafety module's
+	 * since ADR Decision 858, from the jar this module runs against, which the build unpacks.
+	 */
 	private static List<Path> validatorFamily() throws IOException {
-		Path directory = classesDirectory().resolve(SIDE.replace('.', '/'));
+		Path directory = ModuleSourceRoot.apiRoot().resolve("target/drugsafety/classes").resolve(SIDE.replace('.', '/'));
 		try (Stream<Path> files = Files.list(directory)) {
 			return files.filter(f -> {
 				String name = f.getFileName().toString();

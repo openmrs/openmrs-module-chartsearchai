@@ -23,9 +23,9 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -80,7 +80,7 @@ public class LlmInferenceServiceCitationWiringTest {
 	 *  here would make it return empty anyway; recording keeps the assertion explicit rather
 	 *  than accidental). */
 	private static final class RecordingValidator
-			extends org.openmrs.module.chartsearchai.reference.DrugSafetyValidator {
+			extends org.openmrs.module.drugsafety.DrugSafetyValidator {
 
 		java.util.List<? extends ChartRecord> mappingsSeen;
 
@@ -90,7 +90,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		String arityUsed;
 
 		@Override
-		public java.util.List<org.openmrs.module.chartsearchai.reference.SafetyWarning> validate(
+		public java.util.List<org.openmrs.module.drugsafety.SafetyWarning> validate(
 				String answer, SafetyCheckRequest.Maker request, org.openmrs.Patient patient,
 				java.util.List<? extends ChartRecord> mappings) {
 			this.mappingsSeen = mappings;
@@ -102,7 +102,7 @@ public class LlmInferenceServiceCitationWiringTest {
 		public SafetyCheckResult validateWithStatus(
 				String answer, SafetyCheckRequest.Maker request, org.openmrs.Patient patient,
 				java.util.List<? extends ChartRecord> mappings,
-				org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink pairExtentSink) {
+				org.openmrs.module.drugsafety.PairChipExtent.Sink pairExtentSink) {
 			this.mappingsSeen = mappings;
 			this.arityUsed = "status-carrying";
 			return new SafetyCheckResult(STATUS_LIMITED,

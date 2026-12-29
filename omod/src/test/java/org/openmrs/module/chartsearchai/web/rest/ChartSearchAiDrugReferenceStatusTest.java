@@ -30,8 +30,8 @@ import org.openmrs.api.AdministrationService;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.ServiceContext;
 import org.openmrs.api.context.UserContext;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -96,7 +96,7 @@ public class ChartSearchAiDrugReferenceStatusTest {
 
 	/**
 	 * A reader that answers every global-property read with the caller's own default — an
-	 * installation that has configured nothing. {@code drugReference.enabled} then reads
+	 * installation that has configured nothing. {@code drugsafety.enabled} then reads
 	 * {@code false}, so the feature is off and nothing is loaded: the shape an operator sees before
 	 * configuring anything. Installed rather than left to ambient state so the expected values do not
 	 * depend on what an earlier test class in this JVM left in the {@link ServiceContext}.

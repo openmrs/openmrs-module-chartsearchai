@@ -19,11 +19,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.PairChipExtentContextTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.PairChipExtentContextTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 
 /**
  * chartsearchai's reading cases of {@code PairChipExtentContextTest}: each runs one of its tests as that test runs, and

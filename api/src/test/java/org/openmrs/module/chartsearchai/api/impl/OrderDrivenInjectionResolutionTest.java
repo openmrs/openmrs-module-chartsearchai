@@ -18,14 +18,14 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DdiDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.OrderDrivenInjectionResolutionTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContextBuilder;
+import org.openmrs.module.drugsafety.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.OrderDrivenInjectionResolutionTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.PatientClinicalContextBuilder;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**

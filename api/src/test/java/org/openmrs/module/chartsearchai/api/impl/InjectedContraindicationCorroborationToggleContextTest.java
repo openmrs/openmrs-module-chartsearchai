@@ -17,9 +17,9 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -51,7 +51,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	 *  neither of the other two. */
 	private String opiumRecord() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(DrugReferenceTestSupport
-				.fixtureEntries("chartsearchai-test/drug-reference-mid-word-allergy-token.json"));
+				.fixtureEntries("drugsafety-test/drug-reference-mid-word-allergy-token.json"));
 		return DrugReferenceChartTestSupport.referenceTextNaming(
 				DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
 						DrugReferenceChartTestSupport.oneRecordChart(),
@@ -81,7 +81,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 
 	@Test
 	public void theUncorroboratedSectionStandsDownWhenAnswerValidationIsOff() throws IOException {
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "false");
 
 		assertSectionRendered(false);
 	}
@@ -98,7 +98,7 @@ public class InjectedContraindicationCorroborationToggleContextTest
 	public void theSameArrangementRendersItWhenBothSwitchesAreOn() throws IOException {
 		// The discriminator for both cases above, written explicitly rather than left to the defaults so
 		// the three cases isolate the flags themselves.
-		configure(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "true");
+		configure(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "true");
 		configure(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "true");
 
 		assertSectionRendered(true);

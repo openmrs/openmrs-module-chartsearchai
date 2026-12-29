@@ -11,12 +11,12 @@ package org.openmrs.module.chartsearchai.api.impl;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ctx;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.ddinterService;
+import static org.openmrs.module.drugsafety.DrugReferenceTestSupport.ctx;
+import static org.openmrs.module.drugsafety.DrugReferenceTestSupport.ddinterService;
 import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.injectedClassNotes;
 import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.injector;
 import static org.openmrs.module.chartsearchai.api.impl.DrugReferenceChartTestSupport.oneRecordChart;
-import static org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.set;
+import static org.openmrs.module.drugsafety.DrugReferenceTestSupport.set;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;

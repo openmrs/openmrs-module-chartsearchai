@@ -13,7 +13,7 @@ import java.util.List;
 
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 
 /**
  * The drug-class note's own sentence, stated after a model's answer that does not cite the note — ADR Decision 166.

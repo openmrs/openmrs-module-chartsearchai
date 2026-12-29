@@ -41022,3 +41022,136 @@ before. No production code changes.
   path, as Decision 856 records for `Paths.get`.
 
 Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
+
+## Decision 858: chartsearchai uses the drugsafety module for its drug-safety checks
+
+### Context
+
+- The drug-safety side moved to its own repository, openmrs/openmrs-module-drugsafety, imported from this repository at
+  `0f10f6e8e` and renamed (drugsafety's Decision 1). chartsearchai kept running
+  its own copy, the `reference` package, so two copies existed, and they had parted: drugsafety's Decision 15 fixed a
+  fail-open defect its Decision 11 found, in which a started gel beside tablets not yet started made an oral course a
+  medication she takes, withdrawing the refusal on a Major finding, and this module's copy still stated it so.
+- The owner asked, on 2026-12-29, that chartsearchai use the module rather than duplicate it.
+- chartsearchai's main had not changed the side since the import: `0f10f6e8e` is main. So nothing needed porting
+  before the copy went; a change to the side after the import would have had to be ported to the module first.
+
+### Decision
+
+- **The copy goes.** The `reference` package's main classes and instruction file, its tests and omod's fixtures class,
+  its test resources and the three shipped data files are deleted, and with them what kept the halves apart inside one
+  repository: Decision 827's ratchet (`DrugSafetyBoundaryRatchetTest`), Decision 856's resource boundary
+  (`DrugSafetyResourceBoundaryTest`), and Decision 857's profile with `DrugSafetyOwnJvmBuildTest`. A build of its own
+  does that work now.
+- **The module is a dependency.** api and omod depend on `drugsafety-api` at `provided` scope, omod because its
+  controller names the module's types; any other scope would bundle a second copy into chartsearchai's `.omod`. Their
+  tests depend on its tests jar. `config.xml` requires `org.openmrs.module.drugsafety`.
+- **Its names.** The package is `org.openmrs.module.drugsafety`, the beans `drugsafety.drugReferenceService` and
+  `drugsafety.drugSafetyValidator`, the data folder `drugsafety/`. The settings are `drugsafety.*` (drugsafety's Decision
+  3), two of them renamed beyond the prefix: `chartsearchai.drugSafety.validateAnswers` is `drugsafety.checksEnabled`
+  (`DrugSafetySettings.areChecksEnabled`), and `chartsearchai.drugSafety.maxPairChips` is `drugsafety.maxPairWarnings`.
+- **Settings.** `config.xml` stops declaring the 13 settings the checks read and keeps the seven of chartsearchai's that
+  share their prefixes, their descriptions naming the new settings. `DrugSafetySettingsCarryOver`, which
+  `ChartSearchAiModuleActivator.started()` calls before anything that can throw, carries an install's values on every
+  start, by its marker rows `chartsearchai.carriedToDrugsafety.*`, each recording what the old row held when last seen,
+  absent or blank included, the first start writing one for every setting:
+  - where the old row differs from its marker, drugsafety's row takes it, with a warning naming the new setting once an
+    earlier start has seen the row, so a write to the old name after the upgrade, by hand or by a content package,
+    still lands, and a drugsafety value edited since, the old row unchanged, stays; a first start carrying a value over
+    one an operator set for drugsafety warns naming both, the install's value winning since chartsearchai ran with it;
+  - at the first start that sees a row, a value equal to the default chartsearchai declared carries nothing, since no
+    one chose it and carrying it would overwrite a value an operator set for drugsafety first; a row changed to that
+    default afterwards is carried, as any later write is, and so is a row blanked or deleted afterwards, which asks for
+    the default as chartsearchai read a blank or absent setting;
+  - a data-file path at chartsearchai's old default names the file sitting there, where one does and no operator has
+    named drugsafety another path before the first start that sees it, and elsewhere, once a start has seen the row,
+    asks for drugsafety's default dataset;
+  - the old rows stay, their descriptions saying where each moved, so that a chartsearchai rolled back to reads them; a
+    file left at an old default path that drugsafety's setting does not name is warned of on every start; and a pair
+    that fails is logged and carried at the next start, core catching only `Error` around `started()`.
+- **Tests read the module's own.** A fixture only the module ships is named under its folder, `drugsafety-test/`, in
+  its tests jar; chartsearchai's own stay in `chartsearchai-test/`. The guards that read the side's files read the
+  module's: `ArchitectureGuardTest`'s controls read its classes from its jar, and its sources, test sources and test
+  classes are unpacked by the build into `target/drugsafety`, never on the class path, where each jar's Spring file and
+  data would load twice. `DrugOrderCurrencyMarkTest` reads its context builder there; `ProjectInstructionsGuardTest`
+  resolves a citation in its sources as before, leaves its copy of that guard out as it leaves its own source out, and
+  no longer binds its instruction file, which its own guard holds; `DerivedTierFixtureChartTest` hands its
+  `DerivedTierFixtureGuard` chartsearchai's folder beside the module's (drugsafety's Decision 16).
+- **Deployment.** `Dockerfile.backend` builds the module beside querystore; `build-standalone.yml` lists its `.omod`
+  and refuses a zip without it; `scripts/demo-seed.sh` keeps `drugsafety%` settings across a reseed.
+- **The wire.** JSON keeps its fields. Three kinds of value change: `/drugreferencestatus`'s `origin` names
+  `classpath:/drugsafety/…`; its `configuredDataFilePath` and the groups' `configuredFilePath` name drugsafety's default
+  paths, `drugsafety/…`, on an install that set none; and a validity finding's `detail` names a `drugsafety.*` setting. XStream's element names for `SafetyWarning`'s nested types change with the package, a change
+  README's scoping of the contract to JSON already allows.
+
+### Rejected
+
+- **Keeping the copy**: the owner's goal, and the copies had already parted (drugsafety's Decision 15).
+- **A liquibase migration, or the carry in drugsafety's activator**: core runs a module's changesets only when its
+  version changes, and drugsafety knows nothing of chartsearchai; carried there, with drugsafety upgraded alone, the
+  settings would move away from an old chartsearchai still running, which would read its master switch as absent and
+  switch the checks off.
+- **A one-shot carry**: a content package writing an old name later, in no order against chartsearchai's start, would
+  be missed, and one flag after a partial failure would hide the settings that failed.
+- **Carrying every old value, a default included**: `DrugSafetySettingsCarryOverTest
+  .anOldRowAtChartsearchaisDefaultLeavesWhatAnOperatorSetForDrugsafety` measures the operator's value surviving.
+- **The module's sources and tests jars on the test class path**: each carries `moduleApplicationContext.xml` and the
+  data files, so the module's beans would load twice.
+- **Copying the module's fixtures into `chartsearchai-test/`**: a second copy of test data, to drift from the first.
+- **A shim keeping the XML element names**: it would put chartsearchai's old package name back into the module.
+
+### Measured (2026-12-29)
+
+- **The case written first**: `DrugInPlayHerOwnOrderReferentChartTest
+  .aStartedGelBesideTabletsNotYetStartedStillStatesTheProposalCall` drives the real `injectRecords` over her started
+  Voltaren gel, Diclofenac 50mg tablets scheduled to start in 2099 and warfarin, asking "Can I start her on oral
+  diclofenac?". Put on `0f10f6e8e`, it fails at its own assertion: the copy's Major diclofenac-warfarin finding ends
+  "This finding is a reason to change a medication this patient is already taking". Switched, it passes.
+- **The carry**, `DrugSafetySettingsCarryOverTest`, 18 cases, each driving `ChartSearchAiModuleActivator.started()`:
+  - with the call removed from `started()`, 13 fail;
+  - carrying a default at the first start that sees its row reddens
+    `anOldRowAtChartsearchaisDefaultLeavesWhatAnOperatorSetForDrugsafety` and
+    `aDataFilePathAtChartsearchaisDefaultIsCarriedOnlyWhereAFileSitsThere`;
+  - ignoring the marker reddens `aDrugsafetyValueChangedAfterTheCarryStaysAtTheNextStart`;
+  - carrying the old default path with no file there reddens
+    `theFirstLoadAfterCarryingDefaultsRaisesNoFindingAboutAFileNotRead`, with three more;
+  - dropping a later write of a default reddens `anOldRowPutBackToChartsearchaisDefaultAfterACarryIsCarriedAgain` and
+    `aDataFilePathPutBackToChartsearchaisDefaultAfterACarryNamesTheDefaultDataset`, the two cases review round 1's
+    finding added: an old `validateAnswers` set back to `true` after a carried `false` left the checks off, silently;
+  - reading a blanked or deleted old row as no value reddens `anOldRowBlankedOrDeletedAfterACarryAsksForTheDefault`,
+    and carrying a first-start file path over a drugsafety path an operator set reddens
+    `aDrugsafetyDataFilePathAnOperatorSetFirstStandsBesideAFileAtTheOldDefaultPath`, the two cases round 2 added;
+  - writing no marker for an old row the first start finds absent or blank reddens
+    `aDefaultWrittenAfterAFirstStartFoundTheOldRowAbsentOrBlankIsCarried`, and logging a first-start carry over an
+    operator's drugsafety value as information reddens `aFirstStartCarryingOverADrugsafetyValueAnOperatorSetWarnsNamingBoth`,
+    the two cases the pull request's review round added;
+  - none of these reddens `anInstallWithoutTheOldRowsGainsNoDrugsafetyRows`, which holds that nothing is written from
+    nothing.
+- **The switch before the guards moved**: with the copy deleted and the names switched, the failures were the guards
+  that read the copy's files, folders or names, and every test reading a fixture under its old folder; once those read the module's, every other
+  test of chartsearchai's passed against the module unchanged.
+- **Retired with the module holding them**: `GlobalPropertyDefaultsTest`'s two cases of the checks' settings
+  defaults, which drugsafety's `DrugSafetySettingsDeclaredTest` holds for all 13 settings against its own
+  `config.xml`; and, with them, omod's place in `DerivedTierFixtureChartTest`'s list of classes that turn the derived
+  tier on, none of omod's doing so now.
+- **The `.omod`**: `mvn -o package` builds one carrying no class of the module and none of its data, at its root or in
+  the api jar in its `lib`, and requiring `org.openmrs.module.drugsafety`.
+- **The suite**: `mvn -o clean verify` against drugsafety's published 1.0.0-SNAPSHOT, build 17 of 2026-12-29, which
+  carries its Decision 16: api 3,768 tests and omod 379, with no failures, api skipping 66.
+
+### Not yet
+
+- The module reporting a file at its default data path that its setting does not name: an install carried to an old
+  path that drops its next file into `<appdata>/drugsafety/` stays on stale data, silently.
+- Two rules `ArchitectureGuardTest` held over the copy's classes beside chartsearchai's, which it holds over
+  chartsearchai's alone now, the module not yet holding them over its own: that no class but `DrugSafetyText` holds the
+  sentence-terminator set (Decision 836), and that no class but the one declaring it, the context builder and the
+  standing surface's message names the order read's cause (issue #421). Neither is broken at build 17.
+- Rules of the module's internals that chartsearchai's root `CLAUDE.md` still states, as
+  `DrugSafetyValidator.collapseSharedMechanisms`'s: they resolve in the module's unpacked sources and belong in its own
+  instruction file.
+- A CI job building chartsearchai against the module's main, as `build-against-querystore-head` does for querystore:
+  the required build compiles against the published SNAPSHOT, which the module's main deploys on every merge, and a job
+  for an unmerged change of the module comes with the first change that needs one.
+- Releases: the module first, since a chartsearchai release may not depend on a SNAPSHOT, then chartsearchai; the
+  module builds on core 2.9.0-SNAPSHOT, so core comes before both.

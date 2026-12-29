@@ -38,23 +38,23 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.CrossReactivityGroup;
-import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
-import org.openmrs.module.chartsearchai.reference.DrugClassNames;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.ListedDrugsWithNoActiveOrder;
-import org.openmrs.module.chartsearchai.reference.OrderStart;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContextBuilder;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningReadings;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.CrossReactivityGroup;
+import org.openmrs.module.drugsafety.DateFormatUtil;
+import org.openmrs.module.drugsafety.DrugClassNames;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.ListedDrugsWithNoActiveOrder;
+import org.openmrs.module.drugsafety.OrderStart;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.PatientClinicalContextBuilder;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarningReadings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -168,7 +168,7 @@ public class DrugReferenceInjector {
 	 *
 	 * <p><b>Per record, and nothing bounds how many records there are.</b> N records cost N times
 	 * this. That is a deliberate standing decision rather than an omission — issue #229 asked for a
-	 * cap in the shape of {@code maxPairChips} and it was declined; ADR Decision 57 is canonical for
+	 * cap in the shape of {@code drugsafety.maxPairWarnings} and it was declined; ADR Decision 57 is canonical for
 	 * the measurement and the argument, and is not restated here. What replaces it is a durable
 	 * observable: {@code ChartSearchAiUtils.referenceSlice} measures the assembled chart and the
 	 * figure reaches the audit row, so the cost is readable per answer without a log level.
@@ -538,11 +538,11 @@ public class DrugReferenceInjector {
 			ListedDrugsWithNoActiveOrder.Sink listedSink, PairChipExtent.Sink pairExtentSink) {
 		// Gated on the SAME toggle that gates the chips, because the two must never disagree. The
 		// validator's entry points that take a Patient check this GP; the context-taking one used here does
-		// not, so without this an operator setting validateAnswers=false would switch the chips off
+		// not, so without this an operator setting drugsafety.checksEnabled=false would switch the chips off
 		// while findings kept flowing into the prompt — the answer asserting "not safe due to a Major
 		// interaction [232]" with no chip beside it. That is precisely the chip-versus-prose divergence
 		// this whole change exists to remove, reappearing silently and only under a non-default config.
-		if (drugSafetyValidator == null || !DrugSafetySettings.validatesAnswers()) {
+		if (drugSafetyValidator == null || !DrugSafetySettings.areChecksEnabled()) {
 			return Collections.emptyList();
 		}
 		return drugSafetyValidator.validate("", QuestionSafetyCheckRequest.reading(question), context, chartMappings,
@@ -3298,7 +3298,7 @@ public class DrugReferenceInjector {
 		// this record RENDERS is still canonicalRow's, but which row this RESPONSE names the substance by
 		// is DrugSafetyValidator.interactionSubject's answer over the whole group, and a pairwise fold
 		// cannot produce it — that ranking takes a maximum over the group, so folding it two rows at a
-		// time is a local variant of a decision reference/CLAUDE.md says has exactly one definition.
+		// time is a local variant of a decision drugsafety's CLAUDE.md says has exactly one definition.
 		Map<Object, List<DrugReference>> bySubstance = new LinkedHashMap<Object, List<DrugReference>>();
 
 		if (fromQuery) {
@@ -3470,7 +3470,7 @@ public class DrugReferenceInjector {
 	 * were a pairwise fold here until the second was needed, and only the first can be made that way:
 	 * {@code canonicalRow} is associative over pairs, while the subject ranking takes a MAXIMUM over the
 	 * group's claims and then folds among the rows tied on it, which two rows at a time cannot compute.
-	 * Approximating it pairwise would be a local variant of a decision reference/CLAUDE.md gives exactly one
+	 * Approximating it pairwise would be a local variant of a decision drugsafety's CLAUDE.md gives exactly one
 	 * definition, and it is the variant that answers differently on precisely the families this is for.
 	 *
 	 * <p><b>Why the key is the substance (issue #163).</b> This map was keyed on {@code ref.getId()}, and
@@ -3704,7 +3704,7 @@ public class DrugReferenceInjector {
 	 * the clause's REFERENT and drops its call.
 	 *
 	 * <p><b>It names no drug</b>, as the clause it stands in for names none. The finding's drug is an
-	 * entry the order RESOLVED to, which an order's name can imply without naming (reference/CLAUDE.md,
+	 * entry the order RESOLVED to, which an order's name can imply without naming (drugsafety's CLAUDE.md,
 	 * {@code findNamedSubstances}); "X is a medication this patient is already taking" would assert what
 	 * only the order's name can, where "this finding is about" asserts only what the arm established.
 	 */
@@ -7051,7 +7051,7 @@ public class DrugReferenceInjector {
 	 * groupLines}; then her orders sharing a substance, which the module ranks as a reason to change one of them too,
 	 * where there are several as ONE line naming each substance ({@link #sharedSubstancesLine}); then every caution as ONE
 	 * line saying they are in the safety warnings beside the answer ({@link #inTheWarningsLine}); then, where {@code
-	 * chartsearchai.drugSafety.maxPairChips} withheld pairs, how many ({@link #notShownLine}). The answer is read by a
+	 * drugsafety.maxPairWarnings} withheld pairs, how many ({@link #notShownLine}). The answer is read by a
 	 * clinician who asked a short question, and the chips beside it state every finding in full: an answer that names
 	 * its reasons to change a medication and counts the rest by rating answers any wording of a screen — "any major
 	 * interactions?", "anything I shouldn't prescribe?" — without reading which one was asked. Where nothing comes before
@@ -7192,7 +7192,7 @@ public class DrugReferenceInjector {
 
 	/**
 	 * How many interactions a screen found and does not show (ADR Decision 506): <em>"3 more interactions, rated no
-	 * higher, are not shown."</em> — where {@code chartsearchai.drugSafety.maxPairChips} withheld pairs, the extent
+	 * higher, are not shown."</em> — where {@code drugsafety.maxPairWarnings} withheld pairs, the extent
 	 * having found more than it reported. Saying nothing told a clinician the patient had fewer interactions than the
 	 * module had found. The screening arm ranks before it caps, so what it withholds is rated no higher than what it
 	 * lists.
@@ -12416,7 +12416,7 @@ public class DrugReferenceInjector {
 	 * read the negative as being ABOUT that drug.
 	 *
 	 * <p>The floor is named as configured rather than quoted, because
-	 * {@code chartsearchai.drugSafety.minInteractionSeverity} is an operator's to set and a quoted
+	 * {@code drugsafety.minInteractionSeverity} is an operator's to set and a quoted
 	 * value would be a second spelling of it in prose the model reads.
 	 *
 	 * <p><b>It carries {@link #FINDING_PREFIX} and not {@link #REFERENCE_PREFIX}, which is measured
@@ -13026,7 +13026,7 @@ public class DrugReferenceInjector {
 	 *         arm's ladder, and that chip reaches the prompt verbatim as a citable
 	 *         {@code safety_finding} ({@link #renderFinding}) — while this note kept the rule's own
 	 *         token. So one prompt carried one prescription under two names, the property
-	 *         {@code reference/CLAUDE.md} states {@code partnerLabel} exists to hold.
+	 *         drugsafety's {@code CLAUDE.md} states {@code partnerLabel} exists to hold.
 	 *
 	 *         <p><b>Read off the findings this injection already holds, never re-derived.</b>
 	 *         {@link #injectRecords} runs the whole fold once through {@link #preAnswerFindings}; asking
@@ -13486,8 +13486,8 @@ public class DrugReferenceInjector {
 		 *  none for. So does the severity beside it ({@code severity != null}), which asks a different
 		 *  question entirely; and that same severity test conjoined with the name reports FALSE for a
 		 *  row that names a partner and carries no rating — the shape of all five interaction rows of
-		 *  the curated dataset this module itself ships
-		 *  ({@code api/src/main/resources/chartsearchai/drug-reference.json}, each carrying a token, an
+		 *  the curated dataset the drugsafety module ships
+		 *  ({@code drugsafety/drug-reference.json} in its jar, each carrying a token, an
 		 *  ATC code and no {@code severity}) and the normal shape of a hand-authored rule. Each of
 		 *  those either loses a named partner out of the record or lands a paragraph naming nobody in
 		 *  the slot the character budget cannot refuse — as does the sixth reading named above, which
@@ -13832,7 +13832,7 @@ public class DrugReferenceInjector {
 	 *
 	 * <p>{@code orderEntries} stays a parameter and is NOT a counter-example to that: the context is
 	 * BUILT from it ({@code withReferenceNames} at the call site), so there is nothing to re-derive here
-	 * and re-resolving it per record is the second resolution reference/CLAUDE.md's {@code findForActiveOrders}
+	 * and re-resolving it per record is the second resolution drugsafety's CLAUDE.md's {@code findForActiveOrders}
 	 * bullet refuses. It is passed straight through to the interactions method, which groups a partner
 	 * the patient is on by the entry it resolves to (issue #190 item 2).
 	 *
@@ -14221,7 +14221,7 @@ public class DrugReferenceInjector {
 	 *         different number — and staying silent there would keep the defect in the one dataset shape
 	 *         where the chip's own attribution is also silent, i.e. where this record is the reader's only
 	 *         route to the ceiling. Asking one question with the other's predicate is the conflation
-	 *         reference/CLAUDE.md's ATC bullet forbids, one feature along; the name is checked for BLANKNESS only,
+	 *         drugsafety's CLAUDE.md's ATC bullet forbids, one feature along; the name is checked for BLANKNESS only,
 	 *         which is the degradation every section of this record takes on an operator-editable dataset.
 	 *
 	 *         <p><b>What bounds it, each bound load-bearing.</b> Only where the dataset declared these
@@ -14320,7 +14320,7 @@ public class DrugReferenceInjector {
 			}
 			// No de-duplication of identical items, deliberately. Two rows of one substance carrying the
 			// same name AND the same numbers would print twice, and that is a bad-DATA shape — a duplicated
-			// row — which reference/CLAUDE.md's validity bullet says belongs to DrugReferenceValidity as one rule
+			// row — which drugsafety's CLAUDE.md's validity bullet says belongs to DrugReferenceValidity as one rule
 			// with one remedy, not to a guard at the one call site that happens to notice it. No rule
 			// reports it today; if one is added, this needs no change.
 			items.add(row.getName() + " " + numbers + " (ages " + other.getMinYears() + "-"

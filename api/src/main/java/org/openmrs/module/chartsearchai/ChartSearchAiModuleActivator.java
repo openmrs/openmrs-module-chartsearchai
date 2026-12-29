@@ -93,6 +93,14 @@ public class ChartSearchAiModuleActivator extends BaseModuleActivator implements
 	@Override
 	public void started() {
 		log.info("Chart Search AI Module started");
+		// First, ahead of the steps below that can throw: the drug-safety checks read drugsafety's settings now,
+		// and an install's values must reach them before their first read (ADR Decision 858).
+		try {
+			DrugSafetySettingsCarryOver.carryAll();
+		}
+		catch (RuntimeException e) {
+			log.warn("Could not carry the drug-safety settings to the drugsafety module's names", e);
+		}
 		validateConfiguration();
 		removeLegacyBackfillTask();
 		registerAuditLogPurgeTask();

@@ -32,14 +32,14 @@ import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ActiveOrderClaims;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -791,7 +791,7 @@ public class ActiveOrderCitationFidelityTest extends BaseModuleContextSensitiveT
 				// One order, the shape a question proposing a drug she already takes raises (issue #548).
 				{ "Rifampicin 150mg" } }) {
 			String sentence = alreadyInSeveralOrders(DrugReferenceChartTestSupport.chipsOverOrders(
-				"chartsearchai-test/ddi-substance-in-several-orders.json", "Is it safe to give rifampicin?",
+				"drugsafety-test/ddi-substance-in-several-orders.json", "Is it safe to give rifampicin?",
 				displays));
 			service.setLlmProvider(answering("No. " + sentence + " [" + order + "]."));
 

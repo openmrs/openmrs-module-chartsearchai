@@ -30,12 +30,12 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.UnstatedDosingCeiling;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -70,7 +70,7 @@ public class DosingCeilingFidelityTest {
 	private static final String QUESTION = "What is the maximum daily dose of aspirin for this patient?";
 
 	private static final String CEILINGS =
-			"chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
+			"drugsafety-test/drug-reference-substance-dosing-ceilings.json";
 
 	/** The fixture for the ways a ceiling COMPARISON can go wrong that the ticket's own dataset
 	 *  cannot reach — an order that differs between numbers and spellings

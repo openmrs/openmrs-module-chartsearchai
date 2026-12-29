@@ -21,8 +21,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -35,7 +35,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  */
 public class DuplicateTherapyQuestionTest extends BaseModuleContextSensitiveTest {
 
-	private static final String FIXTURE = "chartsearchai-test/ddi-nsaid-branches.json";
+	private static final String FIXTURE = "drugsafety-test/ddi-nsaid-branches.json";
 
 	@Test
 	public void aQuestionWhetherSheIsOnDuplicateTherapyIsAnsweredWithTheDuplicatesTheScreenFound() throws IOException {

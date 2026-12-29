@@ -162,7 +162,7 @@ def main():
         #
         # HOW MANY citations it removes from a given capture is deliberately not claimed here. Two
         # drafts of that claim were written and both were measured false, in opposite directions:
-        # the README's protocol does not pin chartsearchai.drugReference.enabled either way, so
+        # the README's protocol does not pin drugsafety.enabled either way, so
         # whether a capture carries an attached citation at all is a property of the standalone it
         # was taken against and not of this gate. What IS certain is the direction: a capture with
         # none scores bit-identically, because the key is absent and the filter removes nothing.

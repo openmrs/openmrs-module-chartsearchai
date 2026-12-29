@@ -22,10 +22,10 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.EndedOrderFindingReferentTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.EndedOrderFindingReferentTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -319,7 +319,7 @@ public class EndedOrderFindingReferentChartTest extends EndedOrderFindingReferen
 	public void aClassOnlyFindingAboutADrugTheChartHoldsOnlyAsAnEndedOrderStatesTheEndedOrderCaution()
 			throws IOException {
 		String finding = onlyFinding(
-			DrugReferenceTestSupport.ddiFixtureService("chartsearchai-test/ddi-class-only-and-rule-one-partner.json"),
+			DrugReferenceTestSupport.ddiFixtureService("drugsafety-test/ddi-class-only-and-rule-one-partner.json"),
 			DrugReferenceChartTestSupport.chartOf(orderRecord(1, "Prednisolone 5mg", Boolean.FALSE)),
 			DrugReferenceTestSupport.ctx(60, null, DrugReferenceTestSupport.set("Methylprednisolone"),
 				DrugReferenceTestSupport.set("H02AB04"), null, null),

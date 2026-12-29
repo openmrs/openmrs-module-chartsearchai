@@ -15,9 +15,9 @@ import static org.openmrs.module.chartsearchai.api.impl.QuestionSafetyCheckReque
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PairChipExtent;
 
 /**
  * chartsearchai's reading cases of {@code BelowFloorOrderInteractionsTest}: each runs one of its tests as that test
@@ -69,7 +69,7 @@ public class BelowFloorOrderInteractionsChartTest {
 	@Test
 	public void aPartnerAnAboveFloorRuleChipsIsNotAlsoStatedBelowIt() throws Exception {
 		stated(DrugReferenceTestSupport.curatedFixtureService(
-				"chartsearchai-test/drug-reference-partner-rated-and-unrated-rows.json"),
+				"drugsafety-test/drug-reference-partner-rated-and-unrated-rows.json"),
 				"is it safe to give voriconazole?", "Warfarin", "Fluconazole");
 
 		KeptRequests.assertMade(1);

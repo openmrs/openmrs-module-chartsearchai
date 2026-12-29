@@ -17,9 +17,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -30,7 +30,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  *
  * <p><b>Why this needs a context.</b> {@code unknown} is the one rating on the caution side of
  * {@code DrugSafetyValidator.ratingLicensesWithholding(String)} that the SHIPPED configuration can never show: the
- * default {@code chartsearchai.drugSafety.minInteractionSeverity} is {@code minor}, so an
+ * default {@code drugsafety.minInteractionSeverity} is {@code minor}, so an
  * Unknown-rated row raises no chip and therefore renders no finding. It becomes reachable exactly
  * where the property's own documentation points an operator — lowering the floor to audit what the
  * knowledge base holds — so the mapping has to be pinned under that configuration rather than assumed

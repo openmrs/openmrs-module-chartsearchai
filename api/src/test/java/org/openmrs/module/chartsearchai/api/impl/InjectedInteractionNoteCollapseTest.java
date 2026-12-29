@@ -21,12 +21,12 @@ import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DdiDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -217,7 +217,7 @@ public class InjectedInteractionNoteCollapseTest {
 	 * of the CHIPS.
 	 */
 	private static final String CURATED_FIXTURE =
-			"chartsearchai-test/drug-reference-partner-label-variants.json";
+			"drugsafety-test/drug-reference-partner-label-variants.json";
 
 	private static RecordMapping curatedRecord(String question, PatientClinicalContext context)
 			throws Exception {
@@ -344,7 +344,7 @@ public class InjectedInteractionNoteCollapseTest {
 	 * {@code DrugSafetyQuestionPairInteractionTest}, which asks the chart-precedence question of it.
 	 */
 	private static final String TWO_NAME_PARTNER_FIXTURE =
-			"chartsearchai-test/drug-reference-question-pairs.json";
+			"drugsafety-test/drug-reference-question-pairs.json";
 
 	@Test
 	public void twoNamesOfOnePartnerEntryRenderOneNote() throws Exception {

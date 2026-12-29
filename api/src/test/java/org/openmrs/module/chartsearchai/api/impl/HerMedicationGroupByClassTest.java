@@ -23,10 +23,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -283,8 +283,8 @@ public class HerMedicationGroupByClassTest extends BaseModuleContextSensitiveTes
 			String[] answers = new String[2];
 			Object[] chips = new Object[2];
 			for (int i = 0; i < 2; i++) {
-				Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS,
-					i == 0 ? String.valueOf(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_CHIPS) : "100");
+				Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_WARNINGS,
+					i == 0 ? String.valueOf(DrugSafetySettings.DEFAULT_DRUG_SAFETY_MAX_PAIR_WARNINGS) : "100");
 				PatientChart chart = DrugReferenceChartTestSupport.injectorWithSafety(new DrugReferenceService()).injectRecords(
 					DrugReferenceChartTestSupport.oneRecordChart(), DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(
 						Arrays.asList("Nevirapine", "Lopinavir", "Ritonavir", "Rifampicin", "Isoniazid", "Fluconazole",

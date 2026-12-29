@@ -360,7 +360,7 @@ Verified directly rather than inferred: asked a non-safety question, the rendere
 ixabepilone (…)"* — simvastatin, at index 324 of 898 and previously never rendered, now leads.
 
 **Arm E's regression, and why the floor moved.** Promoting on relevance alone cost two ABSTAIN
-cells: DDInter's Unknown-severity rows — which `drugSafety.minInteractionSeverity` (#84)
+cells: DDInter's Unknown-severity rows — which `drugsafety.minInteractionSeverity` (#84)
 deliberately keeps out of chips — reached the front of the prompt, and the model answered from
 them (*"an Unknown severity interaction between Erythromycin and Lisinopril [40]"*). The render
 path was bypassing a safety decision the chip path enforces. The floor is now a single shared

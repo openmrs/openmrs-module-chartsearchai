@@ -20,8 +20,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * A word standing where a question names the drug it asks about, which the interaction data does not recognise — and

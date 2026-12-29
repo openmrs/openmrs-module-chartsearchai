@@ -216,7 +216,7 @@ final class SafetyFindingSeverityFidelityCheck {
 				return offending;
 			}
 			// The map holds only the records that carry a rating, and it is the GATE as well as the
-			// lookup — on the shipped default `chartsearchai.drugReference.enabled` is false, so the
+			// lookup — on the shipped default `drugsafety.enabled` is false, so the
 			// injector never runs, no record carries a rating, and this returns before touching the
 			// answer at all. Every sibling check resolves its own cheapest gate first for the same
 			// reason; this one used to build a full index over every chart record and fold the whole

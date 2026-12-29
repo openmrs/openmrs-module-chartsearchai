@@ -9,8 +9,8 @@
  */
 package org.openmrs.module.chartsearchai.api.impl;
 
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * A one-slot accumulator a caller supplies to hear whether the two STAMPED chart reads behind a

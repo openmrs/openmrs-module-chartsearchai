@@ -19,10 +19,10 @@ import java.util.Arrays;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContextBuilder;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.PatientClinicalContextBuilder;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -32,7 +32,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Patien
  * verbatim as a citable {@code safety_finding} record ({@code DrugReferenceInjector.renderFinding}).
  * The {@code drug_reference} record's own interaction-note list kept
  * {@code DrugSafetyValidator.partnerLabel}, so where the fold reconciled the prompt carried one
- * prescription under two names — the property {@code reference/CLAUDE.md} states {@code partnerLabel} exists to
+ * prescription under two names — the property drugsafety's {@code CLAUDE.md} states {@code partnerLabel} exists to
  * hold.
  *
  * <p>Driven through the real {@code DrugReferenceInjector.injectRecords} with the real validator behind
@@ -58,7 +58,7 @@ public class OneNameAcrossChipAndInjectedRecordTest {
 	 *  that names it outright. {@code FoldedChipOnePartnerNameTest} owns the chip-side case over the same
 	 *  file, and {@code aRuleTokenTheLaddersRowOutranksIsHandedToBothSentences} is the admitting half. */
 	private static final String AMBIGUOUS_TOKEN_FIXTURE =
-			"chartsearchai-test/ddi-fold-ambiguous-token.json";
+			"drugsafety-test/ddi-fold-ambiguous-token.json";
 
 	/**
 	 * A context of ONE active drug order, carrying the per-order structure the record's adoption of the

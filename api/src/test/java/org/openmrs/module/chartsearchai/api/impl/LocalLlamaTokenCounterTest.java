@@ -35,7 +35,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
 
 /**
  * The counting cases that run without a server override the engine's I/O methods only

@@ -22,15 +22,15 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DdiDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.JsonDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SelfNamedAllergyRuleFoldTestSupport;
+import org.openmrs.module.drugsafety.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.JsonDrugReferenceSource;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SelfNamedAllergyRuleFoldTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -80,7 +80,7 @@ public class InjectedContraindicationClauseTest {
 	 *  normalization is pinned by
 	 *  {@code SelfNamedAllergyRuleFoldTest.aClassLevelRuleAuthoredTwiceIsStillOneChip}. */
 	private static final String DUPLICATE_RULE_FIXTURE =
-			"chartsearchai-test/drug-reference-duplicate-rule-tokens.json";
+			"drugsafety-test/drug-reference-duplicate-rule-tokens.json";
 
 	/** Issue #310's own: one entry whose first and third rules carry ONE note while the second carries
 	 *  another, so the clause a de-duplication drops is not adjacent to the one it keeps. */

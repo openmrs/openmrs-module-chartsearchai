@@ -19,8 +19,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -36,7 +36,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * check does with it is {@code SafetyFindingSeverityFidelityTest}'s.
  *
  * <p><b>Why a context.</b> One of the two withheld cases is {@code unknown}, and the shipped floor
- * ({@code chartsearchai.drugSafety.minInteractionSeverity} = {@code minor}) filters an
+ * ({@code drugsafety.minInteractionSeverity} = {@code minor}) filters an
  * Unknown-rated row out of the findings entirely. It becomes reachable exactly where that property's
  * own documentation points an operator — lowering the floor to audit what the knowledge base holds —
  * so the carve-out has to be pinned under that configuration rather than assumed from the rated

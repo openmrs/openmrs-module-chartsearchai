@@ -34,13 +34,13 @@ import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingPartnerCoverage;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -269,7 +269,7 @@ public class CitedFindingPartnerCompletionTest extends BaseModuleContextSensitiv
 		// containment test read it as unstated and appended it under "not named above" — a false
 		// statement inside the clinician's answer. Issue #477's finding names her orders by their
 		// displays, and these two displays carry slashes, so it is the arrangement that can show it.
-		String fixture = "chartsearchai-test/ddi-substance-in-several-orders.json";
+		String fixture = "drugsafety-test/ddi-substance-in-several-orders.json";
 		String question = "Is it safe to give rifampicin?";
 		String rhz = "Isoniazid / pyrazinamide / rifampin";
 		String rhze = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";

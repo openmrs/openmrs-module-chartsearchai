@@ -22,11 +22,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
-import org.openmrs.module.chartsearchai.reference.CurrentMedicationOrdersTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.CurrentMedicationOrdersTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 
 /**
  * chartsearchai's case of the chip {@code CurrentMedicationOrdersTest} describes: the answer still names each
@@ -78,7 +78,7 @@ public class CurrentMedicationOrdersChartTest extends CurrentMedicationOrdersTes
 	public void aDrugInPlayChipListsTheOrdersThatEstablishSheTakesItAndNotOneThatMerelyResolvesToIt()
 			throws Exception {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWithGroups(DrugReferenceTestSupport
-				.ddiFixtureEntries("chartsearchai-test/ddi-ppi-brand-code-bridge-shared.json"));
+				.ddiFixtureEntries("drugsafety-test/ddi-ppi-brand-code-bridge-shared.json"));
 		PatientClinicalContext.ActiveDrugOrder omeprazole =
 				DrugReferenceTestSupport.activeOrder("uuid-omeprazole", "Omeprazole 20mg", "omeprazole 20mg");
 		PatientClinicalContext.ActiveDrugOrder nexium =
@@ -104,7 +104,7 @@ public class CurrentMedicationOrdersChartTest extends CurrentMedicationOrdersTes
 	public void aProposalChipOfASubstanceHerOrdersEstablishNamesNoOrder() throws java.io.IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 				DrugReferenceTestSupport.fixtureEntries(
-					"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json"));
+					"drugsafety-test/drug-reference-rule-rows-rank-crossing.json"));
 		PatientClinicalContext.ActiveDrugOrder gel =
 				DrugReferenceTestSupport.activeOrder("uuid-gel", "Levoketoconazole (gel)");
 		PatientClinicalContext chart = DrugReferenceTestSupport.ctx(60, null,

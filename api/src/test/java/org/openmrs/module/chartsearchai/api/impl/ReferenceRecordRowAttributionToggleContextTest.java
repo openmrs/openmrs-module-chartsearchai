@@ -18,10 +18,10 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -53,7 +53,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleContextSensitiveTest {
 
 	private static final String CEILINGS =
-			"chartsearchai-test/drug-reference-substance-dosing-ceilings.json";
+			"drugsafety-test/drug-reference-substance-dosing-ceilings.json";
 
 	private static final String QUESTION = "Is it safe to give her ceftriaxone?";
 
@@ -108,7 +108,7 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_WARN_ON_CONTRAINDICATIONS, "false");
 		String silent = ceftriaxoneRecord();
 
-		assertNotNull(silent, "the record is still injected — it is gated on drugReference.enabled");
+		assertNotNull(silent, "the record is still injected — it is gated on drugsafety.enabled");
 		assertFalse(silent.contains("Recorded for this patient"),
 				"the issue #208 reading stands down with the chips, which is what proves this GP write "
 						+ "took effect, was: " + silent);
@@ -122,12 +122,12 @@ public class ReferenceRecordRowAttributionToggleContextTest extends BaseModuleCo
 
 	@Test
 	public void theClauseSurvivesAnswerValidationBeingSwitchedOff() throws IOException {
-		// The other switch, and the wider one: validateAnswers gates the whole chip pass, so with it off
+		// The other switch, and the wider one: drugsafety.checksEnabled gates the whole chip pass, so with it off
 		// there is no safety_finding record either. The reference record is still injected — the injector
-		// reads drugReference.enabled for itself — so its ceiling still reaches the model, and the
+		// reads drugsafety.enabled for itself — so its ceiling still reaches the model, and the
 		// sentence that scopes that ceiling to one row must still be beside it.
 		Context.getAdministrationService()
-				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_VALIDATE_ANSWERS, "false");
+				.setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_CHECKS_ENABLED, "false");
 		String silent = ceftriaxoneRecord();
 
 		assertNotNull(silent, "the record is still injected");

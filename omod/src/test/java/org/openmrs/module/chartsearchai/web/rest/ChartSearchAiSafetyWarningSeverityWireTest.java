@@ -31,18 +31,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningFixtures;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningReadings;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarningFixtures;
+import org.openmrs.module.drugsafety.SafetyWarningReadings;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
 
 /**
  * Wire contract for the {@code safetyWarnings} chip object: the rating a chip was RAISED and ORDERED
@@ -745,7 +745,7 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 	 * would carry too.
 	 */
 	private static Map<String, java.util.Set<String>> sideReads(Map<String, byte[]> compiled) throws Exception {
-		String side = "org.openmrs.module.chartsearchai.reference.";
+		String side = "org.openmrs.module.drugsafety.";
 		java.util.regex.Pattern named = java.util.regex.Pattern.compile(
 			"L(" + side.replace('.', '/') + "[\\w$/]+)[;<]");
 		Map<String, java.util.Set<String>> reads = new java.util.TreeMap<String, java.util.Set<String>>();
@@ -831,7 +831,7 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 				.entrySet()) {
 			javassist.bytecode.ClassFile classFile = new javassist.bytecode.ClassFile(new java.io.DataInputStream(
 					new java.io.ByteArrayInputStream(each.getValue())));
-			if (classFile.getSuperclass().startsWith("org.openmrs.module.chartsearchai.reference.")) {
+			if (classFile.getSuperclass().startsWith("org.openmrs.module.drugsafety.")) {
 				violations.add(each.getKey() + " extends " + classFile.getSuperclass());
 			}
 			javassist.bytecode.ConstPool pool = classFile.getConstPool();
@@ -852,7 +852,7 @@ public class ChartSearchAiSafetyWarningSeverityWireTest {
 						}
 					}
 				}
-				if (reach != null && reach.startsWith("org.openmrs.module.chartsearchai.reference.")) {
+				if (reach != null && reach.startsWith("org.openmrs.module.drugsafety.")) {
 					sideReads.add(reach);
 					if (published.contains(reach)) {
 						violations.add(each.getKey() + " reads " + reach);

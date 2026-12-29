@@ -17,10 +17,10 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.ActiveOrderResolutionPerPassTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.ActiveOrderResolutionPerPassTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**
@@ -83,7 +83,7 @@ public class ActiveOrderResolutionPerPassChartTest extends ActiveOrderResolution
 	 * One injection pass resolves the patient's active orders once.
 	 *
 	 * <p>The vacuity guard is the finding records: without them {@code preAnswerFindings} short-
-	 * circuited — no validator wired, or {@code drugSafety.validateAnswers} off — and the pass never
+	 * circuited — no validator wired, or {@code drugsafety.checksEnabled} off — and the pass never
 	 * reached the second resolution at all, so a count of one would be satisfied by an arrangement
 	 * that cannot observe the defect. Measured while writing this case: with an injector carrying no
 	 * validator the count is already one; it is the validator behind it that made it two.
@@ -103,7 +103,7 @@ public class ActiveOrderResolutionPerPassChartTest extends ActiveOrderResolution
 		assertEquals(1, service.resolutions, "one injection pass resolved the patient's active orders "
 				+ service.resolutions + " times (issue #255). The injector already holds that list — it "
 				+ "resolves it for its own promotion predicate — so whatever now needs it must be "
-				+ "handed it, not resolve the chart again: reference/CLAUDE.md's findForActiveOrders bullet, "
+				+ "handed it, not resolve the chart again: drugsafety's CLAUDE.md's findForActiveOrders bullet, "
 				+ "\"wherever a caller already holds the resolved list, pass it down rather than "
 				+ "resolving again\".");
 	}

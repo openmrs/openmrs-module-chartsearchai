@@ -18,11 +18,11 @@ import java.util.function.Consumer;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.api.provider.CancellationSignal;
 
 /**
@@ -357,7 +357,7 @@ public interface ChartSearchService {
 	 * WHICH finding went uncited reads the check's WARN.
 	 *
 	 * <p><b>Zero is a measurement and absence is not.</b> {@code carried: 0} says the prompt carried
-	 * no finding — the shipped default, where {@code chartsearchai.drugReference.enabled} is false
+	 * no finding — the shipped default, where {@code drugsafety.enabled} is false
 	 * and the injector never runs, and equally a question that raised none. A null
 	 * {@code FindingCitationExtent} says the producer stated no measurement, which the
 	 * async-grounding early {@code done} does because it is handed off before any check runs, and a
@@ -1420,10 +1420,10 @@ public interface ChartSearchService {
 		 * exists because a chart the module could not read is not a chart that records nothing,
 		 * whereas a prompt that carried nothing did carry nothing. What it will not tell you is which
 		 * of several quite different situations produced it — the question matched no reference entry;
-		 * {@code chartsearchai.drugReference.enabled} is off, which is the SHIPPED DEFAULT
+		 * {@code drugsafety.enabled} is off, which is the SHIPPED DEFAULT
 		 * ({@link DrugSafetySettings#DEFAULT_DRUG_REFERENCE_ENABLED}), so a stock install reads
 		 * 0/0 on every row; some combination of {@code drugReference.injectFromQuery},
-		 * {@code drugReference.injectFromOrders} and {@code drugSafety.validateAnswers} is off — note
+		 * {@code drugReference.injectFromOrders} and {@code drugsafety.checksEnabled} is off — note
 		 * the third is a {@code drugSafety} property rather than a {@code drugReference} one, and that
 		 * none of the three silences this number on its own, each leaving another arm injecting;
 		 * {@code DrugReferenceInjector.inject} threw and returned the chart unmodified, which it does
@@ -1545,7 +1545,7 @@ public interface ChartSearchService {
 		 * <p><b>Null is the absence of a measurement; empty is a measurement of none — and empty says
 		 * less than it looks.</b> An empty list also covers the answer citing no readable reference
 		 * record at all, which on a stock install is EVERY answer, {@code
-		 * chartsearchai.drugReference.enabled} being false: it says the check ran and named no
+		 * drugsafety.enabled} being false: it says the check ran and named no
 		 * citation, never that the answer was compared against anything. And absence of an entry is
 		 * not a certificate of faithfulness — the check is recall-limited by construction, and ADR
 		 * Decision 61's "What this cannot see" enumerates how. Null says this producer stated nothing,
@@ -1588,7 +1588,7 @@ public interface ChartSearchService {
 		 * that reproduces {@code DrugSafetyValidator.ACTIVE_ORDER_INTERACTION_PHRASE}, only the run
 		 * of citation markers that follows it, and it cannot tell a citation of the WRONG drug order
 		 * from a citation of the right one. ADR Decision 76 enumerates that. <b>And empty says less
-		 * than it looks on a stock install</b>: {@code chartsearchai.drugReference.enabled} defaults
+		 * than it looks on a stock install</b>: {@code drugsafety.enabled} defaults
 		 * to false, and its own description says no safety warnings are produced then — so no finding
 		 * carries the phrase for an answer to reproduce, and this list is empty for a reason that is
 		 * not about the citations at all. That is the same qualification
@@ -1788,7 +1788,7 @@ public interface ChartSearchService {
 		 * measurement: the check failed, the module wrote the answer ({@link #isAnsweredByTheModule()}),
 		 * or this is the async path's early {@code done}, built before the check runs. {@code []} says it
 		 * ran and found none — which is also the answer for a chart carrying no unrated finding, and on a
-		 * stock install, where {@code chartsearchai.drugReference.enabled} is off and no finding exists.
+		 * stock install, where {@code drugsafety.enabled} is off and no finding exists.
 		 * {@code UnfoundedFindingSeverityCheck} enumerates what the check cannot see.
 		 *
 		 * @return one entry per distinct (citation, rating) pair, in sentence order and, within one
@@ -1844,7 +1844,7 @@ public interface ChartSearchService {
 		 * the answer attaches to a finding that carries none is the inverse question, and
 		 * {@link #getUnfoundedFindingSeverities()} asks it. <b>And
 		 * empty says less than it looks on a stock install</b>: {@code
-		 * chartsearchai.drugReference.enabled} defaults to false, so no finding exists to have a
+		 * drugsafety.enabled} defaults to false, so no finding exists to have a
 		 * rating dropped — the same qualification both siblings carry, for the same GP. Null's
 		 * reachable cause is the async-grounding path's early {@code done}, built before the check
 		 * runs; on a cache hit the ORIGINAL request's list is replayed with the rest of the answer.
@@ -1891,7 +1891,7 @@ public interface ChartSearchService {
 		 * see; the two limits worth knowing before reading empty are that it asks of the WHOLE answer
 		 * (so an answer stating the stricter ceiling anywhere is silent) and that it is blind to
 		 * whether a number was quoted AS a ceiling. <b>And empty says very little on a stock
-		 * install</b>: {@code chartsearchai.drugReference.enabled} defaults to false, and no bundled
+		 * install</b>: {@code drugsafety.enabled} defaults to false, and no bundled
 		 * dataset files a substance as more than one row CARRYING AGE BANDS — the curated seed sets no
 		 * substance name at all, so every substance in it is one row, and the {@code ddinter} parser
 		 * sets no age band on any row, however many rows a substance has there. So on a default
@@ -1962,7 +1962,7 @@ public interface ChartSearchService {
 		 * {@code unresolvedDrugClass} and {@code conditionRuleCoverage}, and unlike the answer checks
 		 * beside it, which are deferred to the later {@code grounded} event — because the read it
 		 * reports happens before the model is called. <b>Final is not non-null</b>: the shipped
-		 * default has {@code chartsearchai.drugReference.enabled} off, so the pass returns before it
+		 * default has {@code drugsafety.enabled} off, so the pass returns before it
 		 * has a context and this key reads {@code null} on the early {@code done} and on the final
 		 * payload alike. A client must not treat {@code null} there as a protocol violation.</li>
 		 * <li>{@code FALSE} — at least one of the three did not complete, or (since issue #413) the
@@ -2026,7 +2026,7 @@ public interface ChartSearchService {
 		 * could put to a chart. {@code PUBLISHED} says the dataset publishes such rules and nothing
 		 * more — not that any fired, and not that every condition a chart records is screened.
 		 * {@code UNLOADED} says nothing was read, so nothing is known; on a stock install
-		 * {@code chartsearchai.drugReference.enabled} is {@code false} and that is the value. Keeping
+		 * {@code drugsafety.enabled} is {@code false} and that is the value. Keeping
 		 * "we looked and there is none" apart from "nobody looked" is the whole point, which is why
 		 * this is a three-valued verdict and not a boolean —
 		 * {@code SerializedRecord.getOrderActive()} keeps the same discipline one layer down.
@@ -2043,8 +2043,8 @@ public interface ChartSearchService {
 		 *
 		 * <ul>
 		 * <li>Whether the contraindication arms are switched ON at all.
-		 * {@code chartsearchai.drugSafety.validateAnswers} and
-		 * {@code chartsearchai.drugSafety.warnOnContraindications} govern that and are deliberately not
+		 * {@code drugsafety.checksEnabled} and
+		 * {@code drugsafety.warnOnContraindications} govern that and are deliberately not
 		 * folded in: a load-time capability is knowable whether or not a screen ran, so gating this on
 		 * them would withhold a knowable fact exactly where the arms are off.
 		 * {@code DrugSafetyValidator.conditionRuleCoverage()} carries that argument, and the refuted

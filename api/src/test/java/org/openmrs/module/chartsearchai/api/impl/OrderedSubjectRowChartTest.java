@@ -15,10 +15,10 @@ import static org.openmrs.module.chartsearchai.api.impl.QuestionSafetyCheckReque
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.OrderedSubjectRowTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.OrderedSubjectRowTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * chartsearchai's reading cases of {@code OrderedSubjectRowTest}: each runs one of its tests as that test runs, and

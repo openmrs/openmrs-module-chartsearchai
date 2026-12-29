@@ -14,8 +14,8 @@ import java.util.Collections;
 import java.util.List;
 
 import org.openmrs.module.chartsearchai.api.AnswerChip;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningReadings;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarningReadings;
 
 /**
  * Which chips an answer the MODULE composed from its own findings already states (ADR Decisions 108

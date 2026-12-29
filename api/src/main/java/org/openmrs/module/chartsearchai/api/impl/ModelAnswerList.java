@@ -12,7 +12,7 @@ package org.openmrs.module.chartsearchai.api.impl;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 
 /**
  * The one sentence a client shows of a list the model wrote, the whole answer collapsed under it — ADR Decision 528:

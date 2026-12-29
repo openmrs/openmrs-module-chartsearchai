@@ -153,7 +153,7 @@ public class HubClinicalAnswerProviderHttpTest extends BaseModuleContextSensitiv
 		TurnRequest request = new TurnRequest(Context.getPatientService().getPatient(7), "Any allergies?",
 				"conversation-1", "request-1", ProviderMode.QUERY_SCOPED, "product-profile-a", Collections.emptyList(),
 				AccountContext.unavailable());
-		TurnResult result = org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport.refusingPrivilege(
+		TurnResult result = org.openmrs.module.drugsafety.DrugReferenceTestSupport.refusingPrivilege(
 				org.openmrs.util.PrivilegeConstants.GET_ALLERGIES,
 				() -> provider.execute(request, event -> {}, CancellationSignal.NONE).toCompletableFuture().join());
 		assertEquals("provider_not_permitted", result.getProblemCode());

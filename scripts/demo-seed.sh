@@ -144,7 +144,7 @@ maybe_seed_demo_data() {
     if [ "$_has_gp" = 0 ]; then
       : > "$_gp.tmp"
     elif ! seed_dump --replace --no-create-info --skip-extended-insert "$DB_NAME" global_property \
-        --where="(property LIKE 'chartsearchai%' OR property LIKE 'querystore%') AND property <> 'chartsearchai.demo.seedStatus'" \
+        --where="(property LIKE 'chartsearchai%' OR property LIKE 'querystore%' OR property LIKE 'drugsafety%') AND property <> 'chartsearchai.demo.seedStatus'" \
         > "$_gp.tmp" 2>/dev/null; then
       seed_status "FAILED: property snapshot"
       echo "[demo-seed] could not snapshot this server's properties; aborting seed, starting with existing data."

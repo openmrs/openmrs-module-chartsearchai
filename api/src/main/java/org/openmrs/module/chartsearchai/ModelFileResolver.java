@@ -13,7 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 
-import org.openmrs.module.chartsearchai.reference.ApplicationDataFile;
+import org.openmrs.module.drugsafety.ApplicationDataFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

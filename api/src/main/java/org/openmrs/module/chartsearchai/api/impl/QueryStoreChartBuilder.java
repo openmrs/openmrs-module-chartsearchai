@@ -28,8 +28,8 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
 import org.openmrs.module.chartsearchai.api.IncompleteChartException;
 import org.openmrs.module.chartsearchai.api.scope.QueryScopeContributor;
-import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
-import org.openmrs.module.chartsearchai.reference.OrderStart;
+import org.openmrs.module.drugsafety.DateFormatUtil;
+import org.openmrs.module.drugsafety.OrderStart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.SerializedRecord;
@@ -912,7 +912,7 @@ class QueryStoreChartBuilder {
 	 * <p>How often "every query" is depends on the mode, and it is not always once. Under
 	 * {@code chartMode=fullChart} with {@code chartsearchai.progressiveReasoning.enabled=true} the
 	 * preview pass ({@link #buildFocused}) and the committed {@link #build} each assemble their own
-	 * chart, so this read happens TWICE per request; where {@code chartsearchai.drugReference.enabled}
+	 * chart, so this read happens TWICE per request; where {@code drugsafety.enabled}
 	 * is on, that layer's own {@code getActiveOrders} is a third order query on that shape, against
 	 * the one the module made before issue #317. The shipped {@code queryScoped} default reads once
 	 * ({@code buildFocused} returns early in that mode), plus the safety layer's where it is on.

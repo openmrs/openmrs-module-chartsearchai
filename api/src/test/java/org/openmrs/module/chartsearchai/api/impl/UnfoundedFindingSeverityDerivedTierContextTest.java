@@ -21,8 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.UnfoundedFindingSeverity;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -34,7 +34,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * record states is one it carries: quoted in a sentence citing it, beside an unrated finding or alone, that
  * word is the #554 fourth run's shape and stays silent, while a rating its record does not state is reported.
  *
- * <p>Context-sensitive because that tier is gated on {@code chartsearchai.drugSafety.derivedFindings},
+ * <p>Context-sensitive because that tier is gated on {@code drugsafety.derivedFindings},
  * which ships off (ADR Decision 111); {@link #setUp} turns it on. Everything else is the real pipeline
  * over the shipped knowledge base, as in {@link UnfoundedFindingSeverityTest}.
  */

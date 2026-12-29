@@ -21,9 +21,9 @@ import java.util.regex.Pattern;
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.LogCapture;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -55,7 +55,7 @@ public class ReferenceRecordSubstanceCollapseTest {
 	 *  that one does not: two distinct substances under one {@code rxnorm_name}, and a family the KB
 	 *  lists route-qualified row first. */
 	private static final String INTERACTION_FIXTURE =
-			"chartsearchai-test/ddi-interaction-route-variants.json";
+			"drugsafety-test/ddi-interaction-route-variants.json";
 
 	private static PatientChart inject(String question) throws IOException {
 		return DrugReferenceChartTestSupport.injector(DrugReferenceTestSupport.ddiFixtureService(FIXTURE))

@@ -24,11 +24,11 @@ import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -50,7 +50,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  *
  * <p><b>Context-sensitive deliberately, and it is not a shortcut.</b> The verdict is read off
  * {@code DrugReferenceService.getLoadStatus()}, whose load is lazy and gated on
- * {@code chartsearchai.drugReference.enabled} — a global property defaulting to {@code false}. So no
+ * {@code drugsafety.enabled} — a global property defaulting to {@code false}. So no
  * plain unit test can reach anything but {@link DrugReferenceLoad.Coverage#UNLOADED} here, and the
  * seams that inject entries directly ({@code DrugReferenceService.setEntries}, and so
  * {@code DrugReferenceTestSupport.ddinterService()}) deliberately pair those entries with

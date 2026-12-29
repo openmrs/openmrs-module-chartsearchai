@@ -9,8 +9,8 @@
  */
 package org.openmrs.module.chartsearchai.api.impl;
 
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 
 /**
  * The module's own statement that a dose the question asked about was not checked — ADR Decision 274. <em>"Is 1 g of

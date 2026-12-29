@@ -14,16 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
  * The one thing about issue #357's three-segment ordering that the shipped floor cannot show: that the
  * boundary between the promoted segment and the head of the tail is
- * {@code chartsearchai.drugSafety.minInteractionSeverity} rather than the word {@code Unknown}.
+ * {@code drugsafety.minInteractionSeverity} rather than the word {@code Unknown}.
  *
  * <p>At the shipped {@code minor} floor the middle segment can hold only {@code Unknown} rows — an
  * UNRATED rule is exempt from the floor rather than below it — so a {@code renderTier} that had

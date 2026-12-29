@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarning;
 
 /**
  * One of the drug-safety check's warnings as an answer of chartsearchai's carries it: the warning, and what the answer

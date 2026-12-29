@@ -19,9 +19,9 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.ConflatedPartnerRowContextTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.ConflatedPartnerRowContextTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 
 /**
  * chartsearchai's case of the defect {@code ConflatedPartnerRowContextTest} describes: the record the model reads

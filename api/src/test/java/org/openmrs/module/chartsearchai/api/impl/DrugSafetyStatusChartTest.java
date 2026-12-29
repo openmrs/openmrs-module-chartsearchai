@@ -26,12 +26,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyStatusTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetyStatusTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
 
 /**
  * chartsearchai's reading cases of {@code DrugSafetyStatusTest}: each runs one of its tests as that test runs, and
@@ -48,7 +48,7 @@ public class DrugSafetyStatusChartTest extends DrugSafetyStatusTestSupport {
 			String allergen, String question) throws IOException {
 		ObjectMapper mapper = new ObjectMapper();
 		ObjectNode dataset;
-		try (InputStream input = DrugSafetyStatusChartTest.class.getResourceAsStream("/chartsearchai/drug-reference.json")) {
+		try (InputStream input = DrugSafetyStatusChartTest.class.getResourceAsStream("/drugsafety/drug-reference.json")) {
 			dataset = (ObjectNode) mapper.readTree(input);
 		}
 		for (JsonNode entry : dataset.get("entries")) {

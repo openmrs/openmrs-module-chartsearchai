@@ -21,7 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -29,7 +29,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * whose cautions are interactions alone is (ADR Decision 140), with the chain on a line of its own and counted apart
  * (ADR Decision 559). An external evaluation sheet asked the public demo's ARV patients whether metformin is safe, and
  * graded the answers a miss for leaving out the lactic-acidosis risk metformin shares with their nucleoside analogues.
- * With {@code chartsearchai.drugSafety.derivedFindings} on, the module raises exactly that chain, and then handed the
+ * With {@code drugsafety.derivedFindings} on, the module raises exactly that chain, and then handed the
  * question to the model, which answered <em>"The records do not address the safety of giving metformin"</em> and
  * <em>"No Metformin should not be given"</em> over the same findings. The charts are the sheet's own
  * ({@link ListedRegimenAnswerTest}'s), the knowledge base the shipped one.

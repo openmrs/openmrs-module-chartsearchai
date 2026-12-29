@@ -18,9 +18,9 @@ import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.AtcCrossReactivityLicensingTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.AtcCrossReactivityLicensingTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code AtcCrossReactivityLicensingTest}: each runs one of its tests as that test

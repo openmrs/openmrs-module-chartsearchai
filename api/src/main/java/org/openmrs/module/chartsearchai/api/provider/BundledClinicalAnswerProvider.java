@@ -29,7 +29,7 @@ import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
 import org.openmrs.module.chartsearchai.api.IncompleteChartException;
 import org.openmrs.module.chartsearchai.api.impl.RemoteLlmEngine;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

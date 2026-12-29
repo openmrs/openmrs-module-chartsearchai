@@ -54,13 +54,13 @@ None of this runs unless the drug-reference feature is on:
 
 | Global property | Default | Effect |
 |---|---|---|
-| `chartsearchai.drugReference.enabled` | `false` | Master switch. Off means no knowledge base is loaded and no drug is ever resolved. |
-| `chartsearchai.drugSafety.validateAnswers` | `true` | Runs the safety validator: the pre-answer findings and the `safetyWarnings` chips. |
-| `chartsearchai.drugSafety.warnOnInteractions` | `true` | Turns on the interaction checks described below. |
-| `chartsearchai.drugSafety.warnOnContraindications` | `true` | Turns on the allergy, cross-reactivity and condition checks. |
+| `drugsafety.enabled` | `false` | Master switch. Off means no knowledge base is loaded and no drug is ever resolved. |
+| `drugsafety.checksEnabled` | `true` | Runs the safety validator: the pre-answer findings and the `safetyWarnings` chips. |
+| `drugsafety.warnOnInteractions` | `true` | Turns on the interaction checks described below. |
+| `drugsafety.warnOnContraindications` | `true` | Turns on the allergy, cross-reactivity and condition checks. |
 | `chartsearchai.drugSafety.readQuestionsWithTheModel` | `true` | Lets the model add a medication check the code did not run ([step 3](#step-3--if-the-code-ran-no-screen-the-model-may-add-one)). |
 | `chartsearchai.drugSafety.answerFromFindings` | `true` | Lets the module answer a question from its own findings, with no model call ([step 5](#step-5--answering-without-the-model)). |
-| `chartsearchai.drugSafety.derivedFindings` | `off` | `major` adds condition-mediated chains (two drugs linked through one condition); see [ADR Decision 111](adr.md#decision-111-drugs-linked-through-one-drug-disease-condition-are-stated-as-one-derived-finding-and-it-is-a-caution). |
+| `drugsafety.derivedFindings` | `off` | `major` adds condition-mediated chains (two drugs linked through one condition); see [ADR Decision 111](adr.md#decision-111-drugs-linked-through-one-drug-disease-condition-are-stated-as-one-derived-finding-and-it-is-a-caution). |
 
 ---
 
@@ -411,4 +411,4 @@ checks.
 Before changing any of these, read
 `api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md`, which holds the rules binding
 how chartsearchai asks the drug-safety side, and
-`api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md`, the side's own.
+[the drugsafety module's `CLAUDE.md`](https://github.com/openmrs/openmrs-module-drugsafety/blob/main/CLAUDE.md), the side's own.

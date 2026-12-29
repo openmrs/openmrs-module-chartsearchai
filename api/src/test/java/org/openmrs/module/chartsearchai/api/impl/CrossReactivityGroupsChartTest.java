@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.CrossReactivityGroupsTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.CrossReactivityGroupsTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 
 /**

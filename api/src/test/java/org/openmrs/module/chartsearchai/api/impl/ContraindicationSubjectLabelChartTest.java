@@ -17,8 +17,8 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.ContraindicationSubjectLabelTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.ContraindicationSubjectLabelTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code ContraindicationSubjectLabelTest}: each runs one of its tests as that test

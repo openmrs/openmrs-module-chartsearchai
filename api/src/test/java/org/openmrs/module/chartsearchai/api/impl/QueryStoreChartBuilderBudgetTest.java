@@ -26,7 +26,7 @@ import org.openmrs.Patient;
 import org.openmrs.Order;
 import org.openmrs.module.chartsearchai.api.InsufficientContextException;
 import org.openmrs.module.chartsearchai.api.scope.QueryScopeContributor;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;

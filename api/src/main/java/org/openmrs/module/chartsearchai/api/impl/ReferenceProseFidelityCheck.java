@@ -23,7 +23,7 @@ import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.RecordReference;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyText;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -292,7 +292,7 @@ final class ReferenceProseFidelityCheck {
 			List<RecordMapping> reference = citedReferenceProse(cited, mappings);
 			if (reference.isEmpty()) {
 				// The first gate, and the commonest by far: on a stock install
-				// chartsearchai.drugReference.enabled is false, so no answer cites reference prose
+				// drugsafety.enabled is false, so no answer cites reference prose
 				// and nothing here — including tokenising the answer — is worth doing.
 				log.debug("Reference-prose check skipped for patient={}: the answer cites no readable "
 						+ "reference record", patientId);
@@ -367,7 +367,7 @@ final class ReferenceProseFidelityCheck {
 	 *         than accused: one we could not read is one we cannot say the answer diverged from.
 	 *
 	 *         <p>Resolved BEFORE the answer is tokenised, so the commonest arrangement — the shipped
-	 *         default, where {@code chartsearchai.drugReference.enabled} is false and no reference
+	 *         default, where {@code drugsafety.enabled} is false and no reference
 	 *         record exists at all — costs a map build and nothing else.
 	 */
 	private static List<RecordMapping> citedReferenceProse(List<RecordReference> cited,

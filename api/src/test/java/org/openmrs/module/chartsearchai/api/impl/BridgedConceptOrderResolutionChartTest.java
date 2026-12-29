@@ -19,11 +19,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.BridgedConceptOrderResolutionTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.BridgedConceptOrderResolutionTestSupport;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * chartsearchai's reading cases of {@code BridgedConceptOrderResolutionTest}: each runs one of its tests as that test

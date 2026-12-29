@@ -29,12 +29,12 @@ import org.openmrs.Patient;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -510,7 +510,7 @@ public class FindingEnumerationClauseContextTest extends BaseModuleContextSensit
 	public void aDrugQuestionBesideTwoOrdersSharingASubstanceAsksForNothing() throws IOException {
 		String question = "Is it safe to give rifampicin?";
 		PatientChart chart = DrugReferenceChartTestSupport.findingsOverOrders(DrugReferenceChartTestSupport.oneRecordChart(),
-			"chartsearchai-test/ddi-substance-in-several-orders.json", question,
+			"drugsafety-test/ddi-substance-in-several-orders.json", question,
 			"Isoniazid / pyrazinamide / rifampin", "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg");
 		Set<String> subjects = ChartSearchAiUtils.findingSubjects(chart.getMappings());
 		assertEquals(setOf("Rifampicin (rifampin)", "Isoniazid, Pyrazinamide and Rifampicin (rifampin)"), subjects,

@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.Set;
 
 import org.openmrs.module.chartsearchai.api.AnswerChip;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
-import org.openmrs.module.chartsearchai.reference.SafetyWarningReadings;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarningReadings;
 
 /**
  * One pair of her own orders, raised from each side, shown once — issue #513 item 4, ADR Decision 184.

@@ -18,8 +18,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.ClassNamedAllergyTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.ClassNamedAllergyTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code ClassNamedAllergyTest}: each runs one of its tests as that test runs, and

@@ -15,7 +15,7 @@ import static org.openmrs.module.chartsearchai.api.impl.QuestionSafetyCheckReque
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.ActiveOrderAtcContextTestSupport;
+import org.openmrs.module.drugsafety.ActiveOrderAtcContextTestSupport;
 
 /**
  * chartsearchai's reading cases of {@code ActiveOrderAtcContextTest}: each runs one of its tests as that test runs, and

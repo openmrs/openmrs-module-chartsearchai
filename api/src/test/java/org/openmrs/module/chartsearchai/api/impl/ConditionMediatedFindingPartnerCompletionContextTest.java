@@ -23,7 +23,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.CitedFindingPartnerCompletionTest.OverShippedData;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -33,7 +33,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  * row that order resolved to — her <em>Lactic acid</em> as <em>Lactic acid (lactate)</em> — so an answer
  * naming the drug read as leaving the order out, and the module appended it under "not named above".
  *
- * <p>Context-sensitive because that finding is gated on {@code chartsearchai.drugSafety.derivedFindings},
+ * <p>Context-sensitive because that finding is gated on {@code drugsafety.derivedFindings},
  * which ships off and which only a context can turn on; {@link #setUp} does. Everything else is
  * {@link CitedFindingPartnerCompletionTest}'s arrangement: the real {@link LlmInferenceService#search}
  * over findings the real injector wrote from the shipped knowledge base, only the model stubbed.

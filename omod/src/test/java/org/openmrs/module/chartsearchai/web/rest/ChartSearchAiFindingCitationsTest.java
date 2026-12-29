@@ -26,8 +26,8 @@ import org.openmrs.Patient;
 import org.openmrs.User;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingCitationExtent;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -148,7 +148,7 @@ public class ChartSearchAiFindingCitationsTest {
 	/**
 	 * A zeroed statement and no statement are different and both have to survive serialization as
 	 * themselves. Zero says the check ran and the prompt carried no finding — the shipped default's
-	 * ordinary state, where {@code chartsearchai.drugReference.enabled} is false; null says this
+	 * ordinary state, where {@code drugsafety.enabled} is false; null says this
 	 * producer made no measurement, which is what the early {@code done} of the async path carries,
 	 * the check running after that handoff.
 	 */

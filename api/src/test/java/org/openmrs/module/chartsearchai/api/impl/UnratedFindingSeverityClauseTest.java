@@ -17,9 +17,9 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * An injected finding that carries no severity rating says so, and one that carries a rating does not
@@ -37,9 +37,9 @@ public class UnratedFindingSeverityClauseTest {
 
 	private static final String ALIAS_FIXTURE = DrugReferenceTestSupport.DDI_ALIAS_DRUG_NAMES;
 
-	private static final String CLASS_ONLY_FIXTURE = "chartsearchai-test/ddi-class-only-and-rule-one-partner.json";
+	private static final String CLASS_ONLY_FIXTURE = "drugsafety-test/ddi-class-only-and-rule-one-partner.json";
 
-	private static final String FOLDED_FIXTURE = "chartsearchai-test/ddi-folded-minor-class-pair.json";
+	private static final String FOLDED_FIXTURE = "drugsafety-test/ddi-folded-minor-class-pair.json";
 
 	/** Pinned as a literal: it is what the model reads, and a constant compared to itself stays green
 	 *  through a reword. */

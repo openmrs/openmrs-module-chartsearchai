@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
 
 /**
  * chartsearchai's half of the rule the side's {@code ActiveOrderInteractionPhraseTest} holds over the side's code
@@ -61,7 +61,7 @@ public class ActiveOrderInteractionPhraseChartTest {
 	private static void assertSpelledOutNowhere(String value, String constant, String knownReader) throws IOException {
 		String literal = "\"" + value + "\"";
 		Path main = ModuleSourceRoot.apiRoot().resolve("src/main/java");
-		Path side = main.resolve("org/openmrs/module/chartsearchai/reference");
+		Path side = main.resolve("org/openmrs/module/drugsafety");
 		List<Path> sources = new ArrayList<Path>();
 		for (Path root : new Path[] { main, ModuleSourceRoot.omodRoot().resolve("src/main/java") }) {
 			try (Stream<Path> files = Files.walk(root)) {

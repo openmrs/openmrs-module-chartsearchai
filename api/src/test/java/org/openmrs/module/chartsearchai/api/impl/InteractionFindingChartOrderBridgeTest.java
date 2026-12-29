@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
@@ -87,14 +87,14 @@ public class InteractionFindingChartOrderBridgeTest extends BaseModuleContextSen
 	 *  so an order named {@code Aspirin 81mg} reaches it through an ALIAS and not through its display
 	 *  label. A fixture of this issue's own would have had to hand-author a severity for a real DDInter
 	 *  pair, and the one it needed (ASA x Clarithromycin) the dataset rates {@code Unknown}. */
-	private static final String BRAND_NAMED_ORDERS = "chartsearchai-test/ddi-alias-drug-names.json";
+	private static final String BRAND_NAMED_ORDERS = "drugsafety-test/ddi-alias-drug-names.json";
 
 	/** Issue #283's own verbatim slice: Methylphenidate and Modafinil are Minor-related AND both publish
 	 *  {@code N06BA}, so the drug-in-play arm FOLDS the class arm's duplicate-therapy sentence onto the
 	 *  rated rule's chip. The one call site a mutation could neuter with the whole suite green until
 	 *  {@link #aFoldedChipsPartnerIsBridgedToo} arrived. */
 	private static final String FOLDED_CLASS_PAIR =
-			"chartsearchai-test/ddi-folded-minor-class-pair.json";
+			"drugsafety-test/ddi-folded-minor-class-pair.json";
 
 	private static final String SCREENING_QUESTION =
 			"Are any of his current medications interacting with each other?";

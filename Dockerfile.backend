@@ -19,6 +19,16 @@ RUN git clone --depth 1 https://github.com/openmrs/openmrs-module-querystore.git
 WORKDIR /build
 RUN mvn clean package -DskipTests -B
 
+# Build openmrs-module-drugsafety too: the drug-safety checks live there, and chartsearchai's omod
+# requires it (require_module org.openmrs.module.drugsafety), so chartsearchai does not start without
+# it (ADR Decision 858).
+FROM maven:3.9-eclipse-temurin-11 AS drugsafety-builder
+
+ARG CACHE_BUST
+RUN git clone --depth 1 https://github.com/openmrs/openmrs-module-drugsafety.git /build
+WORKDIR /build
+RUN mvn clean package -DskipTests -B
+
 # Fetch the OpenMRS 2.9.0-SNAPSHOT core war. The reference-app base image below ships
 # core 2.8.7, but querystore's events consumer references core #6084 service-event classes
 # (org.openmrs.aop.event.VoidServiceEvent et al.) that exist only in 2.9.x. On 2.8.7 the
@@ -64,9 +74,10 @@ COPY --from=openmrs-dist /usr/local/tomcat /usr/local/tomcat
 # `cp -r ${OMRS_DISTRO_CORE}/. webapps`, so overwriting openmrs_core/openmrs.war is sufficient.
 COPY --from=core-war /openmrs.war /openmrs/distribution/openmrs_core/openmrs.war
 
-# Add the chartsearchai module + the querystore module it is aware-of-bound to.
+# Add the chartsearchai module + the querystore module it is aware-of-bound to + the drugsafety module it requires.
 COPY --from=chartsearchai-builder /build/omod/target/chartsearchai-*.omod /openmrs/distribution/openmrs_modules/
 COPY --from=querystore-builder /build/omod/target/querystore-*.omod /openmrs/distribution/openmrs_modules/
+COPY --from=drugsafety-builder /build/omod/target/drugsafety-*.omod /openmrs/distribution/openmrs_modules/
 # Create the directories the mode-setting COPYs below land in, rather than letting them create
 # them: BuildKit stamps a --chmod mode onto the directories it makes for the destination as well as
 # onto the file, and 0644 on a directory clears the traverse bit — so the manifest was unreadable to

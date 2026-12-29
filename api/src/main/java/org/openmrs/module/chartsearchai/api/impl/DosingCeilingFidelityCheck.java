@@ -67,7 +67,7 @@ import org.slf4j.LoggerFactory;
  * ceilings, exactly as its sibling gates on one carrying a rating — never
  * {@code resourceType.equals(drug_reference)}, which {@code CLAUDE.md} forbids outright (issue
  * #122), and never {@code referenceGroup}, which names a grounding rule. It is also the cheapest
- * gate: on the shipped default {@code chartsearchai.drugReference.enabled} is false, the injector
+ * gate: on the shipped default {@code drugsafety.enabled} is false, the injector
  * never runs, no record carries ceilings, and this returns before scanning the answer for anything.
  *
  * <p><b>The walk is strictest-first, which is what makes the report's own claim structural.</b>
@@ -221,7 +221,7 @@ final class DosingCeilingFidelityCheck {
 			// The map is the GATE as well as the lookup, and it holds only records with something to
 			// compare: a record stating fewer than two ceilings cannot have a stricter one gone
 			// unstated, so it is dropped here rather than re-tested per citation. On the shipped
-			// default `chartsearchai.drugReference.enabled` is false, the injector never runs, and
+			// default `drugsafety.enabled` is false, the injector never runs, and
 			// this map is empty before the answer is read at all.
 			//
 			// `> 1` and the `at = 1` below are FILTERS and not guards, said rather than left to look

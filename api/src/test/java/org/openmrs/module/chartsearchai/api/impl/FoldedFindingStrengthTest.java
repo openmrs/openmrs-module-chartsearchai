@@ -19,12 +19,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DdiDrugReferenceSource;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DdiDrugReferenceSource;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -64,10 +64,10 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  */
 public class FoldedFindingStrengthTest {
 
-	private static final String FIXTURE = "chartsearchai-test/ddi-folded-minor-class-pair.json";
+	private static final String FIXTURE = "drugsafety-test/ddi-folded-minor-class-pair.json";
 
 	/** Efavirenz and Nevirapine, rated Moderate and both filed under J05AG — see the file's own note. */
-	private static final String MODERATE_FIXTURE = "chartsearchai-test/ddi-folded-moderate-class-pair.json";
+	private static final String MODERATE_FIXTURE = "drugsafety-test/ddi-folded-moderate-class-pair.json";
 
 	private static final String QUESTION = "Is it safe to give methylphenidate?";
 

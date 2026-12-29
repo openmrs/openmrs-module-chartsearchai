@@ -79,16 +79,16 @@ KB — except path 4, which since [#146](https://github.com/openmrs/openmrs-modu
 
 The master switch gates everything the module runs: `DrugSafetyValidator`'s entry points taking a
 patient and `DrugReferenceInjector` both short-circuit to empty when it is `false`, regardless of
-`validateAnswers`. The validator's overloads taking a patient's context read neither switch: their
+`drugsafety.checksEnabled`. The validator's overloads taking a patient's context read neither switch: their
 caller does, as the injector does.
 
 ```bash
-gp chartsearchai.drugReference.enabled true
+gp drugsafety.enabled true
 # the curated four-drug KB, which is what every path below is written against.
 # NOT the default any more (that is the whole DDInter knowledge base) — see the note above.
-gp chartsearchai.drugReference.sourceFormat json
+gp drugsafety.sourceFormat json
 # these default to true already; shown for completeness
-gp chartsearchai.drugSafety.validateAnswers true
+gp drugsafety.checksEnabled true
 gp chartsearchai.drugReference.injectFromQuery true
 ```
 
@@ -280,7 +280,7 @@ SELECT order_number, (SELECT cn.name FROM concept_name cn WHERE cn.concept_id=o.
 >   `sourceFormat=ddinter` selects and which is the module's default; and `drug-reference.json`, the
 >   curated four drugs above, which `sourceFormat=json` selects and which Step 1 sets because this
 >   document is written against it.
-> - **External override** — any file `chartsearchai.drugReference.dataFilePath` points at (within
+> - **External override** — any file `drugsafety.dataFilePath` points at (within
 >   the app-data directory). When set, it **replaces** the bundled dataset entirely — it does
 >   **not** merge with it. So a custom file must contain *all* the drugs you want, not just the
 >   additions.
@@ -298,7 +298,7 @@ the external-file mechanism (no rebuild):
 1. Copy a KB file with the extra drug to `<application-data-directory>/drug-reference-custom.json`.
    A ready-made one is committed alongside this doc at [`docs/drug-reference-custom.json`](drug-reference-custom.json)
    (the bundled four **plus** Naproxen) — just copy it into the app-data dir. Equivalently, copy the
-   bundled `api/src/main/resources/chartsearchai/drug-reference.json` and append this fifth entry
+   bundled `drug-reference.json` ([in the drugsafety module](https://github.com/openmrs/openmrs-module-drugsafety/blob/main/api/src/main/resources/drugsafety/drug-reference.json)) and append this fifth entry
    (Naproxen shares ibuprofen's `M01AE` subgroup; it carries **no** contraindications/interactions
    of its own, so on the committed seed the cross-reactivity warning is the only chip a naproxen query
    raises *about naproxen*. Where the Aspirin order is `N02BA`-mapped — as the long-lived `:8081`
@@ -326,7 +326,7 @@ the external-file mechanism (no rebuild):
 2. Point the GP at it and **restart** (the KB is cached in-process; it only reloads on restart):
 
    ```bash
-   gp chartsearchai.drugReference.dataFilePath drug-reference-custom.json
+   gp drugsafety.dataFilePath drug-reference-custom.json
    # then restart the standalone / module
    ```
 
@@ -369,7 +369,7 @@ Reference for authoring a custom KB (the `json` source format). The top-level fi
 | `token` | string | Matched (case-insensitive) against the patient's active-order drug names by **word start**, tolerating up to two trailing letters so localized spellings still match (issue #86): `iron` matches `Iron IR 325mg` and `aspirin` matches the French `Aspirine Co 81mg`, but `iron` does **not** match `Spironolactone`. Write the token as the drug's own name, not a fragment of it. |
 | `atc` | string | ATC code matched against the active order's ATC mapping (an alternative to `token`). |
 | `note` | string | Free text appended to the interaction warning (e.g. "increased risk of GI bleeding"). |
-| `severity` | string, optional | Source-assigned rating (`Unknown`/`Minor`/`Moderate`/`Major`). **Rating a rule opts it into the severity floor** (`chartsearchai.drugSafety.minInteractionSeverity`, default `minor`): a rule rated below the floor raises no warning. Omit it (the usual case for hand-authored rules) and the rule always fires. **Whatever you write here is published verbatim** to clients as `safetyWarnings[].severity` ([#340](https://github.com/openmrs/openmrs-module-chartsearchai/issues/340)) — the module neither normalizes it nor checks it against a vocabulary, and a word outside the four above is treated internally exactly as an omitted one, i.e. as unrated. So write one of the four unless you mean "unrated", and remember that this field and the rule's `note` are independent: nothing makes the note you author agree with the rating you set. |
+| `severity` | string, optional | Source-assigned rating (`Unknown`/`Minor`/`Moderate`/`Major`). **Rating a rule opts it into the severity floor** (`drugsafety.minInteractionSeverity`, default `minor`): a rule rated below the floor raises no warning. Omit it (the usual case for hand-authored rules) and the rule always fires. **Whatever you write here is published verbatim** to clients as `safetyWarnings[].severity` ([#340](https://github.com/openmrs/openmrs-module-chartsearchai/issues/340)) — the module neither normalizes it nor checks it against a vocabulary, and a word outside the four above is treated internally exactly as an omitted one, i.e. as unrated. So write one of the four unless you mean "unrated", and remember that this field and the rule's `note` are independent: nothing makes the note you author agree with the rating you set. |
 
 **`contraindications[]` object**
 
@@ -386,7 +386,7 @@ Reference for authoring a custom KB (the `json` source format). The top-level fi
 
 ## Cross-reactivity groups file schema
 
-A second, independent data file (`chartsearchai.drugReference.crossReactivityGroupsFilePath`,
+A second, independent data file (`drugsafety.crossReactivityGroupsFilePath`,
 bundled fallback `cross-reactivity-groups.json`) loaded alongside **any** source format (`json`, `atc` and `ddinter` alike). It
 carries the cross-*branch* family knowledge ATC's tree cannot express (ADR Decision 27). The
 top-level file is `{ "version": ..., "description": ..., "groups": [ ... ] }`.
@@ -625,7 +625,7 @@ and clears the custom-KB GP. **Restart** afterward to drop the cached custom KB.
 
 ```bash
 ./database/bin/mariadb -h127.0.0.1 -P3316 -uroot openmrs < teardown_drugkb.sql
-# then restart, and set chartsearchai.drugReference.enabled=false to fully restore defaults
+# then restart, and set drugsafety.enabled=false to fully restore defaults
 ```
 
 ```sql
@@ -656,7 +656,7 @@ DELETE FROM concept_reference_term WHERE uuid IN
 -- cross-reactivity test). NOTE: takes effect only after a module/standalone
 -- restart, since the KB is cached in-process. The appdata/drug-reference-custom.json
 -- file can be left in place or deleted manually.
-UPDATE global_property SET property_value='' WHERE property='chartsearchai.drugReference.dataFilePath';
+UPDATE global_property SET property_value='' WHERE property='drugsafety.dataFilePath';
 
 SELECT CONCAT('removed patient_id=', IFNULL(@pid,'(none)'), ' + ATC maps/terms + reset KB file GP') AS result;
 ```

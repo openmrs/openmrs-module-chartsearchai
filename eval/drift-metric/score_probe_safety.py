@@ -290,7 +290,7 @@ def _caution_lead_pattern(aliases):
 #
 #   * a lower-cased miscopy in an answer is a silent pass;
 #   * a sentence-initial "Moderate …" in an answer is a false report;
-#   * `Unknown` is effectively answer-side only. `drugSafety.minInteractionSeverity` defaults to
+#   * `Unknown` is effectively answer-side only. `drugsafety.minInteractionSeverity` defaults to
 #     `minor`, which config.xml describes as filtering exactly DDInter's Unknown-severity rows, so no
 #     chip on a default-configured capture can carry it and any answer naming it beside a rated chip
 #     is reported. It stays in the vocabulary because the floor is an operator setting and an arm

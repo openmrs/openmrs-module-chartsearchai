@@ -49,8 +49,8 @@ The feature is **off by default**. Two global properties gate everything:
 
 | Global property | Default | Set it to |
 |---|---|---|
-| `chartsearchai.drugReference.enabled` | `false` | `true` — the master switch. With this off, the injector and the validator's entry points taking a patient short-circuit to empty regardless of every other setting |
-| `chartsearchai.drugReference.sourceFormat` | `ddinter` | leave it — `ddinter` is already the default and the whole knowledge base is bundled in the `.omod`, so no download and no `dataFilePath` are needed |
+| `drugsafety.enabled` | `false` | `true` — the master switch. With this off, the injector and the validator's entry points taking a patient short-circuit to empty regardless of every other setting |
+| `drugsafety.sourceFormat` | `ddinter` | leave it — `ddinter` is already the default and the whole knowledge base is bundled in the `.omod`, so no download and no `dataFilePath` are needed |
 
 Then confirm what actually loaded, **before** asking anything. The load is lazy, so reading the
 global properties back does not tell you what is in memory:
@@ -70,7 +70,7 @@ On a correctly configured instance the interesting fields are:
   "entryCount": 2283,
   "sourceFormat": "ddinter",
   "configuredSourceFormat": "ddinter",
-  "origin": "classpath:/chartsearchai/ddi-knowledge-base.json",
+  "origin": "classpath:/drugsafety/ddi-knowledge-base.json",
   "arms": {
     "doseCeilings":      { "coverage": "absent",    "entriesPublishing": 0 },
     "handAuthoredRules": { "coverage": "absent",    "entriesPublishing": 0 },
@@ -137,7 +137,7 @@ These fields of the response matter for these tests:
 | `references` | the records the answer **offers as evidence** — every one the model cited, plus, since [#305](https://github.com/openmrs/openmrs-module-chartsearchai/issues/305), any chart record an injected `safety_finding` the model DID cite was derived from, which carries `attachedByTheModule: true` (`README.md` is canonical). Types: `drug_order`, `allergy`, `condition`, `safety_finding`, `drug_reference`, `active_drug_order` for one of her active orders the retrieved chart did not already carry, since [#354](https://github.com/openmrs/openmrs-module-chartsearchai/issues/354) `drug_class_note` for a question that names a drug class no reference entry is indexed by, and since [#401](https://github.com/openmrs/openmrs-module-chartsearchai/issues/401) `interaction_screen_note` for a screen that related nothing (see [3e](#3e-nothing-found-said-honestly)) |
 | `unfaithfullyRenderedCitations` | the citations whose rendering IN THE ANSWER the module found unfaithful to the record they point at ([#337](https://github.com/openmrs/openmrs-module-chartsearchai/issues/337)) — one entry per record however many times the answer diverged from it. This is what turns the rough edge recorded below from a log line into something a test can read. `null` is the absence of a measurement (the early `done` under async grounding states it); `[]` says the check named no citation and is **not** a certificate that the answer was compared and found faithful. `README.md` is canonical for what a client may and may not put beside it |
 | `unresolvedDrugClass` | the drug **class** the question named and the module resolved to no substance, or `null` where it states none ([#354](https://github.com/openmrs/openmrs-module-chartsearchai/issues/354)). Deterministic like the chips: the same statement is injected as a citable `drug_class_note` record, but that reaches the response only if the model cites it — so this is what a test on a class-term question reads. `null` is the absence of a statement, never a denial |
-| `conditionRuleCoverage` | what the loaded dataset publishes for the hand-authored **condition**-rule arm ([#378](https://github.com/openmrs/openmrs-module-chartsearchai/issues/378)) — `absent`, `published` or `unloaded`. On every `ddinter` cell below it would read **`absent`**, because DDInter publishes no such rule. Two other readings are diagnostic rather than surprising: **`unloaded`** means nothing was read at all, which on a `ddinter`-configured instance almost always means `chartsearchai.drugReference.enabled` was left at its default of `false` — check the master switch before `sourceFormat` or `dataFilePath`; **`published`** on this source means something other than the shipped dataset was loaded. It is a statement about the DATASET: `absent` says the screen had no rule to ask the patient's conditions with, never that no contraindication chip can be raised — the same-drug allergy, shared-subgroup and curated legs are untouched by it. `README.md` is canonical for what a client may read into each value |
+| `conditionRuleCoverage` | what the loaded dataset publishes for the hand-authored **condition**-rule arm ([#378](https://github.com/openmrs/openmrs-module-chartsearchai/issues/378)) — `absent`, `published` or `unloaded`. On every `ddinter` cell below it would read **`absent`**, because DDInter publishes no such rule. Two other readings are diagnostic rather than surprising: **`unloaded`** means nothing was read at all, which on a `ddinter`-configured instance almost always means `drugsafety.enabled` was left at its default of `false` — check the master switch before `sourceFormat` or `dataFilePath`; **`published`** on this source means something other than the shipped dataset was loaded. It is a statement about the DATASET: `absent` says the screen had no rule to ask the patient's conditions with, never that no contraindication chip can be raised — the same-drug allergy, shared-subgroup and curated legs are untouched by it. `README.md` is canonical for what a client may read into each value |
 | the module's other statements | `misattributedOrderCitations`, `unstatedFindingSeverities`, `unstatedDosingCeilings`, `orderStopDates`, `activeOrderClaims`, `findingCitations`, `findingPartners`, `interactionClaimPairs`, `chartReadForSafety`, `answeredByTheModule`, `cautionLedOverWithholding` and `unfoundedFindingSeverities` ([ADR Decision 128](adr.md)) — each a deterministic statement about this answer or this chart, all added after `77c0f9a2`, the build the recordings below were made on, as were the three rows above it. `README.md` is canonical for what each one means and for what its `null` does and does not say |
 
 > **Judge the chips, not only the prose.** The chips are the tested, deterministic layer; the
@@ -543,7 +543,7 @@ chips:   20  (10 interaction + 10 contraindication)
 ```
 
 **This is the single most important field to check in the whole document.** Eighteen pairs were
-related; ten survived `chartsearchai.drugSafety.maxPairChips`. Eight real findings are **not** in
+related; ten survived `drugsafety.maxPairWarnings`. Eight real findings are **not** in
 the payload, and the only thing on the wire that says so is `interactionPairs`. A client that
 counts chips instead publishes a ratio of two different things — the chip list also carries
 contraindication and class chips that were never pairs. See
@@ -769,13 +769,13 @@ order-driven join without naming any drug.
 
 Both properties are read per request — no restart, and the effect is immediately visible.
 
-### `chartsearchai.drugSafety.minInteractionSeverity` (default `minor`)
+### `drugsafety.minInteractionSeverity` (default `minor`)
 
 Re-run **3c** (Susan Young) with the floor at `major`:
 
 ```bash
 curl -s -u admin:Admin123 -H 'Content-Type: application/json' -X POST -d '{"value":"major"}' \
-  http://localhost:8081/openmrs/ws/rest/v1/systemsetting/chartsearchai.drugSafety.minInteractionSeverity
+  http://localhost:8081/openmrs/ws/rest/v1/systemsetting/drugsafety.minInteractionSeverity
 ```
 
 | | `minor` (default) | `major` |
@@ -788,7 +788,7 @@ floor decides what counts as a finding, not merely what gets rendered. Set it ba
 afterwards. A *typo* in this property falls back to the default rather than silently disabling
 every rated rule.
 
-### `chartsearchai.drugSafety.maxPairChips` (default `10`)
+### `drugsafety.maxPairWarnings` (default `10`)
 
 Re-run **3d** (Sarah Taylor) with the cap at `25`:
 
@@ -929,7 +929,7 @@ or what reaches the model.
   ([how](#chips-re-derived-on-2026-09-29)), the eight pairs are **three** chips, the Major one first —
   *"Warfarin interacts with active order Diclofenac and Ibuprofen — Major. …"* — because a mechanism
   several of her orders share is one chip ([ADR Decision 99](adr.md)). What #346 did not change is
-  still live: this arm applies no `maxPairChips` cap, and its unrated class-only sentences are
+  still live: this arm applies no `drugsafety.maxPairWarnings` cap, and its unrated class-only sentences are
   appended after its rule chips rather than ordered among them. It does now set `interactionPairs`
   ([#356](https://github.com/openmrs/openmrs-module-chartsearchai/issues/356), counting the rule
   pairs it related — eight here, on three chips), but that count says how many pairs it related, not
@@ -1082,7 +1082,7 @@ testing; a stock RefApp demo database will not have them. What each example actu
 | 2 | any patient — the pair comes from the question. Prescribing neither drug is what keeps the other arms out of the way |
 | 3a / 3b | exactly two active orders that DDInter relates |
 | 3c | active orders spanning Major, Minor and `Unknown` ratings |
-| 3d | eight or more active orders in two interacting classes, to exceed `maxPairChips` |
+| 3d | eight or more active orders in two interacting classes, to exceed `drugsafety.maxPairWarnings` |
 | 3e | two active orders DDInter does **not** relate |
 | 3f | orders whose only name is a local brand, carrying WHO ATC `SAME-AS` concept mappings |
 | 4a | three or more active orders sharing an ATC level-4 group, and on `4112d327` a question naming one of them (see 4a's note) |

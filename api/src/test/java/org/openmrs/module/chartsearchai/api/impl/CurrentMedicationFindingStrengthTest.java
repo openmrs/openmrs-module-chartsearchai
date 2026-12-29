@@ -17,9 +17,9 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * A finding about a medication the patient is ALREADY TAKING states a call about that medication,
@@ -58,7 +58,7 @@ import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
  * call sites — the subject-matter branch and the fall-through, each handing it to
  * {@code addContraindications} and to {@code addAllergyContraindications} — and the two that hand it
  * to {@code addAllergyContraindications} reach THREE chip rungs inside it (identity, same ATC class,
- * same cross-reactivity group). Each site and each rung needs its own case, exactly as reference/CLAUDE.md
+ * same cross-reactivity group). Each site and each rung needs its own case, exactly as drugsafety's CLAUDE.md
  * states for the sibling parameter on this same arm ({@code chartOrderBridges} "takes its list as a
  * parameter, so each call site needs its own case"). Force one site to one constant, or invert one
  * rung, and read which case reddens. No tally of covered cells is recorded here, and no claim that
@@ -85,7 +85,7 @@ import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
  * {@code ContraindicationChips}' javadoc carries the measurement with its date and the instruction
  * to re-measure it on a refresh, and anticipates this same arrangement for its own replacement
  * branch. What reaches the cells is an OPERATOR dataset — the reference file is configurable through
- * {@code chartsearchai.drugReference.dataFilePath}, {@code JsonDrugReferenceSource}'s schema
+ * {@code drugsafety.dataFilePath}, {@code JsonDrugReferenceSource}'s schema
  * expresses per-entry {@code atcCodes} beside a shared {@code substanceName}, and
  * {@code DrugReferenceValidity} carries no rule against two rows of one substance publishing
  * different codes.
@@ -112,7 +112,7 @@ public class CurrentMedicationFindingStrengthTest {
 	/** Verbatim DDInter excerpt. Simvastatin × Clarithromycin is Major (mechanism 2085) and
 	 *  Spironolactone × Salicylic acid is Minor (7943), so one fixture carries both strength classes
 	 *  and neither pair is hand-authored. */
-	private static final String FIXTURE = "chartsearchai-test/ddi-alias-drug-names.json";
+	private static final String FIXTURE = "drugsafety-test/ddi-alias-drug-names.json";
 
 	private static final String SCREENING_QUESTION =
 			"are there any drug interactions with her current medications?";
@@ -277,7 +277,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * added to, hardcoding the fall-through pair's referent to {@code true} and then to {@code false}
 	 * left the whole api module green both times, while the same {@code false} at the FIRST pair
 	 * reddened three cases.
-	 * So one pair was pinned and one was reachable-but-unpinned, which is the shape reference/CLAUDE.md states
+	 * So one pair was pinned and one was reachable-but-unpinned, which is the shape drugsafety's CLAUDE.md states
 	 * for the sibling decision on this same arm — {@code chartOrderBridges} takes its list as a
 	 * parameter, "so each call site needs its own case".
 	 *
@@ -398,7 +398,7 @@ public class CurrentMedicationFindingStrengthTest {
 			throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(
-				"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json"));
+				"drugsafety-test/drug-reference-rule-rows-rank-crossing.json"));
 		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
 			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
 				DrugReferenceChartTestSupport.oneRecordChart(),
@@ -443,7 +443,7 @@ public class CurrentMedicationFindingStrengthTest {
 	public void aSiblingRowReachedByTheFallThroughStillStatesTheProposalCall() throws IOException {
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 			DrugReferenceTestSupport.fixtureEntries(
-				"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json"));
+				"drugsafety-test/drug-reference-rule-rows-rank-crossing.json"));
 		List<String> findings = DrugReferenceChartTestSupport.findingTexts(
 			DrugReferenceChartTestSupport.injectorWithSafety(service).injectRecords(
 				DrugReferenceChartTestSupport.oneRecordChart(),
@@ -469,7 +469,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 *
 	 * <p><b>Why a fourth contraindication case.</b> The referent is passed at FOUR call sites — the
 	 * subject-matter branch and the fall-through, each handing it to {@code addContraindications} and
-	 * to {@code addAllergyContraindications} — and each site needs its own case, exactly as reference/CLAUDE.md
+	 * to {@code addAllergyContraindications} — and each site needs its own case, exactly as drugsafety's CLAUDE.md
 	 * states for the sibling parameter on this same arm ({@code chartOrderBridges} "takes its list as
 	 * a parameter, so each call site needs its own case"). Round 4 pinned the fall-through at PAIR
 	 * granularity: {@link #aContraindicationOnAnAllergyShapedQuestionStatesTheCurrentMedicationCall}
@@ -536,7 +536,7 @@ public class CurrentMedicationFindingStrengthTest {
 	@Test
 	public void aCrossReactivityFindingAboutHerOwnPrescriptionStatesTheCurrentMedicationCall()
 			throws IOException {
-		String finding = onlyFinding("chartsearchai-test/ddi-shared-class-choice.json",
+		String finding = onlyFinding("drugsafety-test/ddi-shared-class-choice.json",
 			DrugReferenceTestSupport.ctx(60, null,
 				DrugReferenceTestSupport.set("Hydrocortisone Injection vial 100mg"), null,
 				DrugReferenceTestSupport.set("Dexamethasone"), null),
@@ -606,7 +606,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 * first recorded, in {@code ContraindicationChips}' javadoc, which also anticipates this very
 	 * arrangement ("a group whose rows publish DIFFERENT ATC codes") for its own replacement branch.
 	 * An operator dataset reaches it: the file is configurable
-	 * through {@code chartsearchai.drugReference.dataFilePath}, {@code JsonDrugReferenceSource}'s
+	 * through {@code drugsafety.dataFilePath}, {@code JsonDrugReferenceSource}'s
 	 * schema expresses per-entry {@code atcCodes} beside a shared {@code substanceName}, and
 	 * {@code DrugReferenceValidity} carries no rule against two rows of one substance publishing
 	 * different codes. So the cell is reachable on data an operator can configure today, and the
@@ -636,7 +636,7 @@ public class CurrentMedicationFindingStrengthTest {
 	 *
 	 * <p>The referent is one decision per row, so this case asserts the same clause as
 	 * {@link #anAllergenArmSiblingRowOfAProposedSubstanceStatesTheProposalCall} — and it is a
-	 * separate case for the reason reference/CLAUDE.md states for {@code chartOrderBridges} on this same arm:
+	 * separate case for the reason drugsafety's CLAUDE.md states for {@code chartOrderBridges} on this same arm:
 	 * the referent is passed as an argument, so each call site answers for itself. Round 4 and round
 	 * 5 each found one more site of this parameter unheld.
 	 *

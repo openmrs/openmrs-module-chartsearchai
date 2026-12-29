@@ -18,10 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -193,7 +193,7 @@ public class SafetyFindingSeverityStrengthChartTest {
 		// which is where the 4000 mg/day against a published 3000 mg/day ceiling comes from.
 		DrugReferenceService service = DrugReferenceTestSupport.serviceWith(
 				DrugReferenceTestSupport.fixtureEntries(
-						"chartsearchai-test/drug-reference-substance-dosing-rows.json"));
+						"drugsafety-test/drug-reference-substance-dosing-rows.json"));
 		PatientClinicalContext context =
 				DrugReferenceTestSupport.ctx(30, 70.0, null, null, null, null);
 		String question = "what dose of amoxicillin?";

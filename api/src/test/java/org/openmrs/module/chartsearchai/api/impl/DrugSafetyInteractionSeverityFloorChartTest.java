@@ -15,8 +15,8 @@ import static org.openmrs.module.chartsearchai.api.impl.QuestionSafetyCheckReque
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
 
 /**
  * chartsearchai's reading cases of {@code DrugSafetyInteractionSeverityFloorTest}: each runs one of its tests as that

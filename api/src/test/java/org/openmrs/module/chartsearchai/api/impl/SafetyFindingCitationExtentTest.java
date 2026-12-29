@@ -33,12 +33,12 @@ import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.FindingCitationExtent;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -201,7 +201,7 @@ public class SafetyFindingCitationExtentTest extends BaseModuleContextSensitiveT
 
 	@Test
 	public void aChartCarryingNoInjectedFindingStatesAMeasurementOfNone() {
-		// The shipped default: `chartsearchai.drugReference.enabled` is false, so the injector never
+		// The shipped default: `drugsafety.enabled` is false, so the injector never
 		// runs and no chart record is a finding. A zeroed extent says the prompt carried none, which
 		// is what a client reads to know the question was asked at all.
 		TestableService onBareChart = newService(baseChart());

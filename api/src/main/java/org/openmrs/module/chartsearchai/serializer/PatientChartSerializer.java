@@ -24,10 +24,10 @@ import java.util.regex.Pattern;
 import org.openmrs.Patient;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
-import org.openmrs.module.chartsearchai.reference.OrderStart;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DateFormatUtil;
+import org.openmrs.module.drugsafety.OrderStart;
 import org.openmrs.module.chartsearchai.util.ConceptNameUtil;
 import org.springframework.stereotype.Component;
 

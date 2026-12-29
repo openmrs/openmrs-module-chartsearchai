@@ -30,6 +30,7 @@
 	<properties>
 		<openmrsPlatformVersion>2.9.0-SNAPSHOT</openmrsPlatformVersion>
 		<querystoreVersion>1.0.0-SNAPSHOT</querystoreVersion>
+		<drugsafetyVersion>1.0.0-SNAPSHOT</drugsafetyVersion>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.source>11</maven.compiler.source>
 		<maven.compiler.target>11</maven.compiler.target>
@@ -42,6 +43,20 @@
 				<groupId>org.openmrs.module</groupId>
 				<artifactId>querystore-api</artifactId>
 				<version>${querystoreVersion}</version>
+			</dependency>
+			<!-- The drug-safety checks, a module of their own that this one requires. -->
+			<dependency>
+				<groupId>org.openmrs.module</groupId>
+				<artifactId>drugsafety-api</artifactId>
+				<version>${drugsafetyVersion}</version>
+				<scope>provided</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.openmrs.module</groupId>
+				<artifactId>drugsafety-api</artifactId>
+				<version>${drugsafetyVersion}</version>
+				<type>test-jar</type>
+				<scope>test</scope>
 			</dependency>
 			<dependency>
 				<groupId>org.openmrs.api</groupId>

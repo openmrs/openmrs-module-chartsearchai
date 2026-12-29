@@ -20,8 +20,8 @@ import java.util.function.IntSupplier;
 
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
 
 /**
  * The requests a reading case's passes made through the reader, kept in the order they were made (ADR Decision 844).

@@ -32,13 +32,13 @@ import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.LogCapture;
 import org.openmrs.module.chartsearchai.api.ChartSearchService.ChartAnswer;
 import org.openmrs.module.chartsearchai.api.impl.LlmProvider.LlmResponse;
-import org.openmrs.module.chartsearchai.reference.AlreadyOrderedDrug;
-import org.openmrs.module.chartsearchai.reference.ChartRecord;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
-import org.openmrs.module.chartsearchai.reference.SafetyCheckRequest;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.AlreadyOrderedDrug;
+import org.openmrs.module.drugsafety.ChartRecord;
+import org.openmrs.module.drugsafety.DrugSafetyText;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
+import org.openmrs.module.drugsafety.SafetyCheckRequest;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
@@ -121,7 +121,7 @@ public class ReferenceProseFidelityTest extends BaseModuleContextSensitiveTest {
 	 *  raises the recorded-allergy cross-reactivity sentence that answer opens on. A slice and not the
 	 *  shipped knowledge base, because these cases read the rendered TEXT. */
 	private static final String ISSUE_338_FIXTURE =
-			"chartsearchai-test/ddi-issue338-allergy-cross-reactivity.json";
+			"drugsafety-test/ddi-issue338-allergy-cross-reactivity.json";
 
 	/** The allergen the slice's other row records, as a chart token. */
 	private static final String ISSUE_338_ALLERGY = "dexamethasone";

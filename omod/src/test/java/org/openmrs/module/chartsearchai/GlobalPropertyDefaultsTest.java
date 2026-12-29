@@ -21,7 +21,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
 
 /**
  * The global-property defaults a constant asserts and {@code config.xml} declares have to be the same
@@ -44,28 +43,10 @@ public class GlobalPropertyDefaultsTest {
 		assertEquals("", declaredDefaults().get(ChartSearchAiConstants.GP_HUB_ENDPOINT_URL));
 	}
 
-	@Test
-	public void everyDefaultTheValidityCheckComparesAgainstIsTheOneConfigXmlDeclares() throws Exception {
-		Map<String, String> declared = declaredDefaults();
-
-		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_DATA_FILE_PATH,
-				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH),
-				"DrugReferenceValidity treats this value as 'the operator changed nothing', so a drift "
-						+ "here makes every install warn about its own default");
-		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH,
-				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_CROSS_REACTIVITY_FILE_PATH),
-				"and the groups dataset is the case that was confirmed live on issue #156: the module "
-						+ "never creates this file, so every untouched install falls back");
-		assertEquals(DrugSafetySettings.DEFAULT_DRUG_REFERENCE_SOURCE_FORMAT,
-				declared.get(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT),
-				"the format default is the same comparison, and is also what an unrecognised value "
-						+ "falls back to");
-	}
-
 	/**
-	 * A BEHAVIOUR flag whose two declarations must agree, which is a different reason from the three
-	 * above rather than a fourth instance of theirs. Those are compared by the validity check to
-	 * decide whether to be loud; this one decides what an install RENDERS. The constant is what
+	 * A BEHAVIOUR flag whose two declarations must agree: it decides what an install RENDERS. (The
+	 * drug-safety checks' own settings, the data-file defaults the validity check compares against
+	 * among them, are the drugsafety module's, whose own test holds them, ADR Decision 858.) The constant is what
 	 * {@code getBooleanGlobalProperty} falls back to where no property is set — every contextless test
 	 * in this build — while {@code config.xml}'s value is what OpenMRS writes into a real install. Let
 	 * them drift and the api suite pins one rendering while every install ships the other, with
@@ -81,19 +62,6 @@ public class GlobalPropertyDefaultsTest {
 				declaredDefaults().get(ChartSearchAiConstants.GP_DRUG_SAFETY_CITE_ORDER_RECORDS),
 				"issue #379's record number is off until an install asks for it, and the constant every "
 						+ "contextless test falls back to has to say the same thing config.xml ships");
-	}
-
-	/**
-	 * The derived tier's switch (issues #391 and #473, ADR Decision 111), for the same reason as the record
-	 * number flag above: the constant is what every contextless test falls back to, and
-	 * {@code config.xml}'s value is what an install runs. A drift would pin one install in the api suite
-	 * and ship another.
-	 */
-	@Test
-	public void theDerivedFindingsSwitchShipsTheDefaultItsConstantAsserts() throws Exception {
-		assertEquals(DrugSafetySettings.DEFAULT_DRUG_SAFETY_DERIVED_FINDINGS,
-				declaredDefaults().get(DrugSafetySettings.GP_DRUG_SAFETY_DERIVED_FINDINGS),
-				"the derived tier is off until an install asks for it");
 	}
 
 	/**

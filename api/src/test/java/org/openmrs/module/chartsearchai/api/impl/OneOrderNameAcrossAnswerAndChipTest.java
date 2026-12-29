@@ -20,9 +20,9 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -30,7 +30,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * Issue #347: one response named one active order two ways — the ANSWER prose printed the chart's
  * brand ({@code active order Advil}) and the CHIP printed the knowledge base's substance
  * ({@code active order Ibuprofen}), for the one prescription citation {@code [2]} resolved to.
- * Neither name is false, which is why the chip side must not be re-decided (reference/CLAUDE.md, and #339's
+ * Neither name is false, which is why the chip side must not be re-decided (drugsafety's CLAUDE.md, and #339's
  * reverted rounds 5–6); what was missing is the CORRESPONDENCE between the two.
  *
  * <p><b>Why #349's clause was silent on exactly this shape.</b> That issue built the mechanism that
@@ -69,7 +69,7 @@ public class OneOrderNameAcrossAnswerAndChipTest {
 	 *  which already carries Acetylsalicylic acid ({@code N02BA01}, {@code rxnorm_name} {@code aspirin})
 	 *  x Warfarin ({@code B01AA03}) Major — the pair that lets one order's display reach its substance
 	 *  through an alias while the other's does not reach its own at all. */
-	private static final String BRAND_NAMED_ORDERS = "chartsearchai-test/ddi-alias-drug-names.json";
+	private static final String BRAND_NAMED_ORDERS = "drugsafety-test/ddi-alias-drug-names.json";
 
 	private static final String SCREENING_QUESTION =
 			"Are any of his current medications interacting with each other?";

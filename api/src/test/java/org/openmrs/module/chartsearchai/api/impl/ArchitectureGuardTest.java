@@ -72,14 +72,6 @@ public class ArchitectureGuardTest {
 	 *  {@code PatientClinicalContext.activeDrugOrdersRead()} derives from it (issue #421). */
 	private static final String ORDER_READ_CAUSE = "activeDrugOrderReadCompleted";
 
-	/** The class files that may name {@link #ORDER_READ_CAUSE}: the one that DECLARES it, the builder
-	 *  — which names it only as a local variable and invokes it nowhere — and the one legitimate
-	 *  reader, the operator MESSAGE that has to say which read failed. */
-	private static final List<String> MAY_NAME_THE_ORDER_READ_CAUSE = java.util.Arrays.asList(
-			"org/openmrs/module/chartsearchai/reference/PatientClinicalContext.class",
-			"org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder.class",
-			"org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.class");
-
 	/** The class file every {@code RecordMapping} constructor case walks. */
 	private static final String RECORD_MAPPING_CLASS_FILE =
 			"org/openmrs/module/chartsearchai/serializer/PatientChartSerializer$RecordMapping.class";
@@ -123,7 +115,7 @@ public class ArchitectureGuardTest {
 
 	/** The descriptor fragment that tells the widest constructor from every shorter one. */
 	private static final String COVERAGE_TYPE =
-			"Lorg/openmrs/module/chartsearchai/reference/DrugReferenceLoad$Coverage;";
+			"Lorg/openmrs/module/drugsafety/DrugReferenceLoad$Coverage;";
 
 	/** The safety-finding type as a token: the constant's simple name, or the literal value it holds.
 	 *  The constant arm is bounded at BOTH ends, so a longer identifier that merely CONTAINS that
@@ -633,7 +625,7 @@ public class ArchitectureGuardTest {
 	@Test
 	public void recordMappingIsTheOneClassThatIsAChartRecord() throws IOException {
 		List<String> found = new ArrayList<>(typesThatAreAChartRecord(apiClassesDirectory()));
-		found.remove(org.openmrs.module.chartsearchai.reference.ChartRecord.class.getName());
+		found.remove(org.openmrs.module.drugsafety.ChartRecord.class.getName());
 		assertEquals(java.util.Collections.singletonList(binaryName(RECORD_MAPPING_CLASS_FILE)), found,
 				"RecordMapping must be the one class that is a ChartRecord: another hands the validator a stamp and "
 						+ "a stop date no single-writer case reads — see this test's javadoc.");
@@ -644,40 +636,18 @@ public class ArchitectureGuardTest {
 	 * side's question, answered under the side's contract, which the side may change: a check of chartsearchai's asking
 	 * it would tie a question of its own to that contract. chartsearchai decodes a marker itself where its question is
 	 * about an answer's text, with {@code ChartSearchAiUtils.citedIndexes}, and asks the answer's resolution where it
-	 * publishes a citation (root {@code CLAUDE.md}). Every class of the API module but the side's, which is the
-	 * {@code reference} package, is read for a reference to it through any type that is a {@code ChartRecord}, a method
-	 * handle's included; and the walk must find the validator asking it, or it read no calls.
+	 * publishes a citation (root {@code CLAUDE.md}). Every class of the API module is read for a reference to it through
+	 * any type that is a {@code ChartRecord}, a method handle's included; and the same walk over the side's classes, the
+	 * drugsafety module's (ADR Decision 858), must find the validator asking it, or it read no calls.
 	 */
 	@Test
 	public void noClassOfChartSearchAiAsksARecordWhetherAnAnswerCitesIt() throws IOException {
 		Path classes = apiClassesDirectory();
-		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
-		java.util.Set<String> owners = typesThatAreAChartRecord(classes);
-		java.util.Set<String> asking = new java.util.TreeSet<>();
-		java.util.Set<String> theSideAsking = new java.util.TreeSet<>();
-		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
-					.collect(java.util.stream.Collectors.toList())) {
-				javassist.bytecode.ClassFile classFile;
-				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
-					classFile = new javassist.bytecode.ClassFile(in);
-				}
-				javassist.bytecode.ConstPool pool = classFile.getConstPool();
-				for (int i = 1; i < pool.getSize(); i++) {
-					int tag = pool.getTag(i);
-					boolean asks = tag == javassist.bytecode.ConstPool.CONST_Methodref
-							&& "isCitedBy".equals(pool.getMethodrefName(i)) && owners.contains(pool.getMethodrefClassName(i))
-							|| tag == javassist.bytecode.ConstPool.CONST_InterfaceMethodref
-									&& "isCitedBy".equals(pool.getInterfaceMethodrefName(i))
-									&& owners.contains(pool.getInterfaceMethodrefClassName(i));
-					if (asks) {
-						(theSides.test(file) ? theSideAsking : asking).add(classFile.getName());
-					}
-				}
-			}
-		}
-		assertTrue(theSideAsking.contains("org.openmrs.module.chartsearchai.reference.DrugSafetyValidator"),
+		Path theSides = drugSafetyClassesDirectory();
+		java.util.Set<String> owners = typesThatAreAChartRecord(classes, theSides);
+		java.util.Set<String> theSideAsking = classesAskingWhetherAnAnswerCitesThem(theSides, owners);
+		java.util.Set<String> asking = classesAskingWhetherAnAnswerCitesThem(classes, owners);
+		assertTrue(theSideAsking.contains("org.openmrs.module.drugsafety.DrugSafetyValidator"),
 				"the walk found the validator asking no record whether an answer cites it, so it read no calls: "
 						+ theSideAsking);
 		assertEquals(java.util.Collections.emptySet(), asking,
@@ -687,12 +657,13 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
-	 * No class of the API module but {@code DrugSafetyText} holds the text of the set of characters that ends a
-	 * sentence (ADR Decision 836). A pattern spelling the set itself parts from it unseen when the set changes, the
-	 * shape issue #260 records, and a constant field holding the set would be copied by javac into each class reading
-	 * it. Read as the set's text inside any {@code CONSTANT_Utf8}, alone or within a pattern, so a copy javac inlined
-	 * is found as well as one spelled at a call site; a class spelling some of the members, or all of them in another
-	 * order, is beyond it. The walk must find {@code DrugSafetyText} holding the set, or it read no constants.
+	 * No class of the API module holds the text of the set of characters that ends a sentence, which
+	 * {@code DrugSafetyText}, a class of the drugsafety module since ADR Decision 858, holds alone (ADR Decision 836). A
+	 * pattern spelling the set itself parts from it unseen when the set changes, the shape issue #260 records, and a
+	 * constant field holding the set would be copied by javac into each class reading it. Read as the set's text inside
+	 * any {@code CONSTANT_Utf8}, alone or within a pattern, so a copy javac inlined is found as well as one spelled at a
+	 * call site; a class spelling some of the members, or all of them in another order, is beyond it. The same reading
+	 * must find {@code DrugSafetyText}'s own class file holding the set, or it reads no constants.
 	 *
 	 * <p>Nor does any class hold the set as {@code CautionLeadOverWithholdingCheck} escapes it for its caution tail's
 	 * class (ADR Decision 854), which the tail builds when its class loads and no class holds as a constant: a tail
@@ -703,7 +674,7 @@ public class ArchitectureGuardTest {
 	@Test
 	public void noClassButDrugSafetyTextHoldsTheSentenceTerminatorSet() throws IOException {
 		Path classes = apiClassesDirectory();
-		String set = org.openmrs.module.chartsearchai.reference.DrugSafetyText.sentenceTerminators();
+		String set = org.openmrs.module.drugsafety.DrugSafetyText.sentenceTerminators();
 		String escaped = CautionLeadOverWithholdingCheck.terminatorClassMembers();
 		assertTrue(CautionLeadOverWithholdingCheck.CAUTION_LEAD_TAIL.pattern().contains("[^" + escaped + "]"),
 				"control: the caution tail's class is the set as terminatorClassMembers() escapes it");
@@ -724,34 +695,66 @@ public class ArchitectureGuardTest {
 				}
 			}
 		}
-		String sides = "org/openmrs/module/chartsearchai/reference/DrugSafetyText.class";
-		assertEquals(java.util.Collections.singletonList(sides), holding,
-				"only DrugSafetyText may hold the sentence terminator set (ADR Decision 836): read it through "
-						+ "DrugSafetyText.sentenceTerminators() or split on DrugSafetyText.SENTENCE_BOUNDARY rather than "
-						+ "spell it, and keep it out of a constant field, whose readers javac gives a copy.");
+		assertTrue(constantPoolStrings(drugSafetyClassesDirectory().resolve(
+				"org/openmrs/module/drugsafety/DrugSafetyText.class")).stream().anyMatch(constant -> constant.contains(set)),
+				"control: DrugSafetyText's own class file holds the set, or this reading finds no constants");
+		assertEquals(java.util.Collections.emptyList(), holding,
+				"only DrugSafetyText, the drugsafety module's, may hold the sentence terminator set (ADR Decision 836): "
+						+ "read it through DrugSafetyText.sentenceTerminators() or split on DrugSafetyText.SENTENCE_BOUNDARY "
+						+ "rather than spell it, and keep it out of a constant field, whose readers javac gives a copy.");
 		assertEquals(java.util.Collections.emptyList(), holdingEscaped,
 				"no class may hold the sentence terminator set as the caution tail escapes it (ADR Decision 854): build "
 						+ "it with CautionLeadOverWithholdingCheck.terminatorClassMembers() rather than spell it.");
 	}
 
-	/**
-	 * {@code ChartRecord} and every type of {@code classes} whose class file's declared supertypes, followed within
-	 * {@code classes}, reach it: nothing outside the module is a {@code ChartRecord}, so no other type can be one.
-	 */
-	private static java.util.Set<String> typesThatAreAChartRecord(Path classes) throws IOException {
-		java.util.Map<String, List<String>> supertypes = new java.util.HashMap<>();
-		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+	/** The binary names of the classes under {@code tree} that call {@code isCitedBy} on a type of {@code owners}. */
+	private static java.util.Set<String> classesAskingWhetherAnAnswerCitesThem(Path tree, java.util.Set<String> owners)
+			throws IOException {
+		java.util.Set<String> asking = new java.util.TreeSet<>();
+		try (java.util.stream.Stream<Path> files = Files.walk(tree)) {
+			for (Path file : files.filter(f -> f.toString().endsWith(".class"))
 					.collect(java.util.stream.Collectors.toList())) {
+				javassist.bytecode.ClassFile classFile;
 				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
-					javassist.bytecode.ClassFile type = new javassist.bytecode.ClassFile(in);
-					List<String> declared = new ArrayList<>(java.util.Arrays.asList(type.getInterfaces()));
-					declared.add(type.getSuperclass());
-					supertypes.put(type.getName(), declared);
+					classFile = new javassist.bytecode.ClassFile(in);
+				}
+				javassist.bytecode.ConstPool pool = classFile.getConstPool();
+				for (int i = 1; i < pool.getSize(); i++) {
+					int tag = pool.getTag(i);
+					if (tag == javassist.bytecode.ConstPool.CONST_Methodref
+							&& "isCitedBy".equals(pool.getMethodrefName(i)) && owners.contains(pool.getMethodrefClassName(i))
+							|| tag == javassist.bytecode.ConstPool.CONST_InterfaceMethodref
+									&& "isCitedBy".equals(pool.getInterfaceMethodrefName(i))
+									&& owners.contains(pool.getInterfaceMethodrefClassName(i))) {
+						asking.add(classFile.getName());
+					}
 				}
 			}
 		}
-		String chartRecord = org.openmrs.module.chartsearchai.reference.ChartRecord.class.getName();
+		return asking;
+	}
+
+	/**
+	 * {@code ChartRecord} and every type of {@code trees} whose class file's declared supertypes, followed within
+	 * {@code trees}, reach it: nothing outside this module and the drugsafety module, which declares it, is a
+	 * {@code ChartRecord}, so no other type can be one.
+	 */
+	private static java.util.Set<String> typesThatAreAChartRecord(Path... trees) throws IOException {
+		java.util.Map<String, List<String>> supertypes = new java.util.HashMap<>();
+		for (Path classes : trees) {
+			try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
+				for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
+						.collect(java.util.stream.Collectors.toList())) {
+					try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
+						javassist.bytecode.ClassFile type = new javassist.bytecode.ClassFile(in);
+						List<String> declared = new ArrayList<>(java.util.Arrays.asList(type.getInterfaces()));
+						declared.add(type.getSuperclass());
+						supertypes.put(type.getName(), declared);
+					}
+				}
+			}
+		}
+		String chartRecord = org.openmrs.module.drugsafety.ChartRecord.class.getName();
 		java.util.Set<String> types = new java.util.TreeSet<>();
 		types.add(chartRecord);
 		for (String type : supertypes.keySet()) {
@@ -824,6 +827,18 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
+	 * The drug-safety checks' compiled classes, the drugsafety module's since ADR Decision 858: those of the jar this
+	 * module compiles and runs against, which the build unpacks, laid out as {@code target/classes} is. The cases that
+	 * read them read them as controls, each finding there what chartsearchai's own classes must not hold.
+	 */
+	private static Path drugSafetyClassesDirectory() {
+		Path classes = ModuleSourceRoot.apiRoot().resolve("target/drugsafety/classes");
+		assertTrue(Files.isRegularFile(classes.resolve("org/openmrs/module/drugsafety/DrugSafetyValidator.class")),
+				"no drugsafety classes in " + classes + "; a guard that discovers nothing forbids nothing");
+		return classes;
+	}
+
+	/**
 	 * Every class file under {@code classes} whose constant pool holds any of {@code descriptors},
 	 * other than {@code excluded} where that is non-null — relative to {@code classes}, spelled with
 	 * forward slashes whatever the platform separator is, because every expectation it is compared
@@ -855,20 +870,18 @@ public class ArchitectureGuardTest {
 	/**
 	 * Whether and when an order starts is the drug-safety side's {@code OrderStart} to decide (ADR Decision 830), so that
 	 * the chart line and the chips cannot decide it two ways: no class of chartsearchai's asks core's {@code isStarted()}
-	 * or {@code getEffectiveStartDate()} of an order — every class of the API module but the side's, which is the
-	 * {@code reference} package. {@code OrderStartGuardTest} holds the side's classes to asking it in {@code OrderStart}
+	 * or {@code getEffectiveStartDate()} of an order — every class of the API module; the side's are the drugsafety
+	 * module's (ADR Decision 858), whose {@code OrderStartGuardTest} holds them to asking it in {@code OrderStart}
 	 * alone. Read from the compiled classes, so a call in any spelling is one and a comment is none; and the walk must
 	 * find {@code QueryStoreChartBuilder} asking core for an order's effective stop date, or it read no order's calls.
 	 */
 	@Test
 	public void noClassOfChartSearchAiAsksCoreWhetherAnOrderHasStarted() throws IOException {
 		Path classes = apiClassesDirectory();
-		Path reference = classes.resolve("org/openmrs/module/chartsearchai/reference");
-		java.util.function.Predicate<Path> theSides = f -> f.getParent().equals(reference);
 		java.util.Set<String> asking = new java.util.TreeSet<>();
 		java.util.Set<String> askingTheStopDate = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(theSides.negate())
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
 					.collect(java.util.stream.Collectors.toList())) {
 				javassist.bytecode.ClassFile classFile;
 				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
@@ -2567,7 +2580,7 @@ public class ArchitectureGuardTest {
 		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
 		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isDirectory(classes),
 				"no " + classes + "; a guard that discovers nothing forbids nothing");
-		Path holder = classes.resolve("org/openmrs/module/chartsearchai/reference/SafetyWarning.class");
+		Path holder = drugSafetyClassesDirectory().resolve("org/openmrs/module/drugsafety/SafetyWarning.class");
 		org.junit.jupiter.api.Assertions.assertTrue(constantPoolStrings(holder).contains(writer), "positive control: "
 				+ "SafetyWarning's own class file names " + writer + ", which it declares, or this scan reads no names and "
 				+ "forbids nothing");
@@ -2600,9 +2613,9 @@ public class ArchitectureGuardTest {
 	 */
 	@Test
 	public void theWarningsReadingsAreReadWhereTheSidesFindingsAreRendered() throws IOException {
-		String holder = "org/openmrs/module/chartsearchai/reference/SafetyWarningReadings";
+		String holder = "org/openmrs/module/drugsafety/SafetyWarningReadings";
 		Path classes = ModuleSourceRoot.apiRoot().resolve("target/classes");
-		Path holderFile = classes.resolve(holder + ".class");
+		Path holderFile = drugSafetyClassesDirectory().resolve(holder + ".class");
 		org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.isRegularFile(holderFile),
 				"no " + holderFile + "; a guard that discovers nothing forbids nothing");
 		java.util.Set<String> found = new java.util.TreeSet<>();
@@ -2635,10 +2648,10 @@ public class ArchitectureGuardTest {
 	 */
 	@Test
 	public void theWarningsAndExtentsMembersTheMovePublishedAreReadWhereTheyWereRead() throws IOException {
-		String warning = org.openmrs.module.chartsearchai.reference.SafetyWarning.class.getName();
-		String pair = org.openmrs.module.chartsearchai.reference.PairChipExtent.BelowFloorPair.class.getName();
-		String sink = org.openmrs.module.chartsearchai.reference.PairChipExtent.Sink.class.getName();
-		String rule = org.openmrs.module.chartsearchai.reference.DrugReference.Interaction.class.getName();
+		String warning = org.openmrs.module.drugsafety.SafetyWarning.class.getName();
+		String pair = org.openmrs.module.drugsafety.PairChipExtent.BelowFloorPair.class.getName();
+		String sink = org.openmrs.module.drugsafety.PairChipExtent.Sink.class.getName();
+		String rule = org.openmrs.module.drugsafety.DrugReference.Interaction.class.getName();
 		java.util.Map<String, java.util.Set<String>> expected = new java.util.TreeMap<>();
 		expected.put(warning + ".orderDisplayPrintedAs",
 			new java.util.TreeSet<>(java.util.Arrays.asList("ConflictingOrderStatement")));
@@ -2671,7 +2684,7 @@ public class ArchitectureGuardTest {
 	public void chartSearchAiBuildsAPatientsContextInTheInjectorAlone() throws IOException {
 		org.junit.jupiter.api.Assertions.assertEquals(
 			new java.util.TreeSet<>(java.util.Arrays.asList("DrugReferenceInjector")),
-			classesOutsideTheSideNaming("org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder"),
+			classesOutsideTheSideNaming("org/openmrs/module/drugsafety/PatientClinicalContextBuilder"),
 			"the api classes outside the side that name PatientClinicalContextBuilder: a second context built to ask"
 					+ " what the first read is issue #151's shape, and doubles the chart reads (ChartReadStatus)");
 	}
@@ -2713,7 +2726,7 @@ public class ArchitectureGuardTest {
 	 * chartsearchai's half of the rule the side's {@code StandingChartAlertsTest.noOtherProductionClassReachesTheUnboundedPass}
 	 * holds over the side's code (ADR Decision 853): the unbounded pass has one home,
 	 * {@code DrugSafetyValidator.standingChartAlerts}, which the standing surface asks for, and a pass that produces an
-	 * answer never reaches for it ({@code reference/CLAUDE.md}). The scope the pass hands the check is package-private,
+	 * answer never reaches for it (drugsafety's {@code CLAUDE.md}). The scope the pass hands the check is package-private,
 	 * so chartsearchai's one way in is the public {@code standingChartAlerts(Patient)}, and no api class of chartsearchai's
 	 * names it: the surface is omod's controller. It reads the strings a class file holds for the name inside any of
 	 * them, so a call, a call compiled against a subclass of the validator, a reflective lookup and a longer literal
@@ -2723,7 +2736,7 @@ public class ArchitectureGuardTest {
 	 */
 	@Test
 	public void noApiClassOfChartSearchAisReachesTheUnboundedPass() throws Exception {
-		org.openmrs.module.chartsearchai.reference.DrugSafetyValidator.class.getMethod("standingChartAlerts",
+		org.openmrs.module.drugsafety.DrugSafetyValidator.class.getMethod("standingChartAlerts",
 			org.openmrs.Patient.class);
 		assertTrue(classesOutsideTheSideHolding("validateWithStatus").contains("LlmInferenceService"),
 			"the reading must find LlmInferenceService holding the validator's validateWithStatus, or it reads nothing");
@@ -2757,7 +2770,6 @@ public class ArchitectureGuardTest {
 		java.util.Set<String> nine = THE_NINE;
 		Path classes = apiClassesDirectory();
 		Path impl = classes.resolve("org/openmrs/module/chartsearchai/api/impl");
-		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
 		java.util.Map<String, javassist.bytecode.ClassFile> theirs = new java.util.TreeMap<>();
 		java.util.List<Path> others = new ArrayList<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
@@ -2769,7 +2781,7 @@ public class ArchitectureGuardTest {
 				if (file.getParent().equals(impl) && nine.contains(top)) {
 					javassist.bytecode.ClassFile classFile = readClassFile(file);
 					theirs.put(classFile.getName(), classFile);
-				} else if (!file.getParent().equals(side)) {
+				} else {
 					others.add(file);
 				}
 			}
@@ -2841,8 +2853,15 @@ public class ArchitectureGuardTest {
 		java.util.Set<String> published = publishedByTheMove();
 		Path classes = apiClassesDirectory();
 		Path impl = classes.resolve("org/openmrs/module/chartsearchai/api/impl");
-		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
+		Path side = drugSafetyClassesDirectory().resolve("org/openmrs/module/drugsafety");
 		java.util.Map<String, javassist.bytecode.ClassFile> sides = new java.util.TreeMap<>();
+		try (java.util.stream.Stream<Path> tree = Files.walk(side)) {
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> f.getParent().equals(side))
+					.collect(java.util.stream.Collectors.toList())) {
+				javassist.bytecode.ClassFile classFile = readClassFile(file);
+				sides.put(classFile.getName(), classFile);
+			}
+		}
 		java.util.Map<Path, Boolean> others = new java.util.TreeMap<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
 			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).collect(
@@ -2850,12 +2869,7 @@ public class ArchitectureGuardTest {
 				String simple = file.getFileName().toString();
 				String top = simple.substring(0, simple.indexOf('$') < 0 ? simple.length() - ".class".length()
 						: simple.indexOf('$'));
-				if (file.getParent().equals(side)) {
-					javassist.bytecode.ClassFile classFile = readClassFile(file);
-					sides.put(classFile.getName(), classFile);
-				} else {
-					others.put(file, file.getParent().equals(impl) && THE_NINE.contains(top));
-				}
+				others.put(file, file.getParent().equals(impl) && THE_NINE.contains(top));
 			}
 		}
 		java.util.List<String> stale = new ArrayList<>();
@@ -2897,7 +2911,7 @@ public class ArchitectureGuardTest {
 			}
 		}
 		org.junit.jupiter.api.Assertions.assertTrue(byTheNine.contains(
-			"org.openmrs.module.chartsearchai.reference.PatientClinicalContextBuilder.build(Lorg/openmrs/Patient;)"),
+			"org.openmrs.module.drugsafety.PatientClinicalContextBuilder.build(Lorg/openmrs/Patient;)"),
 			"positive control: the injector builds the patient's context through a member the move published, or the"
 					+ " scan reads nothing and refuses nothing; it found " + byTheNine);
 		org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.emptySet(), violations,
@@ -3067,16 +3081,15 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
-	 * The top-level simple names of the api's classes outside the side's folder that call {@code method} of
+	 * The top-level simple names of the api's classes (the side's are the drugsafety module's) that call {@code method} of
 	 * {@code owner}, by a {@code CONSTANT_Methodref} naming both, a method reference's included: a call rather than the
 	 * name, which a field, a local variable or another class's method of that name would carry as well.
 	 */
 	private static java.util.Set<String> classesOutsideTheSideCalling(String owner, String method) throws IOException {
 		Path classes = apiClassesDirectory();
-		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
 		java.util.Set<String> found = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.getParent().equals(side))
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
 					.collect(java.util.stream.Collectors.toList())) {
 				javassist.bytecode.ConstPool pool;
 				try (java.io.DataInputStream in = new java.io.DataInputStream(Files.newInputStream(file))) {
@@ -3096,7 +3109,7 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
-	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds a string
+	 * The top-level simple names of the api's classes (the side's are the drugsafety module's) whose constant pool holds a string
 	 * containing {@code fragment}: a name, a reflective lookup of it and a longer literal carrying it alike.
 	 */
 	private static java.util.Set<String> classesOutsideTheSideHolding(String fragment) throws IOException {
@@ -3104,7 +3117,7 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
-	 * The top-level simple names of the api's classes outside the side's folder whose constant pool holds
+	 * The top-level simple names of the api's classes (the side's are the drugsafety module's) whose constant pool holds
 	 * {@code name}.
 	 */
 	private static java.util.Set<String> classesOutsideTheSideNaming(String name) throws IOException {
@@ -3112,16 +3125,15 @@ public class ArchitectureGuardTest {
 	}
 
 	/**
-	 * The top-level simple names of the api's classes outside the side's folder whose constant pool's strings
+	 * The top-level simple names of the api's classes (the side's are the drugsafety module's) whose constant pool's strings
 	 * {@code holds} accepts.
 	 */
 	private static java.util.Set<String> classesOutsideTheSideWhosePool(
 			java.util.function.Predicate<List<String>> holds) throws IOException {
 		Path classes = apiClassesDirectory();
-		Path side = classes.resolve("org/openmrs/module/chartsearchai/reference");
 		java.util.Set<String> found = new java.util.TreeSet<>();
 		try (java.util.stream.Stream<Path> tree = Files.walk(classes)) {
-			for (Path file : tree.filter(f -> f.toString().endsWith(".class")).filter(f -> !f.getParent().equals(side))
+			for (Path file : tree.filter(f -> f.toString().endsWith(".class"))
 					.collect(java.util.stream.Collectors.toList())) {
 				if (holds.test(constantPoolStrings(file))) {
 					String simple = file.getFileName().toString();
@@ -3484,9 +3496,8 @@ public class ArchitectureGuardTest {
 				sb.append("  - ").append(v).append("\n");
 			}
 			sb.append("\nSee the 'API surface rules' of CLAUDE.md, and of "
-					+ "api/src/main/java/org/openmrs/module/chartsearchai/reference/CLAUDE.md and "
-					+ "api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md for the "
-					+ "drug-safety ones, for the correct methods to use.");
+					+ "api/src/main/java/org/openmrs/module/chartsearchai/api/impl/CLAUDE.md and the drugsafety module's "
+					+ "CLAUDE.md for the drug-safety ones, for the correct methods to use.");
 			fail(sb.toString());
 		}
 	}
@@ -3504,22 +3515,16 @@ public class ArchitectureGuardTest {
 	 * on it now. That note then states
 	 * that the reference data relates none of the patient's medications — a negative claim, in
 	 * prompt-facing citable evidence, about a list a dropped order is missing from, which is the
-	 * "never render silence as denial" rule of the reference package's own instructions reached
+	 * "never render silence as denial" rule of the drugsafety module's own instructions reached
 	 * fail-open. To reproduce it, note that the gate also requires
 	 * {@code screenedSubstances.size() >= 2}, so the chart needs two orders that resolve BESIDE the
-	 * dropped one; on a one-order chart the mutation is silent and this case would look vacuous. {@link #scanForPattern}, this class's whole-tree SOURCE rule, cannot express the
-	 * question: its exclusions are keyed on file name and would excuse all of
-	 * {@code DrugSafetyValidator}, where the allow-list below keys on the class file's PATH, so every
-	 * class nested inside that one stays guarded.
+	 * dropped one; on a one-order chart the mutation is silent and this case would look vacuous.
 	 *
-	 * <p><b>What it does not reach.</b> The question is per class FILE, so a SECOND reader inside
-	 * {@code DrugSafetyValidator} itself is invisible to it, and so is one inside
-	 * {@code PatientClinicalContextBuilder} — which is on the list because the compiler records the
-	 * accessor's name in its {@code LocalVariableTable}, not because it calls it, and which therefore
-	 * drops off the list entirely under {@code -g:none} (the list being permissive, that is safe).
-	 * Test classes are outside the walk, which reads {@code target/classes} only. All are named
-	 * rather than guarded; an instruction walk is out of this class's scope for the reason its
-	 * neighbours record.
+	 * <p><b>What it does not reach.</b> The classes that may name the cause, the one declaring it and its one
+	 * legitimate reader, the operator MESSAGE that has to say which read failed, are the drugsafety module's since ADR
+	 * Decision 858, and which of them may name it is that module's to hold; the reader's class file, read from its jar, is
+	 * this case's control. Test classes are outside the walk, which reads {@code target/classes} only; an instruction walk
+	 * is out of this class's scope for the reason its neighbours record.
 	 */
 	@Test
 	public void noSecondClassNamesTheOrderReadCause() throws IOException {
@@ -3538,23 +3543,19 @@ public class ArchitectureGuardTest {
 				}
 			}
 		}
-		assertTrue(naming.contains(
-				"org/openmrs/module/chartsearchai/reference/DrugSafetyValidator.class"),
-				"the standing surface's operator message is the one legitimate reader of "
-						+ ORDER_READ_CAUSE + " and no class file names it, so this guard is comparing "
-						+ "nothing against nothing. Found: " + naming);
+		assertTrue(constantPoolStrings(drugSafetyClassesDirectory().resolve(
+				"org/openmrs/module/drugsafety/DrugSafetyValidator.class")).contains(ORDER_READ_CAUSE),
+				"the standing surface's operator message, the drugsafety module's, is the one legitimate reader of "
+						+ ORDER_READ_CAUSE + " and its class file does not name it, so this guard is comparing "
+						+ "nothing against nothing");
 
-		List<String> unexpected = new ArrayList<>(naming);
-		unexpected.removeAll(MAY_NAME_THE_ORDER_READ_CAUSE);
-		assertEquals(new ArrayList<String>(), unexpected,
-				unexpected + " names " + ORDER_READ_CAUSE + ", which is a CAUSE and not a stamp. Which "
-						+ "of two things to do depends on what you are writing. Building a VERDICT out "
-						+ "of it reads TRUE on a pass that completed the order read and then dropped an "
+		assertEquals(new ArrayList<String>(), naming,
+				naming + " names " + ORDER_READ_CAUSE + ", which is a CAUSE and not a stamp. Building a VERDICT "
+						+ "out of it reads TRUE on a pass that completed the order read and then dropped an "
 						+ "order from the list, so it certifies a medication list a prescription is "
 						+ "missing from — ask activeDrugOrdersRead() instead, which subtracts that "
-						+ "case. Writing an operator MESSAGE that has to say WHICH read failed is the "
-						+ "legitimate reason to name it, and the stamp cannot answer that, so add the "
-						+ "class file to MAY_NAME_THE_ORDER_READ_CAUSE and say here why (issue #421).");
+						+ "case. Its one legitimate reader, an operator MESSAGE that has to say WHICH read "
+						+ "failed, is the drugsafety module's standing surface (issue #421, ADR Decision 858).");
 	}
 
 	/**

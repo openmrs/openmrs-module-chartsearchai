@@ -17,8 +17,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -59,7 +59,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  * <p>The fixture is {@code OneOrderNameAcrossOneResponseTest}'s, reused rather than copied because its
  * own note already establishes the arrangement this file needs: Prednisolone and Methylprednisolone
  * share {@code H02AB} and their only knowledge-base rule is rated {@code Unknown}, which the shipped
- * {@code chartsearchai.drugSafety.minInteractionSeverity} default filters out — so that pair reaches
+ * {@code drugsafety.minInteractionSeverity} default filters out — so that pair reaches
  * the class arm alone, with no rule to fold. Desmopressin shares no subgroup and its Major rule clears
  * the floor, which is the rated control {@link #aRatedRuleInTheSameArrangementStillLicensesWithholding}
  * uses. (Warfarin's Moderate rule was that control until issue #471 made a Moderate rule a caution:
@@ -70,7 +70,7 @@ public class ClassOnlyFindingStrengthTest {
 	/** A verbatim shipped-KB slice in which one pair reaches the class arm alone and another reaches
 	 *  the rule arm alone — see the fixture's own note. */
 	private static final String FIXTURE =
-			"chartsearchai-test/ddi-class-only-and-rule-one-partner.json";
+			"drugsafety-test/ddi-class-only-and-rule-one-partner.json";
 
 	/** The subject of the class-only pair: shares {@code H02AB} with the co-medication below, with no
 	 *  above-floor rule between them. */

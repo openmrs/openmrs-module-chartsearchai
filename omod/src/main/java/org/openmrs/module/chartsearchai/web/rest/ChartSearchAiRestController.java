@@ -45,8 +45,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DateFormatUtil;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
+import org.openmrs.module.drugsafety.DateFormatUtil;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.chartsearchai.api.AnswerChip;
 import org.openmrs.module.chartsearchai.api.ChartSearchService;
 import org.openmrs.module.chartsearchai.api.ChartTooLargeException;
@@ -85,13 +85,13 @@ import org.openmrs.module.chartsearchai.api.provider.TurnPreemptionRegistry;
 import org.openmrs.module.chartsearchai.api.provider.TurnRequest;
 import org.openmrs.module.chartsearchai.api.provider.TurnResult;
 import org.openmrs.module.chartsearchai.model.ChartSearchAuditLog;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceLoad;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyValidator;
-import org.openmrs.module.chartsearchai.reference.PairChipExtent;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugSafetyValidator;
+import org.openmrs.module.drugsafety.PairChipExtent;
 import org.openmrs.module.chartsearchai.model.ClinicalConversation;
 import org.openmrs.module.chartsearchai.model.ClinicalConversationTurn;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.webservices.rest.web.RestConstants;
 import org.openmrs.util.PrivilegeConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -230,7 +230,7 @@ public class ChartSearchAiRestController {
 	private PrewarmBootstrapService prewarmBootstrapService;
 
 	@Autowired
-	@Qualifier("chartSearchAi.drugReferenceService")
+	@Qualifier("drugsafety.drugReferenceService")
 	private DrugReferenceService drugReferenceService;
 
 	@Autowired
@@ -313,7 +313,7 @@ public class ChartSearchAiRestController {
 	}
 
 	@Autowired
-	@Qualifier("chartSearchAi.drugSafetyValidator")
+	@Qualifier("drugsafety.drugSafetyValidator")
 	private DrugSafetyValidator drugSafetyValidator;
 
 	@Autowired
@@ -502,7 +502,7 @@ public class ChartSearchAiRestController {
 	 * layer is using at the moment of the call. {@code origin} distinguishes the operator file from
 	 * the bundled fallback, which an entry count alone cannot.
 	 *
-	 * <p>When {@code chartsearchai.drugReference.enabled} is off, reports {@code enabled:false} and
+	 * <p>When {@code drugsafety.enabled} is off, reports {@code enabled:false} and
 	 * loads nothing — the feature being switched off is a legitimate state, and polling a status
 	 * endpoint must not be what triggers a 19 MB parse (or the inert warning) on an install that does
 	 * not use it. Both datasets honour that: the {@code crossReactivity} section reports
@@ -2428,7 +2428,7 @@ public class ChartSearchAiRestController {
 	 * wire field — {@code ChartSearchAiChartOrderBridgeTest.theTwoHalvesAreSeparateFieldsAndNotASentenceToParse}
 	 * pins the JSON field set. And it is not a JDK type — nor, since issue #552, is
 	 * {@link SafetyWarning.CurrentMedicationOrder} — so XStream names its element after the CLASS
-	 * ({@code org.openmrs.module.chartsearchai.reference.SafetyWarning_-ChartOrderBridge}) where every
+	 * ({@code org.openmrs.module.drugsafety.SafetyWarning_-ChartOrderBridge}) where every
 	 * other element takes one of XStream's own built-in names; README scopes the documented field
 	 * names to JSON for that reason. A closed list of those names stood here and is not kept — it read
 	 * {@code map}/{@code list}/{@code string} while the payload already carried {@code null} and

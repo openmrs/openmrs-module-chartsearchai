@@ -23,9 +23,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
@@ -38,7 +38,7 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
  */
 public class OrdersSharingASubstanceModuleAnswerContextTest extends BaseModuleContextSensitiveTest {
 
-	private static final String FIXTURE = "chartsearchai-test/ddi-substance-in-several-orders.json";
+	private static final String FIXTURE = "drugsafety-test/ddi-substance-in-several-orders.json";
 
 	private static final String RHZE = "Rifampicin isoniazid pyrazinamide and ethambutol 150/75/400/275mg";
 
@@ -112,7 +112,7 @@ public class OrdersSharingASubstanceModuleAnswerContextTest extends BaseModuleCo
 		// The pairs of theSharedSubstanceFollowsARatedMajorAndPrecedesACaution, with the cap at one: the screen
 		// relates two pairs and reports the Major alone. A lead counting the one line it lists would tell a
 		// clinician this patient has one interaction when the module found two.
-		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_CHIPS, "1");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_SAFETY_MAX_PAIR_WARNINGS, "1");
 		PatientChart chart = screen(
 			DrugReferenceTestSupport.activeOrder("order-rhz", "Isoniazid / pyrazinamide / rifampin"),
 			DrugReferenceTestSupport.activeOrder("order-rif", "Rifampicin 150mg"));

@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ModuleSourceRoot;
-import org.openmrs.module.chartsearchai.reference.DerivedTierFixtureGuard;
+import org.openmrs.module.drugsafety.DerivedTierFixtureGuard;
 
 /**
  * chartsearchai's tests are held to {@link DerivedTierFixtureGuard}'s rule (issue #505; ADR Decision 855): a test of
@@ -37,8 +37,13 @@ import org.openmrs.module.chartsearchai.reference.DerivedTierFixtureGuard;
  */
 public class DerivedTierFixtureChartTest {
 
-	/** The side's folder of api's test sources, which the side's half holds and this one reads. */
-	private static final String SIDE_TEST_SOURCES = "src/test/java/org/openmrs/module/chartsearchai/reference";
+	/**
+	 * The side's test sources, which the side's half holds and this one reads: the drugsafety module's, unpacked by
+	 * the build from the test-sources jar it publishes, beside its test classes (ADR Decision 858).
+	 */
+	private static final String SIDE_TEST_SOURCES = "target/drugsafety/test-sources";
+
+	private static final String SIDE_TEST_CLASSES = "target/drugsafety/test-classes";
 
 	private static DerivedTierFixtureGuard guard;
 
@@ -46,15 +51,18 @@ public class DerivedTierFixtureChartTest {
 	public static void readTheTestSources() throws IOException {
 		Path api = ModuleSourceRoot.apiRoot();
 		Path omod = ModuleSourceRoot.omodRoot();
-		guard = new DerivedTierFixtureGuard(Arrays.asList(api.resolve("src/test/java"), omod.resolve("src/test/java")),
-				Arrays.asList(api.resolve("target/test-classes"), omod.resolve("target/test-classes")));
+		guard = new DerivedTierFixtureGuard(Arrays.asList(api.resolve("src/test/java"), omod.resolve("src/test/java"),
+				api.resolve(SIDE_TEST_SOURCES)), Arrays.asList(api.resolve("target/test-classes"),
+				omod.resolve("target/test-classes"), api.resolve(SIDE_TEST_CLASSES)),
+				Arrays.asList(ChartSearchAiFixtureCorpusTest.FIXTURE_DIR, DerivedTierFixtureGuard.FIXTURE_DIR));
 	}
 
 	/**
 	 * Requires each class of chartsearchai's that turned the tier on when this was written (ADR Decision 855), so a
 	 * partition narrowed past one fails. {@code ConditionMediatedFindingChartTest} turns it on only by extending the
-	 * side's {@code ConditionMediatedFindingTestSupport}, so the side's sources were read; omod's
-	 * {@code GlobalPropertyDefaultsTest} reads the property's shipped default, so omod's sources were read.
+	 * side's {@code ConditionMediatedFindingTestSupport}, so the side's sources were read. omod's tests turn it on
+	 * nowhere since the derived tier's setting and its shipped default became the drugsafety module's (ADR Decision
+	 * 858); omod's sources are still handed to the guard, so one that turns it on is held.
 	 */
 	@Test
 	public void aTestOfChartSearchAisThatTurnsTheDerivedTierOnLoadsOnlyListedSlicesThatCarryTheDerivedTable()
@@ -62,7 +70,7 @@ public class DerivedTierFixtureChartTest {
 		Path side = ModuleSourceRoot.apiRoot().resolve(SIDE_TEST_SOURCES);
 		Set<String> tierTurning = guard.assertTheRuleHolds(source -> !source.startsWith(side), getClass().getSimpleName(),
 			Arrays.asList("ConditionMediatedComposedAnswerTest", "ConditionMediatedFindingChartTest",
-				"ConditionMediatedFindingPartnerCompletionContextTest", "GlobalPropertyDefaultsTest",
+				"ConditionMediatedFindingPartnerCompletionContextTest",
 				"UnfoundedFindingSeverityDerivedTierContextTest"));
 		assertFalse(tierTurning.contains("ConditionMediatedFindingTest"),
 			"the side's tests are the side's half's to hold, and this half holds chartsearchai's: " + tierTurning);
@@ -80,12 +88,13 @@ public class DerivedTierFixtureChartTest {
 	 * The guard finds a fixture by its name and never lists a folder, so it finds only a fixture whose own name it can
 	 * read off a literal, at the top of the folder. This half asks it each fixture beneath chartsearchai's own fixture
 	 * folder, at any depth, by its path there, so one below the top, which the guard cannot find, fails here (ADR
-	 * Decisions 855, 856); {@code DerivedTierFixtureGuardTest.everyFixtureOfTheSidesIsFoundByItsOwnName} asks it of the
-	 * side's.
+	 * Decisions 855, 856). The guard finds them because this half hands it chartsearchai's folder beside the drugsafety
+	 * module's (ADR Decision 858; drugsafety's Decision 16); that module's
+	 * {@code DerivedTierFixtureGuardTest.everyFixtureOfThisModulesIsFoundByItsOwnName} asks it of the module's own.
 	 */
 	@Test
 	public void everyFixtureInTheFolderIsFoundByItsOwnName() throws IOException {
-		Path folder = ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + DerivedTierFixtureGuard.FIXTURE_DIR);
+		Path folder = ModuleSourceRoot.apiRoot().resolve("src/test/resources/" + ChartSearchAiFixtureCorpusTest.FIXTURE_DIR);
 		Set<String> fixtures = new TreeSet<String>();
 		try (Stream<Path> walk = Files.walk(folder, FileVisitOption.FOLLOW_LINKS)) {
 			walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))

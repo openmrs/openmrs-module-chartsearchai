@@ -18,9 +18,9 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.module.chartsearchai.KeptRequests;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PartialOrderCoveragePartnerTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PartialOrderCoveragePartnerTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 
 /**
  * chartsearchai's reading cases of {@code PartialOrderCoveragePartnerTest}: each runs one of its tests as that test

@@ -18,9 +18,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.UncorroboratedFindingProvenanceTestSupport;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.UncorroboratedFindingProvenanceTestSupport;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -49,7 +49,7 @@ public class UncorroboratedFindingProvenanceChartTest extends UncorroboratedFind
 	 *  rendered row's — ADR Decision 44's declared residue, pinned by
 	 *  {@link #aSiblingRowsSentenceOutranksTheRenderedRowsAndBringsItsOwnAnswer}. */
 	private static final String RULE_ROWS_RANK_CROSSING =
-			"chartsearchai-test/drug-reference-rule-rows-rank-crossing.json";
+			"drugsafety-test/drug-reference-rule-rows-rank-crossing.json";
 
 	/** Issue #308's own: one entry, two self-named rules that collapse onto one key and DISAGREE about
 	 *  corroboration while tying on rank. */
@@ -269,7 +269,7 @@ public class UncorroboratedFindingProvenanceChartTest extends UncorroboratedFind
 		assertEquals(DrugReferenceInjector.FINDING_PREFIX
 				+ "Ibuprofen: Ibuprofen is contraindicated by an active allergy: ibuprofen."
 				+ CLAUSE + NO_SEVERITY + WITHHOLD,
-				onlyFinding("chartsearchai-test/drug-reference-self-named-rule-shapes.json",
+				onlyFinding("drugsafety-test/drug-reference-self-named-rule-shapes.json",
 						"Can I give him ibuprofen?", "Dexibuprofen"));
 	}
 

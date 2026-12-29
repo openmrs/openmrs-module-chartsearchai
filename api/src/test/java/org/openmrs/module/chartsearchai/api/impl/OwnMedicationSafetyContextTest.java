@@ -23,9 +23,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetySettings;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetySettings;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 
 /**
@@ -345,7 +345,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			DrugReferenceTestSupport.activeOrder("order-metformin-2", "Metformin 500mg"),
 			DrugReferenceTestSupport.activeOrder("order-atorvastatin", "Atorvastatin 10mg"));
 		for (String question : Arrays.asList("Is metformin safe with her other medications?", "Is she on metformin?")) {
-			String answer = answerOver("chartsearchai-test/ddi-folded-caution-order.json", question, orders);
+			String answer = answerOver("drugsafety-test/ddi-folded-caution-order.json", question, orders);
 
 			assertNotNull(answer, "the module answers " + question);
 			String[] lines = answer.split("\n");
@@ -450,7 +450,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			DrugReferenceTestSupport.activeOrder("order-atorvastatin", "Atorvastatin 10mg"), measles);
 		for (String question : Arrays.asList("Is metformin safe with her other medications?",
 			"Does her metformin interact with anything?")) {
-			String answer = answerOver("chartsearchai-test/ddi-folded-caution-order.json", question, alone);
+			String answer = answerOver("drugsafety-test/ddi-folded-caution-order.json", question, alone);
 			assertNotNull(answer, question + ": the module answers");
 			String[] lines = answer.split("\n");
 			assertEquals("Metformin is one of this patient's active medications (Metformin 500mg, 2 orders), and this patient has "
@@ -459,7 +459,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			assertTrue(lines[lines.length - 1].startsWith("Not checked: 1 active order the drug data does not identify — Measles "
 					+ "vaccination."), question + " was: " + answer);
 
-			answer = answerOver("chartsearchai-test/ddi-folded-caution-order.json", question, beside);
+			answer = answerOver("drugsafety-test/ddi-folded-caution-order.json", question, beside);
 			assertNotNull(answer, question + ": the module answers");
 			lines = answer.split("\n");
 			assertTrue(lines[0].matches("Metformin is one of this patient's active medications \\(Metformin 500mg, 2 orders\\)\\. "
@@ -478,7 +478,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			DrugReferenceTestSupport.activeOrder("order-metformin-1", "Metformin 500mg"),
 			DrugReferenceTestSupport.activeOrder("order-metformin-2", "Metformin 500mg"));
 
-		String answer = answerOver("chartsearchai-test/ddi-folded-caution-order.json",
+		String answer = answerOver("drugsafety-test/ddi-folded-caution-order.json",
 			"Is metformin safe with her other medications?", orders);
 
 		assertNotNull(answer, "the module answers");

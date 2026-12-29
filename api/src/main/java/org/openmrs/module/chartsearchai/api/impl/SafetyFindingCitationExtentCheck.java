@@ -84,7 +84,7 @@ import org.slf4j.LoggerFactory;
  * <p><b>Conservative by construction</b>, for the reasons its siblings are:
  * <ul>
  *   <li>it reports nothing where the prompt carried no finding. On the shipped default
- *       {@code chartsearchai.drugReference.enabled} is false, so the injector never runs and this
+ *       {@code drugsafety.enabled} is false, so the injector never runs and this
  *       returns a zeroed statement before touching the citations;</li>
  *   <li>a BLANK or absent answer is silent — the WARN only. The extent is still STATED for it, and
  *       that difference from its siblings is deliberate: they judge prose and a degenerate output

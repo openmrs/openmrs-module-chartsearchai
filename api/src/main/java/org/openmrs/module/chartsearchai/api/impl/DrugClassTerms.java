@@ -20,10 +20,10 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.openmrs.module.chartsearchai.reference.CrossReactivityGroup;
-import org.openmrs.module.chartsearchai.reference.DrugClassNames;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
+import org.openmrs.module.drugsafety.CrossReactivityGroup;
+import org.openmrs.module.drugsafety.DrugClassNames;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
 
 /**
  * Which drug CLASS a question names, when it names one — the vocabulary behind
@@ -54,7 +54,7 @@ import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
  * <p><b>The two sources are independent, and neither is subordinate to the other.</b> Each names the
  * classes it names; the answer is the union. In particular the code table names {@code NSAID}
  * OUTRIGHT rather than as a spelling of the shipped group, and that is a decision with a measured
- * reason: {@code chartsearchai.drugReference.crossReactivityGroupsFilePath} is a supported
+ * reason: {@code drugsafety.crossReactivityGroupsFilePath} is a supported
  * configuration, so making the class conditional on some loaded group publishing that exact name
  * returned the issue's own {@code an NSAID} case to pre-#354 silence — with nothing logged — on any
  * deployment that curates its own groups file. The groups leg is there to honour a vocabulary an
@@ -775,9 +775,9 @@ final class DrugClassTerms {
 	 * in ADR Decision 67 rather than restated here. A class resolved that way would put a substance's
 	 * own label into a {@code safety_finding} that {@code DrugReferenceInjector.renderFinding} copies
 	 * verbatim into citable evidence carrying {@code STRENGTH_WITHHOLD}, asserting a class membership
-	 * false of the drug named — the shape reference/CLAUDE.md records as reverted in issue #339's rounds 5-6.
+	 * false of the drug named — the shape drugsafety's CLAUDE.md records as reverted in issue #339's rounds 5-6.
 	 * The sound alternative, a hand-curated clinical MEMBERSHIP list, is a knowledge-base deliverable
-	 * rather than a module one, and reference/CLAUDE.md's ATC-subgroup bullet records what hand-picking one cost
+	 * rather than a module one, and drugsafety's CLAUDE.md's ATC-subgroup bullet records what hand-picking one cost
 	 * last time.
 	 *
 	 * <p><b>Why it is not {@code QueryScopeRouter}'s.</b> That class owns enumeration INTENT and forbids a

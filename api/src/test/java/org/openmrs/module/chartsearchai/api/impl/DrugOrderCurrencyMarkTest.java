@@ -667,13 +667,14 @@ public class DrugOrderCurrencyMarkTest extends BaseModuleContextSensitiveTest {
 				"the SQL predicate answers for the row Order.isActive() throws on, which is the one "
 						+ "divergence excluded from the comparison above");
 
-		// And the chip side really is the module's own call. Read from the source rather than
-		// asserted in prose: the comparison above proves the two predicates agree, and this is what
-		// stops it proving that about a call the module does not make. The scan is the shape
-		// theFailedReadPathReturnsTheNotReadState uses, and the same limits apply — it sees this
-		// spelling and nothing else.
+		// And the chip side really is the drugsafety module's own call. Read from its source rather
+		// than asserted in prose: the comparison above proves the two predicates agree, and this is what
+		// stops it proving that about a call the module does not make. The source is the one of the
+		// drugsafety version this module builds against, which the build unpacks (ADR Decision 858).
+		// The scan is the shape theFailedReadPathReturnsTheNotReadState uses, and the same limits
+		// apply — it sees this spelling and nothing else.
 		Path contextBuilder = ModuleSourceRoot.apiRoot().resolve(
-				"src/main/java/org/openmrs/module/chartsearchai/reference/PatientClinicalContextBuilder.java");
+				"target/drugsafety/sources/org/openmrs/module/drugsafety/PatientClinicalContextBuilder.java");
 		assertTrue(Files.exists(contextBuilder), "cannot find the context builder at " + contextBuilder);
 		String contextBuilderText = new String(Files.readAllBytes(contextBuilder), StandardCharsets.UTF_8);
 		assertTrue(contextBuilderText.contains("getActiveOrders(patient, null, null, null)"),

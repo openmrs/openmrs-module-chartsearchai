@@ -28,12 +28,12 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
 import org.openmrs.module.chartsearchai.ChartSearchAiUtils;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.DrugSafetyText;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
-import org.openmrs.module.chartsearchai.reference.SafetyWarning;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.DrugSafetyText;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
+import org.openmrs.module.drugsafety.SafetyWarning;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -220,14 +220,14 @@ public class DrugReferenceInjectorTest {
 	@Test
 	public void findingInjectionIsGatedOnTheSameToggleAsTheChips() {
 		// The chips and the injected findings must switch on and off together. DrugSafetyValidator
-		// gates on drugSafety.validateAnswers in its Patient-taking entries only; the context-taking
+		// gates on drugsafety.checksEnabled in its Patient-taking entries only; the context-taking
 		// overload preAnswerFindings uses does not, so an operator setting that GP
 		// false would silence the chips while findings kept reaching the prompt — the answer asserting
 		// a Major interaction with no chip beside it, which is the divergence this change removes.
 		//
 		// With no OpenMRS context the GP read fails safe to the default (true), so this asserts the
 		// enabled direction: the toggle is consulted and findings flow. The disabled direction needs a
-		// live GP layer — contract: with validateAnswers=false, injectRecords must emit no
+		// live GP layer — contract: with drugsafety.checksEnabled=false, injectRecords must emit no
 		// safety_finding record even when the validator would have found one.
 		PatientChart result = ddinterInjectorWithSafety().injectRecords(oneRecordChart(),
 				DrugReferenceTestSupport.ctx(60, null, set("simvastatin"), set("C10AA01"), null, null),

@@ -19,10 +19,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
-import org.openmrs.module.chartsearchai.reference.DrugReference;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceService;
-import org.openmrs.module.chartsearchai.reference.DrugReferenceTestSupport;
-import org.openmrs.module.chartsearchai.reference.PatientClinicalContext;
+import org.openmrs.module.drugsafety.DrugReference;
+import org.openmrs.module.drugsafety.DrugReferenceService;
+import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
+import org.openmrs.module.drugsafety.PatientClinicalContext;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart;
 import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping;
 
@@ -60,7 +60,7 @@ import org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.Record
  *
  * <p>The fixture is {@code OneOrderNameAcrossOneResponseTest}'s, whose note already establishes the
  * arrangement: Prednisolone and Methylprednisolone are related by one rule rated {@code Unknown},
- * which the shipped {@code chartsearchai.drugSafety.minInteractionSeverity} default filters out, so a
+ * which the shipped {@code drugsafety.minInteractionSeverity} default filters out, so a
  * screen over the two of them relates nothing. {@link #aScreenThatRelatedAPairStatesNoNote} uses
  * {@code FoldedFindingStrengthTest}'s pair instead, which is rated Minor and clears that floor.
  */
@@ -68,11 +68,11 @@ public class InteractionScreenSilenceNoteTest {
 
 	/** Two active orders the shipped floor leaves unrelated — see the fixture's own note. */
 	private static final String UNRELATED_PAIR_FIXTURE =
-			"chartsearchai-test/ddi-class-only-and-rule-one-partner.json";
+			"drugsafety-test/ddi-class-only-and-rule-one-partner.json";
 
 	/** Two active orders related by a Minor rule, which clears the shipped floor. */
 	private static final String RELATED_PAIR_FIXTURE =
-			"chartsearchai-test/ddi-folded-minor-class-pair.json";
+			"drugsafety-test/ddi-folded-minor-class-pair.json";
 
 	/** The screening shape, and the same wording {@code FoldedFindingStrengthTest} drives that arm
 	 *  with: it names no drug the reference data carries, which is what stands the drug-in-play arm

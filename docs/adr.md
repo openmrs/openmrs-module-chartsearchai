@@ -41077,7 +41077,7 @@ Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
   resolves a citation in its sources as before, leaves its copy of that guard out as it leaves its own source out, and
   no longer binds its instruction file, which its own guard holds; `DerivedTierFixtureChartTest` hands its
   `DerivedTierFixtureGuard` chartsearchai's folder beside the module's (drugsafety's Decision 16).
-- **Deployment.** `Dockerfile.backend` builds the module beside querystore; `build-standalone.yml` lists its `.omod`
+- **Deployment.** `Dockerfile.backend` fetches the module's published `.omod`, the `drugsafety-omod` SNAPSHOT, as it fetches core's war (**Amended** on 2026-12-30: first written to clone and build the module beside querystore, which main's first image build refused, the module's repository being private); `build-standalone.yml` lists its `.omod`
   and refuses a zip without it; `scripts/demo-seed.sh` keeps `drugsafety%` settings across a reseed.
 - **The wire.** JSON keeps its fields. Three kinds of value change: `/drugreferencestatus`'s `origin` names
   `classpath:/drugsafety/…`; its `configuredDataFilePath` and the groups' `configuredFilePath` name drugsafety's default

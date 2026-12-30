@@ -19,15 +19,25 @@ RUN git clone --depth 1 https://github.com/openmrs/openmrs-module-querystore.git
 WORKDIR /build
 RUN mvn clean package -DskipTests -B
 
-# Build openmrs-module-drugsafety too: the drug-safety checks live there, and chartsearchai's omod
+# Fetch the drugsafety module's .omod too: the drug-safety checks live there, and chartsearchai's omod
 # requires it (require_module org.openmrs.module.drugsafety), so chartsearchai does not start without
-# it (ADR Decision 858).
-FROM maven:3.9-eclipse-temurin-11 AS drugsafety-builder
-
+# it (ADR Decision 858). Its repository is private, so an anonymous clone is refused; the .omod is the
+# drugsafety-omod artifact its main publishes on every merge, resolved from maven-metadata as the core
+# war below is, so this tracks the current SNAPSHOT.
+FROM eclipse-temurin:21-jre AS drugsafety-omod
 ARG CACHE_BUST
-RUN git clone --depth 1 https://github.com/openmrs/openmrs-module-drugsafety.git /build
-WORKDIR /build
-RUN mvn clean package -DskipTests -B
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    REPO=https://openmrs.jfrog.io/artifactory/public/org/openmrs/module/drugsafety-omod/1.0.0-SNAPSHOT; \
+    curl -fsSL "$REPO/maven-metadata.xml" -o /tmp/md.xml; \
+    OMOD_VER=$(tr -d ' \t\r\n' < /tmp/md.xml \
+        | grep -o '<snapshotVersion><extension>jar</extension><value>[^<]*</value>' \
+        | sed -E 's@.*<value>(.*)</value>@\1@' | head -1); \
+    test -n "$OMOD_VER"; \
+    echo "Fetching the drugsafety module: drugsafety-omod-$OMOD_VER.jar"; \
+    curl -fSL "$REPO/drugsafety-omod-$OMOD_VER.jar" -o /drugsafety-1.0.0-SNAPSHOT.omod; \
+    test -s /drugsafety-1.0.0-SNAPSHOT.omod
 
 # Fetch the OpenMRS 2.9.0-SNAPSHOT core war. The reference-app base image below ships
 # core 2.8.7, but querystore's events consumer references core #6084 service-event classes
@@ -77,7 +87,7 @@ COPY --from=core-war /openmrs.war /openmrs/distribution/openmrs_core/openmrs.war
 # Add the chartsearchai module + the querystore module it is aware-of-bound to + the drugsafety module it requires.
 COPY --from=chartsearchai-builder /build/omod/target/chartsearchai-*.omod /openmrs/distribution/openmrs_modules/
 COPY --from=querystore-builder /build/omod/target/querystore-*.omod /openmrs/distribution/openmrs_modules/
-COPY --from=drugsafety-builder /build/omod/target/drugsafety-*.omod /openmrs/distribution/openmrs_modules/
+COPY --from=drugsafety-omod /drugsafety-1.0.0-SNAPSHOT.omod /openmrs/distribution/openmrs_modules/
 # Create the directories the mode-setting COPYs below land in, rather than letting them create
 # them: BuildKit stamps a --chmod mode onto the directories it makes for the destination as well as
 # onto the file, and 0644 on a directory clears the traverse bit — so the manifest was unreadable to

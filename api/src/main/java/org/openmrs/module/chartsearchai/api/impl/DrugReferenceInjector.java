@@ -451,9 +451,9 @@ public class DrugReferenceInjector {
 	 * pass are a SUBSET of the chips beside the answer. That is the direction this property exists for:
 	 * a finding in the prompt is never asserted without a chip beside the answer. The converse — a chip
 	 * whose record was not in the prompt — the drug-in-play arm above has always allowed, since a drug
-	 * only the ANSWER names cannot be known before there is an answer. Pinned by
+	 * only the ANSWER names cannot be known before there is an answer. Pinned by the drugsafety module's
 	 * {@code SubjectMatterScopedContraindicationTest
-	 * .theInjectorsPreAnswerFindingsAreASubsetOfTheChipsBesideTheAnswer}, over an arrangement whose
+	 * .aCallersPreAnswerFindingsAreASubsetOfTheChipsBesideTheAnswer}, over an arrangement whose
 	 * pre-answer set is deliberately NON-empty — the first version of that case asserted zero findings
 	 * and then iterated them, so it pinned nothing. (The #143 arm skips a drug already in play, so a
 	 * question naming one of the patient's own orders moves that chip from this arm to the drug-in-play

@@ -92,7 +92,7 @@ Per-platform setup for the [downloaded standalone](#chart-search-ai-module) (Jav
   - **~6–8GB RAM** for the module's default model — Gemma 4 E4B (~5GB GGUF), as bundled with the standalone download. Suitable for most deployments adding the module to an existing OpenMRS site.
   - **~24GB+ RAM** for the production-grade Gemma 4 26B MoE (optional; build the standalone bundle with the workflow's `gguf_model_url` and `gguf_sha256` inputs and point `chartsearchai.llm.modelFilePath` at the downloaded filename).
 - The [openmrs-module-querystore](https://github.com/openmrs/openmrs-module-querystore) module — required; it owns all retrieval, indexing, and embedding.
-- The [openmrs-module-drugsafety](https://github.com/openmrs/openmrs-module-drugsafety) module — required; it carries the drug-safety checks. It has not been released: build its `.omod` from its repository with `mvn package`, or use the Docker or standalone builds, which carry it.
+- The [openmrs-module-drugsafety](https://github.com/openmrs/openmrs-module-drugsafety) module — required; it carries the drug-safety checks. It has not been released: its `.omod` is the SNAPSHOT its main publishes to the OpenMRS Maven repository on every merge, `org.openmrs.module:drugsafety-omod:1.0.0-SNAPSHOT` (the jar is the `.omod`), and the Docker and standalone builds carry it.
 
 ## Docker
 

@@ -41142,11 +41142,15 @@ Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
 ### Not yet
 
 - The module reporting a file at its default data path that its setting does not name: an install carried to an old
-  path that drops its next file into `<appdata>/drugsafety/` stays on stale data, silently.
+  path that drops its next file into `<appdata>/drugsafety/` stays on stale data, silently. Closed on 2026-12-30: the
+  module's Decision 18 reports a file at either data setting's default path that its load did not read, as the
+  configuration finding `file-at-the-default-path-not-read`.
 - Two rules `ArchitectureGuardTest` held over the copy's classes beside chartsearchai's, which it holds over
   chartsearchai's alone now, the module not yet holding them over its own: that no class but `DrugSafetyText` holds the
   sentence-terminator set (Decision 836), and that no class but the one declaring it, the context builder and the
-  standing surface's message names the order read's cause (issue #421). Neither is broken at build 17.
+  standing surface's message names the order read's cause (issue #421). Neither is broken at build 17. Closed on
+  2026-12-30: the module's Decision 17 holds both over its own classes, in `SentenceTerminatorSetGuardTest` and
+  `OrderReadCauseGuardTest`, the second over the order stamp's other cause too.
 - Rules of the module's internals that chartsearchai's root `CLAUDE.md` still states, as
   `DrugSafetyValidator.collapseSharedMechanisms`'s: they resolve in the module's unpacked sources and belong in its own
   instruction file.

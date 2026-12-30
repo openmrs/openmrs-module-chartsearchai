@@ -1743,6 +1743,12 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 				"The patient was on Efavirenz but it was stopped. She is taking it now. Is it safe to give fluconazole?",
 				"The patient was on Efavirenz but it was stopped for two days, is it safe to give fluconazole?",
 				"The patient was on Efavirenz but stopped it for two days, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, only temporarily. Is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, for two days. Is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped (briefly), is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, or so she says, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, due to a temporary shortage, is it safe to give fluconazole?",
+				"The patient has stopped taking Efavirenz, only for the weekend. Is it safe to give fluconazole?",
 				"The patient was on Efavirenz but was not taken off it, is it safe to give fluconazole?",
 				"The patient is on Efavirenz and stopped smoking, is it safe to give fluconazole?",
 				"The patient is on Efavirenz, stopped smoking, is it safe to give fluconazole?",
@@ -1765,6 +1771,8 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 		for (String question : new String[] {
 				"The patient was on Efavirenz, which was discontinued last month, is it safe to give fluconazole?",
 				"The patient was on Efavirenz but she stopped taking it due to a rash, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, due to a rash, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped. So is it safe to give fluconazole?",
 				"The patient was on Efavirenz but it was stopped is it safe to give fluconazole?",
 				"The patient was on Efavirenz but stopped it last week, is it safe to give fluconazole?",
 				"The patient was on Efavirenz but was taken off it, is it safe to give fluconazole?",
@@ -1879,6 +1887,7 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 	public void aListQuestionWithAmbiguousPluralStopFailsClosed() {
 		for (String question : new String[] {
 				"The patient was on Efavirenz and Zidovudine, but they were not stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz and Zidovudine, but they were stopped, only temporarily. Is it safe to give fluconazole?",
 				"The patient was on Efavirenz and Zidovudine, one was stopped, is it safe to give fluconazole?",
 				"The patient is currently on Nevirapine; was on Efavirenz and Zidovudine, but they were stopped, is it safe to give fluconazole?",
 				"The patient was on Efavirenz, Zidovudine and Nevirapine, both were stopped, is it safe to give fluconazole?",

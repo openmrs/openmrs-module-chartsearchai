@@ -6385,18 +6385,31 @@ public class DrugReferenceInjector {
 	/** The words before the proposal, closed by punctuation. */
 	private static final Pattern ASKED_ON_ITS_OWN = Pattern.compile("[,;.:)]\\s*(?:(?:and|so|now)\\s+)?$");
 
+	private static final String ASKING_WORD = "(?:is|are|can|could|should|may|might|would|will|shall|do|does)\\b";
+
 	/** A proposal opening with its own asking word. The scan for the proposal takes the EARLIEST word that fits, so one
-	 *  with neither can have taken the end of the stop statement with it: <em>"stopped | for two days, is it safe …"</em>. */
-	private static final Pattern OPENS_THE_ASKING = Pattern.compile(
-			"^(?:so\\s+|now\\s+)?(?:is|are|can|could|should|may|might|would|will|shall|do|does)\\b");
+	 *  that asks later than it opens can have taken the end of the stop statement with it: <em>"stopped | for two days, is
+	 *  it safe …"</em>. */
+	private static final Pattern OPENS_THE_ASKING = Pattern.compile("^(?:so\\s+|now\\s+)?" + ASKING_WORD);
 
-	/** Words saying a drug was taken up again, anywhere in the question. */
+	private static final Pattern ASKS = Pattern.compile("\\b" + ASKING_WORD);
+
+	/** Words saying a drug was taken up again, or stopped only for a while, anywhere in the question. */
 	private static final Pattern STARTED_AGAIN = Pattern.compile(
-			"\\b(?:re-?start\\w*|re-?initiat\\w*|re-?introduc\\w*|re-?commenc\\w*|resum\\w*|again|back|still)\\b");
+			"\\b(?:temporar\\w*|brief\\w*|re-?start\\w*|re-?initiat\\w*|re-?introduc\\w*|re-?commenc\\w*|resum\\w*|again|back|still)\\b");
 
-	/** A word referring back to the drug last named. */
-	private static final Pattern REFERS_BACK = Pattern.compile(
-			"\\b(?:it|this|that|which|the\\s+(?:drug|medication|medicine|order|prescription))\\b");
+	/** All that may stand between a stop statement and the proposal: punctuation, a joining word, why it was stopped. A
+	 *  CLOSED list, so whatever else follows — <em>"stopped, only temporarily"</em>, <em>"stopped. She is taking it now"</em>
+	 *  — leaves the drug an ordinary listed one. */
+	private static final Pattern NOTHING_MORE_OF_THE_STOP = Pattern.compile("^[\\s,;.:)]*"
+			+ "(?:(?:due\\s+to|because\\s+of|owing\\s+to)\\s+[^,;.:?]+[\\s,;.:)]*)?(?:(?:and|so|now)\\b[\\s,;.:)]*)*$");
+
+	/** All that may stand between a stop statement and the next drug named: as {@link #NOTHING_MORE_OF_THE_STOP}, then
+	 *  words introducing that drug. */
+	private static final Pattern ONLY_THE_NEXT_DRUG = Pattern.compile("^[\\s,;.:)]*"
+			+ "(?:(?:due\\s+to|because\\s+of|owing\\s+to)\\s+[^,;.:?]+[\\s,;.:)]+)?"
+			+ "(?:(?:and|but|so|now|also|currently|previously|she|he|they|the|patient|her|his|their|is|was|are|were|has|had|been"
+			+ "|on|taking|takes|took|receiving|received|using|given|prescribed)\\b[\\s,;.:)(]*)*$");
 
 	/** What separates members of a plain drug list before a plural stop statement (issue #577). */
 	private static final Pattern LIST_SEPARATOR = Pattern.compile("^\\s*(?:,\\s*(?:and\\s+)?|and\\s+|/\\s*)$");
@@ -6444,8 +6457,9 @@ public class DrugReferenceInjector {
 		}
 		String folded = DrugReference.foldedLower(question);
 		String before = folded.substring(0, found.from);
-		if (STARTED_AGAIN.matcher(folded).find() || !ASKED_ON_ITS_OWN.matcher(before).find()
-				&& !OPENS_THE_ASKING.matcher(folded.substring(found.from)).find()) {
+		String proposal = folded.substring(found.from);
+		if (STARTED_AGAIN.matcher(folded).find() || !OPENS_THE_ASKING.matcher(proposal).find()
+				&& (ASKS.matcher(proposal).find() || !ASKED_ON_ITS_OWN.matcher(before).find())) {
 			return Collections.emptyList();
 		}
 		List<int[]> names = new ArrayList<int[]>();
@@ -6511,7 +6525,7 @@ public class DrugReferenceInjector {
 			return false;
 		}
 		return !STOP_NOT_STATED.matcher(after.substring(0, stop.end())).find()
-				&& !REFERS_BACK.matcher(after.substring(stop.end())).find();
+				&& NOTHING_MORE_OF_THE_STOP.matcher(after.substring(stop.end())).find();
 	}
 
 	/** Merges overlapping drug-name matches into ordered, disjoint written spans. */
@@ -6561,7 +6575,8 @@ public class DrugReferenceInjector {
 		}
 		return stated && !STOP_NOT_STATED.matcher(before).find()
 				&& !STOP_NOT_STATED.matcher(after.substring(0, stop.end())).find()
-				&& !REFERS_BACK.matcher(after.substring(stop.end())).find();
+				&& (next == text.length() ? NOTHING_MORE_OF_THE_STOP : ONLY_THE_NEXT_DRUG)
+						.matcher(after.substring(stop.end())).find();
 	}
 
 	/** {@link #listedBeforeTheProposal}'s reading, with where the proposal it found starts. */

@@ -41178,7 +41178,8 @@ model answers, said nevirapine's order is no longer in force, which no record st
 - The reading is fail-closed: a closed set of statements, of one drug, at every mention of it. A stop read where there is
   none takes a finding against a drug she takes out of the lead, so a negation, a condition, a restart, a stop for a
   length of time, a stop of something else ("on Efavirenz and stopped smoking") and "it was stopped" after several drugs
-  each leave the drug an ordinary listed one. A plural stop takes in a whole list ("on A and B, but they were stopped");
+  each leave the drug an ordinary listed one. So does anything after the stop but why it was
+  stopped ("stopped, only temporarily", "stopped. She is taking it now"): what may follow is a closed set too. A plural stop takes in a whole list ("on A and B, but they were stopped");
   without a pronoun only one opening the question, since in "is on A, B and C were stopped" she still takes A.
 - The question's word stands only where her active orders were read and neither they nor an order record not known to have
   ended name the drug (`stoppedAndNotHers`). An order the chart records as ended keeps Decision 110's referent, the stronger statement.

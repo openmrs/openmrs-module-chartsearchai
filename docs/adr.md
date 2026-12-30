@@ -41161,3 +41161,62 @@ Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
   for an unmerged change of the module comes with the first change that needs one.
 - Releases: the module first, since a chartsearchai release may not depend on a SNAPSHOT, then chartsearchai; the
   module builds on core 2.9.0-SNAPSHOT, so core comes before both.
+
+## Decision 859: A finding against a drug the question says was stopped applies only if it is restarted
+
+**Status: Proposed** (December 2026).
+Issue [#577](https://github.com/openmrs/openmrs-module-chartsearchai/issues/577). *"The patient was on Nevirapine but it
+was stopped, is it safe to give Rifampicin?"* listed nevirapine as a drug she is on, as every drug named before a
+proposal is (Decision 119), so the module's answer opened "No if the patient is on Nevirapine", and the model's, where the
+model answers, said nevirapine's order is no longer in force, which no record states.
+
+### Decision
+
+- `DrugReferenceInjector.stoppedBeforeTheProposal` reads which listed drugs the question says were stopped. The drug stays
+  listed and stays checked: the check, the drugsafety module's since Decision 858, is not told of the stop, and what its
+  finding means here is chartsearchai's to say, off the drugs the finding is about (`stoppedDrugsOf`).
+- The reading is fail-closed: a closed set of statements, of one drug, at every mention of it. A stop read where there is
+  none takes a finding against a drug she takes out of the lead, so a negation, a condition, a restart, a stop for a
+  length of time, a stop of something else ("on Efavirenz and stopped smoking") and "it was stopped" after several drugs
+  each leave the drug an ordinary listed one. A plural stop takes in a whole list ("on A and B, but they were stopped");
+  without a pronoun only one opening the question, since in "is on A, B and C were stopped" she still takes A.
+- The question's word stands only where her active orders were read and neither they nor an order record not known to have
+  ended name the drug (`stoppedAndNotHers`). An order the chart records as ended keeps Decision 110's referent, the stronger statement.
+- The module's answer (Decision 150) says the finding applies only if the drug is restarted: in the lead where nothing
+  else withholds the drug proposed, after the cautions against her own medications, else on a line after the findings. The
+  finding's own line stays, and its record states its strength as holding only on a restart. It never says the proposed
+  drug can be given (Decision 140).
+- Where a model answers, it is not handed the finding: `DrugReferenceInjector.withoutTheStoppedDrugs` takes its record
+  out of the chart, the other records keeping their numbers, and `StoppedDrugStatement` states it after the answer as
+  applying only if the drug is restarted. Its chip is published as before. The system prompt is unchanged.
+
+### Measured
+
+2026-12-28, the manifest's Gemma 4 E4B on llama.cpp b13741 (CPU), one greedy sample a cell, on request bodies
+production's own code built over the standard test dataset — not the 3.7.1 standalone or `capture_probe_safety.sh`. Five
+questions saying a drug was stopped, eight that do not. Taken before Decision 858, when the referent was the check's: the
+finding was then headed by the stopped drug, and is now by the drug proposed.
+
+- **Before**: the issue's own shape, with lidocaine active, answered "Nevirapine's order is no longer in force" and gave no
+  verdict; three refused the drug proposed on the stopped drug's account; the fifth refused it on her own aspirin's, rightly,
+  and called the stopped drug's order "no longer in force".
+- **A prompt branch quoting two question-stopped clauses**: a question about a drug the chart holds as an ENDED order,
+  answered rightly before, was refused ("No — Fluconazole should not be given"), and one of the five still said "no longer
+  in force". Two rewordings, one with no prompt change, failed too.
+- **As decided**: the issue's shape answers that rifampicin can be given with one caution, lidocaine, Minor. The eight
+  other requests are byte-identical to the ones before it.
+
+### Rejected
+
+- **Telling the check of the stop**, as a request accessor and a referent of its warnings: the first form of this
+  decision. Only chartsearchai reads the question, and nothing the check finds depends on the stop.
+- **Dropping the stopped drug from the check**: a misread phrasing would become a missed interaction, as the issue says.
+- **A list of words that disqualify a stop, over open patterns**: it read "on Efavirenz and stopped smoking" and "stopped,
+  then restarted" as a stop of efavirenz.
+- **Teaching the model the referent in the system prompt**: measured above. It moved an answer it was not aimed at, as the
+  issue says earlier prompt changes did.
+
+Pinned by `LlmInferenceServiceAnswerFromFindingsContextTest.aListQuestionSayingADrugWasStoppedDoesNotRefuseOnItAndKeepsTheFinding`,
+`LlmInferenceServiceAnswerFromFindingsContextTest.aListQuestionWithAmbiguousNegatedOrRestartedStopFailsClosed`,
+`LlmInferenceServiceListedMedicationsContextTest.aQuestionPairFindingWhoseListedDrugTheQuestionSaysWasStoppedTakesItsQuestionStoppedReading` and
+`LlmInferenceServiceListedMedicationsContextTest.searchStreaming_statesTheStoppedDrugsFindingOnTheEarlyDoneAndTheFinalAnswer`.

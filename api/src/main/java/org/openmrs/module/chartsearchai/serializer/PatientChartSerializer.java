@@ -570,6 +570,9 @@ public class PatientChartSerializer {
 		/** @see #getListedDrugsWithNoActiveOrder() */
 		private List<String> listedDrugsWithNoActiveOrder = Collections.<String> emptyList();
 
+		/** @see #getStoppedDrugStatement() */
+		private String stoppedDrugStatement;
+
 		/** @see #statesADose() */
 		private boolean statesADose;
 
@@ -831,6 +834,23 @@ public class PatientChartSerializer {
 		 */
 		public List<String> getListedDrugsWithNoActiveOrder() {
 			return listedDrugsWithNoActiveOrder;
+		}
+
+		/** Records what the module says after a model's answer about a drug the question says was stopped — issue #577,
+		 *  and {@code DrugReferenceInjector} is the only caller. */
+		public void markStoppedDrugStatement(String statement) {
+			this.stoppedDrugStatement = statement;
+		}
+
+		/**
+		 * The findings about a drug the question says was stopped, stated as applying only if it is restarted, or
+		 * {@code null} where there is none — issue
+		 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/577">#577</a>. Those findings are no
+		 * record of this chart, so {@code LlmInferenceService} states them after the model's answer. {@code null} too
+		 * where the module composed the answer, which states them itself.
+		 */
+		public String getStoppedDrugStatement() {
+			return stoppedDrugStatement;
 		}
 
 		/** Records whether the question states a dose of the drug it asks about — ADR Decision 274, and

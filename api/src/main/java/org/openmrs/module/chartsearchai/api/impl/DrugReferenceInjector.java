@@ -1067,9 +1067,12 @@ public class DrugReferenceInjector {
 		Map<String, Integer> provenanceOrderRecords = findingRecords == null || !orderRecordNumbers.isEmpty()
 				? orderRecordNumbers
 				: orderRecordNumbers(findingRecords, context);
+		Map<Object, List<DrugReference>> stopped = stoppedAndNotHers(question, questionDrugs, orderEntries,
+			chart.getMappings(), context);
 		for (SafetyWarning finding : findings) {
 			findingNumbers.add(Integer.valueOf(index));
-			String rendered = renderFinding(finding, orderRecordNumbers);
+			String rendered = renderFinding(finding, orderRecordNumbers,
+				strengthOnRestart(finding, stoppedDrugsOf(finding, stopped), stopped, context));
 			// The rating travels STRUCTURALLY beside the record as well as inside its prose (issue
 			// #337). Inside is where the model reads it; beside is where a consumer compares against
 			// it, so "which rating did this finding state" has one answer rather than one per parse.
@@ -1610,7 +1613,7 @@ public class DrugReferenceInjector {
 			moduleAnswer = composeAfterAList(question, questionDrugs, screenedSubstances, orderEntries, findings,
 					findingNumbers, orderRecordNumbers,
 					orderRecordNumbers.isEmpty() ? orderRecordNumbers(findingRecords, context) : orderRecordNumbers,
-					pairExtent, mappings, matched, context, reading.states(), unidentified);
+					pairExtent, mappings, matched, context, reading.states(), unidentified, stopped);
 			// Its bottom line as the drug asked alone records it (ADR Decision 561).
 			summary = moduleAnswer == null ? null : proposalBottomLine(moduleAnswer);
 		}
@@ -1949,6 +1952,17 @@ public class DrugReferenceInjector {
 		if (bearing != null) {
 			moduleAnswer = null;
 		}
+		// A dose the data can weigh is the model's to answer, whatever was composed (ADR Decision 269).
+		boolean theDoseIsTheModels = !questionDrugs.isEmpty()
+				&& QueryScopeRouter.statesADose(wordsBesideItsNames(question, questionDrugs)) && aDoseCanBeWeighed();
+		// A finding about a drug the question says was stopped is not handed to the model, which refused the drug proposed on
+		// its account: the module states it after the answer (issue #577, ADR Decision 859). The other records keep their
+		// numbers.
+		String stoppedStatement = null;
+		if (moduleAnswer == null || theDoseIsTheModels) {
+			stoppedStatement = withoutTheStoppedDrugs(renderedFindings, renderedNumbers, stopped, mappings, text,
+				context);
+		}
 		PatientChart injected = new PatientChart(text.toString(), Collections.unmodifiableList(mappings),
 				chart.getFocusIndices());
 		if (asksWhatItDoes) {
@@ -2193,8 +2207,7 @@ public class DrugReferenceInjector {
 		// model answers such a question, the dosing record injected (ADR Decision 269). Where it publishes none, no one can
 		// weigh the dose: the module answers as it answers the question without it, and the answer says the dose was not
 		// checked (ADR Decision 322) — the model, asked instead, wrote a clearance.
-		if (moduleAnswer != null && !questionDrugs.isEmpty()
-				&& QueryScopeRouter.statesADose(wordsBesideItsNames(question, questionDrugs)) && aDoseCanBeWeighed()) {
+		if (theDoseIsTheModels) {
 			moduleAnswer = null;
 		}
 		// A word taken into a product's name that no drug answers was not checked, and the answer says so (ADR Decision 373).
@@ -2308,6 +2321,8 @@ public class DrugReferenceInjector {
 		injected.markProposalOwnOrderFindingLines(proposalOwnOrderFindingLines(question, questionDrugs, findings,
 				findingNumbers, herOrderRecords));
 		injected.markOrderRecordNumbers(herOrderRecords);
+		// And the findings about a drug the question says was stopped, where a model answers (issue #577).
+		injected.markStoppedDrugStatement(stoppedStatement);
 		// Carry the query-scoped stamp across the reconstruction. LlmInferenceService.searchStreaming
 		// derives its KV-cache decision from PatientChart.isQueryScoped() precisely so a mode-flip /
 		// GP-read race cannot mis-scope the persist; a fresh PatientChart defaults the flag to false,
@@ -3946,7 +3961,10 @@ public class DrugReferenceInjector {
 	}
 
 	static String renderFinding(SafetyWarning finding, Map<String, Integer> orderRecordNumbers) {
-		String strength = strengthClause(finding);
+		return renderFinding(finding, orderRecordNumbers, strengthClause(finding));
+	}
+
+	private static String renderFinding(SafetyWarning finding, Map<String, Integer> orderRecordNumbers, String strength) {
 		return FINDING_PREFIX + finding.getDrug() + ": "
 				+ findingBody(finding, orderRecordNumbers, !strength.isEmpty()) + strength;
 	}
@@ -4873,7 +4891,8 @@ public class DrugReferenceInjector {
 			Set<Object> herSubstances, List<DrugReference> orderEntries, List<SafetyWarning> findings,
 			List<Integer> findingNumbers, Map<String, Integer> orderRecordNumbers, Map<String, Integer> herOrderRecords,
 			PairChipExtent.Sink pairExtent, List<RecordMapping> mappings, Map<DrugReference, SubstanceRendering> matched,
-			PatientClinicalContext context, boolean contraindicationsChecked, List<PatientClinicalContext.ActiveDrugOrder> unidentified) {
+			PatientClinicalContext context, boolean contraindicationsChecked, List<PatientClinicalContext.ActiveDrugOrder> unidentified,
+			Map<Object, List<DrugReference>> stopped) {
 		List<DrugReference> listed = listedBeforeTheProposal(question, questionDrugs);
 		PairChipExtent questionPairs = pairExtent.stated();
 		if (listed.isEmpty() || questionPairs == null || questionPairs.getFound() != questionPairs.getReported()) {
@@ -4911,9 +4930,9 @@ public class DrugReferenceInjector {
 			return null;
 		}
 		if (!aboutTheProposal.isEmpty()) {
-			return withHerOwnOrdersSharingASubstance(composeListFindings(proposed, herSubstances, listedRows, findings,
-					aboutTheProposal, findingNumbers, orderRecordNumbers, herOrderRecords, context), herOwnSharing,
-					herOwnSharingNumbers, orderRecordNumbers, herOrderRecords);
+			return withHerOwnOrdersSharingASubstance(composeListFindings(proposed, herSubstances, listedRows, stopped.keySet(),
+					findings, aboutTheProposal, findingNumbers, orderRecordNumbers, herOrderRecords, context),
+					herOwnSharing, herOwnSharingNumbers, orderRecordNumbers, herOrderRecords);
 		}
 		PairChipExtent own = pairExtent.statedFor(proposed.get(0).substanceGroupKey());
 		if (own == null || own.getFound() != 0) {
@@ -4967,15 +4986,20 @@ public class DrugReferenceInjector {
 	 * does not say she is on it; else the sentence the drug asked alone opens with, {@link #cautionSummary} (ADR
 	 * Decision 561).
 	 *
+	 * <p>A finding against a listed drug the question says was STOPPED (issue #577) never leads as one against a drug she
+	 * may be on: {@link #stoppedSentence} says it applies only if that drug is restarted, in the lead where nothing else
+	 * withholds the drug proposed, else on a line of its own. The finding's own line stands either way. Whether her chart
+	 * lets the question's word stand is {@link #stoppedAndNotHers}'s to say, and never decided again here.
+	 *
 	 * <p>Fail-closed: the proposed rows are one substance, not hers; every finding about it is an INTERACTION
 	 * stating a proposal clause, and one that withholds is one the data RATES a reason to withhold
 	 * ({@link #licensesTheModulesNo}) — a contraindication, an unrated rule or a referent clause keeps the model call,
 	 * as Decision 108 has it for a drug asked alone.
 	 */
 	private static String composeListFindings(List<DrugReference> proposed, Set<Object> herSubstances,
-			Map<Object, List<DrugReference>> listedRows, List<SafetyWarning> findings, List<Integer> aboutTheProposal,
-			List<Integer> findingNumbers, Map<String, Integer> orderRecordNumbers, Map<String, Integer> herOrderRecords,
-			PatientClinicalContext context) {
+			Map<Object, List<DrugReference>> listedRows, Set<Object> stoppedKeys, List<SafetyWarning> findings,
+			List<Integer> aboutTheProposal, List<Integer> findingNumbers, Map<String, Integer> orderRecordNumbers,
+			Map<String, Integer> herOrderRecords, PatientClinicalContext context) {
 		Set<Object> asked = new HashSet<Object>();
 		for (DrugReference entry : proposed) {
 			asked.add(entry.substanceGroupKey());
@@ -5021,6 +5045,9 @@ public class DrugReferenceInjector {
 				.thenComparingInt(i -> againstListed.get(i).isEmpty() ? 0 : 1));
 		boolean withholdsAgainstHerOrders = false;
 		List<Object> withholdingListed = new ArrayList<Object>();
+		Set<Object> withholdingStopped = new LinkedHashSet<Object>();
+		Set<Object> cautionedStopped = new LinkedHashSet<Object>();
+		List<SafetyWarning> currentOrdered = new ArrayList<SafetyWarning>();
 		List<String> lines = new ArrayList<String>(order.size() + 1);
 		// Two findings about one combination order say which of its substances each is about, as the drug asked alone's lines
 		// do (ADR Decisions 288, 556): bare, they printed one line twice.
@@ -5031,12 +5058,18 @@ public class DrugReferenceInjector {
 		Map<SafetyWarning, String> substances = interactingSubstancesOfSharedOrders(ordered);
 		for (Integer i : order) {
 			SafetyWarning finding = findings.get(i);
-			if (STRENGTH_WITHHOLD.equals(moduleClause(finding)) && SafetyWarning.TYPE_INTERACTION.equals(finding.getType())) {
-				if (againstListed.get(i).isEmpty()) {
+			List<Object> partners = againstListed.get(i);
+			boolean withholds = STRENGTH_WITHHOLD.equals(moduleClause(finding))
+					&& SafetyWarning.TYPE_INTERACTION.equals(finding.getType());
+			if (!partners.isEmpty() && stoppedKeys.containsAll(partners)) {
+				(withholds ? withholdingStopped : cautionedStopped).addAll(partners);
+			} else {
+				currentOrdered.add(finding);
+				if (withholds && partners.isEmpty()) {
 					withholdsAgainstHerOrders = true;
 				}
-				for (Object key : againstListed.get(i)) {
-					if (!withholdingListed.contains(key)) {
+				for (Object key : partners) {
+					if (withholds && !withholdingListed.contains(key)) {
 						withholdingListed.add(key);
 					}
 				}
@@ -5064,6 +5097,13 @@ public class DrugReferenceInjector {
 			lines.add("The check of " + drug + " against " + joinedAsAList(nothingAgainst)
 					+ ", also named in the question, raised no finding.");
 		}
+		cautionedStopped.removeAll(withholdingStopped);
+		String stopped = (stoppedSentence("a reason to withhold ", drug, withholdingStopped, listedRows, context)
+				+ stoppedSentence("a caution for ", drug, cautionedStopped, listedRows, context)).trim();
+		boolean stoppedLeads = !withholdsAgainstHerOrders && !noVerdict && withholdingListed.isEmpty();
+		if (!stopped.isEmpty() && !stoppedLeads) {
+			lines.add(stopped);
+		}
 		if (withholdsAgainstHerOrders) {
 			lines.add(0, WITHHOLD_LEAD_OPENING + drug + WITHHOLD_LEAD_CLOSING);
 		} else if (noVerdict) {
@@ -5075,12 +5115,145 @@ public class DrugReferenceInjector {
 			}
 			lines.add(0, "No if the patient is on " + joinedAsAlternatives(names) + " — this module's drug-safety check found "
 					+ "a reason to withhold " + drug + (names.size() == 1 ? " against it." : " against each."));
+		} else if (!stopped.isEmpty()) {
+			// One line, so a client showing the lead alone never shows her cautions without the finding on the stopped drug.
+			lines.add(0, currentOrdered.isEmpty() ? stopped : cautionSummary(currentOrdered, drug) + " " + stopped);
 		} else {
 			// The one sentence the drug asked alone opens with, so a client shows it alone and nothing under it says the
 			// count again (ADR Decision 561): counted by PAIR (ADR Decisions 545, 548), a chain apart (ADR Decision 559).
 			lines.add(0, cautionSummary(ordered, drug));
 		}
 		return String.join("\n", lines);
+	}
+
+	/**
+	 * The rows of each listed drug the question says was stopped ({@link #stoppedBeforeTheProposal}, issue #577), by
+	 * substance, where her chart lets the question's word stand: her active orders were read, none resolves to the
+	 * substance, and no order record not known to have ended names it. Decided here once an injection, and not by the
+	 * drug-safety check, which is not told what the question says was stopped (ADR Decision 859).
+	 */
+	private static Map<Object, List<DrugReference>> stoppedAndNotHers(String question, List<DrugReference> questionDrugs,
+			List<DrugReference> orderEntries, List<RecordMapping> chartMappings, PatientClinicalContext context) {
+		if (context == null || !context.activeDrugOrdersRead()) {
+			return Collections.emptyMap();
+		}
+		Map<Object, List<DrugReference>> stopped = new LinkedHashMap<Object, List<DrugReference>>();
+		for (DrugReference entry : stoppedBeforeTheProposal(question, questionDrugs)) {
+			stopped.computeIfAbsent(entry.substanceGroupKey(), substance -> new ArrayList<DrugReference>()).add(entry);
+		}
+		if (stopped.isEmpty()) {
+			return stopped;
+		}
+		stopped.keySet().removeAll(DrugSafetyValidator.substancesOf(
+			orderEntries == null ? Collections.<DrugReference> emptyList() : orderEntries));
+		for (RecordMapping record : chartMappings) {
+			if (record.getText() != null && record.isDrugOrder() && !Boolean.FALSE.equals(record.getOrderActive())) {
+				String text = record.getText().toLowerCase(Locale.ROOT);
+				stopped.values().removeIf(rows -> rows.stream().anyMatch(row -> row.matchesText(text)));
+			}
+		}
+		return stopped;
+	}
+
+	/**
+	 * The substances of {@code stopped} that {@code finding} is about, on either side of a pair of drugs the question
+	 * names; none for a finding about her current medication, or about an order her chart records as ended, which states
+	 * the stronger thing itself (ADR Decision 110).
+	 */
+	private static List<Object> stoppedDrugsOf(SafetyWarning finding, Map<Object, List<DrugReference>> stopped) {
+		List<Object> substances = new ArrayList<Object>();
+		if (stopped.isEmpty() || finding.isAboutACurrentMedication() || finding.isAboutAnEndedOrder()) {
+			return substances;
+		}
+		for (DrugReference row : SafetyWarningReadings.subjectRows(finding)) {
+			Object substance = row.substanceGroupKey();
+			if (stopped.containsKey(substance) && !substances.contains(substance)) {
+				substances.add(substance);
+			}
+		}
+		return substances;
+	}
+
+	/** The names of {@code substances}, each as the check names its substance. */
+	private static List<String> namesOf(Collection<Object> substances, Map<Object, List<DrugReference>> rows,
+			PatientClinicalContext context) {
+		List<String> names = new ArrayList<String>();
+		for (Object substance : substances) {
+			names.add(DrugSafetyValidator.interactionSubject(rows.get(substance), context).displayLabel());
+		}
+		return names;
+	}
+
+	/**
+	 * {@link #strengthClause}, or for a finding about {@code stoppedDrugs}, drugs the question says were stopped, the same
+	 * strength as holding only if one is restarted. No model reads it, {@link #withoutTheStoppedDrugs} taking the record
+	 * out where one answers, so no prompt branch quotes it. It never says "no longer in force", which is what a record of
+	 * an ended order says.
+	 */
+	private static String strengthOnRestart(SafetyWarning finding, List<Object> stoppedDrugs,
+			Map<Object, List<DrugReference>> stopped, PatientClinicalContext context) {
+		String clause = strengthClause(finding);
+		if (stoppedDrugs.isEmpty() || clause.isEmpty()) {
+			return clause;
+		}
+		return (Boolean.TRUE.equals(withholds(clause)) ? " This finding is a reason to withhold" : " This finding is a caution")
+				+ " only if " + joinedAsAlternatives(namesOf(stoppedDrugs, stopped, context))
+				+ ", which the question says was stopped, is restarted.";
+	}
+
+	/**
+	 * Takes each finding about a drug the question says was stopped out of {@code mappings} and {@code text}, by the
+	 * {@code numbers} its record was given.
+	 *
+	 * @return what the module states of them after the model's answer, each in its brief detail under the drug that was
+	 *         stopped, or {@code null} where there is none
+	 */
+	private static String withoutTheStoppedDrugs(List<SafetyWarning> findings, List<Integer> numbers,
+			Map<Object, List<DrugReference>> stopped, List<RecordMapping> mappings, StringBuilder text,
+			PatientClinicalContext context) {
+		Map<String, List<String>> found = new LinkedHashMap<String, List<String>>();
+		for (int i = 0; i < findings.size(); i++) {
+			SafetyWarning finding = findings.get(i);
+			List<Object> stoppedDrugs = stoppedDrugsOf(finding, stopped);
+			if (stoppedDrugs.isEmpty()) {
+				continue;
+			}
+			for (Iterator<RecordMapping> records = mappings.iterator(); records.hasNext();) {
+				RecordMapping record = records.next();
+				if (record.getIndex() == numbers.get(i).intValue()) {
+					String line = "[" + record.getIndex() + "] " + record.getText() + "\n";
+					int at = text.lastIndexOf(line);
+					text.delete(at, at + line.length());
+					records.remove();
+				}
+			}
+			found.computeIfAbsent(namesOf(stoppedDrugs, stopped, context).get(0), drug -> new ArrayList<String>())
+					.add(DrugSafetyText.endSentence(withOrderCounts(briefDetail(finding), finding)));
+		}
+		List<String> statements = new ArrayList<String>();
+		for (Map.Entry<String, List<String>> drug : found.entrySet()) {
+			statements.add("The question says " + drug.getKey() + " was stopped. This module's drug-safety check found what "
+					+ "follows, which applies only if it is restarted: " + String.join(" ", drug.getValue()));
+		}
+		return statements.isEmpty() ? null : String.join(" ", statements);
+	}
+
+
+	/**
+	 * What the check found of {@code drug} against listed drugs the question says were stopped (issue #577), and that it
+	 * applies only if one is restarted, with a space after it; empty where it found nothing. The stop is stated as the
+	 * question's word, never as the chart's: "no longer in force" is what a record says.
+	 */
+	private static String stoppedSentence(String found, String drug, Set<Object> stopped,
+			Map<Object, List<DrugReference>> listedRows, PatientClinicalContext context) {
+		if (stopped.isEmpty()) {
+			return "";
+		}
+		List<String> names = namesOf(stopped, listedRows, context);
+		return "This module's drug-safety check found " + found + drug + " against " + joinedAsAList(names)
+				+ (names.size() == 1 ? ", which the question says was stopped: it applies only if " + names.get(0) + " is"
+						: ", which the question says were stopped: it applies only if one of them is")
+				+ " restarted. ";
 	}
 
 	/**
@@ -6167,6 +6340,228 @@ public class DrugReferenceInjector {
 	static List<DrugReference> listedBeforeTheProposal(String question, List<DrugReference> questionDrugs) {
 		ListedProposal found = listedProposal(question, questionDrugs);
 		return found == null ? Collections.<DrugReference> emptyList() : found.listed;
+	}
+
+	/** What may follow a stop statement and leave it one: when, or why. A CLOSED list, so <em>"stopped smoking"</em> and
+	 *  <em>"stopped for two days"</em> state no stop of the drug (issue #577). */
+	private static final String STOP_TAIL = "(?:\\s+(?:today|yesterday|recently|already|now|earlier"
+			+ "|last\\s+(?:night|week|month|year)|(?:in|since)\\s+(?:\\d{4}|[a-z]+(?:\\s+\\d{4})?)"
+			+ "|(?:\\d+|an?|one|two|three|four|five|six|several|a\\s+few)\\s+(?:day|week|month|year)s?\\s+ago"
+			+ "|(?:due\\s+to|because\\s+of|owing\\s+to)\\s+[^,;.:?]+))*";
+
+	/** What closes a stop statement: punctuation, or the end of the words before the proposal. */
+	private static final String STOP_END = "\\s*(?:\\)|(?=[,;.:])|(?:(?:and|so)\\s*)?$)";
+
+	private static final String STOP_VERB = "(?:stopped|discontinued|ceased)";
+
+	/** The words after a drug's name that say it was stopped: <em>"but it was stopped"</em>, <em>"(discontinued)"</em>,
+	 *  <em>", which she stopped last month"</em>. */
+	private static final Pattern STOPPED_AFTER_DRUG = Pattern.compile("^\\s*[,(]?\\s*"
+			+ "(?:(?:but|which|that|and|though|although)\\s+)?"
+			+ "(?:(?:(?:it|this|that|the\\s+(?:drug|medication|medicine|order|prescription))\\s+)?"
+			+ "(?:(?:was|is|got|has\\s+been|had\\s+been|has\\s+since\\s+been)\\s+)?"
+			+ "(?:(?:already|previously|recently|since|just|now|later|then)\\s+)?" + STOP_VERB
+			+ "|" + STOP_VERB + "\\s+(?:taking\\s+)?it"
+			+ "|(?:(?:she|he|they)\\s+)?(?:(?:was|has\\s+been|had\\s+been)\\s+taken|came)\\s+off\\s+it"
+			+ "|(?:she|he|they|the\\s+patient)\\s+(?:(?:has|had|have)\\s+)?(?:(?:already|since|recently)\\s+)?" + STOP_VERB
+			+ "(?:\\s+(?:taking\\s+)?it)?)" + STOP_TAIL + STOP_END);
+
+	/** The words right before a drug's name that say it was stopped: <em>"has stopped taking"</em>, <em>"is no longer
+	 *  on"</em>. */
+	private static final Pattern STOPPED_BEFORE_DRUG = Pattern.compile("(?:^|\\s)(?:" + STOP_VERB
+			+ "|came\\s+off|(?:is|was|has\\s+been)\\s+(?:(?:already|now)\\s+)?(?:taken\\s+)?off"
+			+ "|no\\s+longer\\s+(?:on|taking|receiving|using))"
+			+ "(?:\\s+(?:taking|using|receiving|the|her|his|their))*\\s+$");
+
+	/** What may follow a drug {@link #STOPPED_BEFORE_DRUG} says was stopped. */
+	private static final Pattern AFTER_A_STOPPED_DRUG = Pattern.compile("^" + STOP_TAIL + STOP_END);
+
+	/** Words that take a stop statement back or leave it unmade: a negation, a condition, a plan, a near miss. */
+	private static final Pattern STOP_NOT_STATED = Pattern.compile(
+			"\\b(?:if|whether|unless|in\\s+case|assum\\w+|suppos\\w+|before|until|would|could|might|may|will|should|shall"
+					+ "|plan\\w*|going\\s+to|needs?\\s+to|to\\s+be|wants?\\s+to|consider\\w*|almost|nearly|temporarily|briefly"
+					+ "|not|never|cannot|without)\\b|n't\\b|\\bno\\b(?!\\s+longer\\b)");
+
+	/** The words before the proposal, closed by punctuation. */
+	private static final Pattern ASKED_ON_ITS_OWN = Pattern.compile("[,;.:)]\\s*(?:(?:and|so|now)\\s+)?$");
+
+	/** A proposal opening with its own asking word. The scan for the proposal takes the EARLIEST word that fits, so one
+	 *  with neither can have taken the end of the stop statement with it: <em>"stopped | for two days, is it safe …"</em>. */
+	private static final Pattern OPENS_THE_ASKING = Pattern.compile(
+			"^(?:so\\s+|now\\s+)?(?:is|are|can|could|should|may|might|would|will|shall|do|does)\\b");
+
+	/** Words saying a drug was taken up again, anywhere in the question. */
+	private static final Pattern STARTED_AGAIN = Pattern.compile(
+			"\\b(?:re-?start\\w*|re-?initiat\\w*|re-?introduc\\w*|re-?commenc\\w*|resum\\w*|again|back|still)\\b");
+
+	/** A word referring back to the drug last named. */
+	private static final Pattern REFERS_BACK = Pattern.compile(
+			"\\b(?:it|this|that|which|the\\s+(?:drug|medication|medicine|order|prescription))\\b");
+
+	/** What separates members of a plain drug list before a plural stop statement (issue #577). */
+	private static final Pattern LIST_SEPARATOR = Pattern.compile("^\\s*(?:,\\s*(?:and\\s+)?|and\\s+|/\\s*)$");
+
+	/** Words after two or more listed drugs that state all of them were stopped (issue #577). Requires a plural
+	 *  subject or plural verb so singular <em>"but it was stopped"</em> after a list stays fail-closed. */
+	private static final Pattern PLURAL_STOPPED_AFTER_DRUGS = Pattern.compile("^\\s*[,(]?\\s*"
+			+ "(?:(?:but|(?<relative>which)|and|though|although)\\s+)?"
+			+ "(?:(?<pluralSubject>they|both|all(?:\\s+of\\s+them)?|these|those|the\\s+(?:drugs|medications|medicines|orders|prescriptions))\\s+"
+			+ "(?:(?:were|are|got|have\\s+been|had\\s+been|have\\s+since\\s+been)\\s+)?"
+			+ "|(?:were|are|have\\s+been|had\\s+been|have\\s+since\\s+been)\\s+)"
+			+ "(?:(?:already|previously|recently|since|just|now|later|then)\\s+)?" + STOP_VERB
+			+ STOP_TAIL + STOP_END);
+
+	/** Punctuation separating an earlier unrelated drug clause from the list clause (issue #577). */
+	private static final Pattern CLAUSE_BREAK = Pattern.compile("[;.]");
+
+	/** All that may stand before a drug list that is itself the subject of a stop: <em>"Her A and B were stopped"</em>. */
+	private static final Pattern OPENS_WITH_THE_LIST = Pattern.compile(
+			"^\\s*(?:both\\s+)?(?:(?:the|her|his|their|(?:the\\s+)?patient's)\\s+)?$");
+
+	/** Words setting the drug after them apart from the ones listed next. */
+	private static final Pattern SETS_APART = Pattern.compile(
+			"\\b(?:except\\w*|excluding|besides|apart|aside|beyond|other\\s+than|instead)\\b");
+
+	/** Words introducing a drug of its own rather than one more member of the list before it. */
+	private static final Pattern INTRODUCES_A_DRUG = Pattern.compile(
+			"\\b(?:on|taking|took|takes|had|received|receiving|using|used|given|prescribed)\\b");
+
+	/**
+	 * The subset of {@link #listedBeforeTheProposal} the question explicitly says was stopped — issue
+	 * <a href="https://github.com/openmrs/openmrs-module-chartsearchai/issues/577">#577</a>: nevirapine, in <em>"The
+	 * patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?"</em>
+	 *
+	 * <p>Fail-CLOSED, because a drug she takes read as stopped has its withholding finding taken out of the answer's lead:
+	 * the stop has to be stated in one of a closed set of shapes, of that one drug, at EVERY mention of its substance. A
+	 * negation, a condition, a later restart, a stop of something else (<em>"on Efavirenz and stopped smoking"</em>), one
+	 * stop after several drugs (<em>"on Efavirenz and Zidovudine, but it was stopped"</em>) — each leaves the drug an
+	 * ordinary listed one.
+	 */
+	static List<DrugReference> stoppedBeforeTheProposal(String question, List<DrugReference> questionDrugs) {
+		ListedProposal found = listedProposal(question, questionDrugs);
+		if (found == null || found.listed.isEmpty()) {
+			return Collections.emptyList();
+		}
+		String folded = DrugReference.foldedLower(question);
+		String before = folded.substring(0, found.from);
+		if (STARTED_AGAIN.matcher(folded).find() || !ASKED_ON_ITS_OWN.matcher(before).find()
+				&& !OPENS_THE_ASKING.matcher(folded.substring(found.from)).find()) {
+			return Collections.emptyList();
+		}
+		List<int[]> names = new ArrayList<int[]>();
+		for (DrugReference entry : questionDrugs) {
+			for (int[] occurrence : occurrencesInTheQuestion(entry, folded)) {
+				if (occurrence[0] < found.from) {
+					names.add(occurrence);
+				}
+			}
+		}
+		Set<Object> notStopped = new HashSet<Object>();
+		boolean pluralStopped = allListedStoppedByPluralClause(before, names);
+		if (!pluralStopped) {
+			for (DrugReference entry : found.listed) {
+				for (int[] occurrence : occurrencesInTheQuestion(entry, folded)) {
+					if (occurrence[0] < found.from && !statedAsStopped(before, occurrence, names)) {
+						notStopped.add(entry.substanceGroupKey());
+					}
+				}
+			}
+		}
+		List<DrugReference> stopped = new ArrayList<DrugReference>();
+		for (DrugReference entry : found.listed) {
+			if (!notStopped.contains(entry.substanceGroupKey())) {
+				stopped.add(entry);
+			}
+		}
+		return stopped;
+	}
+
+	/** Whether {@code text} lists two or more drugs as one uninterrupted clause ending in a plural stop statement
+	 *  such as <em>"was on A and B, but they were stopped"</em> (issue #577). Fail-closed: any earlier clause
+	 *  break, non-list words between drugs, a second {@code "and"} between them, negation, or {@code "both"} with more
+	 *  than two drugs returns false. So does a stop with no pronoun after a list the question introduces: in <em>"is on A,
+	 *  B and C were stopped"</em> she still takes A, which only a list opening the question rules out. */
+	private static boolean allListedStoppedByPluralClause(String text, List<int[]> names) {
+		List<int[]> spans = mergedSpans(names);
+		if (spans.size() < 2) {
+			return false;
+		}
+		int firstStart = spans.get(0)[0];
+		String lead = text.substring(0, firstStart);
+		if (CLAUSE_BREAK.matcher(lead).find() || STOP_NOT_STATED.matcher(lead).find() || SETS_APART.matcher(lead).find()) {
+			return false;
+		}
+		boolean groupClosed = false;
+		for (int i = 0; i < spans.size() - 1; i++) {
+			String between = text.substring(spans.get(i)[1], spans.get(i + 1)[0]);
+			if (groupClosed || !LIST_SEPARATOR.matcher(between).matches()) {
+				return false;
+			}
+			groupClosed = between.contains("and");
+		}
+		int lastEnd = spans.get(spans.size() - 1)[1];
+		String after = text.substring(lastEnd);
+		Matcher stop = PLURAL_STOPPED_AFTER_DRUGS.matcher(after);
+		if (!stop.find()) {
+			return false;
+		}
+		String subject = stop.group("pluralSubject");
+		if (subject == null && stop.group("relative") == null && !OPENS_WITH_THE_LIST.matcher(lead).matches()
+				|| "both".equals(subject) && spans.size() != 2) {
+			return false;
+		}
+		return !STOP_NOT_STATED.matcher(after.substring(0, stop.end())).find()
+				&& !REFERS_BACK.matcher(after.substring(stop.end())).find();
+	}
+
+	/** Merges overlapping drug-name matches into ordered, disjoint written spans. */
+	private static List<int[]> mergedSpans(List<int[]> names) {
+		List<int[]> sorted = new ArrayList<int[]>(names);
+		sorted.sort(Comparator.<int[]> comparingInt(a -> a[0]).thenComparingInt(a -> a[1]));
+		List<int[]> merged = new ArrayList<int[]>();
+		for (int[] name : sorted) {
+			if (merged.isEmpty() || name[0] >= merged.get(merged.size() - 1)[1]) {
+				merged.add(new int[] { name[0], name[1] });
+			} else {
+				merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], name[1]);
+			}
+		}
+		return merged;
+	}
+
+	/** Whether {@code text}, the words before the proposal, says the drug named at {@code occurrence} was stopped;
+	 *  {@code names} is where every drug is named in it. */
+	private static boolean statedAsStopped(String text, int[] occurrence, List<int[]> names) {
+		int start = occurrence[0];
+		int end = occurrence[1];
+		// One written name can be several overlapping matches: a row's own name, and an alias inside it.
+		for (int[] name : names) {
+			if (name[0] < occurrence[1] && name[1] > occurrence[0]) {
+				start = Math.min(start, name[0]);
+				end = Math.max(end, name[1]);
+			}
+		}
+		int previous = 0;
+		int next = text.length();
+		for (int[] name : names) {
+			if (name[1] <= start) {
+				previous = Math.max(previous, name[1]);
+			}
+			if (name[0] >= end) {
+				next = Math.min(next, name[0]);
+			}
+		}
+		String before = text.substring(previous, start);
+		String after = text.substring(end, next);
+		Matcher stop = STOPPED_AFTER_DRUG.matcher(after);
+		boolean stated = stop.find() && (previous == 0 || INTRODUCES_A_DRUG.matcher(before).find());
+		if (!stated && STOPPED_BEFORE_DRUG.matcher(before).find()) {
+			stop = AFTER_A_STOPPED_DRUG.matcher(after);
+			stated = stop.find();
+		}
+		return stated && !STOP_NOT_STATED.matcher(before).find()
+				&& !STOP_NOT_STATED.matcher(after.substring(0, stop.end())).find()
+				&& !REFERS_BACK.matcher(after.substring(stop.end())).find();
 	}
 
 	/** {@link #listedBeforeTheProposal}'s reading, with where the proposal it found starts. */

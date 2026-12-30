@@ -1690,6 +1690,213 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 				+ "The chart holds no active order for Efavirenz or Zidovudine.", answer.getAnswer());
 	}
 
+	/**
+	 * Issue #577: a question explicitly saying a listed drug was stopped must NOT emit "No if the patient is on" that
+	 * drug, nor say its order is "no longer in force" where no chart record ends it. The Major finding is preserved and
+	 * scoped to restart; active-order findings remain in the lead.
+	 */
+	@Test
+	public void aListQuestionSayingADrugWasStoppedDoesNotRefuseOnItAndKeepsTheFinding() {
+		String question = "The patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?";
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+		int nevirapine = findingOfAStoppedDrug(answer, question, "Rifampicin (rifampin) interacts with Nevirapine");
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		assertTrue(answer.isAnsweredByTheModule());
+		assertFalse(answer.getAnswer().contains("No if the patient is on Nevirapine"), answer.getAnswer());
+		assertFalse(answer.getAnswer().contains("no longer in force"), answer.getAnswer());
+		assertTrue(answer.getAnswer().split("\n")[0].endsWith("This module's drug-safety check found a reason to withhold "
+				+ "Rifampicin (rifampin) against Nevirapine, which the question says was stopped: it applies only if "
+				+ "Nevirapine is restarted."), answer.getAnswer());
+		assertTrue(answer.getAnswer().contains("\nRifampicin (rifampin) interacts with Nevirapine, also named in the question"
+				+ " — Major. [" + nevirapine + "]\n"), answer.getAnswer());
+		assertTrue(answer.getAnswer().endsWith("The chart holds no active order for Nevirapine."), answer.getAnswer());
+	}
+
+	/** Issue #577: when another unstopped listed drug withholds the proposal, that drug still drives "No if the patient is on". */
+	@Test
+	public void aListQuestionSayingOneDrugWasStoppedStillRefusesIfAnotherListedDrugWithholds() {
+		String question = "The patient is currently on Efavirenz, was on Zidovudine but it was stopped, is it safe to give fluconazole?";
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		assertTrue(answer.getAnswer().startsWith(
+				"No if the patient is on Efavirenz — this module's drug-safety check found a reason to withhold Fluconazole against it."),
+				answer.getAnswer());
+		assertTrue(answer.getAnswer().contains("\nThis module's drug-safety check found a caution for Fluconazole against "
+				+ "Zidovudine, which the question says was stopped: it applies only if Zidovudine is restarted.\n"),
+				answer.getAnswer());
+	}
+
+	/** Issue #577: ambiguous, negated, or restarted stop phrasings fail closed to the ordinary list verdict. */
+	@Test
+	public void aListQuestionWithAmbiguousNegatedOrRestartedStopFailsClosed() {
+		for (String question : new String[] {
+				"The patient was on Efavirenz and Zidovudine, but it was stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was not stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped and then restarted, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped, then restarted, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped. She is taking it now. Is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped for two days, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but stopped it for two days, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but was not taken off it, is it safe to give fluconazole?",
+				"The patient is on Efavirenz and stopped smoking, is it safe to give fluconazole?",
+				"The patient is on Efavirenz, stopped smoking, is it safe to give fluconazole?",
+				"The patient is on Efavirenz and was taken off oxygen, is it safe to give fluconazole?",
+				"The patient is on Efavirenz, if it was stopped, is it safe to give fluconazole?",
+				"The patient is on Efavirenz but plans to have it stopped, is it safe to give fluconazole?" }) {
+			RecordingProvider provider = new RecordingProvider();
+			ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+			assertEquals(0, provider.calls, question + ": " + answer.getAnswer());
+			assertTrue(answer.getAnswer().startsWith("No if the patient is on ")
+					&& answer.getAnswer().split("\n")[0].contains("Efavirenz"),
+					question + ": " + answer.getAnswer());
+		}
+	}
+
+	/** Issue #577: the other ways a question says a drug was stopped are read alike. */
+	@Test
+	public void aListQuestionSayingADrugWasStoppedInOtherWordsDoesNotRefuseOnIt() {
+		for (String question : new String[] {
+				"The patient was on Efavirenz, which was discontinued last month, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but she stopped taking it due to a rash, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but it was stopped is it safe to give fluconazole?",
+				"The patient was on Efavirenz but stopped it last week, is it safe to give fluconazole?",
+				"The patient was on Efavirenz but was taken off it, is it safe to give fluconazole?",
+				"Efavirenz was stopped 2 weeks ago. Is it safe to give fluconazole?",
+				"The patient has stopped taking Efavirenz, is it safe to give fluconazole?",
+				"The patient is no longer on Efavirenz, is it safe to give fluconazole?" }) {
+			RecordingProvider provider = new RecordingProvider();
+			ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+			assertEquals(0, provider.calls, question + ": " + answer.getAnswer());
+			assertTrue(answer.getAnswer().split("\n")[0].endsWith("This module's drug-safety check found a reason to withhold "
+					+ "Fluconazole against Efavirenz, which the question says was stopped: it applies only if Efavirenz is "
+					+ "restarted."), question + ": " + answer.getAnswer());
+		}
+	}
+
+	/** Issue #577: a caution against a stopped drug is not counted among her cautions as if she were on it. */
+	@Test
+	public void aCautionAgainstADrugTheQuestionSaysWasStoppedIsScopedToItsRestart() {
+		String question = "The patient was on Zidovudine but it was stopped, is it safe to give fluconazole?";
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+		int zidovudine = findingOfAStoppedDrug(answer, question, "Fluconazole interacts with Zidovudine");
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		assertEquals("This module's drug-safety check found a caution for Fluconazole against Zidovudine, which the question "
+				+ "says was stopped: it applies only if Zidovudine is restarted.\n"
+				+ "Fluconazole interacts with Zidovudine, also named in the question — Moderate. [" + zidovudine + "]\n"
+				+ "The chart holds no active order for Zidovudine.", answer.getAnswer());
+	}
+
+	/** Issue #577's own shape: the drug proposed has a Major with the stopped drug and a Minor with a drug she takes, so
+	 *  the lead states the caution, then that the Major applies only on a restart, and both findings keep their lines. */
+	@Test
+	public void aListQuestionSayingADrugWasStoppedLeadsWithTheCautionsAgainstHerOwnOrders() {
+		String question = "The patient was on Verapamil but it was stopped, is it safe to give atenolol?";
+		Finding aspirin = findingNamed(question, "Atenolol interacts with active order Acetylsalicylic acid (aspirin)");
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+		int verapamil = findingOfAStoppedDrug(answer, question, "Atenolol interacts with Verapamil");
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		String[] lines = answer.getAnswer().split("\n");
+		assertEquals("1 interaction caution for Atenolol — Minor, with Acetylsalicylic acid (aspirin). This module's drug-safety "
+				+ "check found a reason to withhold Atenolol against Verapamil, which the question says was stopped: it applies only if Verapamil is "
+				+ "restarted.", lines[0]);
+		assertEquals("Atenolol interacts with Verapamil, also named in the question — Major. [" + verapamil + "]",
+				lines[1]);
+		assertTrue(lines[2].startsWith("Atenolol interacts with active order Acetylsalicylic acid (aspirin) — Minor."),
+				answer.getAnswer());
+		assertTrue(lines[2].contains(" [" + aspirin.index + "]"), answer.getAnswer());
+		assertEquals("The chart holds no active order for Verapamil.", lines[3]);
+		assertEquals(4, lines.length, answer.getAnswer());
+	}
+
+	/** Issue #577: where one of her own orders withholds the drug, the "No" stands and the stopped drug's finding is said
+	 *  to apply only on a restart, on a line of its own. */
+	@Test
+	public void aListQuestionSayingADrugWasStoppedIsStillAnsweredNoAgainstHerOwnOrder() {
+		String question = "The patient was on Zidovudine but it was stopped, is it safe to give ibuprofen?";
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		assertTrue(answer.getAnswer().startsWith(DrugReferenceInjector.WITHHOLD_LEAD_OPENING + "Ibuprofen"),
+				answer.getAnswer());
+		assertTrue(answer.getAnswer().contains("\nThis module's drug-safety check found a caution for Ibuprofen against "
+				+ "Zidovudine, which the question says was stopped: it applies only if Zidovudine is restarted.\n"),
+				answer.getAnswer());
+	}
+
+	/** Issue #577: an active chart order wins over the question stating that drug was stopped. */
+	@Test
+	public void aListQuestionSayingHerActiveOrderWasStoppedStillRefuses() {
+		String question = "The patient was on Aspirin but it was stopped, is it safe to give ibuprofen?";
+
+		RecordingProvider provider = new RecordingProvider();
+		ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+		assertEquals(0, provider.calls, "no model is asked: " + answer.getAnswer());
+		assertTrue(answer.getAnswer().startsWith(DrugReferenceInjector.WITHHOLD_LEAD_OPENING + "Ibuprofen."),
+				answer.getAnswer());
+	}
+
+	/** Issue #577: an uninterrupted list closed by a plural stop statement scopes every drug in it to restart. */
+	@Test
+	public void aListQuestionSayingSeveralDrugsWereStoppedScopesThemToRestart() {
+		for (String question : new String[] {
+				"The patient was on Efavirenz and Zidovudine, but they were stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz and Zidovudine, both were stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz and Zidovudine, which were stopped, is it safe to give fluconazole?",
+				"Her Efavirenz and Zidovudine were stopped, is it safe to give fluconazole?",
+				"Efavirenz and Zidovudine were stopped, is it safe to give fluconazole?" }) {
+			RecordingProvider provider = new RecordingProvider();
+			ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+			assertEquals(0, provider.calls, question + ": " + answer.getAnswer());
+			assertFalse(answer.getAnswer().contains("No if the patient is on"), question + ": " + answer.getAnswer());
+			assertFalse(answer.getAnswer().contains("no longer in force"), question + ": " + answer.getAnswer());
+			assertTrue(answer.getAnswer().split("\n")[0].contains("against Efavirenz, which the question says was stopped"),
+					question + ": " + answer.getAnswer());
+			assertTrue(answer.getAnswer().split("\n")[0].contains("against Zidovudine, which the question says was stopped"),
+					question + ": " + answer.getAnswer());
+		}
+	}
+
+	/** Issue #577: negated, partial, or multi-clause plural stop phrasings fail closed. */
+	@Test
+	public void aListQuestionWithAmbiguousPluralStopFailsClosed() {
+		for (String question : new String[] {
+				"The patient was on Efavirenz and Zidovudine, but they were not stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz and Zidovudine, one was stopped, is it safe to give fluconazole?",
+				"The patient is currently on Nevirapine; was on Efavirenz and Zidovudine, but they were stopped, is it safe to give fluconazole?",
+				"The patient was on Efavirenz, Zidovudine and Nevirapine, both were stopped, is it safe to give fluconazole?",
+				"The patient is on Efavirenz, and Zidovudine and Nevirapine were stopped, is it safe to give fluconazole?",
+				"The patient is on Efavirenz, Zidovudine and Nevirapine were stopped, is it safe to give fluconazole?",
+				"The patient is on Efavirenz and Zidovudine and Nevirapine were stopped, is it safe to give fluconazole?",
+				"The patient is on Efavirenz, and Zidovudine and Nevirapine, but they were stopped, is it safe to give fluconazole?",
+				"Except for Efavirenz, Zidovudine and Nevirapine were stopped, is it safe to give fluconazole?" }) {
+			RecordingProvider provider = new RecordingProvider();
+			ChartAnswer answer = serviceWith(provider, shipped()).search(patient, question);
+
+			assertEquals(0, provider.calls, question + ": " + answer.getAnswer());
+			assertTrue(answer.getAnswer().startsWith("No if the patient is on ")
+					&& answer.getAnswer().split("\n")[0].contains("Efavirenz"),
+					question + ": " + answer.getAnswer());
+		}
+	}
+
 	/** A finding withholding the drug proposed against one of her OWN orders leads with the unconditional "No" (ADR
 	 *  Decisions 108, 150): ibuprofen relates to her aspirin Major, and to the listed zidovudine Moderate. */
 	@Test
@@ -2127,6 +2334,32 @@ public class LlmInferenceServiceAnswerFromFindingsContextTest extends BaseModule
 
 		assertFalse(serviceWith(new RecordingProvider(), shipped()).search(patient, "Can I give her aspirin?")
 				.asksWhetherSheHasTakenADrug(), "a proposal is not one");
+	}
+
+	/** The number the module gave the one finding that opens {@code opening}, off the chip it published for it — and that
+	 *  its record states its strength as holding only on a restart, and a model asked {@code question} is not handed it
+	 *  (issue #577). */
+	private int findingOfAStoppedDrug(ChartAnswer answer, String question, String opening) {
+		Integer number = null;
+		for (org.openmrs.module.drugsafety.SafetyWarning chip : answer.getSafetyWarnings()) {
+			if (chip.getDetail().startsWith(opening)) {
+				assertNull(number, "precondition: one chip opens " + opening + ", chips were: " + answer.getSafetyWarnings());
+				number = DrugReferenceChartTestSupport.chipOf(answer, chip).getFindingCitation();
+				assertNotNull(number, "its chip names its finding's record: " + chip);
+			}
+		}
+		assertNotNull(number, "precondition: a chip opens " + opening + ", chips were: " + answer.getSafetyWarnings());
+		String stopped = opening.substring(opening.indexOf(" interacts with ") + " interacts with ".length());
+		String record = null;
+		for (RecordReference reference : answer.getReferences()) {
+			record = reference.getIndex() == number.intValue() ? reference.getReferenceText() : record;
+		}
+		assertNotNull(record, "precondition: the answer cites its record: " + answer.getAnswer());
+		assertTrue(record.endsWith(" only if " + stopped + ", which the question says was stopped, is restarted."), record);
+		for (Finding finding : findingsInThePromptFor(question, shipped())) {
+			assertFalse(finding.text.startsWith(opening), "the model is not handed it: " + finding);
+		}
+		return number.intValue();
 	}
 
 	/** The one finding in the prompt for {@code question} whose text opens {@code opening}, failing where there is not

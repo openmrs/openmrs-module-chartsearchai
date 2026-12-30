@@ -41153,7 +41153,9 @@ Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
   `OrderReadCauseGuardTest`, the second over the order stamp's other cause too.
 - Rules of the module's internals that chartsearchai's root `CLAUDE.md` still states, as
   `DrugSafetyValidator.collapseSharedMechanisms`'s: they resolve in the module's unpacked sources and belong in its own
-  instruction file.
+  instruction file. Closed on 2026-12-30: the module's Decision 19 states the two this file stated,
+  `collapseSharedMechanisms`'s and which records a finding carries, and holds the second with cases of its own; this
+  file keeps what chartsearchai reads of them.
 - A CI job building chartsearchai against the module's main, as `build-against-querystore-head` does for querystore:
   the required build compiles against the published SNAPSHOT, which the module's main deploys on every merge, and a job
   for an unmerged change of the module comes with the first change that needs one.

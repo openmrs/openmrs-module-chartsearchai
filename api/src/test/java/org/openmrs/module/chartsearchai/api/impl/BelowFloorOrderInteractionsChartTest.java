@@ -78,11 +78,11 @@ public class BelowFloorOrderInteractionsChartTest {
 
 	/**
 	 * The reading case of
-	 * {@code BelowFloorOrderInteractionsTest.anExtentTheDrugInPlayArmDidNotStateCarriesNoSuchStatement}
+	 * {@code BelowFloorOrderInteractionsTest.anExtentTheQuestionPairArmStatedCarriesNoSuchStatement}
 	 * (ADR Decision 844).
 	 */
 	@Test
-	public void anExtentTheDrugInPlayArmDidNotStateCarriesNoSuchStatement() {
+	public void anExtentTheQuestionPairArmStatedCarriesNoSuchStatement() {
 		stated(DrugReferenceTestSupport.ddinterService(),
 				"can I give warfarin and ibuprofen together?", "Fluconazole");
 

@@ -13349,9 +13349,9 @@ public class DrugReferenceInjector {
 	/**
 	 * Orders interaction notes by whether they NAME a partner, then most-severe first — the promoted
 	 * segment always, and since issue #355 the dataset tail as well where nothing was promoted. An
-	 * unrated rule sorts ahead of Major: every curated hand-authored rule is unrated, and
-	 * {@link DrugSafetyValidator#clearsSeverityFloor} already treats unrated as exempt rather than low
-	 * — unrated is not low-rated, so it must not be the one abbreviated. In the tail the stake is
+	 * unrated rule sorts ahead of Major: a hand-authored rule normally carries no rating, as every rule of the
+	 * shipped curated file does, and {@link DrugSafetyValidator#clearsSeverityFloor} already treats unrated as exempt
+	 * rather than low — unrated is not low-rated, so it must not be the one abbreviated. In the tail the stake is
 	 * higher than abbreviation: the loser there is not shortened but DROPPED, since {@code render}
 	 * caps how many tail partners it names.
 	 *

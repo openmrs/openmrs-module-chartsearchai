@@ -712,7 +712,7 @@ public class DrugReferenceInjectorTest {
 	public void aTailRuleWithNoPartnerToNameDoesNotDisplaceOneThatDoes() throws Exception {
 		// Issue #355's own regression, found by measuring the change rather than reading it. Ordering
 		// the tail by severity alone interacts with two facts that are individually fine: an UNRATED
-		// rule ranks above Major (severityPriority — every curated hand-authored rule is unrated), and
+		// rule ranks above Major (severityPriority — every rule of the shipped curated file is unrated), and
 		// a rule carrying no token and no ATC has no name to shorten to, so its compact form IS its
 		// mechanism paragraph. Together they hoist a nameless paragraph into the one slot the
 		// character budget cannot refuse — the first — wherever the dataset put it, and it then

@@ -1006,28 +1006,13 @@ public class DrugReferenceInjector {
 		// would leave record [7] carrying a patient-specific reading and record [8] not.
 		ContraindicationReading reading = new ContraindicationReading(context);
 		for (Map.Entry<DrugReference, SubstanceRendering> match : matched.entrySet()) {
-			DrugReference ref = match.getKey();
-			RenderedReference rendered =
-					render(ref, orderEntries, reading, match.getValue(), findings);
-			// The rendering's own bookkeeping rides on the mapping, not in the line — see
-			// RenderedReference. The chart line and the mapping text stay byte-identical, so the
-			// grounding verifier still compares against exactly what the model read.
-			// Through the WIDEST constructor since issue #276, which is why the arguments between the
-			// withheld count and the ceilings are spelled null here. None of them is this site
-			// WRITING a stamp — each null is exactly what every shorter rung would have defaulted it
-			// to, and exactly what a record about a reference entry asserts: no date, `orderActive`
-			// "the module cannot say" (issue #317), no `orderStopDate` (issue #315), no finding rating
-			// (issue #337), and `derivedFrom`
-			// empty, "derived from no chart record of this patient's" (issue #305). `orderDrugNamed`
-			// null is #294's "cannot say", and THAT stamp is written in the mapping above this one;
-			// the others are written elsewhere again, which is why this comment names what each null
-			// asserts rather than where its stamp lives.
-			mappings.add(new RecordMapping(index, ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE,
-					ref.getId(), null, rendered.text, rendered.source, rendered.withheldInteractions,
-					null, null, null, null, null, null, null, null, null, null, null, rendered.dosingCeilings, null));
-			text.append("[").append(index).append("] ").append(rendered.text).append("\n");
+			appendReferenceRecord(mappings, text, index, match.getKey(),
+				render(match.getKey(), orderEntries, reading, match.getValue(), findings));
 			index++;
 		}
+		// What a companion's reference record renders, where an answer cites one the chart does not carry (ADR Decision
+		// 859): the findings the records above were rendered with, before the answer's own filtering below.
+		CompanionRecords companionRecords = new CompanionRecords(orderEntries, reading, findings, context);
 
 		// Resolved HERE and not earlier: the reconciliation above may have appended an
 		// `active_drug_order` record for an order the chart carried none for, and that record is the
@@ -1407,7 +1392,7 @@ public class DrugReferenceInjector {
 						context, reading.states(), orderRecordNumbers,
 						!orderRecordNumbers.isEmpty() ? orderRecordNumbers
 								: orderRecordNumbers(findingRecords != null ? findingRecords : new DrugOrderRecords(mappings),
-										context))) != null) {
+										context), companionRecords)) != null) {
 			// Her own drug, which the check relates to her other orders only below the severity floor (ADR Decision 204) — after
 			// a list, with what the list adds (ADR Decision 557). Where that is a finding line, the statement is scoped to her
 			// own medications, so the two say different things about different drugs (ADR Decision 558); otherwise it is
@@ -1418,9 +1403,9 @@ public class DrugReferenceInjector {
 				Map<String, Integer> herRecords = herOwnRecords(orderRecordNumbers, findingRecords, mappings, context);
 				String scoped = withWhatTheListAdds(composeBelowFloorAboutHerOwnMedication(herOwnQuestion, herOwnAsked,
 						screenedSubstances, findings, findingNumbers, herOwnExtent, theListsOwn, true, mappings, orderEntries,
-						context, reading.states(), orderRecordNumbers, herRecords), question, questionDrugs, herOwnAsked,
-						screenedSubstances, findings, findingNumbers, Collections.<Integer> emptyList(), pairExtent.stated(),
-						false, orderRecordNumbers, herRecords, context);
+						context, reading.states(), orderRecordNumbers, herRecords, companionRecords), question, questionDrugs,
+						herOwnAsked, screenedSubstances, findings, findingNumbers, Collections.<Integer> emptyList(),
+						pairExtent.stated(), false, orderRecordNumbers, herRecords, context);
 				moduleAnswer = scoped != null && Arrays.asList(scoped.split("\n", -1)).contains(LISTED_NOT_HERS_HEADING)
 						? scoped
 						: withWhatTheListAdds(belowFloorAboutHerOwn, question, questionDrugs, herOwnAsked, screenedSubstances,
@@ -1949,6 +1934,14 @@ public class DrugReferenceInjector {
 		if (bearing != null) {
 			moduleAnswer = null;
 		}
+		// The reference record of each companion the module's answer cites, where the chart carried none, appended only
+		// where the answer that stands cites it: never to a chart the model reads, nor beside an answer that took the
+		// citing one's place, as the answer about a group of her medications does (ADR Decision 859). The chart is built
+		// here, and a dose the question states clears the answer below it (aStatedDoseIsTheModels); the one other clearing
+		// below is of a question naming no drug, which has no companion.
+		if (moduleAnswer != null && !aStatedDoseIsTheModels(question, questionDrugs)) {
+			companionRecords.appendTo(mappings, text, moduleAnswer);
+		}
 		PatientChart injected = new PatientChart(text.toString(), Collections.unmodifiableList(mappings),
 				chart.getFocusIndices());
 		if (asksWhatItDoes) {
@@ -2193,8 +2186,7 @@ public class DrugReferenceInjector {
 		// model answers such a question, the dosing record injected (ADR Decision 269). Where it publishes none, no one can
 		// weigh the dose: the module answers as it answers the question without it, and the answer says the dose was not
 		// checked (ADR Decision 322) — the model, asked instead, wrote a clearance.
-		if (moduleAnswer != null && !questionDrugs.isEmpty()
-				&& QueryScopeRouter.statesADose(wordsBesideItsNames(question, questionDrugs)) && aDoseCanBeWeighed()) {
+		if (moduleAnswer != null && aStatedDoseIsTheModels(question, questionDrugs)) {
 			moduleAnswer = null;
 		}
 		// A word taken into a product's name that no drug answers was not checked, and the answer says so (ADR Decision 373).
@@ -3403,6 +3395,128 @@ public class DrugReferenceInjector {
 	}
 
 	/**
+	 * Appends {@code ref}'s reference record, numbered {@code index}, to the chart: the ONE place a
+	 * {@link ChartSearchAiConstants#RESOURCE_TYPE_DRUG_REFERENCE} mapping is written, for the records
+	 * {@link #matchingEntries} collects and for a companion's an answer cites ({@link CompanionRecords}).
+	 */
+	private static void appendReferenceRecord(List<RecordMapping> mappings, StringBuilder text, int index, DrugReference ref,
+			RenderedReference rendered) {
+		// The rendering's own bookkeeping rides on the mapping, not in the line — see
+		// RenderedReference. The chart line and the mapping text stay byte-identical, so the
+		// grounding verifier still compares against exactly what the model read.
+		// Through the WIDEST constructor since issue #276, which is why the arguments between the
+		// withheld count and the ceilings are spelled null here. None of them is this site
+		// WRITING a stamp — each null is exactly what every shorter rung would have defaulted it
+		// to, and exactly what a record about a reference entry asserts: no date, `orderActive`
+		// "the module cannot say" (issue #317), no `orderStopDate` (issue #315), no finding rating
+		// (issue #337), and `derivedFrom`
+		// empty, "derived from no chart record of this patient's" (issue #305). `orderDrugNamed`
+		// null is #294's "cannot say", and THAT stamp is written in the active-order mapping;
+		// the others are written elsewhere again, which is why this comment names what each null
+		// asserts rather than where its stamp lives.
+		mappings.add(new RecordMapping(index, ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE,
+				ref.getId(), null, rendered.text, rendered.source, rendered.withheldInteractions,
+				null, null, null, null, null, null, null, null, null, null, null, rendered.dosingCeilings, null));
+		text.append("[").append(index).append("] ").append(rendered.text).append("\n");
+	}
+
+	/**
+	 * The rows of {@code entry}'s substance in the question's list and then in her orders', each row once: the rows the
+	 * drugsafety module names a substance by, its naming group, which {@link #matchingEntries} folds too. What
+	 * {@link DrugSafetyValidator#interactionSubject} answers over them is the name the module's chips and pairs below the
+	 * floor give the substance.
+	 */
+	private static List<DrugReference> rowsOfSubstance(DrugReference entry, List<DrugReference> questionDrugs,
+			List<DrugReference> orderEntries) {
+		List<DrugReference> rows = new ArrayList<DrugReference>();
+		for (List<DrugReference> from : Arrays.asList(questionDrugs,
+			orderEntries == null ? Collections.<DrugReference> emptyList() : orderEntries)) {
+			for (DrugReference row : from) {
+				// Identity: DrugReference defines no equals, and both lists are resolved against one cache.
+				if (entry.substanceGroupKey().equals(row.substanceGroupKey()) && !rows.contains(row)) {
+					rows.add(row);
+				}
+			}
+		}
+		return rows;
+	}
+
+	/**
+	 * The reference records an answer about her own drug cites for its companions, the other drugs of the order she takes
+	 * it in (ADR Decision 292), whose pairs below the floor the drugsafety module lists as that drug's: the chart carries a
+	 * record for the drugs the question names and for her orders related to them, and a companion is often neither (ADR
+	 * Decision 859). A record the chart lacks is reserved at the number after every record it holds, so that no record's
+	 * number moves, rendered as {@link #matchingEntries} renders a substance's, and appended only where the answer that
+	 * stands cites each ({@link #appendTo}): where the model answers instead, or another answer took the citing one's
+	 * place, nothing is appended, so no prompt carries one and no answer sits beside a record it does not cite. One per
+	 * injection, a per-call local for issue #172's reason.
+	 */
+	private static final class CompanionRecords {
+
+		private final List<DrugReference> orderEntries;
+
+		private final ContraindicationReading reading;
+
+		private final List<SafetyWarning> findings;
+
+		private final PatientClinicalContext context;
+
+		/** Each reserved record's substance rows, in the order their numbers were reserved. */
+		private final List<List<DrugReference>> reserved = new ArrayList<List<DrugReference>>();
+
+		CompanionRecords(List<DrugReference> orderEntries, ContraindicationReading reading, List<SafetyWarning> findings,
+				PatientClinicalContext context) {
+			this.orderEntries = orderEntries;
+			this.reading = reading;
+			this.findings = findings;
+			this.context = context;
+		}
+
+		/**
+		 * The number of the reference record of the substance {@code rows} are: its own in {@code mappings}, the chart's,
+		 * where the chart carries one, else one reserved after every record the chart holds and every record reserved
+		 * before it. Nothing is appended to the chart between the answer's composition and {@link #appendTo}, so the
+		 * number reserved is the one the record is appended at.
+		 */
+		int numberOf(List<DrugReference> rows, List<RecordMapping> mappings) {
+			List<String> ids = rowIds(rows);
+			for (RecordMapping mapping : mappings) {
+				if (ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE.equals(mapping.getResourceType())
+						&& ids.contains(mapping.getResourceUuid())) {
+					return mapping.getIndex();
+				}
+			}
+			Object substance = rows.get(0).substanceGroupKey();
+			for (int i = 0; i < reserved.size(); i++) {
+				if (substance.equals(reserved.get(i).get(0).substanceGroupKey())) {
+					return mappings.size() + 1 + i;
+				}
+			}
+			reserved.add(rows);
+			return mappings.size() + reserved.size();
+		}
+
+		/**
+		 * Appends each record reserved to the chart, rendered as {@link #matchingEntries} renders a substance's record,
+		 * where {@code answer} cites every one of them, the numbers they were reserved at; and none otherwise, an answer
+		 * that took the citing one's place citing no record past the chart's last (review round 3).
+		 */
+		void appendTo(List<RecordMapping> mappings, StringBuilder text, String answer) {
+			Set<Integer> cited = ChartSearchAiUtils.citedIndexes(answer);
+			for (int i = 0; i < reserved.size(); i++) {
+				if (!cited.contains(Integer.valueOf(mappings.size() + 1 + i))) {
+					return;
+				}
+			}
+			for (List<DrugReference> rows : reserved) {
+				DrugReference rendered = DrugReference.canonicalRow(rows);
+				appendReferenceRecord(mappings, text, mappings.size() + 1, rendered, render(rendered, orderEntries, reading,
+					new SubstanceRendering(rows, chartAnchoredSubject(rendered, rows, context)), findings));
+			}
+		}
+	}
+
+	/**
 	 * @return the row {@code rows}' substance is named by in this response when the patient's own record
 	 *         is what chose it, else {@code null} — "the chart names no row of this substance in
 	 *         particular", which is the common case and the one {@link #rowAttribution} must stay silent
@@ -4536,7 +4650,14 @@ public class DrugReferenceInjector {
 
 		private boolean noMechanism = true;
 
+		/** The last pair's drug: the drug of every pair only where {@link #ordersByDrug} holds one, as a statement about one
+		 *  drug's pairs does, and otherwise no one drug of the list (ADR Decision 859). */
 		private String drug;
+
+		/** Her orders by the drug of each pair listed against them, each drug and each of its orders once, in the order the
+		 *  pairs state them: more than one drug where the list holds the pairs of the companions of the drug asked about
+		 *  (ADR Decision 859). */
+		private final Map<String, List<String>> ordersByDrug = new LinkedHashMap<String, List<String>>();
 
 		static BelowFloorRows of(PairChipExtent extent) {
 			return of(extent, false);
@@ -4555,9 +4676,17 @@ public class DrugReferenceInjector {
 				rows.allUnknown &= "unknown".equalsIgnoreCase(severity);
 				rows.noMechanism &= Boolean.FALSE.equals(pair.mechanismOnFile());
 				rows.ratings.add(severity);
+				List<String> ofTheDrug = rows.ordersByDrug.get(pair.getDrug());
+				if (ofTheDrug == null) {
+					ofTheDrug = new ArrayList<String>();
+					rows.ordersByDrug.put(pair.getDrug(), ofTheDrug);
+				}
 				for (String display : pair.herOrders()) {
 					if (!rows.orders.contains(display)) {
 						rows.orders.add(display);
+					}
+					if (!ofTheDrug.contains(display)) {
+						ofTheDrug.add(display);
 					}
 				}
 				rows.drug = pair.getDrug();
@@ -4568,6 +4697,14 @@ public class DrugReferenceInjector {
 		/** The ratings the pairs state, joined "Minor", "Minor and Unknown". */
 		String ratings() {
 			return joinedAsAList(new ArrayList<String>(ratings));
+		}
+
+		/** What the pairs' rows carry, said once over {@code listed} of them: the ratings below the floor, or no severity,
+		 *  and no mechanism where the data says of every one that none is on file (ADR Decision 144). */
+		String rating(int listed) {
+			return !allUnknown ? "rated " + ratings() + ", below the level this module reports as a finding"
+					: (listed == 1 ? "with no severity" : "none with a severity") + (noMechanism ? " or mechanism" : "")
+							+ " on file";
 		}
 	}
 
@@ -5636,6 +5773,16 @@ public class DrugReferenceInjector {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a dose {@code question} states is the model's to weigh, the data publishing dose ceilings (ADR Decision 269),
+	 * so that the module's answer stands down. One rule for the two places that ask it: where the answer is cleared, and
+	 * where a companion's reference record is appended, which must not reach a chart the model reads (ADR Decision 859).
+	 */
+	private boolean aStatedDoseIsTheModels(String question, List<DrugReference> questionDrugs) {
+		return !questionDrugs.isEmpty() && QueryScopeRouter.statesADose(wordsBesideItsNames(question, questionDrugs))
+				&& aDoseCanBeWeighed();
 	}
 
 	/** Whether the loaded dataset publishes a dose ceiling a stated dose could be weighed against — or this pass cannot say,
@@ -7891,14 +8038,17 @@ public class DrugReferenceInjector {
 	 * The module's answer to a question about a drug she already takes that the interaction check relates to her other
 	 * orders only BELOW the severity floor (ADR Decision 204), or {@code null} where the model answers: <em>"Nevirapine
 	 * is one of this patient's active medications (Nevirapine 200mg [4]). The interaction data gives no rated reason to
-	 * change it: it lists Nevirapine against two of this patient's other orders, none with a severity on file. [7]"</em>,
-	 * then {@link #BELOW_FLOOR_SCOPE}. {@link #composeFromBelowFloor}'s sentence for a drug proposed, turned to one she
+	 * change it: the data lists Nevirapine against 2 of this patient's other medications, Lamivudine 150mg and Stavudine
+	 * 30mg, none with a severity or mechanism on file. [7]"</em>,
+	 * then {@link #BELOW_FLOOR_SCOPE}, which is dropped from the answer published (ADR Decision 573,
+	 * {@link #withWhatWasNotChecked}). {@link #composeFromBelowFloor}'s sentence for a drug proposed, turned to one she
 	 * takes — the model answered Mogan Kamwara's own nevirapine "Adding it would duplicate that order" and, under another
 	 * wording, "Nevirapine can be given". Never a clearance: the bottom line is the interaction DATA's, and only where
 	 * nothing else about the drug was found.
 	 *
 	 * <p>Fail-closed: one substance, hers, with a started order, asked about in one of Decision 193's or 202's shapes;
-	 * no pair above the floor and at least one below it, every one statable ({@code BelowFloorRows}); her allergy
+	 * no pair above the floor and at least one below it, every one statable ({@code BelowFloorRows}), a companion's among
+	 * them; her allergy
 	 * records checked ({@code contraindicationsChecked}); no finding about the drug but the one saying her orders
 	 * already carry it, which this lead states; and the drug's own reference record in the chart, which it cites. A
 	 * finding that another of her drugs is in several of her orders is stated under the statement, before the scope
@@ -7907,13 +8057,27 @@ public class DrugReferenceInjector {
 	 * <p>Where {@code scopedToHerMedications}, the statement opens <em>"Against this patient's other medications, the
 	 * interaction data gives no rated reason to change it: the data lists X against one of them, …"</em>: after a list whose
 	 * rated finding against a drug the question names follows it, so the two say different things about different drugs
-	 * (ADR Decision 558).
+	 * (ADR Decision 558). The statement naming companions below never opens so: after a list the module folds no
+	 * companion's pairs, the request naming several drugs.
+	 *
+	 * <p>Her drug taken in a combination is asked of as that order (ADR Decision 292), and the drugsafety module lists the
+	 * pairs of the order's other drugs, its companions, with the drug's own (ADR Decision 859): <em>"Sulfamethoxazole is one
+	 * of this patient's active medications (Sulfamethoxazole / Trimethoprim [2]), taken with Trimethoprim in the same order.
+	 * The interaction data gives no rated reason to change it: the data lists Trimethoprim against one of this patient's
+	 * other medications, Simvastatin 20mg, with no severity or mechanism on file. [4] [5]"</em>. Each pair is stated by its
+	 * own drug, in the order the module lists them, each drug with the orders its pairs are listed against, and the record
+	 * of each companion listed is cited beside the asked drug's, {@code companionRecords} giving one the chart lacks.
+	 * Where only the drug asked about has pairs listed, the sentence is what it was before Decision 859, word for word.
+	 * Fail-closed where a
+	 * listed pair's drug is neither the drug asked about nor exactly one companion, by the name the module gives each
+	 * ({@link DrugSafetyValidator#interactionSubject} over {@link #rowsOfSubstance}): named by one drug, the whole
+	 * sentence was the last pair's drug's, a companion's.
 	 */
 	private String composeBelowFloorAboutHerOwnMedication(String question, List<DrugReference> questionDrugs,
 			Set<Object> herSubstances, List<SafetyWarning> findings, List<Integer> findingNumbers, PairChipExtent extent,
 			Set<Object> theListsOwn, boolean scopedToHerMedications, List<RecordMapping> mappings,
 			List<DrugReference> orderEntries, PatientClinicalContext context, boolean contraindicationsChecked,
-			Map<String, Integer> orderRecordNumbers, Map<String, Integer> herOrderRecords) {
+			Map<String, Integer> orderRecordNumbers, Map<String, Integer> herOrderRecords, CompanionRecords companionRecords) {
 		if (extent == null || extent.getFound() != 0 || extent.getBelowFloor() == null || extent.getBelowFloor().isEmpty()
 				|| !contraindicationsChecked) {
 			return null;
@@ -7963,26 +8127,80 @@ public class DrugReferenceInjector {
 		if (rows == null) {
 			return null;
 		}
-		int n = rows.orders.size();
 		// "other" only where no order it is listed against carries the drug itself: a constituent of its own combination
 		// order is not another order (ADR Decision 212).
 		boolean other = Collections.disjoint(rows.orders, itsOwnOrders);
-		String ofHers = other ? " of this patient's other medications, " : " of this patient's medications, ";
-		// Scoped to her own medications where a rated finding against a drug the question lists follows it (ADR Decision 558).
-		String statement = rows.drug + OWN_MEDICATION_LEAD + herOrders
-				+ (scopedToHerMedications
-						? ". Against this patient's " + (other ? "other " : "") + "medications, the interaction data gives no "
-								+ "rated reason to change it: the data lists " + rows.drug + " against "
-								+ (n == 1 ? "one" : String.valueOf(n)) + " of them" + namedOrders(rows.orders, context) + ", "
-						: ". The interaction data gives no rated reason to change it: the data lists "
-								+ rows.drug + " against " + (n == 1 ? "one" : String.valueOf(n)) + ofHers.substring(0,
-										ofHers.length() - 2)
-								// Each named (ADR Decision 593).
-								+ namedOrders(rows.orders, context) + ", ")
-				+ (!rows.allUnknown ? "rated " + rows.ratings() + ", below the level this module reports as a finding"
-						: (n == 1 ? "with no severity" : "none with a severity") + (rows.noMechanism ? " or mechanism" : "")
-								+ " on file")
-				+ ". [" + record.getIndex() + "]";
+		// The companions of her drug, whose pairs the drugsafety module lists with its own (ADR Decision 859). After a list
+		// the question handed here is the one about her drug, which can bring companions, but the module folds none where
+		// the request names several drugs, so the list then holds this drug's pairs alone and the first branch states it.
+		List<DrugReference> companions = companionsOfHerOwn(drugReferenceService, question, questionDrugs, orderEntries,
+			context);
+		String askedLabel = DrugSafetyValidator.interactionSubject(rowsOfSubstance(questionDrugs.get(0), questionDrugs,
+			orderEntries), context).displayLabel();
+		String statement;
+		if (companions.isEmpty() || Collections.singleton(askedLabel).equals(rows.ordersByDrug.keySet())) {
+			// One drug's pairs: a list naming two drugs without companions is none this answer can state.
+			if (rows.ordersByDrug.size() != 1) {
+				return null;
+			}
+			int n = rows.orders.size();
+			String ofHers = other ? " of this patient's other medications, " : " of this patient's medications, ";
+			// Scoped to her own medications where a rated finding against a drug the question lists follows it (ADR Decision
+			// 558).
+			statement = rows.drug + OWN_MEDICATION_LEAD + herOrders
+					+ (scopedToHerMedications
+							? ". Against this patient's " + (other ? "other " : "") + "medications, the interaction data gives no "
+									+ "rated reason to change it: the data lists " + rows.drug + " against "
+									+ (n == 1 ? "one" : String.valueOf(n)) + " of them" + namedOrders(rows.orders, context) + ", "
+							: ". The interaction data gives no rated reason to change it: the data lists "
+									+ rows.drug + " against " + (n == 1 ? "one" : String.valueOf(n)) + ofHers.substring(0,
+											ofHers.length() - 2)
+									// Each named (ADR Decision 593).
+									+ namedOrders(rows.orders, context) + ", ")
+					+ rows.rating(n) + ". [" + record.getIndex() + "]";
+		} else {
+			// Each companion by the name the module gives it, which its pairs carry; two drugs named alike cannot be told
+			// apart, and the answer is the model's.
+			Map<String, List<DrugReference>> companionRows = new LinkedHashMap<String, List<DrugReference>>();
+			for (DrugReference companion : companions) {
+				List<DrugReference> substanceRows = rowsOfSubstance(companion, questionDrugs, orderEntries);
+				String label = DrugSafetyValidator.interactionSubject(substanceRows, context).displayLabel();
+				if (label.equals(askedLabel) || companionRows.put(label, substanceRows) != null) {
+					return null;
+				}
+			}
+			for (String drug : rows.ordersByDrug.keySet()) {
+				if (!drug.equals(askedLabel) && !companionRows.containsKey(drug)) {
+					return null;
+				}
+			}
+			// Each drug against the orders its own pairs name, in the order the module lists them, and the rating said once.
+			List<String> clauses = new ArrayList<String>();
+			Set<Integer> cited = new LinkedHashSet<Integer>();
+			cited.add(record.getIndex());
+			int listed = 0;
+			for (Map.Entry<String, List<String>> drug : rows.ordersByDrug.entrySet()) {
+				int count = drug.getValue().size();
+				listed += count;
+				clauses.add(drug.getKey() + " against " + (count == 1 ? "one" : String.valueOf(count))
+						+ (clauses.isEmpty() ? " of this patient's " + (other ? "other " : "") + "medications" : "")
+						+ namedOrders(drug.getValue(), context));
+				if (companionRows.containsKey(drug.getKey())) {
+					cited.add(companionRecords.numberOf(companionRows.get(drug.getKey()), mappings));
+				}
+			}
+			StringBuilder markers = new StringBuilder();
+			for (Integer number : cited) {
+				markers.append(" [").append(number).append(']');
+			}
+			statement = askedLabel + OWN_MEDICATION_LEAD + herOrders + TAKEN_WITH_OPENING
+					+ DrugSafetyValidator.joinPartners(new ArrayList<String>(companionRows.keySet()))
+					+ " in the same order. The interaction data gives no rated reason to change it: the data lists "
+					+ (clauses.size() == 1 ? clauses.get(0)
+							: String.join(", ", clauses.subList(0, clauses.size() - 1)) + ", and "
+									+ clauses.get(clauses.size() - 1))
+					+ ", " + rows.rating(listed) + "." + markers;
+		}
 		return withHerOwnOrdersSharingASubstance(statement, sharing, sharingNumbers, orderRecordNumbers, herOrderRecords)
 				+ "\n" + BELOW_FLOOR_SCOPE;
 	}
@@ -13836,7 +14054,9 @@ public class DrugReferenceInjector {
 	 * bullet refuses. It is passed straight through to the interactions method, which groups a partner
 	 * the patient is on by the entry it resolves to (issue #190 item 2).
 	 *
-	 * <p>Private because {@code injectRecords} is the only caller. That is the whole reason: a
+	 * <p>Private because its only callers are in this class: {@code injectRecords}, and {@link CompanionRecords#appendTo},
+	 * which renders a companion's record as {@code injectRecords} renders every one (ADR Decision 859). That is the whole
+	 * reason: a
 	 * package-private signature would let a caller outside this class pass a null reading — measured,
 	 * a call passing a null for every parameter compiles the moment the modifier is dropped, since none
 	 * of the five names a private type — and it would NPE on {@code reading.context()}. Re-measure by

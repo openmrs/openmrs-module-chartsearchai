@@ -13,16 +13,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.chartsearchai.ChartSearchAiConstants;
+import org.openmrs.module.drugsafety.DrugReferenceLoad;
+import org.openmrs.module.drugsafety.DrugReferenceService;
 import org.openmrs.module.drugsafety.DrugReferenceTestSupport;
 import org.openmrs.module.drugsafety.DrugSafetySettings;
 import org.openmrs.module.drugsafety.PatientClinicalContext;
@@ -38,6 +45,18 @@ import org.openmrs.test.jupiter.BaseModuleContextSensitiveTest;
 public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTest {
 
 	private static final String FIXTURE = "chartsearchai-test/ddi-screen-shared-mechanism.json";
+
+	private static final String DOSING_FIXTURE = "chartsearchai-test/drug-reference-companion-below-floor-dosing.json";
+
+	/** The datasets a test wrote to the application data directory, deleted after it. */
+	private final List<File> created = new ArrayList<File>();
+
+	@AfterEach
+	public void deleteWrittenDatasets() throws IOException {
+		for (File file : created) {
+			Files.deleteIfExists(file.toPath());
+		}
+	}
 
 	@BeforeEach
 	public void answerFromFindings() {
@@ -313,6 +332,181 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 			assertTrue(!answer.contains("Prednisone is in active orders"), question + " was: " + answer);
 			DrugReferenceChartTestSupport.assertNoScopeLine(answer);
 		}
+	}
+
+	/**
+	 * Her drug taken in a combination is asked of as the order she takes it in (ADR Decision 292), and the drugsafety
+	 * module lists its companions' pairs below the floor as that drug's (its Decision 30): each pair is named by its own
+	 * drug, the companions are named in the lead, and each listed drug's reference record is cited, the chart gaining a
+	 * companion's for the answer to cite (ADR Decision 859). Named by one drug, "Is she on sulfamethoxazole?" over her
+	 * co-trimoxazole and simvastatin answered "Trimethoprim is one of this patient's active medications", citing
+	 * sulfamethoxazole's record for trimethoprim's pair. Over the shipped knowledge base, which lists trimethoprim, and
+	 * not sulfamethoxazole, against simvastatin, and metformin, and not sitagliptin, against omeprazole, rating each Unknown.
+	 */
+	@Test
+	public void aCompanionsPairBelowTheFloorIsListedByItsOwnDrugAndCitesItsOwnRecord() {
+		String[][] cases = {
+				{ "Is she on sulfamethoxazole?", "Sulfamethoxazole / Trimethoprim", "Simvastatin 20mg",
+						"Sulfamethoxazole is one of this patient's active medications (Sulfamethoxazole / Trimethoprim [2]), taken "
+								+ "with Trimethoprim in the same order. The interaction data gives no rated reason to change it: the "
+								+ "data lists Trimethoprim against one of this patient's other medications, Simvastatin 20mg, with no "
+								+ "severity or mechanism on file. [4] [5]",
+						"Drug reference — Trimethoprim" },
+				{ "Is she on sitagliptin?", "Metformin / Sitagliptin", "Omeprazole 20mg",
+						"Sitagliptin is one of this patient's active medications (Metformin / Sitagliptin [2]), taken with "
+								+ "Metformin in the same order. The interaction data gives no rated reason to change it: the data "
+								+ "lists Metformin against one of this patient's other medications, Omeprazole 20mg, with no severity "
+								+ "or mechanism on file. [4] [5]",
+						"Drug reference — Metformin" } };
+		for (String[] c : cases) {
+			org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = chartOverTheShippedData(
+				c[0], Arrays.asList(DrugReferenceTestSupport.activeOrder("order-combination", c[1]),
+					DrugReferenceTestSupport.activeOrder("order-other", c[2])));
+
+			assertEquals(c[3], chart.getModuleAnswer(), c[0]);
+			org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping cited = chart.getMappings().get(4);
+			assertEquals(5, cited.getIndex(), c[0] + ": the record cited last is the fifth");
+			assertEquals(ChartSearchAiConstants.RESOURCE_TYPE_DRUG_REFERENCE, cited.getResourceType(),
+				c[0] + ": and a reference record");
+			assertTrue(cited.getText().startsWith(c[4]), c[0] + ": the companion's own: " + cited.getText());
+			assertEquals(5, chart.getMappings().size(), c[0] + ": the chart gains that record and no other");
+		}
+	}
+
+	/**
+	 * Pairs of the named drug and of a companion are each listed by their own drug, in one sentence (ADR Decision 859):
+	 * named by one drug, "Is chlorpheniramine safe with her other medications?" over one chlorpheniramine /
+	 * phenylephrine / dextromethorphan order beside warfarin and paracetamol answered that the data lists
+	 * dextromethorphan against both, where it lists chlorpheniramine against paracetamol.
+	 */
+	@Test
+	public void pairsOfTheNamedDrugAndOfACompanionAreEachListedByTheirOwnDrug() {
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = chartOverTheShippedData(
+			"Is chlorpheniramine safe with her other medications?",
+			Arrays.asList(
+				DrugReferenceTestSupport.activeOrder("order-cold", "Chlorpheniramine / Phenylephrine / Dextromethorphan"),
+				DrugReferenceTestSupport.activeOrder("order-warfarin", "Warfarin 5mg"),
+				DrugReferenceTestSupport.activeOrder("order-paracetamol", "Paracetamol 500mg")));
+
+		assertEquals("Chlorpheniramine (chlorine) is one of this patient's active medications (Chlorpheniramine / "
+				+ "Phenylephrine / Dextromethorphan [2]), taken with Phenylephrine and Dextromethorphan in the same order. The "
+				+ "interaction data gives no rated reason to change it: the data lists Chlorpheniramine (chlorine) against one "
+				+ "of this patient's other medications, Paracetamol 500mg, and Dextromethorphan against one, Warfarin 5mg, none "
+				+ "with a severity or mechanism on file. [5] [6]", chart.getModuleAnswer());
+		assertTrue(chart.getMappings().get(5).getText().startsWith("Drug reference — Dextromethorphan"),
+			"the record cited last is dextromethorphan's: " + chart.getMappings().get(5).getText());
+	}
+
+	/**
+	 * A companion whose pairs the data does not list below the floor leaves the answer as it was, word for word: the
+	 * drug asked about is named by its own pairs, and the sentence names no companion (ADR Decision 859). Over the shipped
+	 * knowledge base, which lists valsartan, and not sacubitril, against amoxicillin.
+	 */
+	@Test
+	public void aCompanionWithNoPairListedLeavesTheAnswerAsItWas() {
+		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
+			DrugReferenceTestSupport.activeOrder("order-combination", "Sacubitril / Valsartan"),
+			DrugReferenceTestSupport.activeOrder("order-other", "Amoxicillin 500mg"));
+		String asSacubitril = answerOverTheShippedData("Is she on sacubitril?", orders);
+		assertTrue(asSacubitril != null && asSacubitril.contains(", taken with Valsartan in the same order."),
+			"precondition: the order carries the two as each other's companions, asked of as sacubitril: " + asSacubitril);
+
+		assertEquals("Valsartan is one of this patient's active medications (Sacubitril / Valsartan [2]). The interaction data "
+				+ "gives no rated reason to change it: the data lists Valsartan against one of this patient's other medications, "
+				+ "Amoxicillin 500mg, with no severity or mechanism on file. [4]", answerOverTheShippedData("Is she on valsartan?",
+					orders));
+	}
+
+	/**
+	 * A companion's reference record is appended only where the module's answer stands: a question stating a dose, where
+	 * the data publishes dose ceilings, is the model's to answer (ADR Decision 269), and the chart the model reads gains no
+	 * record (ADR Decision 859, review round 1). Appended before that answer was cleared, the record reached the prompt. A
+	 * fixture: one order of alphadrug and betadrug beside her gammadrug, betadrug's rule for gammadrug rated Unknown, below
+	 * the floor, and alphadrug publishing a daily ceiling.
+	 */
+	@Test
+	public void aQuestionStatingADoseTheDataCanWeighAppendsNoCompanionRecord() throws IOException {
+		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
+			DrugReferenceTestSupport.activeOrder("order-combination", "Alphadrug / Betadrug"),
+			DrugReferenceTestSupport.activeOrder("order-other", "Gammadrug"));
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart undosed = chartOverTheOperatorsFile(
+			DOSING_FIXTURE, "Is she on alphadrug?", orders);
+		assertEquals("Alphadrug is one of this patient's active medications (Alphadrug / Betadrug [2]), taken with Betadrug in "
+				+ "the same order. The interaction data gives no rated reason to change it: the data lists Betadrug against one "
+				+ "of this patient's other medications, Gammadrug, with no severity on file. [4] [5]", undosed.getModuleAnswer(),
+			"precondition: asked without a dose, the module answers, citing betadrug's record, which it appends");
+
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart dosed = chartOverTheOperatorsFile(
+			DOSING_FIXTURE, "Is she on alphadrug 500 mg?", orders);
+		assertEquals(null, dosed.getModuleAnswer(), "precondition: the dose is the model's to weigh");
+		assertEquals(undosed.getMappings().size() - 1, dosed.getMappings().size(), "the chart the model reads gains no record");
+		for (org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.RecordMapping mapping : dosed.getMappings()) {
+			assertTrue(mapping.getText() == null || !mapping.getText().startsWith("Drug reference — Betadrug"),
+				"nor betadrug's record: " + mapping.getText());
+		}
+		assertTrue(!dosed.getText().contains("Drug reference — Betadrug"), "which the prompt's records do not carry");
+	}
+
+	/**
+	 * A companion's reference record the chart already carries is the one cited, and none is appended: her order's
+	 * brimonidine, which shares an ATC group with the minoxidil asked about, has its record collected with the question's
+	 * (ADR Decision 859, review round 2). Collected, and not appended, is read off the chart the model would answer from,
+	 * where nothing is appended, since an appended record would be fifth too (review round 4). Over the shipped knowledge
+	 * base, which lists each against folic acid, rating each Unknown.
+	 */
+	@Test
+	public void aCompanionsRecordTheChartCarriesIsCitedAndNoneIsAppended() {
+		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
+			DrugReferenceTestSupport.activeOrder("order-combination", "Minoxidil / Brimonidine"),
+			DrugReferenceTestSupport.activeOrder("order-other", "Folic acid 5mg"));
+		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "false");
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart modelsChart = chartOverTheShippedData(
+			"Is she on minoxidil?", orders);
+		assertTrue(modelsChart.getModuleAnswer() == null && modelsChart.getMappings().size() == 5
+				&& modelsChart.getMappings().get(4).getText().startsWith("Drug reference — Brimonidine"),
+			"precondition: where the model answers, and nothing is appended, the chart collects brimonidine's record fifth, "
+					+ "with the question's: " + modelsChart.getText());
+		Context.getAdministrationService().setGlobalProperty(ChartSearchAiConstants.GP_DRUG_SAFETY_ANSWER_FROM_FINDINGS, "true");
+
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = chartOverTheShippedData(
+			"Is she on minoxidil?", orders);
+		assertEquals("Minoxidil is one of this patient's active medications (Minoxidil / Brimonidine [2]), taken with Brimonidine "
+				+ "in the same order. The interaction data gives no rated reason to change it: the data lists Minoxidil against one "
+				+ "of this patient's other medications, Folic acid 5mg, and Brimonidine against one, Folic acid 5mg, none with a "
+				+ "severity or mechanism on file. [4] [5]", chart.getModuleAnswer());
+		assertEquals(5, chart.getMappings().size(), "and appends none");
+		assertEquals(modelsChart.getMappings().get(4).getText(), chart.getMappings().get(4).getText(),
+			"the record cited fifth is the one collected");
+	}
+
+	/**
+	 * A companion's record is appended only where the answer that stands cites it: the below-floor answer reserved
+	 * metformin's record, and the answer about a group of her medications took its place, citing none (ADR Decision 859,
+	 * review round 3). Over the shipped knowledge base, which lists metformin against nevirapine, rating it Unknown. That
+	 * these orders list metformin's pair, whose record the chart lacks, is read off the question asked of sitagliptin
+	 * alone, whose statement appends it (review round 4).
+	 */
+	@Test
+	public void aCompanionsRecordIsNotAppendedWhereAnotherAnswerStands() {
+		List<PatientClinicalContext.ActiveDrugOrder> orders = Arrays.asList(
+			DrugReferenceTestSupport.activeOrder("order-combination", "Metformin / Sitagliptin"),
+			DrugReferenceTestSupport.activeOrder("order-nevirapine", "Nevirapine 200mg"));
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart alone = chartOverTheShippedData(
+			"Is he on sitagliptin?", orders);
+		assertTrue(alone.getModuleAnswer() != null && alone.getModuleAnswer().contains("taken with Metformin in the same order")
+				&& alone.getModuleAnswer().contains("Metformin against one of this patient's other medications, Nevirapine 200mg")
+				&& alone.getMappings().size() == 5 && alone.getMappings().get(4).getText().startsWith("Drug reference — Metformin"),
+			"precondition: asked of sitagliptin alone, the statement lists metformin's pair and appends its record fifth: "
+					+ alone.getModuleAnswer());
+
+		org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chart = chartOverTheShippedData(
+			"Does sitagliptin interact with his ARVs?", orders);
+		assertTrue(chart.getModuleAnswer() != null && chart.getModuleAnswer().contains("antiretrovirals"),
+			"precondition: the module answers about the group the question names: " + chart.getModuleAnswer());
+		assertTrue(!chart.getModuleAnswer().contains("taken with"), "precondition: not with the statement naming the companion");
+
+		assertEquals(4, chart.getMappings().size(), "the chart gains no record: " + chart.getText());
+		assertTrue(!chart.getText().contains("Drug reference — Metformin"), "nor metformin's");
 	}
 
 	@Test
@@ -645,6 +839,40 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 
 	/** As {@link #answerOver}, over the knowledge base the module ships. */
 	private static String answerOverTheShippedData(String question, List<PatientClinicalContext.ActiveDrugOrder> orders) {
+		return chartOverTheShippedData(question, orders).getModuleAnswer();
+	}
+
+	/**
+	 * As {@link #chartOverTheShippedData}, over a fixture in the module's own JSON format loaded as an operator's file is,
+	 * by the production loader, which reports the arms the file publishes: a dose ceiling among them.
+	 */
+	private org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chartOverTheOperatorsFile(
+			String fixture, String question, List<PatientClinicalContext.ActiveDrugOrder> orders) throws IOException {
+		String content;
+		try (InputStream input = OwnMedicationSafetyContextTest.class.getResourceAsStream("/" + fixture)) {
+			content = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_ENABLED, "true");
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_SOURCE_FORMAT,
+			DrugSafetySettings.DRUG_REFERENCE_SOURCE_JSON);
+		Context.getAdministrationService().setGlobalProperty(DrugSafetySettings.GP_DRUG_REFERENCE_DATA_FILE_PATH,
+			DrugReferenceTestSupport.writeDatasetToAppData("own-medication-" + fixture.replaceAll(".*/", ""), content, created));
+		DrugReferenceService service = new DrugReferenceService();
+		assertEquals(DrugReferenceLoad.Coverage.PUBLISHED, DrugReferenceTestSupport.validator(service).doseCeilingCoverage(),
+			"precondition: the file publishes dose ceilings");
+		List<String> names = new ArrayList<String>();
+		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
+			names.addAll(order.getNames());
+		}
+		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
+			null, null, orders);
+		return DrugReferenceChartTestSupport.injectorWithSafety(service)
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
+	}
+
+	/** The chart {@link #answerOverTheShippedData} reads its answer off. */
+	private static org.openmrs.module.chartsearchai.serializer.PatientChartSerializer.PatientChart chartOverTheShippedData(
+			String question, List<PatientClinicalContext.ActiveDrugOrder> orders) {
 		List<String> names = new ArrayList<String>();
 		for (PatientClinicalContext.ActiveDrugOrder order : orders) {
 			names.addAll(order.getNames());
@@ -652,7 +880,7 @@ public class OwnMedicationSafetyContextTest extends BaseModuleContextSensitiveTe
 		PatientClinicalContext context = DrugReferenceTestSupport.ctx(40, null, new LinkedHashSet<String>(names), null,
 			null, null, orders);
 		return DrugReferenceChartTestSupport.injectorWithSafety(DrugReferenceTestSupport.shippedServiceWithGroups())
-				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question).getModuleAnswer();
+				.injectRecords(DrugReferenceChartTestSupport.oneRecordChart(), context, question);
 	}
 
 	private static String answer(String question, java.util.Set<String> allergies,

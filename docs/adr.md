@@ -41161,3 +41161,185 @@ Pinned by `DrugSafetyClassPathTest` and `DrugSafetyOwnJvmBuildTest`.
   for an unmerged change of the module comes with the first change that needs one.
 - Releases: the module first, since a chartsearchai release may not depend on a SNAPSHOT, then chartsearchai; the
   module builds on core 2.9.0-SNAPSHOT, so core comes before both.
+
+## Decision 859: A below-floor answer about her drug taken in a combination names each pair by its own drug
+
+### Context
+
+- Asked about her own drug taken in a combination order, the module answers for that order (Decision 292): the request
+  puts the order's other drugs, its companions, in play, and the drug-in-play arm raises their chips. [The drugsafety
+  module's Decision 30](https://github.com/openmrs/openmrs-module-drugsafety/blob/main/docs/adr.md#decision-30-the-drug-in-play-arm-counts-a-companion-of-the-drug-it-is-asked-about-as-that-drugs)
+  now counts those chips and lists the companions' pairs below the floor as the named drug's, where it counted and
+  listed none.
+- The answer for her own drug that her other orders relate only below the floor (Decision 204) named its whole sentence
+  by one drug, the last pair's (`BelowFloorRows`), and cited the asked drug's reference record alone. With the
+  companions' pairs listed, a companion named it. Over the shipped knowledge base, "Is she on sulfamethoxazole?", over
+  her co-trimoxazole and simvastatin, answered "Trimethoprim is one of this patient's active medications", citing
+  sulfamethoxazole's record for trimethoprim's pair. "Is she on lisinopril?", over her hydrochlorothiazide / lisinopril
+  order beside isoniazid, answered for hydrochlorothiazide and dropped lisinopril's own pair. The drugsafety module's
+  review round 1 found the first of these.
+- A companion's reference record is in the chart only where `matchingEntries`' order leg collected it, an order of hers
+  clinically related to the drug asked about. In none of the charts whose answers change below was it, though it can
+  be: her minoxidil / brimonidine order's brimonidine shares an ATC group with minoxidil, and its record is collected
+  with the question's.
+
+### Decision
+
+- Where the list holds a companion's pairs, the answer's lead names the drug asked about and then its companions,
+  "taken with Trimethoprim in the same order", as Decision 292's lead does. It states each pair by its own drug, in the
+  order the module lists them, each drug against the orders its pairs name: "the data lists Chlorpheniramine
+  (chlorine) against one of this patient's other medications, Paracetamol 500mg, and Dextromethorphan against one,
+  Warfarin 5mg", the rating said once over them all.
+- It cites the asked drug's reference record and each listed companion's. Where the chart carries none for a companion,
+  `CompanionRecords` reserves one after every record the chart holds, so that no record's number moves, and appends it,
+  rendered as every reference record is, only where the answer that stands cites it: where the model answers instead,
+  or another answer takes the citing one's place, as the answer about a group of her medications does, nothing is
+  appended, so no prompt changes and no answer sits beside a record it does not cite. The chart is built before a dose the question states hands the answer to the
+  model, where the data publishes dose ceilings (Decision 269), so the append asks that rule first, one method where the
+  answer is cleared and where records are appended (`aStatedDoseIsTheModels`). Where the chart does carry a companion's
+  record, that one is cited and none appended. A reference record is still written in one place,
+  `appendReferenceRecord`.
+- Which drug a pair is: the name the drugsafety module gives it, `DrugSafetyValidator.interactionSubject` over the rows of
+  its substance among the question's and her orders' (`rowsOfSubstance`, the module's naming group). A pair whose drug is
+  neither the drug asked about nor exactly one companion by that name keeps the model call, as do two companions named
+  alike: named by one drug, the whole sentence was the last pair's drug's, a companion's.
+- Where only the drug asked about has pairs listed, the sentence is unchanged by this decision, word for word, naming no
+  companion.
+- README: the drug-in-play check counts a companion's pairs as the drug's, and a `belowFloor` entry's `drug` can be a
+  companion, which a client names by its own `drug`. `api/impl/CLAUDE.md` carries the rule.
+- Pinned by `OwnMedicationSafetyContextTest.aCompanionsPairBelowTheFloorIsListedByItsOwnDrugAndCitesItsOwnRecord`
+  (co-trimoxazole asked of as sulfamethoxazole, and metformin / sitagliptin as sitagliptin: the companion's pair by the
+  companion, its record appended fifth and cited), `.pairsOfTheNamedDrugAndOfACompanionAreEachListedByTheirOwnDrug` (the
+  cold medicine above), `.aCompanionWithNoPairListedLeavesTheAnswerAsItWas` (sacubitril / valsartan asked of as
+  valsartan, Decision 204's sentence, where asked of as sacubitril the answer names valsartan as taken with it),
+  `.aQuestionStatingADoseTheDataCanWeighAppendsNoCompanionRecord` (a fixture loaded as an operator's JSON file is,
+  publishing a dose ceiling: asked without a dose, the module answers and appends the companion's record; asked with
+  one, the model answers and the chart gains none), and `.aCompanionsRecordTheChartCarriesIsCitedAndNoneIsAppended`
+  (her minoxidil / brimonidine order beside folic acid: brimonidine's record, collected with the question's, cited
+  fifth and none appended). All five fail on this module's main beside the drugsafety module's Decision 30, the third
+  at its precondition, main naming the answer about sacubitril by valsartan, where its last sentence is unchanged; the
+  dose test fails on this decision's first form too (review round 1).
+  `.aCompanionsRecordIsNotAppendedWhereAnotherAnswerStands` ("Does sitagliptin interact with his ARVs?" over his
+  metformin / sitagliptin order beside nevirapine: the answer about the group stands, and the chart gains no record)
+  passes on main, which appends none, and fails on this decision's third form (review round 3).
+- Mutated, three guards survive, each reached by no chart the suite builds: the append asking that the module's answer
+  stand at all, since a question the relevance judge hands the model injects no reference record (Decision 613), so this
+  answer, which cites one, fails closed before it reserves any; and the model call for a pair's drug matching neither
+  the drug asked about nor one companion, and for two drugs named alike, since `rowsOfSubstance` gathers the rows the
+  module names a substance by, and no two of the drugs measured share a name.
+
+### Rejected
+
+- Citing the asked drug's record alone: it does not carry the companion's pair. Sulfamethoxazole's record lists its
+  interactions with drugs she does not take, and not simvastatin.
+- Injecting each companion's record with the drugs the question names: the finding records come after the reference
+  records, so every finding the answer cites would be renumbered on the 6,624 of the findings path's 8,848 companion
+  answers below whose chart lacks a companion's record (2,140 carry every one, and 84 bring none, the drug asked
+  about being one she also takes alone), and the records would reach the prompt wherever the model answers a question
+  whose chart lacks them.
+- Appending a companion's record to every chart whose question brings one: no record renumbered, but the prompts the
+  model answers would change wherever the chart lacked the record, which this answer does not need.
+- Failing closed wherever a companion's pair is listed: 1,884 answers below would go to the model, 1,840 of them
+  composed by the module beside the drugsafety module's main.
+- Leaving the companions' pairs out of the sentence: it would say the check relates the drug to none of her other
+  medications, on 608 answers below, beside a `belowFloor` listing the companion's pair.
+
+### Measured (2027-01-01)
+
+A throwaway test drove `injectRecords` over the shipped knowledge base on the drugsafety module's measurement of its
+Decision 30: twenty-three combinations, one order of each, beside each of its 60 drugs, each ingredient asked about in six
+shapes, 19,440 answers. It ran beside the module's main (`9c31253`), beside its Decision 30 as it lands (`196a1b4`, whose
+code was measured) with this module's main, and with this decision. The analysis of the answers was checked against a known-bad and a known-good run: on this
+module's main it flags as leading with another drug every answer Decision 30 changes, and beside the drugsafety module's
+main it flags none.
+
+- "Is X safe for her?" and "Can I give her X?", which bring no companion: 6,480 answers, identical across the three.
+- "Is she on X?", "Does X interact with her medications?", "Is X safe with her other medications?" and "Does her X
+  interact with her other medications?", which bring them: of 12,960 answers, 1,884 change with Decision 30, 471 of each
+  shape. On this module's main every one named its sentence by a drug other than the one asked about.
+- With this decision, each of the 1,884 names the drug asked about in its lead, then its companions, and each pair by its
+  own drug. 660 list only companions' pairs, the drug asked about having none, 640 of them one companion's; before
+  Decision 30, 608 of the 660 said the check relates the drug to none of her other medications, 44 had the model's
+  answer and 8 said she has no other medication to check it against. 1,224 list its own beside one companion's (932)
+  or two (292), where before they gave Decision 204's answer for its own pairs alone. 1,572 cite one companion's
+  record, appended, and 312 two.
+- None goes from the module to the model, every order of these charts having started, and none names another drug in
+  its lead.
+- 8,848 of the 12,960 are the findings path, the module stating the drug's findings ("1 interaction with this patient's
+  other active medications"), and 296 go to the model. Of those 8,848 charts, whose reference records a variant of the
+  same test read, 6,624 lack the record of a companion the answer's lead names, 2,140 carry every one, and 84 bring no companion,
+  the drug asked about being one she also takes alone: 1,656, 535 and 21 of each shape.
+
+### Not yet
+
+- A single-drug order the data reads as several substances makes them companions of each other (the drugsafety
+  module's Decision 30's Not yet), so a lead can say "taken with" a substance of that one drug, as Decision 292's lead
+  already does. "Is she on isosorbide?" over one Isosorbide dinitrate 10mg order beside simvastatin answers "Isosorbide
+  is one of this patient's active medications (Isosorbide dinitrate 10mg [2]), taken with Isosorbide dinitrate in the
+  same order", where this module's main, beside the drugsafety module's Decision 30, led "Isosorbide dinitrate is one
+  of this patient's active medications", which reads right for that order; both list isosorbide dinitrate against
+  Simvastatin 20mg and that order itself.
+- Decision 206's answer, "relates it to none of this patient's other medications", now speaks for the order, the count
+  it reads holding the companions, while its lead names no companion.
+- The statement that the data gives no rated reason to change the drug leaves out a rated pair of the order's own two
+  drugs, which the check leaves out of its count as one product (Decision 624), while the records it cites show that
+  rule: "Is she on lisinopril?" over her hydrochlorothiazide / lisinopril order beside isoniazid cites lisinopril's
+  record and hydrochlorothiazide's, each showing their Moderate rule for the other. This module's main cited the first
+  under the same claim.
+- Under a floor raised above the shipped one, the rating said once pools every listed pair's, as Decision 204's
+  sentence pools one drug's on this module's main. Under a floor of major, "Is she on lisinopril?" over her
+  hydrochlorothiazide / lisinopril order beside isoniazid lists lisinopril against both and hydrochlorothiazide against
+  isoniazid, "rated Moderate and Unknown", only the order's own pair being Moderate, where main says the same of her
+  separate lisinopril, hydrochlorothiazide and isoniazid orders. At the shipped floor none of the 19,440 answers above
+  states a rating below the floor.
+- A companion's pair with an order of hers not yet started sends the question to the model, as any pair on such an
+  order does this answer: "Is she on chlorpheniramine?", over her chlorpheniramine / phenylephrine / dextromethorphan
+  order beside paracetamol and a warfarin order not yet started, was answered before the drugsafety module's Decision
+  30, listing chlorpheniramine against paracetamol, and now goes to the model, dextromethorphan's pair with her
+  warfarin being listed.
+- A pair of two drugs of her order is listed against the order that carries them, as Decision 212's sentence lists one,
+  so the clause names the order and not the partner, on 540 of the 1,884 answers above: "the data lists Trimethoprim
+  against 2 of this patient's medications, Prednisolone and Trimethoprim / Simvastatin, and Simvastatin against one,
+  Prednisolone", the pair meant in the first being trimethoprim with simvastatin.
+- "Is sulfamethoxazole safe for her?", of a patient taking it only in co-trimoxazole, brings no companion
+  (`companionsOfHerOwn`).
+
+### Review rounds
+
+- Review round 1 found, held blocking by the code review, that a dose the question states, where the data publishes
+  dose ceilings, hands the answer to the model after the chart is built (Decision 269), so the companion's record the
+  answer cited reached the model's chart; the append now asks that rule first, and a test loading an operator's JSON
+  file pins it. Their points, applied: README said the list is "one per partner substance" where a companion's pairs
+  join it, and that the check counts the companions for any question about her drug taken in a combination, where only
+  the questions that bring them do; a comment gave a false reason the companion branch needs no after-a-list form; the
+  sentence called Decision 204's, word for word, is not the wording Decision 204 quotes; a measured sentence gave no
+  baseline; the measurement cited a drugsafety commit that does not land; a test did not assert that the companion it
+  rests on is one; and a pair of two drugs of her order listed against the order itself was unsaid.
+- Review round 2 found, held blocking by the maintainer reading, that the third test was called a control passing on
+  this module's main, where its precondition fails there, and that every finding would be renumbered on all 8,848 of
+  the findings path's companion answers, where 2,140 charts carry every companion's record and 84 bring none. The code
+  review found nothing blocking. Their points, applied: the account of why the lookup of a companion's record the chart
+  carries went unreached was false, her minoxidil / brimonidine order reaching it, which a test now pins; the cited
+  records can show a rated pair of the order's own drugs under "no rated reason", which was unsaid; README left out
+  that a drug she also takes alone brings no companion; two javadocs were left stale by the change, one detached from
+  its method; `BelowFloorRows.drug` did not say it is the last pair's; the scoped opening did not say the companion
+  statement never takes it; Decision 204's quoted sentence is not the wording the code prints; the rule in
+  `api/impl/CLAUDE.md` did not point at the dose test; and a pointer said "below" for figures above it.
+- Review round 3 found, held blocking by the maintainer reading, that the 6,624 charts were said to carry no record of a
+  companion, where 476 of each shape's carry one companion's and lack another's. The code review found, not blocking,
+  that a companion's record the below-floor answer reserved was appended beside the answer about a group of her
+  medications that took its place, citing none; a record is now appended only where the answer that stands cites it,
+  and a test pins it. Their points, applied: a companion's
+  pair with an order not yet started now sends a question the module answered to the model, which was unsaid; the
+  javadoc of `rowsOfSubstance` was hard to parse; and the rule in `api/impl/CLAUDE.md` said never to name the sentence
+  by one pair, where the first branch does so for one drug's pairs.
+- Review round 4 found nothing blocking in either reading. Their points, applied: a test said the chart already carries
+  brimonidine's record, where an appended record would be fifth too, so it now reads that off the chart the model would
+  answer from; another never checked that its orders list metformin's pair, which the question asked of sitagliptin
+  alone now does; README and the setting's description said `injectFromOrders` keeps an unrelated order's reference
+  out, where a companion's is appended whatever it says, for the module's own answer to cite; a single-drug order the
+  data reads as two substances now leads with the substance asked about, reading worse for isosorbide dinitrate, which
+  was unsaid; a Not yet example left out the isoniazid order its result needs; the reason given for the fail-closed
+  guard described the defect backwards; a rating said once pools every listed drug's pairs under a raised floor, which
+  was unsaid; the findings path's figures had no source in Measured; two test javadocs said the data rates neither
+  pair, where it rates each Unknown; and the composer's javadoc did not say the published answer drops the scope line.

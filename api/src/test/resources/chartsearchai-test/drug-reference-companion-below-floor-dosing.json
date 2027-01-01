@@ -1,0 +1,50 @@
+{
+  "version": "1",
+  "source": "hand-authored fixture",
+  "description": "Test fixture (ADR Decision 859, review round 1): one order carrying alphadrug and betadrug beside her gammadrug. Betadrug's rule for gammadrug is rated Unknown, below the shipped floor, and alphadrug has no rule about either, so asked about alphadrug as hers the module's below-floor answer states betadrug's pair, citing betadrug's reference record, which the chart does not carry. Alphadrug publishes a daily ceiling, so the data publishes dose ceilings and a question stating a dose is the model's to answer (ADR Decision 269). No entry carries an ATC code, so no class relates any two of them. Parsed by the real JsonDrugReferenceSource parser.",
+  "entries": [
+    {
+      "id": "alphadrug",
+      "name": "Alphadrug",
+      "substanceName": "alphadrug",
+      "aliases": [
+        "alphadrug"
+      ],
+      "ageBands": [
+        {
+          "minYears": 0,
+          "maxYears": 120,
+          "mgPerKgMin": 5,
+          "mgPerKgMax": 10,
+          "maxDailyDoseMg": 1000
+        }
+      ],
+      "source": "hand-authored fixture"
+    },
+    {
+      "id": "betadrug",
+      "name": "Betadrug",
+      "substanceName": "betadrug",
+      "aliases": [
+        "betadrug"
+      ],
+      "interactions": [
+        {
+          "token": "gammadrug",
+          "severity": "Unknown",
+          "note": "Unknown severity interaction (Test fixture)."
+        }
+      ],
+      "source": "hand-authored fixture"
+    },
+    {
+      "id": "gammadrug",
+      "name": "Gammadrug",
+      "substanceName": "gammadrug",
+      "aliases": [
+        "gammadrug"
+      ],
+      "source": "hand-authored fixture"
+    }
+  ]
+}

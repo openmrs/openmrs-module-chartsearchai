@@ -20,18 +20,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Resolves which {@link ClinicalAnswerProvider}s OpenMRS configuration enables and which one is
- * the default. The configuration rules the dual-provider roadmap fixes:
+ * Resolves the single system-wide {@link ClinicalAnswerProvider} OpenMRS configuration activates:
  *
  * <ul>
- *   <li>A fresh install enables only the bundled provider, which is the default.</li>
- *   <li>The provider picker exists only when more than one provider is enabled.</li>
- *   <li>An enabled provider that is unavailable (no implementation deployed, or not ready)
- *       stays visible in descriptors — disabled with a reason — rather than disappearing.</li>
+ *   <li>A fresh install activates the bundled provider.</li>
+ *   <li>A deployment runs one system-wide provider at a time, so client-side provider selection is
+ *       hidden ({@link #isPickerVisible()} is always {@code false}).</li>
+ *   <li>An active provider that is unavailable (no implementation deployed, or not ready) stays
+ *       visible in {@link #descriptors()} — disabled with a reason — rather than disappearing.</li>
  *   <li>{@link #require} fails with one normalized problem code; it never substitutes another
  *       provider.</li>
- *   <li>Switching provider starts a new conversation; existing conversations keep the provider
- *       that produced them.</li>
+ *   <li>Changing the active provider starts a new conversation; existing conversations keep the
+ *       provider that produced them.</li>
  * </ul>
  */
 @Service("chartSearchAi.clinicalAnswerProviderRegistry")
@@ -53,9 +53,26 @@ public class ClinicalAnswerProviderRegistry {
 		return Context.getAdministrationService().getGlobalProperty(property, defaultValue);
 	}
 
-	/** The configured enabled provider ids, in configuration order. */
+	/** The active system-wide provider id as a singleton list. */
 	public List<String> enabledProviderIds() {
-		return enabledProviderIds(gp(ChartSearchAiConstants.GP_PROVIDERS_ENABLED, ChartSearchAiConstants.DEFAULT_PROVIDER));
+		return java.util.Collections.singletonList(getDefaultProviderId());
+	}
+
+	/**
+	 * Resolves the single active system provider id from configured global properties. Uses the
+	 * configured default when it appears in the enabled list, otherwise falls back to bundled when
+	 * enabled, otherwise to the first configured entry (or bundled when unconfigured).
+	 */
+	public static String activeProviderId(String enabledGp, String defaultGp) {
+		List<String> enabled = enabledProviderIds(enabledGp);
+		String configured = defaultGp == null ? "" : defaultGp.trim();
+		if (!configured.isEmpty() && enabled.contains(configured)) {
+			return configured;
+		}
+		if (enabled.contains(ChartSearchAiConstants.DEFAULT_PROVIDER)) {
+			return ChartSearchAiConstants.DEFAULT_PROVIDER;
+		}
+		return enabled.isEmpty() ? ChartSearchAiConstants.DEFAULT_PROVIDER : enabled.get(0);
 	}
 
 	/** The provider ids {@code configured} (the {@code chartsearchai.providers.enabled} value) enables, in its
@@ -73,9 +90,9 @@ public class ClinicalAnswerProviderRegistry {
 	}
 
 	/**
-	 * One descriptor per enabled provider, in configuration order, with {@code isDefault}
-	 * recomputed from configuration. An enabled provider with no deployed implementation is
-	 * represented as visible-but-unavailable instead of being dropped.
+	 * Returns a singleton descriptor list for the active system-wide provider, with {@code isDefault}
+	 * set from configuration. An active provider with no deployed implementation is represented as
+	 * visible-but-unavailable instead of being dropped.
 	 */
 	public List<ProviderDescriptor> descriptors() {
 		String defaultId = getDefaultProviderId();
@@ -98,25 +115,18 @@ public class ClinicalAnswerProviderRegistry {
 	}
 
 	/**
-	 * The provider preselected for new conversations. A configured default that is not enabled
-	 * falls back to the fresh-install default when it is enabled, otherwise to the first enabled
-	 * provider. Discovery never advertises a disabled provider as the default.
+	 * The single active system-wide provider for all turns. A configured default that is not
+	 * enabled falls back to bundled when enabled, otherwise to the first enabled provider.
 	 */
 	public String getDefaultProviderId() {
-		List<String> enabled = enabledProviderIds();
-		String configured = gp(ChartSearchAiConstants.GP_DEFAULT_PROVIDER, ChartSearchAiConstants.DEFAULT_PROVIDER);
-		if (enabled.contains(configured)) {
-			return configured;
-		}
-		if (enabled.contains(ChartSearchAiConstants.DEFAULT_PROVIDER)) {
-			return ChartSearchAiConstants.DEFAULT_PROVIDER;
-		}
-		return enabled.isEmpty() ? ChartSearchAiConstants.DEFAULT_PROVIDER : enabled.get(0);
+		return activeProviderId(
+				gp(ChartSearchAiConstants.GP_PROVIDERS_ENABLED, ChartSearchAiConstants.DEFAULT_PROVIDER),
+				gp(ChartSearchAiConstants.GP_DEFAULT_PROVIDER, ChartSearchAiConstants.DEFAULT_PROVIDER));
 	}
 
-	/** The picker only exists when there is an actual choice. */
+	/** A deployment runs one system-wide provider, so client-side provider switching is hidden. */
 	public boolean isPickerVisible() {
-		return enabledProviderIds().size() > 1;
+		return false;
 	}
 
 	/**

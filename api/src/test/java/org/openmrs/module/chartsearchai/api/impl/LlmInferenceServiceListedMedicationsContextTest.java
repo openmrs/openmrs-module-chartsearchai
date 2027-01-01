@@ -677,6 +677,81 @@ public class LlmInferenceServiceListedMedicationsContextTest extends BaseModuleC
 		}
 	}
 
+	/**
+	 * Issue #577: where the question says a listed drug was stopped and her chart holds no order for it, the
+	 * module states the question-pair finding after the model's answer, under the drug that was stopped (in either
+	 * direction of the dataset's order), rather than handing it to the model, which refused the drug proposed on its
+	 * account.
+	 */
+	@Test
+	public void aQuestionPairFindingWhoseListedDrugTheQuestionSaysWasStoppedTakesItsQuestionStoppedReading()
+			throws IOException {
+		for (String[] cell : new String[][] {
+				{ "The patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?",
+						"Nevirapine", "Rifampicin (rifampin)" },
+				{ "The patient was on Rifampicin but it was stopped, is it safe to give Nevirapine?",
+						"Rifampicin (rifampin)", "Nevirapine" } }) {
+			Recorder recorder = serviceAnswering("No.", obs());
+			ChartAnswer answer = recorder.service.search(Context.getPatientService().getPatient(6), cell[0]);
+
+			assertFalse(recorder.prompt.contains("also named in the question"),
+					"the model is not handed the finding: " + recorder.prompt);
+			assertFalse(recorder.prompt.contains("which the question says was stopped"), recorder.prompt);
+			String finding = cell[2] + " interacts with " + cell[1] + ", also named in the question";
+			assertTrue(chip(answer, cell[2], cell[1].toLowerCase() + ", also named in the question", "Major").getDetail()
+					.startsWith(finding), "the finding is still published: " + finding);
+			assertTrue(answer.getAnswer().startsWith("No. "), answer.getAnswer());
+			assertTrue(answer.getAnswer().contains(" The question says " + cell[1] + " was stopped. This module's "
+					+ "drug-safety check found what follows, which applies only if it is restarted: "),
+					answer.getAnswer());
+			assertTrue(answer.getAnswer().contains(finding + " — Major."), answer.getAnswer());
+		}
+	}
+
+	/** Issue #577: the answer a streaming client is handed first states the stopped drug's finding too, as the final one. */
+	@Test
+	public void searchStreaming_statesTheStoppedDrugsFindingOnTheEarlyDoneAndTheFinalAnswer() throws IOException {
+		final List<ChartAnswer> early = new ArrayList<ChartAnswer>();
+		ChartAnswer answer = serviceAnswering("The answer.", obs()).service.searchStreaming(
+				Context.getPatientService().getPatient(6),
+				"The patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?", token -> { },
+				reasoning -> { }, citations -> { }, early::add);
+
+		assertEquals(1, early.size(), "precondition: the early done fired");
+		assertTrue(answer.getAnswer().contains("which applies only if it is restarted: "), answer.getAnswer());
+		assertEquals(answer.getAnswer(), early.get(0).getAnswer());
+	}
+
+	/**
+	 * Issue #577: where her chart holds an ended order for the drug AND the question says it was stopped, the
+	 * chart's ended-order referent takes precedence over the question-stopped referent.
+	 */
+	@Test
+	public void aQuestionPairFindingPrefersChartEndedOrderOverQuestionStopped() throws IOException {
+		Recorder recorder = serviceAnswering("No.", obs(),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", Boolean.FALSE, null));
+		recorder.service.search(Context.getPatientService().getPatient(6),
+				"The patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?");
+
+		findingNumber(recorder.prompt, "Nevirapine", "rifampicin (rifampin), also named in the question",
+				DrugReferenceInjector.STRENGTH_WITHHOLD_ENDED_ORDER);
+	}
+
+	/**
+	 * Issue #577: an order record the module cannot call ended may be an order she is on, so the question's word that
+	 * the drug was stopped does not stand against it, and the finding keeps its proposal reading.
+	 */
+	@Test
+	public void aStopTheChartMayContradictIsNotTakenAtTheQuestionsWord() throws IOException {
+		Recorder recorder = serviceAnswering("No.", obs(),
+				DrugReferenceChartTestSupport.drugOrderRecord(2, "Nevirapine 200mg", null, null));
+		recorder.service.search(Context.getPatientService().getPatient(6),
+				"The patient was on Nevirapine but it was stopped, is it safe to give Rifampicin?");
+
+		findingNumber(recorder.prompt, "Rifampicin (rifampin)", "nevirapine, also named in the question",
+				DrugReferenceInjector.STRENGTH_WITHHOLD);
+	}
+
 	/** Where the question proposes both drugs, or neither, the dataset's order still breaks the tie. */
 	@Test
 	public void aQuestionPairFindingProposingBothDrugsKeepsTheDatasetsOrder() throws IOException {

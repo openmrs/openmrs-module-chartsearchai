@@ -354,6 +354,8 @@ public class LlmInferenceService implements ChartSearchService {
 			// Decision 147), asked of the MODEL's prose.
 			completedAnswer = OwnOrderFindingStatement.withUnstatedOwnOrderFindings(completedAnswer, cited,
 					chart.getMappings(), chart.getProposalOwnOrderFindingLines());
+			// And the findings about a drug the question says was stopped, which the model is not handed (issue #577).
+			completedAnswer = StoppedDrugStatement.withStoppedDrugsStated(completedAnswer, chart.getStoppedDrugStatement());
 			// And the drugs the question listed as hers that her chart holds no active order for (issue
 			// #515), as the pre-answer pass stamped them on the chart.
 			completedAnswer = ListedDrugStatement.withListedDrugsStated(completedAnswer,
@@ -859,9 +861,9 @@ public class LlmInferenceService implements ChartSearchService {
 			String earlyAnswer = UncheckedWordStatement.withUncheckedWordStated(NameAsAskedStatement.withNamesAsAskedStated(
 							DrugClassMembersStatement.withMembersStated(
 							DrugClassStatement.withDrugClassStated(DoseStatement.withDoseNotChecked(
-									ListedDrugStatement.withListedDrugsStated(OwnOrderFindingStatement
+									ListedDrugStatement.withListedDrugsStated(StoppedDrugStatement.withStoppedDrugsStated(OwnOrderFindingStatement
 											.withUnstatedOwnOrderFindings(response.getAnswer(), cited, chart.getMappings(),
-												chart.getProposalOwnOrderFindingLines()),
+												chart.getProposalOwnOrderFindingLines()), chart.getStoppedDrugStatement()),
 										chart.getListedDrugsWithNoActiveOrder()), chart.statesADose(), doseCeilingCoverage),
 								unresolvedDrugClass, cited), chart.getNamedClassAtcGroup(), chart.getOrdersInTheNamedClass()),
 						chart.getNamedAsAsked()), chart.getUncheckedWordStatement());
@@ -1001,6 +1003,8 @@ public class LlmInferenceService implements ChartSearchService {
 			// Decision 147), asked of the MODEL's prose.
 			completedAnswer = OwnOrderFindingStatement.withUnstatedOwnOrderFindings(completedAnswer, cited,
 					chart.getMappings(), chart.getProposalOwnOrderFindingLines());
+			// And the findings about a drug the question says was stopped, which the model is not handed (issue #577).
+			completedAnswer = StoppedDrugStatement.withStoppedDrugsStated(completedAnswer, chart.getStoppedDrugStatement());
 			// And the drugs the question listed as hers that her chart holds no active order for (issue
 			// #515), as the pre-answer pass stamped them on the chart.
 			completedAnswer = ListedDrugStatement.withListedDrugsStated(completedAnswer,
